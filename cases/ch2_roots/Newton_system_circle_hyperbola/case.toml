@@ -19,4 +19,4 @@ complete = false
 [note]
 kind = "verified"
 summary = "From (1, 1), x = 1.25, 1.225, 1.2247 and y = 0.75, 0.7083, 0.7071 approach (√1.5, √0.5) quadratically."
-details = ["Each step solves the linear system J(x⁽ᵏ⁾) Δ = −F(x⁽ᵏ⁾) by Gaussian elimination (chapter 3) instead of inverting J: the same linearization as the scalar Newton's method, with a matrix in place of f'."]
+details = ["Each step solves the linear system J(x⁽ᵏ⁾) Δ = −F(x⁽ᵏ⁾) by Gaussian elimination (chapter 1) instead of inverting J: the same linearization as the scalar Newton's method, with a matrix in place of f'."]

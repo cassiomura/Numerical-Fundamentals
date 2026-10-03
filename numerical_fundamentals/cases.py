@@ -32,8 +32,9 @@ class Chapter:
     title: str
     label: str                  # what the chapter bar shows before the title
 
+# the window's order: the story of the mathematics (CLAUDE.md, "The north"), not the book's
 CHAPTERS = {c.number: c for c in (
-    Chapter(2, "ch2_roots", "Roots of equations", "1"), Chapter(3, "ch3_linear_systems", "Linear systems", "2"),
+    Chapter(3, "ch3_linear_systems", "Linear systems", "1"), Chapter(2, "ch2_roots", "Roots of equations", "2"),
     Chapter(4, "ch4_least_squares", "Least squares", "3"), Chapter(5, "ch5_interpolation", "Interpolation", "4"),
     Chapter(6, "ch6_integration", "Numerical integration", "5"), Chapter(7, "ch7_ode", "Ordinary differential equations", "6"))}
 

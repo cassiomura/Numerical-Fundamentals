@@ -16,4 +16,4 @@ tolerance = 1e-9
 [note]
 kind = "verified"
 summary = "Averaging the slopes at both ends of each step gives y(1) ≈ 0.606717948, an error of 1.9e-4 against 0.022 for Euler, with two evaluations of F per step."
-details = ["The book prints 0.606717947 (computed on an HP 9810A calculator); the value is 0.60671794766, within one unit of the last printed digit.", "K₂ is the slope at the end of the step predicted by Euler: a predictor (Euler) and a corrector (the trapezoidal rule of chapter 6)."]
+details = ["The book prints 0.606717947 (computed on an HP 9810A calculator); the value is 0.60671794766, within one unit of the last printed digit.", "K₂ is the slope at the end of the step predicted by Euler: a predictor (Euler) and a corrector (the trapezoidal rule of chapter 5)."]

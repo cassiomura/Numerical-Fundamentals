@@ -48,7 +48,7 @@ CORE_CARDS = {
                  (r"$x^{(k+1)} = x^{(k)} + \Delta^{(k)}$",),
                  "Replace each equation by its tangent at x^(k): the curves become straight lines, and where the lines "
                  "cross is the next iterate x^(k+1). Each step is one linear system with the Jacobian J, the f' of "
-                 "several variables, solved by chapter 2."),
+                 "several variables, solved by chapter 1."),
     ), ("Linear statics is one system [K]{u} = {F}. A nonlinear analysis (large displacements, plasticity, contact) "
         "repeats it inside Newton-Raphson: the tangent stiffness [K_T] is the Jacobian of the residual "
         "{R(u)} = {F} − {f_int(u)}.",

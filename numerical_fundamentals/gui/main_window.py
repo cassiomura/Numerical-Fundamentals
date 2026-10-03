@@ -47,7 +47,7 @@ NOTE_TEXT = {"verified": "Verified", "known_difference": "Known difference", "ex
 
 def chapter_heading(chapter: int) -> str:
     info = CHAPTERS[chapter]
-    return f"{info.label}: {info.title}" if info.label == "Appendix" else f"Chapter {info.label}: {info.title}"
+    return f"Chapter {info.label}: {info.title}"
 
 class MainWindow(QMainWindow):
     def __init__(self, settings: QSettings | None = None, cases_root: Path = CASES_DIR):
@@ -341,8 +341,7 @@ class MainWindow(QMainWindow):
             self.hero.addWidget(prose_label(topic.principle, "CoreText"))
             return
         number = [t.name for t in self.topics].index(topic.name) + 1
-        info = CHAPTERS[self.chapter]
-        where = "Appendix" if info.label == "Appendix" else f"Chapter {info.label}"
+        where = f"Chapter {CHAPTERS[self.chapter].label}"
         overline = f"{where}  ·  topic {number} of {len(self.topics)}" + ("  ·  planned" if topic.planned else "")
         block = PrincipleBlock(overline, item, self.theme.text, TOPIC_PICTURE_SIZE if topic.name in ILLUSTRATIONS else None,
                                formulas=False, link=False)

@@ -75,14 +75,15 @@ def window(qt_app, tmp_path):
 
 def test_opens_on_the_overview_of_the_first_chapter(window):
     from numerical_fundamentals.gui.main_window import PAGE_OVERVIEW
-    assert window.chapter == 2 and window.stack.currentIndex() == PAGE_OVERVIEW
-    assert list(window.chapter_actions) == [2, 3, 4, 5, 6, 7]
+    assert window.chapter == 3 and window.stack.currentIndex() == PAGE_OVERVIEW      # Linear systems, chapter 1 of the story
+    assert list(window.chapter_actions) == [3, 2, 4, 5, 6, 7]
+    assert window.chapter_actions[3].text().startswith("1  Linear systems")
 
 def test_the_column_lists_overview_topics_and_compare(window):
     from numerical_fundamentals.gui.widgets import TopicList
     keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
     assert keys[1] == TopicList.OVERVIEW and keys[-1] == TopicList.COMPARE
-    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(2)]
+    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(3)]
 
 def test_every_example_of_every_topic_opens_its_interactive_view(window):
     from numerical_fundamentals.gui.main_window import OUTPUT_EXPLORER, PAGE_TOPIC
@@ -101,6 +102,7 @@ def test_every_example_of_every_topic_opens_its_interactive_view(window):
                 assert not window.note_badge.isHidden()
 
 def test_the_code_button_shows_the_core_that_runs(window):
+    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     window.topic_list.select("newton")
     window.code_button.click()
     assert not window.details.isHidden() and window.details.kind == "code"
@@ -114,6 +116,7 @@ def test_the_code_button_shows_the_core_that_runs(window):
     assert "def condition_number" in window.details.source.toPlainText()     # the topic's own code, not elimination's
 
 def test_overview_links_and_pictures_open_topics(window):
+    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     from numerical_fundamentals.gui.widgets import Illustration
     window.core_view.topic_requested.emit("newton_system")
     assert window.topic is not None and window.topic.name == "newton_system"
@@ -125,6 +128,7 @@ def test_overview_links_and_pictures_open_topics(window):
     assert window.topic.name == tiles[0].topic
 
 def test_compare_views(window):
+    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     from numerical_fundamentals.gui.main_window import PAGE_COMPARE
     from numerical_fundamentals.gui.widgets import BookTable, PlotCanvas, TopicList
     window.topic_list.select(TopicList.COMPARE)
@@ -134,6 +138,7 @@ def test_compare_views(window):
     assert robustness.findChildren(BookTable) and not robustness.findChildren(PlotCanvas)
 
 def test_theory_and_note(window):
+    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     from numerical_fundamentals.gui.widgets import Illustration
     window.topic_list.select("fixed_point")
     window.show_theory("iteration")
@@ -144,6 +149,7 @@ def test_theory_and_note(window):
     assert window.details.title.text() == "Verified"
 
 def test_the_details_panel_opens_with_a_width(window, qt_app):
+    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     window.show()
     window.topic_list.select("fixed_point")
     window.show_theory("iteration")
@@ -151,6 +157,7 @@ def test_the_details_panel_opens_with_a_width(window, qt_app):
     assert window.splitter.sizes()[2] > 0
 
 def test_another_entry_closes_the_details(window):
+    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     window.topic_list.select("fixed_point")
     window.show_theory("iteration")
     window.topic_list.select("newton")
@@ -169,6 +176,7 @@ def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
     (worse / "case.toml").write_text(worse_text, encoding="utf-8")
     (tmp_path / "cases" / "ch2_roots" / "chapter.toml").write_text('title = "t"\n[[topics]]\nname = "x"\n', encoding="utf-8")
     w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat), cases_root=tmp_path / "cases")
+    w.select_chapter(2)                                                      # the window opens on chapter 3, absent here
     assert w.log_view.toPlainText().count("error") >= 3 and w.topics == []
     w.close()
 

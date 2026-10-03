@@ -148,3 +148,10 @@ def test_notes_name_only_existing_cases():
     for path in Path(CASES_DIR).glob("*/*/case.toml"):
         for name in re.findall(r"\b([A-Z][a-z]+(?:_[A-Za-z0-9]+)+)\b", path.read_text(encoding="utf-8")):
             assert name in names, f"{path.parent.name} names {name}"
+
+
+def test_the_chapters_tell_the_story_in_order():
+    """Linear systems first, then Newton (the tool used later), then least squares, interpolation, integration, ODEs."""
+    assert [(c.folder, c.label) for c in CHAPTERS.values()] == [
+        ("ch3_linear_systems", "1"), ("ch2_roots", "2"), ("ch4_least_squares", "3"),
+        ("ch5_interpolation", "4"), ("ch6_integration", "5"), ("ch7_ode", "6")]

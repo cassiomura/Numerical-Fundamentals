@@ -129,7 +129,7 @@ THEORIES = {
     "legendre_points": Theory("Gauss-Legendre points and weights", "Choose the points too: the roots of the orthogonal polynomial P_n.",
                               (step("Legendre recurrence", r"$k\,P_k = (2k-1)\,x\,P_{k-1} - (k-1)\,P_{k-2},\quad P_0 = 1,\ P_1 = x$"),
                                step("Theorem 2.1", r"$P_n\ \mathrm{has}\ n\ \mathrm{real\ distinct\ roots\ in}\ (-1,\,1)$"),
-                               step("Points by Newton (chapter 1)", r"$z \leftarrow z - \frac{P_n(z)}{P_n'(z)},\quad z^{(0)} = \cos\frac{\pi(i + 3/4)}{n + 1/2}$"),
+                               step("Points by Newton (chapter 2)", r"$z \leftarrow z - \frac{P_n(z)}{P_n'(z)},\quad z^{(0)} = \cos\frac{\pi(i + 3/4)}{n + 1/2}$"),
                                step("Weights (2.10)", r"$w_i = \int_{-1}^{1} L_i(z)\,dz = \frac{2}{(1 - z_i^2)\,P_n'(z_i)^2}$")), "Humes 6.2, Table 2.1"),
     "gauss_formula": Theory("Gauss-Legendre on [a, b]", "A linear change of variables moves [-1, 1] to [a, b].",
                             (step("Change of variables (2.9)", r"$x = \frac{(b-a)\,z + a + b}{2},\quad dx = \frac{b-a}{2}\,dz$"),), "Humes 6.2, (2.9)"),

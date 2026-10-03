@@ -17,4 +17,4 @@ value = 3.5933118
 [note]
 kind = "known_difference"
 summary = "0.5/2 (0.77815125 + 1.6258267 + … + 1.0) = 3.59331166; every term of the table agrees with the book, which summed them with 8 digits and printed 3.5933118. The bound (1.12) is (1/12)(1/6²) log e = 0.0010053; the error is 0.0006."
-details = ["The repeated trapezoidal rule integrates the piecewise linear interpolant of chapter 5. Its error is −(b − a) h² f''(ε)/12: halving h divides it by 4.", "max |f''| on [6, 10] is log e / 36, at x = 6, because |f''(x)| = log e / x² decreases."]
+details = ["The repeated trapezoidal rule integrates the piecewise linear interpolant of chapter 4. Its error is −(b − a) h² f''(ε)/12: halving h divides it by 4.", "max |f''| on [6, 10] is log e / 36, at x = 6, because |f''(x)| = log e / x² decreases."]
