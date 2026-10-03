@@ -5,25 +5,25 @@
 # ==============================================================================
 """
 Look of the main window: Qt "Fusion" style, a palette and a style sheet built
-from a Theme. Every colour is defined here once, including the colours of the
-matplotlib figures (mpl_colors). The look comes from where numerical methods
-are done by hand: LIGHT is an engineering computation pad (pale green ruled
-paper, graphite, fountain-pen blue, a red pencil for what is wrong); DARK is
-modern and near-black, with one blue accent. Headings use Bahnschrift, Windows' version of the DIN 1451
-technical lettering; equations stay in Computer Modern, the textbook face.
-Steps are marked by a numbered heading over a rule, not by filled bars. The
-series colours of the light figures were checked for colour-vision deficiency
-and contrast (adjacent pairs, OKLab). Icons are SVG files in assets/,
-recolored for each theme by icon().
+from the Theme. Every colour is defined here once, including the colours of the
+matplotlib figures (mpl_colors, from palette.py) and the Python code
+(CODE_COLORS). One dark look only, after 3Blue1Brown's videos and the colours of
+manim, its animation library: a near-black screen, blue for the function or the
+main object, yellow for what is being computed now, teal for the solution, red
+for an error, gold for a step. Headings use Bahnschrift; equations stay in
+Computer Modern, the textbook face. Sections are marked by a heading over a
+rule, not by filled bars. Icons are SVG files in assets/, recolored by icon().
 """
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QPainter, QPalette, QPixmap
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
+
+from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 APP_ICON_PATH = ASSETS_DIR / "app_icon.svg"         # a curve crossing the axis at its root
@@ -40,6 +40,7 @@ class Theme:
     raised: str              # inputs, chips, code box
     border: str              # separators, input borders
     text: str                # text and equations
+    prose: str               # paragraphs of explanation: a softer white for long reading
     muted: str               # labels, secondary text
     disabled: str
     heading: str             # view title, welcome title
@@ -68,55 +69,57 @@ class Theme:
     radius: int              # blocks and panels
     button_radius: int
 
-LIGHT = Theme(                                         # the computation pad
-    name="light", window="#eef2ea", surface="#fbfcf8", raised="#ffffff", border="#cbd8c6",
-    text="#222b27", muted="#5e6b64", disabled="#a3aea6", heading="#222b27",
-    accent="#1d5ba6", on_accent="#ffffff", highlight="#e6eef7",
-    bar_current="#1d5ba6", bar_done="#8fa197", bar_locked="#cbd8c6", bar_text="#1d5ba6", bar_locked_text="#a3aea6",
-    primary="#1d5ba6", primary_hover="#174a88", primary_text="#ffffff", primary_disabled="#c5d0ca",
-    primary_disabled_text="#ffffff", progress="#1d5ba6", tooltip="#222b27", tooltip_text="#fbfcf8",
-    ok="#2b7a4b", warning="#a86a08", error="#b83a2e", brand="#c27c0e", toolbar="#fbfcf8", radius=2, button_radius=3,
-    failure="#9b3a4a")
+THEME = Theme(                                         # the 3Blue1Brown screen
+    name="manim", window="#161616", surface=manim.BACKGROUND, raised="#262626", border="#333333",
+    text=manim.WHITE, prose="#dcdcdc", muted="#9a9a9a", disabled="#5e5e5e", heading="#ffffff",
+    accent=manim.BLUE, on_accent="#111111", highlight="#21343a",
+    bar_current="#3a3a3a", bar_done="#2e2e2e", bar_locked="#1a1a1a", bar_text=manim.WHITE, bar_locked_text="#717171",
+    primary=manim.BLUE, primary_hover="#7fd3e6", primary_text="#111111", primary_disabled="#333333",
+    primary_disabled_text="#7a7a7a", progress=manim.BLUE, tooltip="#2a2a2a", tooltip_text=manim.WHITE,
+    ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, brand=manim.GOLD, toolbar="#161616", radius=6,
+    button_radius=6, failure=manim.MAROON)
 
-DARK = Theme(                                          # modern near-black, one blue accent (the original dark theme)
-    name="dark", window="#0f0f0f", surface="#212121", raised="#272727", border="#3f3f3f",
-    text="#f1f1f1", muted="#aaaaaa", disabled="#6b6b6b", heading="#f1f1f1",
-    accent="#3ea6ff", on_accent="#0f0f0f", highlight="#1b2a3d",
-    bar_current="#263850", bar_done="#2e2e2e", bar_locked="#1a1a1a", bar_text="#f1f1f1", bar_locked_text="#717171",
-    primary="#f1f1f1", primary_hover="#d9d9d9", primary_text="#0f0f0f", primary_disabled="#3f3f3f",
-    primary_disabled_text="#8a8a8a", progress="#ff0033", tooltip="#3a3a3a", tooltip_text="#f1f1f1",
-    ok="#5fd38d", warning="#f0b429", error="#ff6b6b", brand="#f29a2e", toolbar="#0f0f0f", radius=12, button_radius=16,
-    failure="#e57373")
+CODE_COLORS = {"background": "#1E1E1E", "default": "#D4D4D4", "keyword": "#569CD6", "control": "#C586C0",
+               "function": "#DCDCAA", "class": "#4EC9B0", "variable": "#9CDCFE", "number": "#B5CEA8",
+               "string": "#CE9178", "comment": "#6A9955", "line": "#2a3a40"}   # VS Code's Dark+ (Pylance's semantic colours)
 
 HEADING_FONT = "Bahnschrift"          # DIN 1451 technical lettering (Windows 10 and later); Qt falls back if missing
 NUMBER_FONT = "Cambria"               # the digits of results and book tables
-
-THEMES = {theme.name: theme for theme in (LIGHT, DARK)}
+PROSE_FONT = "Cambria"                # the explanations: a serif made for reading on screen, beside Computer Modern
 
 def style_sheet(t: Theme) -> str:
     return f"""
-QMainWindow, QWidget#SidePanel, QScrollArea#SideScroll, QStatusBar {{ background: {t.window}; }}
-QScrollArea#SideScroll, QScrollArea#TheoryScroll {{ border: none; }}
-QFrame#StepBlock {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: {t.radius}px; }}
-QWidget#StepTitleBar {{ background: transparent; border-bottom: 2px solid {t.bar_locked}; }}
-QWidget#StepTitleBar[state="current"] {{ border-bottom-color: {t.bar_current}; }}
-QWidget#StepTitleBar[state="done"] {{ border-bottom-color: {t.bar_done}; }}
-QWidget#StepTitleBar QLabel {{ color: {t.muted}; }}
-QWidget#StepTitleBar[state="current"] QLabel {{ color: {t.bar_text}; }}
-QWidget#StepTitleBar[state="locked"] QLabel {{ color: {t.bar_locked_text}; }}
-QLabel#StepTitle {{ font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
+QMainWindow, QStatusBar {{ background: {t.window}; }}
+QScrollArea#TheoryScroll, QScrollArea#TopicScroll, QScrollArea#ResultScroll {{ border: none; }}
+QListWidget#TopicList {{ background: {t.window}; border: none; border-right: 1px solid {t.border}; padding: 6px 0px;
+                         font-size: 10pt; outline: 0; }}
+QListWidget#TopicList::item {{ color: {t.text}; padding: 5px 12px; border-left: 3px solid transparent; }}
+QListWidget#TopicList::item:hover {{ background: {t.highlight}; }}
+QListWidget#TopicList::item:selected {{ background: {t.highlight}; color: {t.accent}; border-left: 3px solid {t.accent}; }}
+QListWidget#TopicList::item:disabled {{ color: {t.muted}; }}
+QWidget#TopicBody, QScrollArea#TopicScroll, QWidget#ResultBody, QScrollArea#ResultScroll {{ background: {t.surface}; }}
+QWidget#SectionHeading {{ background: transparent; border-bottom: 2px solid {t.bar_current}; }}
+QLabel#SectionTitle {{ color: {t.bar_text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
+QLabel#TopicPrinciple, QLabel#CoreText, QLabel#Prose, QLabel#TheorySummary, QLabel#CodePart {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
+QLabel#Planned {{ color: {t.warning}; }}
+QLabel#Placeholder {{ color: {t.muted}; font-size: 10pt; }}
+QToolButton#CodeButton {{ color: {t.accent}; background: {t.raised}; border: 1px solid {t.border}; border-radius: {t.button_radius}px;
+                          padding: 2px 10px; font-family: Consolas; }}
+QToolButton#CodeButton:hover, QToolButton#CodeButton[open="true"] {{ color: {t.on_accent}; background: {t.accent}; border-color: {t.accent}; }}
+QLabel#CodePart {{ font-size: 11pt; padding: 6px 6px; border-left: 3px solid transparent; border-bottom: 1px solid {t.border}; }}
+QLabel#CodePart:hover, QLabel#CodePart[current="true"] {{ background: {t.highlight}; border-left: 3px solid {t.accent}; }}
 QLabel#Digits {{ font-family: "{NUMBER_FONT}"; font-size: 13pt; }}
 QWidget#EquationRow {{ border-left: 3px solid transparent; border-radius: 3px; }}
 QWidget#EquationRow[highlighted="true"] {{ background: {t.highlight}; border-left: 3px solid {t.accent}; }}
-QLabel#EquationNumber {{ color: {t.accent}; }}
+QLabel#EquationNumber {{ color: {t.muted}; font-family: "{PROSE_FONT}"; font-size: 11pt; }}
 QToolButton#HelpMark {{ color: {t.muted}; background: {t.raised}; border: 1px solid {t.border}; border-radius: 8px;
                         font-size: 7pt; font-weight: 700; min-width: 16px; max-width: 16px; min-height: 16px; max-height: 16px; }}
 QToolButton#HelpMark:hover {{ color: {t.accent}; border-color: {t.accent}; }}
 QToolButton#HelpMark[open="true"] {{ color: {t.on_accent}; background: {t.accent}; border-color: {t.accent}; }}
 QLabel#Value {{ color: {t.text}; }}
-QLabel#Muted, QLabel#TheorySummary {{ color: {t.muted}; }}
+QLabel#Muted {{ color: {t.muted}; }}
 QLabel#TableHeader {{ color: {t.muted}; font-weight: 600; border-bottom: 1px solid {t.border}; }}
-QWidget#ViewTitleBar {{ background: {t.surface if t is LIGHT else t.window}; border-bottom: 1px solid {t.border}; }}
+QWidget#ViewTitleBar {{ background: {t.window}; border-bottom: 1px solid {t.border}; }}
 QLabel#ViewTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
 QLabel#ViewSubtitle {{ color: {t.muted}; }}
 QFrame#TheoryPanel, QWidget#TheoryBody {{ background: {t.surface}; }}
@@ -126,8 +129,8 @@ QLabel#TheoryTitle {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size:
 QLabel#StepNumber {{ color: {t.accent}; font-weight: 700; }}
 QLabel#StepHeading {{ color: {t.text}; font-weight: 600; }}
 QLabel#CodeName {{ color: {t.accent}; font-family: Consolas; }}
-QPlainTextEdit#CodeSource {{ background: {t.raised}; color: {t.text}; border: 1px solid {t.border}; border-radius: {t.radius}px;
-                             font-family: Consolas; font-size: 8.5pt; }}
+QPlainTextEdit#CodeSource {{ background: {CODE_COLORS["background"]}; color: {CODE_COLORS["default"]}; border: 1px solid {t.border}; border-radius: {t.radius}px;
+                             font-family: Consolas; font-size: 10pt; }}
 QToolButton#CloseTheory {{ border: none; color: {t.muted}; font-size: 11pt; }}
 QToolButton#CloseTheory:hover {{ color: {t.text}; }}
 QPushButton {{ padding: 5px 12px; color: {t.text}; border: 1px solid {t.border}; border-radius: {t.button_radius}px; background: {t.raised}; }}
@@ -136,8 +139,8 @@ QPushButton:disabled {{ color: {t.disabled}; background: {t.window}; }}
 QPushButton#Accent {{ background: {t.primary}; color: {t.primary_text}; border: none; font-weight: 600; padding: 7px 12px; }}
 QPushButton#Accent:hover {{ background: {t.primary_hover}; }}
 QPushButton#Accent:disabled {{ background: {t.primary_disabled}; color: {t.primary_disabled_text}; }}
-QPushButton#LogToggle, QPushButton#ThemeToggle {{ border: none; background: transparent; color: {t.muted}; padding: 1px 10px; }}
-QPushButton#LogToggle:checked, QPushButton#ThemeToggle:checked {{ color: {t.accent}; font-weight: 600; }}
+QPushButton#LogToggle {{ border: none; background: transparent; color: {t.muted}; padding: 1px 10px; }}
+QPushButton#LogToggle:checked {{ color: {t.accent}; font-weight: 600; }}
 QProgressBar {{ border: none; border-radius: 2px; background: {t.border}; max-height: 4px; }}
 QProgressBar::chunk {{ background: {t.progress}; border-radius: 2px; }}
 QPlainTextEdit {{ background: {t.surface}; color: {t.text}; border: none; border-top: 1px solid {t.border}; font-family: Consolas; font-size: 9pt; }}
@@ -166,8 +169,33 @@ QLabel#StepperPosition {{ color: {t.muted}; }}
 QWidget#CoreView, QWidget#CoreBody {{ background: {t.surface}; }}
 QLabel#CoreTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 20pt; font-weight: 300; }}
 QLabel#CoreItemTitle {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
-QLabel#CoreBridge {{ color: {t.muted}; }}
+QLabel#CoreOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 10pt; }}
+QLabel#CoreGoal {{ color: {t.heading}; font-family: "{PROSE_FONT}"; font-size: 12pt; font-style: italic; }}
+QLabel#CoreHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 15pt; font-weight: 600; }}
+QFrame#CoreRule {{ color: {t.border}; background: {t.border}; max-height: 1px; border: none; }}
+QFrame#CoreAside {{ border: none; border-left: 3px solid {t.accent}; }}
+QFrame#CoreAside[kind="bridge"] {{ border-left-color: {t.warning}; }}
+QFrame#CoreAside[kind="note"] {{ border-left-color: {t.text}; }}
 QLabel#CaseLink {{ color: {t.accent}; }}
+QWidget#Explorer {{ background: {t.surface}; }}
+QWidget#ExplorerSide {{ background: {t.surface}; border-left: 1px solid {t.border}; }}
+QLabel#ReadoutTitle {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10pt; padding-top: 8px; }}
+QLabel#ReadoutValue {{ font-family: "{NUMBER_FONT}"; font-size: 19pt; }}
+QLabel#ReadoutValue[kind="exact"] {{ color: {t.heading}; }}
+QLabel#ReadoutValue[kind="rule"] {{ color: {manim.TEAL}; }}
+QLabel#ReadoutValue[kind="error"] {{ color: {manim.RED}; font-size: 15pt; }}
+QLabel#ReadoutValue[kind="plain"] {{ color: {t.text}; font-size: 13pt; }}
+QLabel#ReadoutValue[kind="chosen"] {{ color: {manim.YELLOW}; }}
+QPushButton#ExplorerChoice {{ border: 1px solid {t.border}; border-radius: 4px; background: transparent; color: {t.muted}; padding: 3px 10px; }}
+QPushButton#ExplorerChoice:checked {{ color: {manim.YELLOW}; border-color: {manim.YELLOW}; }}
+QPushButton#ExplorerChoice:hover {{ color: {t.text}; }}
+QScrollArea#ExplorerScroll, QScrollArea#ExplorerScroll > QWidget > QWidget {{ background: {t.surface}; border: none; }}
+QLabel#ReadoutNote {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 11pt; }}
+QLabel#ExplorerCount {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 13pt; min-width: 150px; }}
+QSlider#ExplorerSlider::groove:horizontal {{ height: 4px; background: {t.border}; border-radius: 2px; }}
+QSlider#ExplorerSlider::sub-page:horizontal {{ background: {manim.TEAL}; border-radius: 2px; }}
+QSlider#ExplorerSlider::handle:horizontal {{ background: {manim.WHITE}; width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; }}
+QSlider#ExplorerSlider::handle:horizontal:hover {{ background: {manim.YELLOW}; }}
 QLabel#Check[ok="true"] {{ color: {t.ok}; font-weight: 700; }}
 QLabel#Check[ok="false"] {{ color: {t.error}; font-weight: 700; }}
 QTabWidget::pane {{ border: none; border-top: 1px solid {t.border}; }}
@@ -192,16 +220,11 @@ def palette(t: Theme) -> QPalette:
         result.setColor(QPalette.Disabled, role, QColor(t.disabled))
     return result
 
-def apply_style(app: QApplication, theme: Theme = LIGHT) -> None:
+def apply_style(app: QApplication, theme: Theme = THEME) -> None:
     app.setStyle("Fusion")
     app.setPalette(palette(theme))
     app.setFont(QFont("Segoe UI", 9))
     app.setStyleSheet(style_sheet(theme))
-
-def system_theme_name() -> str:
-    """ "dark" when Windows is in dark mode (used on the first run), otherwise "light"."""
-    hints = QGuiApplication.styleHints()
-    return "dark" if hints is not None and hints.colorScheme() == Qt.ColorScheme.Dark else "light"
 
 def window_icon() -> QIcon:
     """The application icon: a curve crossing the axis at its root, marked in the brand orange."""
@@ -239,11 +262,9 @@ def icon(name: str, color: str, on_color: str | None = None, badge: str | None =
             result.addPixmap(icon_pixmap(name, on_color, size, badge, badge_color), QIcon.Normal, QIcon.On)
     return result
 
-def mpl_colors(t: Theme) -> dict:
-    """Colours of the matplotlib figures in this theme (keys of figures.DEFAULT_COLORS)."""
-    # fixed order; the light set validated (OKLab, Machado CVD sim) on its surface: CVD 12.0, normal 19.6
-    series = (("#1d5ba6", "#b83a2e", "#7a4fa3", "#c27c0e", "#c04f8a", "#8c6d1f") if t is LIGHT else
-              ("#3ea6ff", "#ff6b6b", "#5fd38d", "#f29a2e", "#c39bd3", "#aaaaaa"))
-    return {"background": t.surface, "ink": t.text, "muted": t.muted, "grid": t.border, "grid_minor": t.highlight
-            if t is not LIGHT else "#e3ebe0", "curve": series[0], "accent": t.accent, "highlight": series[1],
-            "past": t.disabled, "series": series, "heading_font": HEADING_FONT}
+def mpl_colors(t: Theme = THEME) -> dict:
+    """Colours of the matplotlib figures (keys of figures.DEFAULT_COLORS): manim's, on its screen."""
+    series = (manim.BLUE, manim.YELLOW, manim.TEAL, manim.GOLD, manim.PURPLE, manim.RED)
+    return {"background": t.surface, "ink": t.text, "muted": manim.GREY, "grid": manim.GRID, "grid_minor": manim.GRID,
+            "curve": manim.BLUE, "accent": manim.TEAL, "highlight": manim.YELLOW, "past": "#6A6A6A",
+            "series": series, "heading_font": "cmr10"}

@@ -4,34 +4,18 @@
 #                          Title: test_expressions.py
 # ==============================================================================
 import math
-from fractions import Fraction as F
 
 import pytest
 
-from numerical_fundamentals.arithmetic import DOUBLE, FloatingPointSystem
 from numerical_fundamentals.expressions import ExpressionError, parse
 
 def test_double_value():
     assert parse("x^2 - 5").value(x=3) == 4.0
     assert parse("2*x - cos(x)").value(x=0.5) == pytest.approx(1 - math.cos(0.5))
 
-def test_literals_are_exact_in_t_digits():
-    fps = FloatingPointSystem(digits=4)
-    phi4 = parse("2.08/(x + 0.96)")
-    assert phi4(fps, x=F("1.2")).fraction() == F("0.963")              # 2.08 / 2.16 = 0.96296... -> 0.9630
-
-def test_every_operation_is_rounded_and_counted():
-    fps = FloatingPointSystem(digits=3)
-    start = fps.count.copy()
-    assert parse("(4.26 + 9.24) + 5.04", variables=())(fps).fraction() == F("18.5")
-    assert parse("4.26 + (9.24 + 5.04)", variables=())(fps).fraction() == F("18.6")
-    assert (fps.count - start).additions == 4
-
-def test_integer_powers_are_repeated_multiplications():
-    fps = FloatingPointSystem(digits=6)
-    start = fps.count.copy()
-    parse("x^3")(fps, x=2)
-    assert (fps.count - start).multiplications == 2
+def test_order_of_operations_follows_the_parentheses():
+    assert parse("(0.1 + 0.2) + 0.3", variables=()).value() == (0.1 + 0.2) + 0.3
+    assert parse("0.1 + (0.2 + 0.3)", variables=()).value() == 0.1 + (0.2 + 0.3)
 
 def test_constants_and_functions():
     assert parse("sqrt(5)", variables=()).value() == pytest.approx(math.sqrt(5))
@@ -53,12 +37,7 @@ def test_unknown_variable_and_missing_value():
 def test_one_variable_functions_whatever_the_name():
     g = parse("theta - sin(theta)*cos(theta)", variables=("theta",))
     assert g.value_at(0.0) == 0.0
-    assert float(g.at(FloatingPointSystem(digits=4), 1)) == pytest.approx(1 - math.sin(1) * math.cos(1), abs=1e-3)
-
-def test_value_does_not_touch_the_shared_double_count():
-    start = DOUBLE.count.copy()
-    parse("x*x + 1").value(x=2)
-    assert (DOUBLE.count - start).total == 0
+    assert g.value_at(1.0) == pytest.approx(1 - math.sin(1) * math.cos(1))
 
 @pytest.mark.parametrize("text, latex", [
     ("x^2 - 5", "x^{2} - 5"),
@@ -81,7 +60,7 @@ def test_every_latex_renders_with_mathtext():
         parser.parse("$" + parse(text, variables=("x", "theta")).latex() + "$")
 
 @pytest.mark.parametrize("text, message", [
-    ("x^1000000000", "at most 100"),        # would take hours in t-digit arithmetic
+    ("x^1000000000", "at most 100"),        # almost certainly a typing mistake
     ("1e999999999", "too large"),           # would build a number with a billion digits
     ("2^3^2", "integer"),                   # a power of a power: the message must still be readable
 ])

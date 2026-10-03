@@ -7,22 +7,23 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from numerical_fundamentals.cases import load_cases
+from numerical_fundamentals.cases import CHAPTERS, load_topics
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.results import Column, IterationTable
+
+pytestmark = pytest.mark.gui
 
 @pytest.fixture(scope="session")
 def qt_app():
     from PySide6.QtWidgets import QApplication
     app = QApplication.instance() or QApplication([])
-    style.apply_style(app, style.LIGHT)
+    style.apply_style(app)
     yield app
 
-def test_every_icon_renders_in_both_themes(qt_app):
-    for theme in (style.LIGHT, style.DARK):
-        for name in style.ICON_NAMES:
-            assert not style.icon(name, theme.text).isNull()
+def test_every_icon_renders(qt_app):
+    for name in style.ICON_NAMES:
+        assert not style.icon(name, style.THEME.text).isNull()
     assert not style.window_icon().isNull()
 
 def test_stepper_moves_and_emits(qt_app):
@@ -36,17 +37,33 @@ def test_stepper_moves_and_emits(qt_app):
     stepper.buttons["next"].click()
     assert seen == [0, 1] and stepper.buttons["first"].isEnabled()
 
-def test_book_table_and_core_view(qt_app):
+def test_book_table_and_overview(qt_app):
     from numerical_fundamentals.gui.widgets import BookTable, CoreView
     table = BookTable()
     table.set_table(IterationTable("t", (Column("i", "i"), Column("x", "x_i")), ((0, 2.5), (1, 2.25))))
     table.highlight_row(1)
     assert table.rowCount() == 2 and table.item(1, 1).text() == "2.25" and table.currentRow() == 1
     view = CoreView()
-    requested = []
-    view.case_requested.connect(requested.append)
-    view.show_card(CORE_CARDS[2], {c.name: c.title for c in load_cases(2)}, style.LIGHT.text)
-    assert view.body.layout().count() > 10
+    topics = load_topics(2)
+    view.show_card(CORE_CARDS[2], "Chapter 1", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
+    assert view.column.layout().count() > 10
+
+def test_every_illustration_renders_as_a_picture(qt_app):
+    from numerical_fundamentals.gui.widgets import TILE_SIZE, illustration_pixmap
+    from numerical_fundamentals.illustrations import ILLUSTRATIONS
+    for topic in ILLUSTRATIONS:
+        assert not illustration_pixmap(topic, TILE_SIZE.width(), TILE_SIZE.height()).isNull(), topic
+
+def test_the_code_is_coloured_as_in_vs_code(qt_app):
+    from PySide6.QtGui import QColor
+    from numerical_fundamentals.gui.code_notes import METHOD_CODE
+    from numerical_fundamentals.gui.widgets import DetailsPanel
+    panel = DetailsPanel()
+    panel.show_code(METHOD_CODE["newton"], "Newton", style.CODE_COLORS["line"])
+    first = panel.source.document().firstBlock().layout().formats()        # def newton(...): def, newton, f, df, ...
+    colors = {panel.source.document().firstBlock().text()[f.start:f.start + f.length]: f.format.foreground().color()
+              for f in first}
+    assert colors["def"] == QColor(style.CODE_COLORS["keyword"]) and colors["newton"] == QColor(style.CODE_COLORS["function"])
 
 @pytest.fixture
 def window(qt_app, tmp_path):
@@ -56,159 +73,137 @@ def window(qt_app, tmp_path):
     yield w
     w.close()
 
-def test_opens_on_the_core_card_of_chapter_1(window):
-    from numerical_fundamentals.gui.main_window import PAGE_CORE
-    assert window.chapter == 1 and window.stack.currentIndex() == PAGE_CORE
-    assert all(action.isEnabled() for action in window.chapter_actions.values())                # every chapter is built
+def test_opens_on_the_overview_of_the_first_chapter(window):
+    from numerical_fundamentals.gui.main_window import PAGE_OVERVIEW
+    assert window.chapter == 2 and window.stack.currentIndex() == PAGE_OVERVIEW
+    assert list(window.chapter_actions) == [2, 3, 4, 5, 6, 7, 1]               # floating point is the appendix, last
+    assert window.chapter_actions[1].text().startswith("Appendix")
 
-def test_every_case_opens_and_steps(window):
-    from numerical_fundamentals.gui.main_window import PAGE_CASE
-    for chapter in (1, 2, 3, 4, 5, 6, 7):
+def test_the_column_lists_overview_topics_and_compare(window):
+    from numerical_fundamentals.gui.widgets import TopicList
+    keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
+    assert keys[1] == TopicList.OVERVIEW and keys[-1] == TopicList.COMPARE
+    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(2)]
+
+def test_every_example_of_every_topic_opens_its_interactive_view(window):
+    from numerical_fundamentals.gui.main_window import OUTPUT_EXPLORER, PAGE_TOPIC
+    for chapter in CHAPTERS:
         window.select_chapter(chapter)
-        for index in range(1, window.case_box.count()):
-            window.case_box.setCurrentIndex(index)
-            window.on_case_activated(index)
-            assert window.result is not None and window.stack.currentIndex() == PAGE_CASE
-            window.stepper.buttons["first"].click()
-            assert window.table.currentRow() in (0, -1)          # -1: a method without rows (no sign change)
-            assert not window.note_badge.isHidden()
+        for topic in window.topics:
+            window.topic_list.select(topic.name)
+            assert window.stack.currentIndex() == PAGE_TOPIC and window.topic is topic
+            if topic.planned:
+                assert window.case is None and not window.planned_label.isHidden()
+                continue
+            for case in window.examples:
+                window.open_example(case)
+                assert window.explorer is not None, case.name                   # every topic is interactive
+                assert window.output.currentIndex() == OUTPUT_EXPLORER and window.run_button.isHidden()
+                assert not window.note_badge.isHidden()
 
-def test_arithmetic_switch_reruns_the_case(window):
-    window.select_chapter(2)
-    window.open_case_by_name("Bisection_sqrt5")
-    window.arithmetic_combo.setCurrentIndex(1)
-    window.digits_spin.setValue(2)
-    window.run_button.click()
-    assert window.result.stop_reason.value == "stalled"
+def test_the_code_button_shows_the_core_that_runs(window):
+    window.topic_list.select("newton")
+    window.code_button.click()
+    assert not window.details.isHidden() and window.details.kind == "code"
+    assert "x_new = x - f(x) / df(x)" in window.details.source.toPlainText()
+    assert '"""' not in window.details.source.toPlainText()                    # the code explains itself: no docstring
+    window.details.mark_part(window.details.parts[0])
+    assert window.details.source.extraSelections()
+    window.select_chapter(3)
+    window.topic_list.select("conditioning")
+    window.code_button.click()
+    assert "def condition_number" in window.details.source.toPlainText()     # the topic's own code, not elimination's
 
-def test_core_links_open_cases(window):
-    window.select_chapter(2)
-    window.core_view.case_requested.emit("Newton_bad_start")
-    assert window.case.name == "Newton_bad_start"
+def test_overview_links_and_pictures_open_topics(window):
+    from numerical_fundamentals.gui.widgets import Illustration
+    window.core_view.topic_requested.emit("newton_system")
+    assert window.topic is not None and window.topic.name == "newton_system"
+    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "newton_system"
+    window.topic_list.select(window.topic_list.OVERVIEW)
+    tiles = [tile for tile in window.core_view.findChildren(Illustration) if tile.isVisibleTo(window.core_view)]
+    assert [tile.topic for tile in tiles] == [t.name for t in window.topics]
+    tiles[0].clicked.emit(tiles[0].topic)
+    assert window.topic.name == tiles[0].topic
 
 def test_compare_views(window):
     from numerical_fundamentals.gui.main_window import PAGE_COMPARE
-    window.select_chapter(2)
-    window.compare_action.setChecked(True)
-    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 4
-    window.select_chapter(1)
-    window.compare_action.setChecked(True)
-    assert window.compare_tabs.count() == 1
-
-def test_a_table_comparison_has_no_empty_plot(window):
-    from numerical_fundamentals.gui.widgets import BookTable, PlotCanvas
-    window.select_chapter(2)
-    window.compare_action.setChecked(True)
+    from numerical_fundamentals.gui.widgets import BookTable, PlotCanvas, TopicList
+    window.topic_list.select(TopicList.COMPARE)
+    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 3
     robustness = window.compare_tabs.widget(2)
     assert window.compare_tabs.tabText(2) == "Robustness"
     assert robustness.findChildren(BookTable) and not robustness.findChildren(PlotCanvas)
+    window.select_chapter(1)
+    keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
+    assert TopicList.COMPARE not in keys                                       # the appendix has no Compare
 
-def test_theory_note_and_theme(window):
-    window.select_chapter(2)
-    window.open_case_by_name("Bisection_sqrt5")
-    window.show_theory("midpoint")
-    assert not window.theory_panel.isHidden()
+def test_theory_and_note(window):
+    from numerical_fundamentals.gui.widgets import Illustration
+    window.topic_list.select("fixed_point")
+    window.show_theory("iteration")
+    assert not window.details.isHidden() and window.details.kind == "theory"
+    assert not window.details.findChildren(Illustration)       # the topic's picture already stands beside the equations
+    window.run()
     window.show_note()
-    assert window.theory_panel.title.text() == "Verified"
-    window.set_theme(True)
-    assert window.theme.name == "dark" and window.settings.value("theme") == "dark"
+    assert window.details.title.text() == "Verified"
+
+def test_the_details_panel_opens_with_a_width(window, qt_app):
+    window.show()
+    window.topic_list.select("fixed_point")
+    window.show_theory("iteration")
+    qt_app.processEvents()
+    assert window.splitter.sizes()[2] > 0
+
+def test_another_entry_closes_the_details(window):
+    window.topic_list.select("fixed_point")
+    window.show_theory("iteration")
+    window.topic_list.select("newton")
+    assert window.details.isHidden()
 
 def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
     from numerical_fundamentals.gui.main_window import MainWindow
-    bad = tmp_path / "cases" / "ch1_floating_point" / "Bad"
+    bad = tmp_path / "cases" / "ch2_roots" / "Bad"
     bad.mkdir(parents=True)
     (bad / "case.toml").write_text("order = ", encoding="utf-8")
-    worse = tmp_path / "cases" / "ch1_floating_point" / "Worse"         # a number that cannot be computed
+    worse = tmp_path / "cases" / "ch2_roots" / "Worse"                       # a number that cannot be computed
     worse.mkdir(parents=True)
-    worse_text = "order = 2\ntitle = \"t\"\n[problem]\nkind = \"root\"\nf = \"x\"\npoints = [1, 2]\nexact = \"1/0\"\n[method]\nname = \"isolate_by_table\"\n[note]\nkind = \"verified\"\nsummary = \"s\"\n"
+    worse_text = ("order = 2\ntitle = \"t\"\n[problem]\nkind = \"root\"\nf = \"x\"\ndf = \"1\"\nx0 = 1\nexact = \"1/0\"\n"
+                  "[method]\nname = \"newton\"\nprecision = 0.1\n[note]\nkind = \"verified\"\nsummary = \"s\"\n")
     (worse / "case.toml").write_text(worse_text, encoding="utf-8")
+    (tmp_path / "cases" / "ch2_roots" / "chapter.toml").write_text('title = "t"\n[[topics]]\nname = "x"\n', encoding="utf-8")
     w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat), cases_root=tmp_path / "cases")
-    assert w.log_view.toPlainText().count("error") >= 2 and w.case_box.count() == 1
+    assert w.log_view.toPlainText().count("error") >= 3 and w.topics == []
     w.close()
 
-def test_the_note_applies_only_to_the_case_arithmetic(window):
-    window.select_chapter(2)
-    window.open_case_by_name("Bisection_sqrt5")
-    assert window.note_badge.note is not None
-    window.arithmetic_combo.setCurrentIndex(1)
-    window.digits_spin.setValue(2)
-    window.run()
-    assert window.note_badge.note is None and "own arithmetic" in window.note_text.text()
-    window.arithmetic_combo.setCurrentIndex(0)
-    window.run()
-    assert window.note_badge.note is window.case.note
+def test_the_trapezoid_view_answers_the_slider_and_the_mouse(window):
+    from matplotlib.backend_bases import MouseEvent
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    window.select_chapter(6)
+    window.topic_list.select("trapezoids")
+    explorer = window.explorer
+    slider = explorer.sliders["n"]
+    assert explorer.settings["n"] == 8 and explorer.state.n == 8                   # the book's example first
+    assert f"{explorer.state.total:.10f}" in explorer.readout_labels[1][1].text()
+    slider.setValue(2)                                                             # n = 3 (the slider's index)
+    assert explorer.state.n == 3 and "3 trapezoids" in explorer.readout_labels[1][0].text()
+    ax = explorer.plot.figure.axes[0]
+    x, y = ax.transData.transform((8.0, 0.4))                                      # inside the second of three
+    explorer.on_move(MouseEvent("motion_notify_event", explorer.plot.canvas, x, y))
+    assert explorer.hovered == 1 and explorer.chosen.text() == f"{explorer.state.areas[1]:.8f}"
+    explorer.set_hovered(None)
+    assert explorer.detail.isHidden()
+    window.keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier))   # the arrows move the slider
+    assert explorer.state.n == 4
+    window.topic_list.select(window.topic_list.OVERVIEW)
+    assert window.explorer is None
 
-def test_the_side_panel_is_never_cut(window):
-    """No horizontal scroll bar: the side panel widens to its widest content, also after a theme change."""
-    from PySide6.QtCore import Qt
-    window.select_chapter(2)
-    window.set_theme(True)
-    window.open_case_by_name("Newton_bad_start")
-    side = window.side_scroll
-    assert side.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
-    assert side.minimumWidth() >= side.widget().minimumSizeHint().width()
-
-def test_a_new_chapter_forgets_the_previous_case(window):
-    window.open_case_by_name("Sum_left_first")
-    window.select_chapter(2)
-    assert window.problem_info.text() == "" and window.view_combo.count() == 0
-
-def test_the_theory_panel_opens_with_a_width(window, qt_app):
-    window.show()
-    window.select_chapter(2)
-    window.open_case_by_name("Fixed_point_two_over_x_plus_one")
-    window.show_theory(window.method_block.rows[0].equation.key)
-    qt_app.processEvents()
-    assert window.splitter.sizes()[2] > 0
-
-def test_choosing_no_case_returns_to_the_core_card(window):
-    from numerical_fundamentals.gui.main_window import PAGE_CORE
-    window.select_chapter(2)
-    window.open_case_by_name("Bisection_sqrt5")
-    window.case_box.setCurrentIndex(0)
-    window.on_case_activated(0)
-    assert window.case is None and window.stack.currentIndex() == PAGE_CORE and window.note_badge.note is None
-
-def test_the_case_base_and_exponent_range_are_kept(window):
-    import dataclasses
-    window.select_chapter(1)
-    window.open_case_by_name("Sum_left_first")
-    window.case = dataclasses.replace(window.case, arithmetic={"digits": 3, "base": 2, "min_exponent": -4, "max_exponent": 4})
-    arithmetic = window.current_arithmetic()
-    assert (arithmetic.base, arithmetic.digits, arithmetic.max_exponent) == (2, 3, 4)
-
-def test_chapter_3_and_exact_arithmetic(window):
+def test_the_overview_of_linear_systems_has_the_direct_and_iterative_note(window):
+    from PySide6.QtWidgets import QLabel
     window.select_chapter(3)
-    assert window.case_box.count() >= 5
-    window.open_case_by_name("Ill_conditioned")
-    assert window.arithmetic_combo.currentText().startswith("Exact") and window.note_badge.note is not None
-    assert [v.fraction() for v in window.result.value] == [2.5, 2.5]
-    window.arithmetic_combo.setCurrentIndex(1)
-    window.digits_spin.setValue(3)
-    window.run()
-    assert window.note_badge.note is None
+    window.topic_list.select(window.topic_list.OVERVIEW)
+    texts = [label.text() for label in window.core_view.findChildren(QLabel)]
+    assert "Direct and iterative solvers" in texts
+    assert any("PCG" in text for text in texts)
 
-def test_compare_closes_the_note_of_the_previous_case(window):
-    window.select_chapter(3)
-    window.open_case_by_name("Gauss_Seidel_positive_definite")
-    window.show_note()
-    window.compare_action.setChecked(True)
-    assert window.theory_panel.isHidden()
-
-def test_exact_fractions_only_where_they_stay_small(window):
-    """phi = 2 - x^2 doubles the digits of a fraction at every iteration: exact arithmetic would hang the window."""
-    from numerical_fundamentals.gui.main_window import EXACT_INDEX
-    window.select_chapter(2)
-    window.open_case_by_name("Fixed_point_two_over_x_plus_one")
-    assert not window.arithmetic_combo.model().item(EXACT_INDEX).isEnabled()
-    window.select_chapter(3)
-    window.open_case_by_name("Gauss_three_digits")
-    assert window.arithmetic_combo.model().item(EXACT_INDEX).isEnabled()
-
-def test_opening_a_case_closes_the_previous_note(window):
-    window.select_chapter(3)
-    window.open_case_by_name("Gauss_three_digits")
-    window.show_note()
-    window.open_case_by_name("Ill_conditioned")
-    assert window.theory_panel.isHidden()

@@ -7,18 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from numerical_fundamentals.cases import CHAPTERS, CaseError, load_cases, number, read_case
-from numerical_fundamentals.problems import ExpressionProblem, LinearSystemProblem, NonlinearSystemProblem, RootProblem
+from numerical_fundamentals.cases import CHAPTERS, CaseError, load_cases, load_topics, number, read_case
+from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem, RootProblem, SeriesProblem
 
 def test_every_case_of_the_built_chapters_loads():
-    for chapter in (1, 2, 3, 4, 5, 6, 7):
+    for chapter in CHAPTERS:
         cases = load_cases(chapter)
         assert cases, f"no cases in chapter {chapter}"
         assert [c.order for c in cases] == sorted(c.order for c in cases)
         assert len({c.name for c in cases}) == len(cases)
 
 def test_problem_kinds():
-    assert all(isinstance(c.problem, ExpressionProblem) for c in load_cases(1) if c.method == "evaluate_stepwise")
+    assert all(isinstance(c.problem, SeriesProblem) for c in load_cases(1) if c.method == "exponential_series")
     assert all(isinstance(c.problem, (RootProblem, NonlinearSystemProblem)) for c in load_cases(2))
     assert all(isinstance(c.problem, LinearSystemProblem) for c in load_cases(3))
     assert set(CHAPTERS) == {1, 2, 3, 4, 5, 6, 7}
@@ -33,9 +33,10 @@ title = "t"
 [problem]
 kind = "root"
 f = "x^2 - 5"
-interval = [2, 3]
+df = "2*x"
+x0 = 2
 [method]
-name = "bisection"
+name = "newton"
 precision = 0.01
 [note]
 kind = "verified"
@@ -50,23 +51,22 @@ def write(tmp_path: Path, text: str) -> Path:
 
 def test_a_good_file(tmp_path):
     case = read_case(write(tmp_path, GOOD), chapter=2)
-    assert case.name == "Case_A" and case.parameters == {"precision": 0.01} and case.arithmetic is None
+    assert case.name == "Case_A" and case.parameters == {"precision": 0.01}
 
 @pytest.mark.parametrize("change, message", [
     (("order = 1", "ordr = 1"), "ordr"),                                  # unknown key
-    (('name = "bisection"', 'name = "bisect"'), "bisect"),                # unknown method
-    (('kind = "root"', 'kind = "expression"'), "expression"),             # method / problem mismatch
+    (('name = "newton"', 'name = "newtn"'), "newtn"),                     # unknown method
+    (('kind = "root"', 'kind = "series"'), "series"),                     # method / problem mismatch
     (("precision = 0.01", "precison = 0.01"), "precison"),                # unknown parameter
     (('kind = "verified"', 'kind = "ok"'), "ok"),                         # unknown note kind
     (('f = "x^2 - 5"', 'f = "x^0.5"'), "integer powers"),                 # bad expression
     (("[note]", '[answer_key]\ncolumns = ["a", "x"]\nrows = [[0, 2.5], [1]]\n[note]'), "row 2 has 1 value"),  # short key row
-    (("interval = [2, 3]", 'interval = [2, 3]\nexact = "1/0"'), "ZeroDivisionError"),      # a value that cannot be computed
+    (("x0 = 2", 'x0 = 2\nexact = "1/0"'), "ZeroDivisionError"),                           # a value that cannot be computed
     (('f = "x^2 - 5"', 'f = "' + "-" * 3000 + 'x"'), "too deeply nested"),             # an expression too deep to read
-    (("interval = [2, 3]\n", ""), "interval"),                                           # bisection without its interval
+    (("x0 = 2\n", ""), "x0"),                                                           # newton without its start
     (("precision = 0.01\n", ""), "precision"),                                           # a required parameter missing
-    (('name = "bisection"', 'name = "newton"'), "df"),                                   # newton without f'
-    (("[note]", '[arithmetic]\nrounding = "chop"\n[note]'), "digits"),                   # t-digit arithmetic without t
-    (("[note]", "[arithmetic]\ndigits = 0\n[note]"), "digits"),                          # t < 1
+    (('df = "2*x"\n', ""), "df"),                                                         # newton without f'
+    (("[note]", "[arithmetic]\ndigits = 3\n[note]"), "arithmetic"),                       # no arithmetic any more: IEEE double
     (("precision = 0.01", "precision = 0"), "positive"),                                 # a precision that never stops
 ])
 def test_typos_are_refused_with_the_path(tmp_path, change, message):
@@ -76,7 +76,7 @@ def test_typos_are_refused_with_the_path(tmp_path, change, message):
     assert str(path) in str(error.value) and message in str(error.value)
 
 def test_a_problem_that_is_not_a_table_is_refused(tmp_path):
-    path = write(tmp_path, GOOD.replace('[problem]\nkind = "root"\nf = "x^2 - 5"\ninterval = [2, 3]\n', 'problem = "root"\n'))
+    path = write(tmp_path, GOOD.replace('[problem]\nkind = "root"\nf = "x^2 - 5"\ndf = "2*x"\nx0 = 2\n', 'problem = "root"\n'))
     with pytest.raises(CaseError, match="problem"):
         read_case(path, chapter=2)
 
@@ -88,11 +88,49 @@ def test_load_cases_can_collect_errors(tmp_path):
     assert load_cases(2, root=tmp_path, errors=errors) == []
     assert len(errors) == 1
 
-def test_exact_arithmetic_takes_no_digits(tmp_path):
-    exact = GOOD.replace("[note]", "[arithmetic]\nexact = true\n[note]")
-    assert read_case(write(tmp_path, exact), chapter=2).arithmetic == {"exact": True}
-    with pytest.raises(CaseError, match="exact"):
-        read_case(write(tmp_path, GOOD.replace("[note]", "[arithmetic]\nexact = true\ndigits = 3\n[note]")), chapter=2)
+TOPICS = '''
+title = "Roots"
+[[topics]]
+name = "newton"
+title = "Newton"
+principle = "The root of the tangent."
+example = "Case_A"
+[[topics]]
+name = "later"
+title = "Later"
+principle = "Not yet."
+status = "planned"
+'''
+
+def test_topics_name_the_cases_of_their_chapter(tmp_path):
+    folder = tmp_path / "ch2_roots"
+    (folder / "Case_A").mkdir(parents=True)
+    (folder / "Case_A" / "case.toml").write_text(GOOD, encoding="utf-8")
+    (folder / "chapter.toml").write_text(TOPICS, encoding="utf-8")
+    topics = load_topics(2, root=tmp_path)
+    assert [(t.name, t.example, t.planned) for t in topics] == [("newton", "Case_A", False), ("later", None, True)]
+    (folder / "chapter.toml").write_text(TOPICS.replace('example = "Case_A"', 'example = "Case_B"'), encoding="utf-8")
+    with pytest.raises(CaseError, match="Case_B"):
+        load_topics(2, root=tmp_path)
+    (folder / "chapter.toml").write_text(TOPICS.replace('example = "Case_A"\n', ""), encoding="utf-8")
+    with pytest.raises(CaseError, match="needs an example"):
+        load_topics(2, root=tmp_path)
+
+def test_every_chapter_has_topics_and_every_case_belongs_to_one():
+    """Each case is the example or a variant of exactly one topic: no case is left unreachable from the window."""
+    for chapter in CHAPTERS:
+        cases = load_cases(chapter)
+        topics = load_topics(chapter, cases=cases)
+        assert topics, f"chapter {chapter} has no topics"
+        shown = [name for t in topics for name in ((t.example,) if t.example else ()) + t.variants]
+        assert sorted(shown) == sorted(c.name for c in cases), chapter
+        assert len({t.name for t in topics}) == len(topics)
+
+def test_the_syllabus_topics_are_announced():
+    """The MAP3121 syllabus: splines (chapter 5) are a topic, built or planned. Conjugate gradients were moved to the
+    Quarteroni app by the user (2026-10-03): this app keeps only the direct solvers of K u = F."""
+    assert "splines" in {t.name for t in load_topics(5)}
+    assert not {"gauss_seidel", "conjugate_gradients"} & {t.name for t in load_topics(3)}
 
 def test_notes_name_only_existing_cases():
     """A note may point to another case by its folder name; after pruning, that case must still exist."""

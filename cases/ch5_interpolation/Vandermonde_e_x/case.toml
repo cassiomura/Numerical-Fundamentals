@@ -9,8 +9,6 @@ point = 1.32
 f = "exp(x)"
 [method]
 name = "vandermonde"
-[arithmetic]
-exact = true
 [answer_key]
 columns = ["a"]
 rows = [[2.382], [-1.675], [2.05]]

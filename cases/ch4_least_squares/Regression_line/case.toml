@@ -8,8 +8,6 @@ x = [0, 1, 2, 3, 4]
 y = [0, 1, 1, 4, 4]
 [method]
 name = "normal_equations"
-[arithmetic]
-exact = true
 [answer_key]
 columns = ["gram", "rhs"]
 rows = [[[5, 10], 10], [[10, 30], 31]]

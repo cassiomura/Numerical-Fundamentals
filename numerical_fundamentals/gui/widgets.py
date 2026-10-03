@@ -4,43 +4,54 @@
 #                            Title: widgets.py
 # ==============================================================================
 """
-Building blocks of the main window in the academic "lecture" look:
+Building blocks of the main window:
 
-- StepBlock:    one step of the method as a lecture-slide block (title bar over a white body);
-- EquationRow:  one numbered equation, typeset in Computer Modern by matplotlib's
-                mathtext, with a "?" button that opens its theory;
-- ViewTitleBar: the title above the plot (what is shown, the equation and the step);
-- TheoryPanel:  the theory behind one equation (opened by its "?"), or the note of a case;
-- NoteBadge:    the note of the open case (verified, known difference, expected failure);
-- CaseBox:      the combo box of the cases, which ignores the mouse wheel unless it has the focus;
-- Stepper:      first / previous / next / last / play over the steps of a method;
-- BookTable:    the method's table in the book's layout, the current row highlighted;
-- CoreView:     the Core card of a chapter, with links to the cases;
-- PlotCanvas:   a matplotlib figure inside the window.
+- TopicList:      the left column: the chapter's Overview, its topics and Compare;
+- SectionHeading: a numbered-free heading over a rule, inside the topic page;
+- EquationRow:    one numbered equation, typeset in Computer Modern by matplotlib's
+                  mathtext, with a "?" button that opens its theory;
+- ViewTitleBar:   the title above the page (the topic, what is shown, the step);
+- DetailsPanel:   the right column: the theory behind one equation, the Python code
+                  of a method (coloured as VS Code does) with its parts, or the note of a case;
+- Illustration:   the still picture of a topic's idea (illustrations.py), clickable;
+- NoteBadge:      the note of the open case (verified, known difference, expected failure);
+- CaseBox:        a combo box that ignores the mouse wheel unless it has the focus;
+- Stepper:        first / previous / next / last / play over the steps of a method;
+- BookTable:      the method's table in the book's layout, the current row highlighted;
+- CoreView:       the Overview card of a chapter: per topic its principle, then its picture;
+- PlotCanvas:     a matplotlib figure inside the window.
 """
 import html
 import io
+import re
 from functools import cache
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit,
-                               QScrollArea, QSizePolicy, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtGui import QColor, QFont, QIcon, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor, QTextFormat
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget,
+                               QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy, QTableWidget, QTableWidgetItem, QTextEdit,
+                               QToolButton, QVBoxLayout, QWidget)
 
-from numerical_fundamentals.cases import CaseNote
+from numerical_fundamentals.cases import CaseNote, Topic
 from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.core import CoreCard
+from numerical_fundamentals.gui.code_notes import MethodCode, anchor_lines, locations, python_tokens, readable_source
+from numerical_fundamentals.gui.core import CoreCard, CoreItem
 from numerical_fundamentals.gui.equations import Equation
+from numerical_fundamentals.gui.prose import prose_html
 from numerical_fundamentals.gui.summaries import format_number
-from numerical_fundamentals.gui.theory import Theory, TheoryStep, code_location, code_source
+from numerical_fundamentals.gui.theory import Theory, TheoryStep
 from numerical_fundamentals.results import IterationTable
 
-EQUATION_FONT_SIZE = 12      # points
-EQUATION_MARGIN = 0.03       # inches of blank border (mathtext's tight crop alone cuts the end of square roots)
-STEP_STATES = ("current", "done", "locked")
+EQUATION_FONT_SIZE = 14      # points
+EQUATION_MARGIN = 0.05       # inches of blank border (mathtext's tight crop alone cuts the end of square roots)
 THEORY_PANEL_WIDTH = 380
+CODE_PANEL_WIDTH = 520
 NOTE_TITLES = {"verified": "Verified", "known_difference": "Known difference", "expected_failure": "Expected failure"}
 ICON_SIZE = QSize(16, 16)
+TILE_SIZE = QSize(360, 270)          # an illustration on the Overview (4:3, as they are drawn)
+OVERVIEW_WIDTH = 1040                # the Overview's reading column: about 80 characters of text beside a picture
+TOPIC_PICTURE_SIZE = QSize(440, 330)
+THEORY_PICTURE_SIZE = QSize(352, 264)
 
 @cache
 def render_equation(latex: str, color: str, pixel_ratio: float = 1.0) -> QPixmap:
@@ -51,6 +62,7 @@ def render_equation(latex: str, color: str, pixel_ratio: float = 1.0) -> QPixmap
 
     figure = Figure()
     FigureCanvasAgg(figure)
+    latex = re.sub(r"\\d?frac\b", r"\\dfrac", latex)        # display fractions, as in a book
     figure.text(0, 0, latex, color=color, fontproperties=FontProperties(size=EQUATION_FONT_SIZE, math_fontfamily="cm"))
     buffer = io.BytesIO()
     figure.savefig(buffer, dpi=96 * pixel_ratio, format="png", transparent=True, bbox_inches="tight", pad_inches=EQUATION_MARGIN)
@@ -59,6 +71,68 @@ def render_equation(latex: str, color: str, pixel_ratio: float = 1.0) -> QPixmap
     pixmap.setDevicePixelRatio(pixel_ratio)
     return pixmap
 
+@cache
+def illustration_pixmap(topic: str, width: int, height: int, pixel_ratio: float = 1.0) -> QPixmap:
+    """The still picture of a topic (illustrations.py) without its title, drawn at this size, sharp for this screen's scaling."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    from numerical_fundamentals.illustrations import draw_illustration
+    dpi = 96
+    figure = Figure(figsize=(width / dpi, height / dpi))
+    FigureCanvasAgg(figure)
+    scale = height / 300                         # the pictures are designed at about 400 x 300 pixels
+    draw_illustration(figure, topic, caption_size=13 * scale, titled=False)    # the headline beside it is its title
+    buffer = io.BytesIO()
+    figure.savefig(buffer, dpi=dpi * pixel_ratio, format="png", facecolor=figure.get_facecolor())
+    pixmap = QPixmap()
+    pixmap.loadFromData(buffer.getvalue(), "PNG")
+    pixmap.setDevicePixelRatio(pixel_ratio)
+    return pixmap
+
+class Illustration(QLabel):
+    """The still picture of a topic's idea; on the Overview a click opens the topic."""
+    clicked = Signal(str)                 # topic name
+
+    def __init__(self, size: QSize, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("Illustration")
+        self.picture_size = size
+        self.topic: str | None = None
+        self.setFixedSize(size)
+
+    def show_topic(self, topic: str) -> None:
+        self.topic = topic
+        try:
+            self.setPixmap(illustration_pixmap(topic, self.picture_size.width(), self.picture_size.height(),
+                                               self.devicePixelRatioF()))
+        except Exception as error:        # a picture that cannot be drawn must never close the window
+            self.setText(f"(no picture: {error})")
+
+    def mousePressEvent(self, event) -> None:
+        if self.topic is not None:
+            self.clicked.emit(self.topic)
+        super().mousePressEvent(event)
+
+class PythonHighlighter(QSyntaxHighlighter):
+    """The colours of VS Code's Dark+ theme on the code of a method (tokens from code_notes.python_tokens)."""
+
+    def __init__(self, document, source: str):
+        super().__init__(document)
+        self.formats = {}
+        for kind, color in style.CODE_COLORS.items():
+            text_format = QTextCharFormat()
+            text_format.setForeground(QColor(color))
+            self.formats[kind] = text_format
+        self.tokens: dict[int, list] = {}
+        for line, column, length, kind in python_tokens(source):
+            self.tokens.setdefault(line, []).append((column, length, kind))
+        self.rehighlight()
+
+    def highlightBlock(self, text: str) -> None:
+        for column, length, kind in self.tokens.get(self.currentBlock().blockNumber(), ()):
+            self.setFormat(column, length, self.formats[kind])
+
 def formula_label(latex: str, ink: str, pixel_ratio: float) -> QLabel:
     """A formula typeset in Computer Modern; its LaTeX source if it cannot be rendered (never breaks the window)."""
     label = QLabel()
@@ -66,6 +140,12 @@ def formula_label(latex: str, ink: str, pixel_ratio: float) -> QLabel:
         label.setPixmap(render_equation(latex, ink, pixel_ratio))
     except Exception:
         label.setText(latex)
+    return label
+
+def prose_label(text: str, name: str = "Prose") -> QLabel:
+    """A paragraph of explanation: its notation typeset (prose.py), a reading font and a book's leading."""
+    label = QLabel(prose_html(text), objectName=name, wordWrap=True)
+    label.setTextFormat(Qt.RichText)
     return label
 
 def rich_tooltip(text: str) -> str:
@@ -88,7 +168,7 @@ class EquationRow(QWidget):
     """One numbered equation: the formula, a "?" button that opens its theory, and the number (n) at the right."""
     help_requested = Signal(str)      # key of the equation
 
-    def __init__(self, equation: Equation, number: int, ink: str = style.LIGHT.text, parent: QWidget | None = None):
+    def __init__(self, equation: Equation, number: int, ink: str = style.THEME.text, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("EquationRow")
         self.setAttribute(Qt.WA_StyledBackground, True)
@@ -122,83 +202,73 @@ class EquationRow(QWidget):
         self.help_button.setProperty("open", is_open)
         repolish(self.help_button)
 
-    def set_locked(self, locked: bool) -> None:
-        """Grey the formula of a step not reached yet; its "?" stays active, so the theory can be read in advance."""
-        self.formula.setEnabled(not locked)
-        self.number.setEnabled(not locked)
-
-class StepBlock(QFrame):
+class TopicList(QListWidget):
     """
-    One analysis step drawn as a lecture-slide block: a title bar over a white
-    body with the step's equations and then its controls (self.body). The title
-    bar color tells the state: current, done, or locked (not available yet).
+    The left column: the chapter's Overview, a heading, its topics (a planned one,
+    announced by the syllabus but not built yet, in grey), and Compare.
     """
+    OVERVIEW, COMPARE = "overview", "compare"
 
-    def __init__(self, title: str, parent: QWidget | None = None):
+    def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setObjectName("StepBlock")
+        self.setObjectName("TopicList")
+        self.setWordWrap(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 
-        self.bar = QWidget(objectName="StepTitleBar")
-        self.bar.setAttribute(Qt.WA_StyledBackground, True)
-        bar_layout = QHBoxLayout(self.bar)
-        bar_layout.setContentsMargins(10, 5, 10, 5)
-        self.icon = QLabel(objectName="StepIcon")
-        bar_layout.addWidget(self.icon)
-        bar_layout.addWidget(QLabel(title, objectName="StepTitle"))
-        bar_layout.addStretch(1)
-        self.info = QLabel("", objectName="StepInfo")
-        bar_layout.addWidget(self.info)
+    def fill(self, heading: str, topics: list[Topic], has_compare: bool) -> None:
+        self.blockSignals(True)
+        self.clear()
+        self.add_label(heading, "ChapterHeading")
+        self.add_entry("Overview", self.OVERVIEW, "The principles of the chapter")
+        self.add_label("Topics", "ListSection")
+        for topic in topics:
+            entry = self.add_entry(topic.title + ("  (planned)" if topic.planned else ""), topic.name, topic.principle)
+            if topic.planned:
+                entry.setForeground(self.palette().placeholderText())
+        if has_compare:
+            self.add_label("", "ListSection")
+            self.add_entry("Compare the methods", self.COMPARE, "The chapter's methods side by side")
+        self.blockSignals(False)
 
-        self.equation_layout = QVBoxLayout()
-        self.equation_layout.setSpacing(0)
-        self.body = QVBoxLayout()        # the step's controls
-        body_widget = QWidget(objectName="StepBody")
-        body_layout = QVBoxLayout(body_widget)
-        body_layout.setContentsMargins(10, 6, 10, 10)
-        body_layout.setSpacing(6)
-        body_layout.addLayout(self.equation_layout)
-        body_layout.addLayout(self.body)
+    def add_label(self, text: str, kind: str) -> None:
+        item = QListWidgetItem(text)
+        item.setFlags(Qt.NoItemFlags)
+        item.setData(Qt.UserRole + 1, kind)
+        font = QFont(style.HEADING_FONT, 12 if kind == "ChapterHeading" else 9)
+        font.setBold(kind == "ChapterHeading")
+        item.setFont(font)
+        self.addItem(item)
 
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
-        outer.addWidget(self.bar)
-        outer.addWidget(body_widget)
+    def add_entry(self, text: str, key: str, tooltip: str) -> QListWidgetItem:
+        item = QListWidgetItem(text)
+        item.setData(Qt.UserRole, key)
+        item.setToolTip(rich_tooltip(tooltip))
+        self.addItem(item)
+        return item
 
-        self.rows: list[EquationRow] = []
-        self.state = ""
-        self.set_state("locked")
+    def key(self, item: QListWidgetItem | None) -> str | None:
+        return None if item is None else item.data(Qt.UserRole)
 
-    def set_state(self, state: str) -> None:
-        if state not in STEP_STATES:
-            raise ValueError(f"Unknown step state '{state}'. Use one of {STEP_STATES}.")
-        self.state = state
-        self.bar.setProperty("state", state)
-        repolish(self.bar)
-        for label in self.bar.findChildren(QLabel):   # their color depends on the bar's state
-            repolish(label)
-        for row in self.rows:
-            row.set_locked(state == "locked")
+    def select(self, key: str) -> None:
+        for row in range(self.count()):
+            if self.item(row).data(Qt.UserRole) == key:
+                self.setCurrentRow(row)
+                return
 
-    def set_info(self, text: str, tooltip_text: str = "") -> None:
-        """The fact shown at the right of the title bar (file name, solution time)."""
-        self.info.setText(text)
-        self.info.setToolTip(tooltip_text)
+class SectionHeading(QWidget):
+    """A heading over a rule inside the topic page (the steps of the look are rules, not filled bars)."""
 
-    def set_icon(self, icon: QIcon) -> None:
-        """The step's line icon at the left of its title (re-set when the theme changes: it is a pixmap)."""
-        self.icon.setPixmap(icon.pixmap(ICON_SIZE, self.devicePixelRatioF()))
-
-    def set_equations(self, rows: list[EquationRow]) -> None:
-        for row in self.rows:
-            self.equation_layout.removeWidget(row)
-            row.hide()          # deleteLater only acts on the next event loop pass; until then the row would still be drawn
-            row.deleteLater()
-        self.rows = rows
-        for row in rows:
-            self.equation_layout.addWidget(row)
-            row.show()          # at once (Qt would show it on the next event loop pass), so it counts in the size hints
-            row.set_locked(self.state == "locked")
+    def __init__(self, text: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("SectionHeading")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 8, 0, 3)
+        self.label = QLabel(text, objectName="SectionTitle")
+        layout.addWidget(self.label)
+        layout.addStretch(1)
+        self.extra = QHBoxLayout()
+        layout.addLayout(self.extra)
 
 class ViewTitleBar(QWidget):
     """Title above the plot: what is shown and, smaller, the equation and the step."""
@@ -220,12 +290,12 @@ class ViewTitleBar(QWidget):
         self.title.setText(title)
         self.subtitle.setText(subtitle)
 
-class TheoryPanel(QFrame):
+class DetailsPanel(QFrame):
     """
-    The theory behind one equation, beside the plot: a summary, the derivation
-    steps typeset like the equations, the source in the literature and the
-    function of this code that computes it (its source, docstring and comments
-    as written). It also shows the note of a case (show_note).
+    The right column, opened by a "?": the theory behind one equation (a summary,
+    the derivation steps typeset like the equations, the source in the
+    literature), the Python code of a method with a description of its parts
+    (hovering a part marks its lines in the code), or the note of a case.
     """
     closed = Signal()
 
@@ -242,7 +312,7 @@ class TheoryPanel(QFrame):
         self.title = QLabel("", objectName="TheoryTitle", wordWrap=True)
         header.addWidget(self.title, 1)
         close_button = QToolButton(objectName="CloseTheory", text="✕")
-        close_button.setToolTip("Close the theory")
+        close_button.setToolTip("Close")
         close_button.clicked.connect(self.close_panel)
         header.addWidget(close_button)
 
@@ -259,54 +329,97 @@ class TheoryPanel(QFrame):
         layout.setSpacing(10)
         layout.addLayout(header)
         layout.addWidget(self.scroll, 1)
+        self.kind = None
         self.hide()
 
-    def show_theory(self, theory: Theory, number: int, ink: str) -> None:
+    def show_theory(self, theory: Theory, number: int, ink: str, topic: str | None = None) -> None:
+        """topic: the topic whose picture heads the theory (the idea before its derivation)."""
+        self.kind = "theory"
         self.chip.setText("Theory")
         self.title.setText(f"{theory.title} ({number})")
         clear_layout(self.body_layout)
-        self.body_layout.addWidget(QLabel(theory.summary, objectName="TheorySummary", wordWrap=True))
+        if topic is not None:
+            picture = Illustration(THEORY_PICTURE_SIZE)
+            picture.show_topic(topic)
+            self.body_layout.addWidget(picture, alignment=Qt.AlignHCenter)
+        self.body_layout.addWidget(prose_label(theory.summary, "TheorySummary"))
         for index, theory_step in enumerate(theory.steps, start=1):
             self.body_layout.addWidget(self.step_widget(index, theory_step, ink))
         self.body_layout.addWidget(QLabel(theory.source, objectName="Muted", wordWrap=True))
-
-        if theory.code is not None:
-            qualified_name, path = code_location(theory.code)
-            self.body_layout.addWidget(QLabel("In the code", objectName="StepHeading"))
-            self.body_layout.addWidget(QLabel(qualified_name, objectName="CodeName", wordWrap=True))
-            self.body_layout.addWidget(QLabel(path, objectName="Muted", wordWrap=True))
-            source = QPlainTextEdit(code_source(theory.code), objectName="CodeSource", readOnly=True)
-            source.setLineWrapMode(QPlainTextEdit.NoWrap)
-            source.setMinimumHeight(200)
-            self.body_layout.addWidget(source)
         self.body_layout.addStretch(1)
         self.show()
-        self.fit_width()
+        self.fit_width(max(THEORY_PANEL_WIDTH, THEORY_PICTURE_SIZE.width() + 40) if topic is not None else THEORY_PANEL_WIDTH)
+
+    def show_code(self, code: MethodCode, title: str, highlight: str) -> None:
+        """The cores of a method as they run, and their parts: hovering or choosing a part marks its lines."""
+        self.kind = "code"
+        self.chip.setText("Python")
+        self.title.setText(title)
+        clear_layout(self.body_layout)
+        self.source_text = readable_source(code)
+        self.highlight_color = QColor(highlight)
+        self.source = QPlainTextEdit(self.source_text, objectName="CodeSource", readOnly=True)
+        self.source.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.highlighter = PythonHighlighter(self.source.document(), self.source_text)
+        lines = self.source_text.count("\n") + 1
+        self.source.setFixedHeight(self.source.fontMetrics().lineSpacing() * (lines + 1) + 14)
+        self.body_layout.addWidget(self.source)
+        self.body_layout.addWidget(QLabel("The parts of the code", objectName="StepHeading"))
+        self.parts = []
+        for code_part in code.parts:
+            row = PartRow(code_part.name, code_part.text, code_part.anchors)
+            row.hovered.connect(self.mark_part)
+            self.parts.append(row)
+            self.body_layout.addWidget(row)
+        for text in locations(code):
+            self.body_layout.addWidget(QLabel(text, objectName="Muted", wordWrap=True))
+        self.body_layout.addStretch(1)
+        self.show()
+        self.fit_width(CODE_PANEL_WIDTH)
+
+    def mark_part(self, chosen: "PartRow") -> None:
+        """Mark in the code the lines of the part under the mouse (and the part itself)."""
+        for row in self.parts:
+            row.setProperty("current", row is chosen)
+            repolish(row)
+        selections, first = [], None
+        for anchor in chosen.anchors:
+            for line in anchor_lines(self.source_text, anchor):
+                block = self.source.document().findBlockByNumber(line)
+                selection = QTextEdit.ExtraSelection()
+                selection.format.setBackground(self.highlight_color)
+                selection.format.setProperty(QTextFormat.FullWidthSelection, True)
+                selection.cursor = QTextCursor(block)
+                selections.append(selection)
+                first = line if first is None else min(first, line)
+        self.source.setExtraSelections(selections)
+        if first is not None:
+            self.source.setTextCursor(QTextCursor(self.source.document().findBlockByNumber(first)))
+            self.source.ensureCursorVisible()
 
     def set_icon(self, icon: QIcon) -> None:
         self.icon.setPixmap(icon.pixmap(ICON_SIZE, self.devicePixelRatioF()))
 
     def show_note(self, note: CaseNote, case_title: str, source: str | None) -> None:
         """The note of a case: why the result agrees with the book, why it differs, or why the method fails here."""
+        self.kind = "note"
         self.chip.setText(case_title)
         self.title.setText(NOTE_TITLES[note.kind])
         clear_layout(self.body_layout)
-        for text, name in ((note.summary, "TheorySummary"), *((paragraph, "Value") for paragraph in note.details)):
-            label = QLabel(text, objectName=name, wordWrap=True)
-            label.setTextFormat(Qt.PlainText)
-            self.body_layout.addWidget(label)
+        for text in (note.summary, *note.details):
+            self.body_layout.addWidget(prose_label(text))
         if source:
             self.body_layout.addWidget(QLabel(source, objectName="Muted", wordWrap=True))
         self.body_layout.addStretch(1)
         self.show()
-        self.fit_width()
+        self.fit_width(THEORY_PANEL_WIDTH)
 
-    def fit_width(self) -> None:
+    def fit_width(self, least: int) -> None:
         """Widen the panel so that its widest formula is never cut (the text wraps, formulas cannot)."""
         margins = self.layout().contentsMargins()
         needed = (self.scroll.widget().minimumSizeHint().width() + self.scroll.verticalScrollBar().sizeHint().width()
                   + margins.left() + margins.right() + 2 * self.scroll.frameWidth())
-        self.setMinimumWidth(max(THEORY_PANEL_WIDTH, needed))
+        self.setMinimumWidth(max(least, needed))
 
     def step_widget(self, index: int, theory_step: TheoryStep, ink: str) -> QWidget:
         widget = QWidget()
@@ -324,6 +437,26 @@ class TheoryPanel(QFrame):
     def close_panel(self) -> None:
         self.hide()
         self.closed.emit()
+
+class PartRow(QLabel):
+    """One part of a method's code: its name and one sentence; hovering or clicking it marks its lines."""
+    hovered = Signal(object)
+
+    def __init__(self, name: str, text: str, anchors: tuple[str, ...], parent: QWidget | None = None):
+        super().__init__(prose_html(f"{name}: {text}").replace(f"{html.escape(name)}:", f"<b>{html.escape(name)}</b>:", 1), parent)
+        self.setObjectName("CodePart")
+        self.setTextFormat(Qt.RichText)
+        self.setWordWrap(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.anchors = anchors
+
+    def enterEvent(self, event) -> None:
+        self.hovered.emit(self)
+        super().enterEvent(event)
+
+    def mousePressEvent(self, event) -> None:
+        self.hovered.emit(self)
+        super().mousePressEvent(event)
 
 class NoteBadge(QToolButton):
     """
@@ -352,9 +485,9 @@ class NoteBadge(QToolButton):
 
 class CaseBox(QComboBox):
     """
-    The combo box of the cases. Choosing a case runs it and replaces what is on
-    screen, so the mouse wheel must not choose one while the side panel is
-    scrolled: without the focus, the wheel goes to the panel.
+    The combo box of a topic's examples. Choosing one replaces what is on
+    screen, so the mouse wheel must not choose it while the page is scrolled:
+    without the focus, the wheel goes to the page.
     """
 
     def __init__(self, parent: QWidget | None = None):
@@ -365,7 +498,7 @@ class CaseBox(QComboBox):
         if self.hasFocus():
             super().wheelEvent(event)
         else:
-            event.ignore()                           # passed on to the scroll area of the side panel
+            event.ignore()                           # passed on to the scroll area of the page
 
 class Stepper(QWidget):
     """|< < > >| and play: moves the plot and the highlighted row of the book's table together."""
@@ -426,6 +559,43 @@ class Stepper(QWidget):
             return
         self.set_step(self.step + 1)
 
+class FormulaHeader(QHeaderView):
+    """The column titles of a book table typeset as the book writes them (f(x_n), |x_n - x_{n-1}|), not as keys."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(Qt.Horizontal, parent)
+        self.pixmaps: list[QPixmap | None] = []
+
+    def set_formulas(self, latexes: list[str] | None, ink: str) -> None:
+        """latexes: one mathtext body per column (without $); None: the plain labels of the model."""
+        self.pixmaps = []
+        for latex in latexes or ():
+            try:
+                self.pixmaps.append(render_equation(f"${latex}$", ink, self.devicePixelRatioF()))
+            except Exception:             # a header that cannot be typeset keeps its key
+                self.pixmaps.append(None)
+
+    def pixmap(self, index: int) -> QPixmap | None:
+        return self.pixmaps[index] if 0 <= index < len(self.pixmaps) else None
+
+    def sectionSizeFromContents(self, index: int) -> QSize:
+        size = super().sectionSizeFromContents(index)
+        pixmap = self.pixmap(index)
+        if pixmap is None:
+            return size
+        ratio = pixmap.devicePixelRatio()
+        return QSize(max(size.width(), int(pixmap.width() / ratio) + 20), max(size.height(), int(pixmap.height() / ratio) + 10))
+
+    def paintSection(self, painter, rect, index: int) -> None:
+        painter.save()                    # the style sheet leaves the painter changed after drawing the section
+        super().paintSection(painter, rect, index)
+        painter.restore()
+        pixmap = self.pixmap(index)
+        if pixmap is not None:
+            ratio = pixmap.devicePixelRatio()
+            width, height = pixmap.width() / ratio, pixmap.height() / ratio
+            painter.drawPixmap(int(rect.right() - width - 8), int(rect.center().y() - height / 2), pixmap)   # right-aligned, as the numbers
+
 class BookTable(QTableWidget):
     """The method's table in the book's layout: its columns and symbols, one row per step, the current row highlighted."""
 
@@ -436,15 +606,18 @@ class BookTable(QTableWidget):
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
         self.verticalHeader().setVisible(False)
+        self.verticalHeader().setDefaultSectionSize(26)
+        self.setHorizontalHeader(FormulaHeader(self))
         self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.horizontalHeader().setStretchLastSection(False)   # a stretched last column pushes its numbers far right
 
     def set_table(self, table: IterationTable, headers: list[str] | None = None) -> None:
-        """headers: plain-text column titles (the LaTeX headers are shown in the tooltip); default: the column keys."""
+        """headers: plain-text column titles (the LaTeX headers are shown in the tooltip); default: the book's symbols, typeset."""
         self.clear()
         self.setColumnCount(len(table.columns))
         self.setRowCount(len(table.rows))
-        self.setHorizontalHeaderLabels(headers or [c.key for c in table.columns])
+        self.horizontalHeader().set_formulas(None if headers else [c.latex for c in table.columns], style.THEME.prose)
+        self.setHorizontalHeaderLabels(headers or ["" for _ in table.columns])
         for column, spec in enumerate(table.columns):
             self.horizontalHeaderItem(column).setToolTip(spec.latex)
         for r, row in enumerate(table.rows):
@@ -458,40 +631,105 @@ class BookTable(QTableWidget):
             self.selectRow(row)
             self.scrollToItem(self.item(row, 0))
 
+def goal_label(goal: str) -> QLabel:
+    """Why a topic exists, in one sentence, after a small "Why" in the accent colour."""
+    body = prose_html(goal)
+    head = body.index(">") + 1
+    why = f'<span style="font-style:normal; font-family:{style.HEADING_FONT}; color:{style.THEME.accent};">Why&nbsp;&nbsp;</span>'
+    label = QLabel(body[:head] + why + body[head:], objectName="CoreGoal", wordWrap=True)
+    label.setTextFormat(Qt.RichText)
+    return label
+
+class PrincipleBlock(QWidget):
+    """
+    One topic as the Overview and the topic page show it: an overline, the idea as a
+    headline, why the topic exists, the idea in plain words (with the formulas that
+    complete the picture and a link to the topic, on the Overview), the picture beside.
+    """
+    topic_requested = Signal(str)       # topic name
+
+    def __init__(self, overline: str, item: CoreItem, ink: str, picture_size: QSize | None, formulas: bool, link: bool,
+                 parent: QWidget | None = None):
+        super().__init__(parent)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 6, 0, 6)
+        row.setSpacing(32)
+        text = QVBoxLayout()
+        text.setSpacing(10)
+        if overline:
+            text.addWidget(QLabel(overline, objectName="CoreOverline"))
+        text.addWidget(QLabel(item.title, objectName="CoreHeadline", wordWrap=True))
+        text.addWidget(goal_label(item.goal))
+        text.addWidget(prose_label(item.text, "CoreText"))
+        for latex in item.formulas if formulas else ():
+            text.addWidget(formula_label(latex, ink, self.devicePixelRatioF()))
+        if link:
+            label = QLabel(f'<a href="{item.topic}">Open the topic &rarr;</a>', objectName="CaseLink")
+            label.setTextFormat(Qt.RichText)
+            label.setTextInteractionFlags(Qt.TextBrowserInteraction)
+            label.linkActivated.connect(self.topic_requested.emit)
+            text.addWidget(label)
+        text.addStretch(1)
+        row.addLayout(text, 1)
+        self.picture: Illustration | None = None
+        if picture_size is not None:
+            self.picture = Illustration(picture_size)
+            self.picture.show_topic(item.topic)
+            if link:
+                self.picture.setCursor(Qt.PointingHandCursor)
+                self.picture.setToolTip("Open the topic")
+                self.picture.clicked.connect(self.topic_requested.emit)
+            row.addWidget(self.picture, 0, Qt.AlignTop)
+
 class CoreView(QScrollArea):
-    """The Core card of a chapter: its principles typeset as formulas, each with links to the cases that show it."""
-    case_requested = Signal(str)        # case folder name
+    """The Overview card of a chapter: one block per topic, its principle on the left and its picture on the right,
+    then where the chapter is at work in a finite element solver and what comes next in Quarteroni."""
+    topic_requested = Signal(str)       # topic name
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("CoreView")
         self.setWidgetResizable(True)
         self.body = QWidget(objectName="CoreBody")
-        self.layout_ = QVBoxLayout(self.body)
-        self.layout_.setContentsMargins(28, 20, 28, 20)
+        outer = QHBoxLayout(self.body)
+        outer.setContentsMargins(28, 20, 28, 28)
+        self.column = QWidget(objectName="CoreBody")
+        self.column.setMaximumWidth(OVERVIEW_WIDTH)
+        outer.addStretch(1)
+        outer.addWidget(self.column, 10)        # centred, as wide as the room allows up to OVERVIEW_WIDTH
+        outer.addStretch(1)
+        self.layout_ = QVBoxLayout(self.column)
+        self.layout_.setContentsMargins(0, 0, 0, 0)
         self.layout_.setSpacing(10)
         self.setWidget(self.body)
 
-    def show_card(self, card: CoreCard, titles: dict[str, str], ink: str) -> None:
+    def show_card(self, card: CoreCard, heading: str, titles: dict[str, str], ink: str,
+                  pictures: tuple[str, ...] = (), planned: tuple[str, ...] = ()) -> None:
+        """pictures: the topics that have a still picture (a click on it opens the topic); planned: topics not built yet."""
         clear_layout(self.layout_)
-        self.layout_.addWidget(QLabel(f"Chapter {card.chapter}: {card.title}", objectName="CoreTitle"))
+        self.layout_.addWidget(QLabel(heading, objectName="CoreTitle"))
+        self.layout_.addWidget(QLabel("The principles to remember, one per topic. A picture or a link opens the topic.",
+                                      objectName="Muted", wordWrap=True))
         for number, item in enumerate(card.items, start=1):
-            self.layout_.addWidget(QLabel(f"{number}. {item.title}", objectName="CoreItemTitle"))
-            for latex in item.formulas:
-                self.layout_.addWidget(formula_label(latex, ink, self.devicePixelRatioF()))
-            self.layout_.addWidget(QLabel(item.text, objectName="Value", wordWrap=True))
-            links = " · ".join(f'<a href="{name}">{html.escape(titles.get(name, name))}</a>' for name in item.cases)
-            label = QLabel(links, objectName="CaseLink", wordWrap=True)
-            label.setTextFormat(Qt.RichText)
-            label.setTextInteractionFlags(Qt.TextBrowserInteraction)
-            label.linkActivated.connect(self.case_requested.emit)
-            self.layout_.addWidget(label)
-        self.layout_.addWidget(QLabel("In a finite element solver", objectName="CoreItemTitle"))
-        for text in card.cae:
-            self.layout_.addWidget(QLabel(text, objectName="CoreBridge", wordWrap=True))
-        self.layout_.addWidget(QLabel("Next in Quarteroni", objectName="CoreItemTitle"))
-        for text in card.bridge:
-            self.layout_.addWidget(QLabel(text, objectName="CoreBridge", wordWrap=True))
+            self.layout_.addWidget(QFrame(objectName="CoreRule", frameShape=QFrame.HLine))
+            title = titles.get(item.topic, item.topic)
+            block = PrincipleBlock(f"{number}  ·  {title}" + ("  (planned)" if item.topic in planned else ""), item, ink,
+                                   TILE_SIZE if item.topic in pictures else None, formulas=True, link=True)
+            block.topic_requested.connect(self.topic_requested.emit)
+            self.layout_.addWidget(block)
+        asides = [(title, texts, "note") for title, texts in card.notes]
+        asides += [("In a finite element solver", card.cae, "cae"), ("Next in Quarteroni", card.bridge, "bridge")]
+        for title, texts, kind in asides:
+            aside = QFrame(objectName="CoreAside")
+            aside.setProperty("kind", kind)
+            aside_layout = QVBoxLayout(aside)
+            aside_layout.setContentsMargins(16, 6, 0, 6)
+            aside_layout.setSpacing(8)
+            aside_layout.addWidget(QLabel(title, objectName="CoreItemTitle"))
+            for text in texts:
+                aside_layout.addWidget(prose_label(text, "CoreText"))
+            self.layout_.addSpacing(14)
+            self.layout_.addWidget(aside)
         self.layout_.addStretch(1)
 
 class PlotCanvas(QWidget):

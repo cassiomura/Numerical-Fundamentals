@@ -47,16 +47,68 @@ All notable changes to this project are documented here. The format follows
   for every case. SciPy is optional at run time (extra `library`).
 - The result digit by digit: the significant digits that agree with the exact value (or the library) in ink, the
   others in red pencil, with the count.
+- A still picture of every topic's idea (`illustrations.py`, numbers from the readable cores): side by side on the
+  Overview (beside its principle; a click opens the topic), beside the principle of the topic page and above its theory.
+- An interactive view for every topic, in place of Run and the book's table (`explorers/`, one module per chapter,
+  and one generic `gui/explorer_views.ExplorerView`): sliders or buttons with the book's choice (and a "Book's
+  example" reset), the piece under the mouse explained, the exact value, the method's value and its error, and the
+  law of the method measured live (h², h⁴, correct digits doubling, κ times the data). Draggable data where it
+  teaches: the points of a least squares fit, Hermite's slopes, the start of Newton for systems. Jacobi beside
+  Gauss-Seidel and linear pieces beside one polynomial, for contrast.
 
 ### Changed
-- A look of its own: the light theme is an engineering computation pad (pale green ruled paper, graphite, fountain-pen
-  blue, a red pencil), the dark theme unchanged; headings in Bahnschrift (DIN 1451 lettering); steps marked by a
-  rule instead of filled bars; figures on ruled paper with series colours checked for colour-vision deficiency.
+- Chapter 3 (linear systems) is now the chapter of the direct solvers of K u = F: PA = LU explained stage by stage
+  (P, L, U side by side, PA = LU after every stage, the cost of many right-hand sides), Cholesky A = LLᵀ (new, with a
+  singular case without supports) and conditioning on the Hilbert matrices H₂ to H₁₄, each compared with
+  numpy.linalg.solve. Gauss-Seidel and conjugate gradients were removed; an Overview note explains direct against
+  iterative solvers (Ansys Sparse against PCG).
+- Organised by topic: the left column lists the chapter's Overview, its topics and Compare; a topic page shows the
+  principle, the method's equations, its Python code and one example (with variants) run by its own Run button. The
+  Problem, Method and Results blocks are gone; the result is shown beside the figure after Run.
+- The Overview reads as one block per topic, in the topic order: the principle (a headline, a formula that completes
+  the picture's own, a sentence or two, a link) with its picture beside it, in a centred reading column; "In a finite
+  element solver" and "Next in Quarteroni" are set apart by a coloured rule.
+- Every topic says first what it is for ("Why", `CoreItem.goal`), then its idea in plain words, told as its picture
+  shows it (the trapezoidal rule: sections of width h, a trapezoid under each, the sum of their areas). The topic page
+  opens with the same block as the Overview (`PrincipleBlock`), in the same centred column; the pictures in the window
+  leave their title to the headline beside them.
+- The explanations read like a book: Cambria at 12 pt with a book's leading, a softer white, and their plain-text
+  notation typeset (`gui/prose.py`: x_n, x_{n+1}, h^(n+1), phi, f', x-bar become xₙ, h with a superscript, φ, f′, x̄;
+  functions of the code in monospace).
+- A topic page opens with the headline of its principle (the Overview's), the principle in a reading column, larger
+  equations (display fractions) with discreet numbers; the output appears only after Run, the idea above keeping the
+  room it needs and the example in sight. The theory panel no longer repeats the picture beside it.
+- Book tables show their column titles typeset as the book writes them (f(xₙ), |xₙ − xₙ₋₁|), not their keys.
+- Every method is a short, readable function (its numerical core) that returns what it computed; the book's tables,
+  the figures' steps, the hypotheses and the stop reasons are built around it in `records/`. The Code panel shows the
+  core that runs, without docstrings, with its parts described and marked in the code.
+- IEEE double only: the cases lost their `[arithmetic]` table. A printed answer key is matched digit by digit (the
+  result rounded to the printed decimals); tables the book computed with 3 or 8 digits became known differences.
+- Chapter 1, floating point, became an appendix (numbers of the machine; cancellation, a new example on e⁻²⁰).
+- Chapter 3 gained the topic "Sensitivity: the condition number"; conjugate gradients and splines are announced as
+  planned topics, from the MAP3121 syllabus.
+- The look of 3Blue1Brown's videos, in one dark theme: manim's colours, each with one meaning (blue the function,
+  yellow what is computed now, teal the solution, red an error, gold a step), shared by the window, the figures and the
+  pictures (`palette.py`); the figures lost their ruled paper for thin axes over a faint blue grid, with labels and
+  formulas in Computer Modern. The light theme and its switch are gone.
+- The Python code panel is coloured as VS Code's Dark+ theme colours Python.
+- Headings in Bahnschrift (DIN 1451 lettering); sections marked by a rule instead of filled bars.
 - Chapter 5: the two cases built on finite element examples became general ones (Lagrange's form of Example 2.1 and
   a two-point Hermite cubic).
 - Core cards say where each chapter is at work inside a finite element solver in general terms, without naming the
   code of a particular solver.
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
+### Removed
+- Gauss-Seidel (core, cases, view), the planned conjugate gradients topic and the 2 × 2 sensitivity example of chapter 3.
+- The t-digit and exact arithmetics (`arithmetic.py`), the operation counts, the "rounding" axis of Compare, and the
+  methods kept only for hand arithmetic or not used by any topic: bisection, isolation by a sign table, prescribed
+  precision, iterative refinement, the inverse, Jacobi, Sassenfeld as a method (it stays as a check of Gauss-Seidel),
+  the enumeration of a floating-point system and the operations step by step.
+
 ### Fixed
+- "Stopped: Stopped: …" in the result panel.
+- Chapter references left from the old numbering: Newton's method is chapter 1 and linear systems chapter 2.
+- The count of agreeing digits stopped at the first rounding that differed: 2.500000000000011 against 2.5 showed 0
+  agreeing digits instead of 14.
 - The hypothesis "phi' keeps its sign on I" lost the backslash of \varphi and could not be typeset.

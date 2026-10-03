@@ -7,11 +7,10 @@ import dataclasses
 
 import pytest
 
-from numerical_fundamentals.analysis import check_answer_key, compare_chapter, make_arithmetic, note_consistency, run_case
-from numerical_fundamentals.arithmetic import DoubleArithmetic, FloatingPointSystem
-from numerical_fundamentals.cases import AnswerKey, load_cases
+from numerical_fundamentals.analysis import _matches, check_answer_key, compare_chapter, decimals, note_consistency, run_case
+from numerical_fundamentals.cases import CHAPTERS, AnswerKey, load_cases
 
-ALL_CASES = [case for chapter in (1, 2, 3, 4, 5, 6, 7) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in CHAPTERS for case in load_cases(chapter)]
 
 @pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
 def test_every_case_agrees_with_its_note(case):
@@ -20,75 +19,53 @@ def test_every_case_agrees_with_its_note(case):
     result = run_case(case)
     assert note_consistency(case, result) is None, (note_consistency(case, result), check_answer_key(case, result))
 
-def test_make_arithmetic():
-    assert isinstance(make_arithmetic(None), DoubleArithmetic)
-    fps = make_arithmetic({"digits": 3, "rounding": "chop"})
-    assert isinstance(fps, FloatingPointSystem) and fps.digits == 3 and fps.rounding.value == "chop"
-
-def test_an_overridden_arithmetic_is_used():
-    case = next(c for c in load_cases(2) if c.name == "Bisection_sqrt5")
-    assert run_case(case, arithmetic=FloatingPointSystem(digits=2)).stop_reason.value == "stalled"
+def test_a_printed_number_is_matched_digit_by_digit():
+    """Tolerance 0: the computed value rounded to the printed decimals must be the printed number."""
+    assert decimals("0.72") == 2 and decimals("4") == 0 and decimals("1.5e-3") == 4
+    assert _matches("0.72", 0.7199999999999995, 0) and _matches("3.74292", 3.7429200000000002, 0)
+    assert not _matches("3.5933118", 3.5933116563375216, 0)          # the book's 8-digit sum differs in its last digit
+    assert not _matches(("1.0", "0.998", "1.0"), (1.0, 1.0, 1.0), 0)
+    assert _matches("2.5", 2.4, 0.05) and not _matches("2.5", 2.4, 0.01)
 
 def test_a_wrong_answer_key_is_reported():
-    case = next(c for c in load_cases(2) if c.name == "Bisection_sqrt5")
-    wrong = dataclasses.replace(case, answer_key=AnswerKey(columns=("x",), rows=((2.6,),), complete=False))
-    assert check_answer_key(wrong, run_case(wrong)) == ["row 0, x: expected 2.6, got 2.5"]
+    case = next(c for c in load_cases(2) if c.name == "Newton_exp_minus_two")
+    wrong = dataclasses.replace(case, answer_key=AnswerKey(columns=("x",), rows=((0.5,),), complete=False))
+    assert check_answer_key(wrong, run_case(wrong)) == ["row 0, x: expected 0.5, got 0.0"]
     assert note_consistency(wrong, run_case(wrong)) is not None
 
-def test_compare_chapter_2_has_the_four_axes():
+def test_compare_chapter_2():
     views = compare_chapter(2)
-    assert [v.axis for v in views] == ["convergence", "cost", "robustness", "rounding"]
+    assert [v.axis for v in views] == ["convergence", "cost", "robustness"]
     convergence = {s.label: s for s in views[0].series}
-    assert len(convergence["Newton's method"].x) < len(convergence["Bisection"].x)
+    assert len(convergence["Newton's method"].x) < len(convergence["Fixed-point iteration"].x)
+    assert "Newton's method: 2.0" in views[0].note
     robustness = views[2].table
-    assert len(robustness.rows) == 4
-    assert robustness.rows[0][robustness.columns.index(next(c for c in robustness.columns if c.key == "bisection"))] \
-        == "no sign change"
-    assert {s.label for s in views[3].series} == {"Bisection", "Fixed-point iteration", "Newton's method", "Secant method"}
+    keys = [c.key for c in robustness.columns]
+    contraction_lost = next(row for row in robustness.rows if row[0].startswith("Contraction lost"))
+    assert contraction_lost[keys.index("fixed_point")] == "diverged"
+    assert contraction_lost[keys.index("newton")] == "converged in 5"
 
-def test_compare_chapter_1_rounding_order_matters():
-    (view,) = compare_chapter(1)
-    errors = {s.label: dict(zip(s.x, s.y, strict=True)) for s in view.series}
-    assert errors["smallest term first, round"][3] < errors["largest term first, round"][3]
+def test_compare_cost_counts_evaluations():
+    """n counts the iterates a method computed: x0 (and x1 for the secant) are given, not iterations."""
+    rows = {row[0]: row for row in compare_chapter(2)[1].table.rows}
+    newton, secant = rows["Newton's method"], rows["Secant method"]
+    assert newton[2] == 2 * newton[1]                   # f and f' at every step
+    assert secant[2] == secant[1] + 1                   # f once per step, plus f(x0) and f(x1)
 
 def test_no_compare_table(tmp_path):
     assert compare_chapter(7, root=tmp_path) == ()          # a chapter without chapter.toml has no Compare
 
-def test_compare_convergence_note_gives_no_order_for_bisection():
-    note = compare_chapter(2)[0].note
-    assert "Bisection: n/a" in note and "Newton's method: 2.0" in note and "Secant method: n/a" not in note
-
-def test_compare_cost_counts_computed_iterations():
-    """n counts the iterates a method computed: x0 (and x1 for the secant) are given, not iterations."""
-    from numerical_fundamentals.analysis import compare_chapter
-    from numerical_fundamentals.convergence import STARTING_POINTS
-    runs = {row[0]: row[1] for row in compare_chapter(2)[1].table.rows}
-    assert runs == {"Bisection": 40, "Fixed-point iteration": 20 - STARTING_POINTS["fixed_point"],
-                    "Newton's method": 5 - STARTING_POINTS["newton"], "Secant method": 8 - STARTING_POINTS["secant"]}
-
-def test_compare_robustness_counts_computed_iterations():
-    from numerical_fundamentals.analysis import compare_chapter
-    table = compare_chapter(2)[2].table
-    keys = [c.key for c in table.columns]
-    contraction_lost = next(row for row in table.rows if row[0].startswith("Contraction lost"))
-    assert contraction_lost[keys.index("newton")] == "converged in 4"      # x0 = 1.2, then 4 Newton steps
-
-def test_exact_arithmetic_from_a_case():
-    from numerical_fundamentals.arithmetic import ExactArithmetic
-    assert isinstance(make_arithmetic({"exact": True}), ExactArithmetic)
-
 def test_compare_chapter_3():
     views = compare_chapter(3)
-    assert [v.axis for v in views] == ["convergence", "cost", "robustness", "rounding"]
-    cost = {s.label: s for s in views[1].series}
-    measured, formula = cost["Gaussian elimination (counted)"], cost["G_n = (4n³ + 9n² − 7n)/6"]
-    assert measured.y == formula.y                                  # the counts are the book's formula, exactly
-    assert cost["Cramer's rule (S_n)"].y[-1] > 1e3 * formula.y[-1]
-    robustness = views[2].table
+    assert [v.axis for v in views] == ["cost", "robustness"]
+    cost = {s.label: s for s in views[0].series}
+    elimination = next(s for label, s in cost.items() if label.startswith("Gaussian"))
+    assert cost["Cramer's rule (S_n)"].y[-1] > 1e3 * elimination.y[-1]
+    robustness = views[1].table
+    tiny = next(row for row in robustness.rows if row[0].startswith("Tiny pivot"))
+    assert tiny[1] == "error 1" and tiny[2] == "error 0"
     singular = next(row for row in robustness.rows if row[0].startswith("Singular"))
-    assert "singular" in singular[1]
-    rounding = {s.label: s for s in views[3].series}
-    assert rounding["Partial pivoting"].y[1] < rounding["No pivoting"].y[1]   # t = 3: Examples 4.1 and 4.2
+    assert singular[1] == "singular"
 
 @pytest.mark.parametrize("n, s_n", [(2, 11), (3, 59), (4, 319), (6, 13691), (7, 109591), (8, 986399)])
 def test_cramer_counts_agree_with_table_1_1(n, s_n):
@@ -97,9 +74,22 @@ def test_cramer_counts_agree_with_table_1_1(n, s_n):
     from numerical_fundamentals.analysis import _cramer_operations
     assert _cramer_operations(n) == s_n
 
-def test_chapter_3_rounding_shows_pivoting_at_every_t_and_no_fake_errors():
-    rounding = {s.label: s for s in compare_chapter(3)[3].series}
-    no, partial = rounding["No pivoting"], rounding["Partial pivoting"]
-    assert all(v > 1e-16 for s in rounding.values() for v in s.y)          # exact results are left out, never drawn as 1e-17
-    assert all(p <= n for p, n in zip(partial.y, no.y, strict=True))
-    assert no.y[0] > 0.5 and partial.y[-1] < 1e-8
+@pytest.mark.parametrize("chapter", [4, 5, 6, 7])
+def test_the_other_compare_views(chapter):
+    (view,) = compare_chapter(chapter)
+    assert all(len(s.x) == len(s.y) > 3 for s in view.series)
+
+def test_chapter_3_compares_the_direct_solvers():
+    views = {v.axis: v for v in compare_chapter(3)}
+    assert set(views) == {"cost", "robustness"}
+    rows = {row[0]: row[1:] for row in views["robustness"].table.rows}
+    assert next(c for t, c in rows.items() if t.startswith("No supports")) == ("singular", "singular", "singular")
+    assert next(c for t, c in rows.items() if t.startswith("Tiny pivot"))[2] == "not positive definite"
+    hilbert = next(c for t, c in rows.items() if "8 x 8" in t)
+    assert all(cell.startswith("error") and 1e-9 < float(cell.split()[1]) < 1e-4 for cell in hilbert)
+
+def test_hilbert_eight_loses_the_digits_kappa_predicts():
+    case = next(c for c in load_cases(3) if c.name == "Hilbert_eight")
+    error = max(abs(v - 1) for v in run_case(case).value)
+    assert 1e-9 < error < 1e-5                       # κ u ≈ 3.8e-6 bounds it; about 6 to 9 digits survive
+

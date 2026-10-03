@@ -47,6 +47,12 @@ extend-exclude = ["prototypes"]
 select = ["E4", "E7", "E9", "F", "B"]
 ignore = ["E741"]   # single-letter names as in the book (l, I)
 
+[tool.ruff.lint.per-file-ignores]
+# The readable numerical cores (shown in the window as the method's code) keep the book's loop counters
+# (for n in range(...)) and plain zip(): pseudocode for a reader who knows little Python.
+"numerical_fundamentals/{roots,linear_systems,interpolation,integration,least_squares,ode,floating_point}.py" = ["B007", "B905"]
+"numerical_fundamentals/explorers/*.py" = ["B007", "B905"]     # plotting code: plain zip over equal-length lists
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

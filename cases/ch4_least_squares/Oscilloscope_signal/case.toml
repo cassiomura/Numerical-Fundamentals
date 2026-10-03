@@ -1,5 +1,5 @@
 order = 2
-title = "A signal fitted by a x + b cos x, 4 digits"
+title = "A signal fitted by a x + b cos x"
 source = "Humes 4.3a, Example 3.1"
 [problem]
 kind = "least_squares"
@@ -8,8 +8,6 @@ x = [0, 1.5, 3, 4.5, 6]
 y = [1.00, 1.57, 2.00, 4.30, 7.00]
 [method]
 name = "normal_equations"
-[arithmetic]
-digits = 4
 [answer_key]
 columns = ["rhs"]
 rows = [[69.71], [6.76]]

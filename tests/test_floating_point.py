@@ -6,36 +6,19 @@
 import math
 from fractions import Fraction as F
 
+import numpy as np
 import pytest
 
-from numerical_fundamentals.arithmetic import DOUBLE, FloatingPointSystem, Rounding
-from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.floating_point import enumerate_system, evaluate_stepwise, represent_in_base, unit_roundoff
-from numerical_fundamentals.problems import ExpressionProblem, RepresentationProblem, SystemProblem
-from numerical_fundamentals.results import StopReason
+from numerical_fundamentals import floating_point
+from numerical_fundamentals.problems import RepresentationProblem, SeriesProblem
+from numerical_fundamentals.records.floating_point import exponential_series, represent_in_base
 
-def test_unit_roundoff():
-    assert unit_roundoff(FloatingPointSystem(digits=3)) == 0.005
-    assert unit_roundoff(FloatingPointSystem(digits=3, rounding=Rounding.CHOP)) == 0.01
-    assert unit_roundoff(DOUBLE) == 2.0 ** -53
-
-def test_stepwise_non_associativity():
-    fps = FloatingPointSystem(digits=3)
-    result = evaluate_stepwise(ExpressionProblem(parse("(4.26 + 9.24) + 5.04", variables=())), fps)
-    assert result.stop_reason is StopReason.COMPLETED
-    assert result.table.column("exact") == [F("13.50"), F("18.54")]
-    assert result.table.column("rounded") == [F("13.5"), F("18.5")]
-    assert result.value.result.fraction() == F("18.5")
-    assert result.value.exact_arithmetic == F("18.54")
-    assert all(bound.satisfied for bound in result.bounds)
-
-def test_truncation_and_rounding_errors_of_a_series():
-    """e^x by four terms: exact arithmetic shows the truncation error, t digits add the rounding error."""
-    problem = ExpressionProblem(parse("1 + x + x^2/2 + x^3/6"), {"x": 0.5}, exact=parse("exp(x)"))
-    result = evaluate_stepwise(problem, FloatingPointSystem(digits=5))
-    assert result.value.exact_arithmetic == F(1) + F(1, 2) + F(1, 8) + F(1, 48)
-    assert result.value.true_value == pytest.approx(math.exp(0.5))
-    assert float(result.value.result) == pytest.approx(1.6458, abs=1e-4)
+def test_single_and_double_precision_are_the_book_system_in_base_2():
+    """IEEE 754: t = 24 (single) and t = 53 (double) binary digits, rounding to nearest with ties to even."""
+    assert floating_point.represent_in_base(F("0.1"), 2, 24) == F(float(np.float32(0.1)))
+    assert floating_point.represent_in_base(F("0.1"), 2, 53) == F(0.1)
+    assert floating_point.represent_in_base(F("2.5"), 10, 1) == 2          # a tie goes to the even digit
+    assert floating_point.represent_in_base(F("3.5"), 10, 1) == 4
 
 def test_representation_of_3_6_in_base_2():
     result = represent_in_base(RepresentationProblem(F("3.6"), base=2, digits=8))
@@ -49,9 +32,14 @@ def test_exact_representation_stops_early():
     assert result.value.exact and result.value.digits[:3] == (1, 0, 1)
     assert len(result.table.rows) == 3
 
-def test_toy_system_of_the_book():
-    """Humes Fig. 1.2: F(10, 2, 0, 4) has 90 positive numbers per exponent."""
-    result = enumerate_system(SystemProblem(base=10, digits=2, min_exponent=0, max_exponent=4))
-    assert result.table.column("count") == [90] * 5
-    assert len(result.value) == 450 and result.value[0] == F("0.1") and result.value[-1] == F(9900)
-    assert result.hypotheses[0].holds          # 2(B-1)B^(t-1)(M-m+1) + 1 = 901 numbers, zero and negatives included
+def test_the_series_core_sums_term_by_term():
+    sums = floating_point.exponential_series(1.0, 20)
+    assert sums[:3] == [1.0, 2.0, 2.5] and sums[-1] == pytest.approx(math.e, abs=1e-15)
+
+def test_cancellation_leaves_no_correct_digit():
+    """e^-20 by its series in double: the terms reach 4.3e7, the answer is 2.1e-9, the sum is wrong in its first digit."""
+    result = exponential_series(SeriesProblem(-20.0, 100, math.exp(-20)))
+    assert result.steps[-1]["largest"] == pytest.approx(20 ** 20 / math.factorial(20))
+    assert abs(result.value - math.exp(-20)) > math.exp(-20)
+    positive = floating_point.exponential_series(20.0, 100)[-1]
+    assert 1 / positive == pytest.approx(math.exp(-20), rel=1e-14)        # the remedy: no cancellation in e^20

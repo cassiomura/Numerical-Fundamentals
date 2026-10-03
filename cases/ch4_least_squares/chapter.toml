@@ -1,4 +1,24 @@
 title = "Least squares"
+
+[[topics]]
+name = "discrete"
+title = "Fitting a table"
+principle = "Among the functions g = a₀g₀ + … + a_m g_m, the best fit to a table minimizes the sum of the squared residuals. The family only has to be linear in the coefficients, not in x (a x + b cos x is allowed). At the minimum the residual is orthogonal to every gₖ, which gives the normal system Σₖ (g_l|gₖ) aₖ = (g_l|f)."
+example = "Regression_line"
+variants = ["Oscilloscope_signal"]
+
+[[topics]]
+name = "continuous"
+title = "Approximating a function"
+principle = "The same minimum with an integral as the inner product, (u|v) = ∫ u v dx: g is the orthogonal projection of f onto the span of the gₖ. This is the Galerkin method with another inner product: the finite element solution makes the error orthogonal to every shape function."
+example = "Continuous_line_exp"
+
+[[topics]]
+name = "orthogonal_basis"
+title = "Orthogonal bases"
+principle = "Monomials 1, x, x², … look more and more alike as the degree grows, and their normal matrix (Hilbert's on [0, 1]) loses about one digit per degree. With an orthogonal basis, such as the Legendre polynomials, the normal matrix is diagonal: aₖ = (gₖ|f)/(gₖ|gₖ), each coefficient on its own."
+example = "Legendre_sin"
+
 [compare]
 axes = ["conditioning"]
 

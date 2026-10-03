@@ -3,11 +3,8 @@
 #                      Project: Numerical Fundamentals
 #                            Title: test_results.py
 # ==============================================================================
-from fractions import Fraction as F
-
 import pytest
 
-from numerical_fundamentals.arithmetic import ExactArithmetic
 from numerical_fundamentals.convergence import errors, observed_order, observed_orders
 from numerical_fundamentals.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
 
@@ -24,7 +21,7 @@ def test_bound_satisfied_and_failed_result():
     assert ErrorBound("a", "a", bound=1e-3, actual=5e-4).satisfied
     assert not ErrorBound("a", "a", bound=1e-3, actual=2e-3).satisfied
     table = IterationTable("t", (), ())
-    assert not MethodResult("bisection", 1.0, table, StopReason.PRECISION_REACHED).failed
+    assert not MethodResult("newton", 1.0, table, StopReason.PRECISION_REACHED).failed
     broken = MethodResult("fixed_point", 1.0, table, StopReason.PRECISION_REACHED,
                           hypotheses=(HypothesisCheck("k<1", "contraction", holds=False),))
     assert broken.failed
@@ -38,10 +35,6 @@ def test_observed_orders():
     assert observed_order(golden, floor=0) == pytest.approx(1.618, abs=0.02)
     assert observed_order([1.0]) is None
     assert errors([1.5, 2.0], 2.0) == [0.5, 0.0]
-
-def test_exact_arithmetic_does_not_round():
-    q = ExactArithmetic()
-    assert (q.number(1) / q.number(3) * q.number(3)).fraction() == F(1)
 
 def test_observed_order_needs_decreasing_errors():
     """The estimate compares successive error ratios: it means nothing when the error does not decrease

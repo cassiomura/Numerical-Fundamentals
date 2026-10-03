@@ -1,4 +1,4 @@
-order = 3
+order = 2
 title = "eˣ − 2 = 0 by Newton's method"
 [problem]
 kind = "root"

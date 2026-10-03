@@ -1,11 +1,10 @@
-order = 2
+order = 1
 title = "0.1 in IEEE single precision (base 2, 24 digits)"
 [problem]
 kind = "representation"
 value = "0.1"
 base = 2
 digits = 24
-rounding = "half_even"
 [method]
 name = "represent_in_base"
 [answer_key]

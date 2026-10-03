@@ -6,14 +6,12 @@
 """
 What every method returns: the value, the table the book would print, what the
 figure needs at each step, why it stopped, the hypotheses of the theorem that
-guarantees it, the error bounds against the real error, and what it cost.
-A method never raises for a numerical failure: it stops and says why.
+guarantees it, the error bounds against the real error, and how many times f was
+evaluated. Built by records.py around the readable numerical cores: a failure is
+reported as a stop reason, never raised to the window.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from fractions import Fraction
-
-from numerical_fundamentals.arithmetic import OperationCount, Real
 
 class StopReason(Enum):
     COMPLETED = "completed"
@@ -21,11 +19,9 @@ class StopReason(Enum):
     EXACT_ZERO = "exact_zero"
     MAX_ITERATIONS = "max_iterations"
     DIVERGED = "diverged"
-    STALLED = "stalled"
-    CYCLE = "cycle"
     SINGULAR = "singular"
+    NOT_POSITIVE_DEFINITE = "not_positive_definite"
     ZERO_DERIVATIVE = "zero_derivative"
-    NO_SIGN_CHANGE = "no_sign_change"
     OUT_OF_DOMAIN = "out_of_domain"
     INVALID_PARAMETER = "invalid_parameter"
 
@@ -43,11 +39,10 @@ STOP_TEXT = {
     StopReason.EXACT_ZERO: "Stopped: f is exactly zero at the iterate.",
     StopReason.MAX_ITERATIONS: "Stopped: the maximum number of iterations was reached without convergence.",
     StopReason.DIVERGED: "Stopped: the iterates diverge.",
-    StopReason.STALLED: "Stopped: the iterates no longer change (the arithmetic cannot represent a better value).",
-    StopReason.CYCLE: "Stopped: the iterates alternate between two values (a 2-cycle of this arithmetic).",
     StopReason.SINGULAR: "Stopped: a zero pivot with only zeros below it, so det(A) = 0 (no unique solution).",
+    StopReason.NOT_POSITIVE_DEFINITE: "Stopped: Cholesky needs A symmetric positive definite; A is not symmetric, or a "
+                                      "number under a square root is negative.",
     StopReason.ZERO_DERIVATIVE: "Stopped: division by zero (zero derivative or zero denominator).",
-    StopReason.NO_SIGN_CHANGE: "Not started: f(a) f(b) is not negative, so Bolzano's theorem does not apply.",
     StopReason.OUT_OF_DOMAIN: "Stopped: an iterate left the domain of the function.",
     StopReason.INVALID_PARAMETER: "Not started: the parameters do not fit the method (Simpson's rule needs an even number "
                                   "of subintervals).",
@@ -96,7 +91,6 @@ class MethodResult:
     steps: tuple[dict, ...] = ()
     hypotheses: tuple[HypothesisCheck, ...] = ()
     bounds: tuple[ErrorBound, ...] = ()
-    operations: OperationCount = field(default_factory=OperationCount)
     function_evaluations: int = 0
     iterates: tuple[float, ...] = ()
     errors: tuple[float, ...] = ()       # vector methods: max_i |x-bar_i - x_i| of each table row, when x-bar is known
@@ -104,8 +98,3 @@ class MethodResult:
     @property
     def failed(self) -> bool:
         return self.stop_reason.failure or any(not h.holds and not h.informative for h in self.hypotheses)
-
-def cell_float(value) -> float:
-    if isinstance(value, (Real, Fraction, int, float)):
-        return float(value)
-    raise TypeError(f"not a number: {value!r}")

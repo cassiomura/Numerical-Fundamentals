@@ -1,70 +1,62 @@
 title = "Linear systems"
+
+[[topics]]
+name = "lu_factorization"
+title = "PA = LU: factor once, solve many"
+principle = "Elimination makes A triangular: that triangle is U and the multipliers it used, under a unit diagonal, are L. Partial pivoting takes the largest |a| of each column as pivot and records the row exchanges in P, so PA = LU. Factoring costs about 2n³/3 operations once; each right-hand side then costs two triangular solves, about 2n²."
+example = "LU_permutation"
+variants = ["Gauss_partial_pivoting"]
+
+[[topics]]
+name = "cholesky"
+title = "Cholesky: A = LLᵀ"
+principle = "For a symmetric positive definite matrix, such as a stiffness matrix with its supports, one triangle is enough: A = LLᵀ, column by column, each diagonal entry a square root. No pivoting, half the work of PA = LU; a zero or negative number under a root reveals a singular or indefinite matrix."
+example = "Cholesky_second_difference"
+variants = ["Cholesky_free_ends"]
+
+[[topics]]
+name = "conditioning"
+title = "Conditioning: the digits a direct solver can keep"
+principle = "Rounding the data is already a relative change of about 10⁻¹⁶; the condition number κ(A) = ‖A‖ ‖A⁻¹‖ says how much the solution can amplify it. About log₁₀ κ digits are lost by every direct solver alike: on the Hilbert matrices, by n = 12 none is left."
+example = "Hilbert_eight"
+
 [compare]
-axes = ["convergence", "cost", "robustness", "rounding"]
-
-[[compare.convergence]]
-label = "Gauss-Seidel, Example 8.2 (double)"
-method = "gauss_seidel"
-A = [[5, 3], [-4, 10]]
-b = [15, 19]
-exact = [1.5, 2.5]
-precision = 1e-12
-
-[[compare.convergence]]
-label = "Gauss-Seidel, Example 8.1 (double)"
-method = "gauss_seidel"
-A = [[4, 1, 1], [-2, 5, 1], [3, 1, 6]]
-b = [5, 0, -6.5]
-exact = [1.5, 1, -2]
-precision = 1e-12
-
-[[compare.convergence]]
-label = "Refinement, Example 5.2 (2 digits)"
-method = "iterative_refinement"
-A = [[0.47, 0.27], [0.89, 0.52]]
-b = [0.20, 0.37]
-exact = [1, -1]
-digits = 2
-precision = 0.01
+axes = ["cost", "robustness"]
 
 [compare.cost]
 sizes = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 [[compare.robustness]]
-title = "Small pivot: Example 4.1, 3 digits"
-A = [[1, 4, 52], [27, 110, -3], [22, 2, 14]]
-b = [57, 134, 38]
-exact = [1, 1, 1]
-digits = 3
+title = "Tiny pivot: 1e-17 x1 + x2 = 1, x1 + x2 = 2"
+A = [[1e-17, 1], [1, 1]]
+b = [1, 2]
+exact = [1, 1]
 
 [[compare.robustness]]
-title = "Rows rescaled: Example 4.3, 3 digits"
-A = [[270, 1100, -30], [0.22, 0.02, 0.14], [1000, 4000, 52000]]
-b = [1340, 0.38, 57000]
-exact = [1, 1, 1]
-digits = 3
-
-[[compare.robustness]]
-title = "Ill-conditioned: Hilbert 4 x 4, 3 digits"
+title = "Ill-conditioned: Hilbert 4 x 4 (κ ≈ 2.8e4)"
 A = [[1, "1/2", "1/3", "1/4"], ["1/2", "1/3", "1/4", "1/5"], ["1/3", "1/4", "1/5", "1/6"], ["1/4", "1/5", "1/6", "1/7"]]
 b = ["25/12", "77/60", "19/20", "319/420"]
 exact = [1, 1, 1, 1]
-digits = 3
 
 [[compare.robustness]]
-title = "Gauss-Seidel order: Example 8.2 swapped, 4 digits"
-A = [[-4, 10], [5, 3]]
-b = [19, 15]
-exact = [1.5, 2.5]
-digits = 4
+title = "Ill-conditioned: Hilbert 8 x 8 (κ ≈ 3.4e10)"
+A = [[1, "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"],
+     ["1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8", "1/9"],
+     ["1/3", "1/4", "1/5", "1/6", "1/7", "1/8", "1/9", "1/10"],
+     ["1/4", "1/5", "1/6", "1/7", "1/8", "1/9", "1/10", "1/11"],
+     ["1/5", "1/6", "1/7", "1/8", "1/9", "1/10", "1/11", "1/12"],
+     ["1/6", "1/7", "1/8", "1/9", "1/10", "1/11", "1/12", "1/13"],
+     ["1/7", "1/8", "1/9", "1/10", "1/11", "1/12", "1/13", "1/14"],
+     ["1/8", "1/9", "1/10", "1/11", "1/12", "1/13", "1/14", "1/15"]]
+b = ["761/280", "4609/2520", "3601/2520", "32891/27720", "28271/27720", "323171/360360", "288851/360360", "52279/72072"]
+exact = [1, 1, 1, 1, 1, 1, 1, 1]
 
 [[compare.robustness]]
 title = "Singular: Example 2.3"
 A = [[3, -2, 5, 1], [-6, 4, -8, 1], [9, -6, 19, 1], [6, -4, -6, 15]]
 b = [7, -9, 23, 11]
 
-[compare.rounding]
-A = [["1/100000", 1], [1, 1]]
-b = [1, 2]
-exact = ["1/(1 - 1/100000)", "2 - 1/(1 - 1/100000)"]
-digits = [2, 3, 4, 5, 6, 7, 8]
+[[compare.robustness]]
+title = "No supports: a chain of springs with free ends"
+A = [[1, -1, 0, 0], [-1, 2, -1, 0], [0, -1, 2, -1], [0, 0, -1, 1]]
+b = [-1, 0, 0, 1]

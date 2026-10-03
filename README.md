@@ -5,7 +5,7 @@
 <h1 align="center">Numerical Fundamentals</h1>
 
 <p align="center">
-  A review of undergraduate numerical methods: every method written by hand, step by step, run in IEEE double or in the book's t-digit arithmetic, and checked against the theory.
+  A review of undergraduate numerical methods, topic by topic: every method written by hand in readable Python, run step by step and checked against the theory.
 </p>
 
 <p align="center">
@@ -15,47 +15,44 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: the steps Problem, Method and Results on the left with their numbered equations, the result with its agreeing digits and the comparison with SciPy; in the centre the tangents of Newton's method on ruled paper over the table of iterates; on the right the theory of the method and the Python source that computes it.">
+  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: on the left the topics of the chapter; in the centre the principle of Newton's method, its numbered equations and the example, its picture, then the tangents over the table of iterates, beside the result with its agreeing digits and the comparison with SciPy; on the right the Python code of the method with its parts.">
 </p>
 
 ## Overview
 
-Numerical Fundamentals revisits a first course in numerical methods for someone who has already taken it: the principles to remember, the choices between methods, and what each method does when the arithmetic has only a few digits. It follows Humes, Melo, Yoshida & Martins, *Noções de Cálculo Numérico* (1984), and prepares the way to Quarteroni's *Numerical Models for Differential Problems* and to the finite element solver of [CAE Fundamentals](https://github.com/cassiomura/CAE-Fundamentals).
+Numerical Fundamentals revisits a first course in numerical methods for someone who has already taken it: the principles to remember, the methods, and the choices between them. It follows Humes, Melo, Yoshida & Martins, *Noções de Cálculo Numérico* (1984), and the MAP3121 syllabus, and prepares the way to Quarteroni's *Numerical Models for Differential Problems* and to the finite element solver of [CAE Fundamentals](https://github.com/cassiomura/CAE-Fundamentals).
 
-Less is more: each chapter keeps at most five cases, chosen because the idea they show is at work inside a finite element solver (rounding in the assembly, Newton-Raphson, the LU of the stiffness matrix, shape functions as interpolation).
+Less is more: each topic is kept because the idea it shows is at work inside a finite element solver (Newton-Raphson, the LU of the stiffness matrix, its condition number, shape functions as interpolation, Gauss points, time stepping). Everything runs in IEEE double, as Quarteroni and a solver do.
 
-Each chapter shows:
+The window follows the chapters; in each one the left column offers:
 
-- **Core**: the few principles that govern the chapter, as formulas, each linked to the cases that show it; where the chapter is at work inside a finite element solver; and where the same idea returns in Quarteroni.
-- **Cases**: at most five fixed problems per chapter, book examples and a few beyond the book. A case runs in IEEE double, in the book's decimal arithmetic with t significant digits, rounded after every operation, as the book computes its tables by hand, or with exact fractions.
-- **Step by step**: a stepper moves the plot (intervals, cobweb, tangents, secants, errors) and the highlighted row of the method's table, laid out as in the book.
-- **Theory and practice**: the hypotheses of each theorem are checked on the problem (a contraction constant, the sign conditions of Newton's method...), and the error bounds are compared with the actual error.
-- **Compare**: the chapter's methods on the same problems: convergence, cost, robustness, rounding or conditioning, as each chapter needs.
-- **Library check**: each case solved again by the NumPy or SciPy routine that does the same job, with the difference shown beside the result; the digits of the result that agree with the exact value are set apart from the ones that do not.
+- **Overview**: a picture of each topic's idea, side by side for a quick recall; the few principles that govern the chapter, as formulas, each linked to its topics; where the chapter is at work inside a finite element solver; and where the same idea returns in Quarteroni.
+- **Topics**: the principle of a method in a few sentences beside a picture of its idea, its numbered equations (each "?" opens the derivation), its **Python code** and one example to run, with a variant or two where they show something new. After **Run**, a stepper replays the method on a figure (cobweb, tangents, the elimination matrix, the interpolant, the rule, the solution) and on the method's table, laid out as in the book; beside it the result, the hypotheses of the theorem checked on the problem, and the error bounds against the actual error.
+- **Compare**: the chapter's methods on the same problems: convergence, cost, robustness or conditioning, as each chapter needs.
 
-Every "?" beside an equation opens its theory: the derivation in a few steps and the function of this code that computes it, read live from the source. No library replaces a method the book teaches; NumPy and SciPy appear only in the tests, as independent checks.
+The look follows 3Blue1Brown's videos: a dark screen and the colours of manim, each with one meaning (blue the function, yellow what is being computed, teal the solution, red an error). The code a topic shows is the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. The bookkeeping around it (the book's table, the figure's steps, the checks) lives elsewhere. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each case again as an independent check, with the difference shown beside the result.
 
 ## Chapters
 
-| Chapter | Methods | Status |
-|---|---|---|
-| 1. Floating point | normalized numbers, representation in base B, operations step by step, the system F(B, t, m, M) | available |
-| 2. Roots of equations | bisection, fixed-point iteration, Newton's method, Newton's method for systems | available |
-| 3. Linear systems | Gaussian elimination with and without partial pivoting, PA = LU, the condition number, Gauss-Seidel on a positive definite matrix | available |
-| 5. Polynomial interpolation | the Vandermonde system (with slopes: Hermite), Lagrange's form, the error bound, piecewise interpolation against Runge | available |
-| 6. Numerical integration | repeated trapezoidal and Simpson rules with their error bounds; Gauss-Legendre with its points and weights computed for any n | available |
-| 4. Least squares | the normal system for any basis, discrete or continuous inner product, orthogonal (Legendre) bases | available |
-| 7. Ordinary differential equations | Euler, Heun (Runge-Kutta 2) and Runge-Kutta 4, for one equation or a system, with their absolute stability | available |
+| Chapter | Topics |
+|---|---|
+| 1. Roots of equations | fixed-point iteration; Newton's method and the secant; Newton's method for systems |
+| 2. Linear systems | PA = LU (with elimination and partial pivoting); Cholesky A = LLᵀ; conditioning on the Hilbert matrices; each compared with numpy.linalg.solve. Iterative solvers: a note, left for the Quarteroni app |
+| 3. Least squares | fitting a table; approximating a function; orthogonal bases |
+| 4. Interpolation | polynomial interpolation (Lagrange, Vandermonde); the interpolation error and Runge; Hermite; splines (planned) |
+| 5. Numerical integration | the trapezoidal rule; Simpson's rule; Gauss-Legendre with its points and weights computed for any n |
+| 6. Ordinary differential equations | Euler's method; Runge-Kutta methods (Heun and the classical order 4), for one equation or a system |
+| Appendix: floating point | numbers of the machine; cancellation |
 
 ## Validation
 
-Every case carries a note, shown in the window, and a test checks that the computation agrees with it:
+Every example carries a note, shown in the window, and a test checks that the computation agrees with it. A number printed in the book is matched digit by digit: the result, rounded to the printed decimals, must be the printed number.
 
-- **Verified** (31 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
-- **Expected failure** (2 cases): the method fails where the theory says it may: Newton's method from a bad starting point, and Euler's method on an undamped oscillation, which it amplifies at every step.
-- **Known difference** (1 case): the result differs from the book's, and the note explains why. In Example 3.1 of chapter 4 the book takes cos 4.5 as positive; with the right sign the fit is 1.004 x + 1.013 cos x, not 0.9861 x + 1.64 cos x.
+- **Verified** (24 examples): the answer key matches, the method stops normally and every error bound holds.
+- **Expected failure** (2 examples): the method fails where the theory says it may: Newton's method from a bad starting point, and Euler's method on an undamped oscillation, which it amplifies at every step.
+- **Known difference** (4 examples): the result differs from the book's, and the note says why. Three of the book's tables were computed with 3 or 8 significant digits; and in Example 3.1 of the least squares chapter the book takes cos 4.5 as positive, so its fit is 0.9861 x + 1.64 cos x instead of 1.004 x + 1.013 cos x.
 
-The cases live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the arithmetic, the answer key and the note.
+The examples live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the answer key and the note; each chapter's `chapter.toml` lists its topics and their Compare views.
 
 ## Getting started
 
@@ -74,10 +71,18 @@ The same cases run from a script, without the window:
 from numerical_fundamentals.analysis import run_case
 from numerical_fundamentals.cases import load_cases
 
-case = next(c for c in load_cases(2) if c.name == "Bisection_sqrt5")
-result = run_case(case)                     # in the case's own arithmetic (here IEEE double)
-print(float(result.value), result.stop_reason.text)   # 2.2421875 Stopped: the requested precision was reached.
-print([column.key for column in result.table.columns])  # the book's table: i, a, b, x, eps, sign
+case = next(c for c in load_cases(2) if c.name == "Newton_exp_minus_two")
+result = run_case(case)
+print(result.value, result.stop_reason.text)            # 0.6931471805599453 Stopped: the requested precision was reached.
+print([column.key for column in result.table.columns])  # the table: n, x, fx, dfx, dx
+```
+
+The methods themselves are plain functions:
+
+```python
+from numerical_fundamentals.roots import newton
+
+newton(lambda x: x * x - 2, lambda x: 2 * x, 1.0, 1e-12)[-1]   # 1.414213562373095
 ```
 
 Tests and lint: `python -m pytest` (add `-m "not gui"` to skip the window tests) and `python -m ruff check .`.

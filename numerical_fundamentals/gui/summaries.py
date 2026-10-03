@@ -3,18 +3,19 @@
 #                      Project: Numerical Fundamentals
 #                            Title: summaries.py
 # ==============================================================================
-"""Text of the Results block and of the tables. Plain data: no Qt here."""
+"""Text of the result of a run and of the tables. Plain data: no Qt here."""
 import html
 import math
 from fractions import Fraction
 
-from numerical_fundamentals.arithmetic import Real
+import numpy as np
+
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.convergence import method_order
-from numerical_fundamentals.floating_point import Representation, StepwiseValue
 from numerical_fundamentals.library import CHECKS, describe, library_check, scipy_available
-from numerical_fundamentals.linear_systems import condition_number
-from numerical_fundamentals.problems import InterpolationProblem, LinearSystemProblem, ODEProblem
+from numerical_fundamentals.linear_systems import SingularMatrixError, condition_number
+from numerical_fundamentals.problems import InterpolationProblem, LinearSystemProblem, ODEProblem, SeriesProblem
+from numerical_fundamentals.records.floating_point import Representation
 from numerical_fundamentals.results import MethodResult
 
 def _finite_decimal(value: Fraction) -> bool:
@@ -29,8 +30,6 @@ def format_number(value) -> str:
     matrices as (a, b) and ((a, b), (c, d))."""
     if isinstance(value, (tuple, list)):
         return "(" + ", ".join(format_number(v) for v in value) + ")"
-    if isinstance(value, Real):
-        value = value.value
     if isinstance(value, str):
         return value
     if isinstance(value, Fraction):
@@ -43,30 +42,28 @@ def format_number(value) -> str:
         return f"{value:.12g}"
     return str(value)
 
-ITERATION_COUNTED = {"gauss_seidel", "jacobi", "iterative_refinement", "newton_system"}    # row 0 of their tables is x^(0)
+ITERATION_COUNTED = {"newton_system"}    # row 0 of their tables is x^(0)
 
 def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
     value = result.value
-    if isinstance(value, StepwiseValue):
-        text = (f"{format_number(value.result)} (exact arithmetic {format_number(value.exact_arithmetic)}, "
-                f"true value {value.true_value:.10g})")
-    elif isinstance(value, Representation):
+    if isinstance(value, Representation):
         text = f"{'-' if value.sign < 0 else ''}0.{''.join(str(d) for d in value.digits)} × {case.problem.base}^{value.exponent} " \
                f"= {format_number(value.value)}" + (" (exact)" if value.exact else "")
-    elif case.method == "enumerate_system":
-        text = f"{len(value)} positive numbers"
-    elif case.method == "isolate_by_table":
-        text = ", ".join(f"[{a:g}, {b:g}]" for a, b in value)
     else:
         text = "none" if value is None else format_number(value)
-    lines = [("Result", text), ("Stopped", result.stop_reason.text)]
+    stop = result.stop_reason.text.removeprefix("Stopped: ")       # the label already says it
+    lines = [("Result", text), ("Stopped", stop[:1].upper() + stop[1:])]
     if result.steps and "det" in result.steps[-1]:
         lines.append(("det(A)", format_number(result.steps[-1]["det"]) + " (product of the computed pivots)"))
     if isinstance(case.problem, LinearSystemProblem):
-        kappa = condition_number(case.problem.A)
-        lines.append(("κ∞(A)", "∞ (A is singular)" if kappa is None else
-                      f"{float(kappa):.3g} = ‖A‖∞ ‖A⁻¹‖∞, exact (beyond the book): up to about {max(0, math.log10(kappa)):.1f} "
-                      "digits of the data can be lost"))
+        try:
+            kappa = condition_number(np.array(case.problem.A))
+            lines.append(("κ∞(A)", f"{kappa:.3g} = ‖A‖∞ ‖A⁻¹‖∞: up to about {max(0.0, math.log10(kappa)):.1f} digits of the "
+                                   "data can be lost"))
+        except SingularMatrixError:
+            lines.append(("κ∞(A)", "∞ (A is singular)"))
+    if isinstance(case.problem, SeriesProblem) and result.steps:
+        lines.append(("Largest term", f"{result.steps[-1]['largest']:.3g}, against e^x = {case.problem.exact:.3g}"))
     if case.method == "vandermonde" and result.steps:
         coefficients = result.steps[-1]["coefficients"]
         lines.append(("p(x)", polynomial_text(coefficients)))
@@ -82,10 +79,6 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
     if result.iterates and getattr(case.problem, "exact", None) is not None:
         order = method_order(case.method, result.iterates, case.problem.exact)
         lines.append(("Observed order", "n/a (needs three decreasing errors)" if order is None else f"{order:.2f}"))
-    ops = result.operations
-    if ops.total:
-        lines.append(("Operations", f"{ops.total} (+/- {ops.additions}, × {ops.multiplications}, ÷ {ops.divisions}, "
-                                    f"functions {ops.functions})"))
     if result.function_evaluations:
         lines.append(("Evaluations", str(result.function_evaluations)))
     check = library_check(case)
@@ -101,7 +94,7 @@ def polynomial_text(coefficients) -> str:
     """a_0 + a_1 x + a_2 x² ... with the zero terms left out and the signs folded: 0.5 x² − 0.166666666667 x³."""
     terms = []
     for j, a in enumerate(coefficients):
-        value = a.fraction() if isinstance(a, Real) else Fraction(a)
+        value = Fraction(a)
         if value == 0:
             continue
         power = "" if j == 0 else (" x" if j == 1 else f" x{str(j).translate(SUPERSCRIPTS)}")
@@ -132,10 +125,8 @@ def agreeing_digits(value: float, reference: float) -> int:
     the same double): the digits a reader sees agree, which the relative error alone does not say."""
     if value == reference:
         return 17
-    k = 0
-    while k < 17 and float(f"{value:.{k + 1}g}") == float(f"{reference:.{k + 1}g}"):
-        k += 1
-    return k
+    agreeing = [k for k in range(1, 17) if float(f"{value:.{k}g}") == float(f"{reference:.{k}g}")]
+    return max(agreeing, default=0)     # the largest k: 2.500000000000011 and 2.5 differ at k = 1 (3 against 2), not at 2
 
 def digit_spans(text: str, correct: int) -> list[tuple[str, bool]]:
     """Split a number's text after its first `correct` significant digits: [(agreeing part, True), (rest, False)]."""
@@ -154,8 +145,8 @@ def digit_spans(text: str, correct: int) -> list[tuple[str, bool]]:
 def _reference(case: Case, result: MethodResult) -> tuple[object, str] | None:
     """The true answer of the case and where it comes from: the exact solution, or the library in double."""
     problem, value = case.problem, result.value
-    if isinstance(value, StepwiseValue):
-        return value.true_value, "the true value"
+    if isinstance(problem, SeriesProblem):
+        return problem.exact, "e^x"
     if isinstance(value, Representation):
         return float(case.problem.value), "the decimal number"
     exact = getattr(problem, "exact", None)
@@ -178,7 +169,7 @@ def result_digits(case: Case, result: MethodResult, ok_color: str, wrong_color: 
     if result.value is None:
         return None
     reference = _reference(case, result)
-    value = result.value.result if isinstance(result.value, StepwiseValue) else result.value
+    value = result.value
     if isinstance(value, Representation):
         value = value.value
     if reference is None:

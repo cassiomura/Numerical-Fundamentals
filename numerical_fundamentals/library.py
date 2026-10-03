@@ -5,8 +5,7 @@
 # ==============================================================================
 """
 The industrial comparison: each case solved again by the routine of NumPy or SciPy that does the same job, as an
-independent validation of the methods written here. Our method runs in IEEE double for the comparison, whatever the
-case's arithmetic, so that both sides compute with the same numbers.
+independent validation of the methods written here. Both sides compute in IEEE double.
 
 Two kinds of check:
 - SAME: the library does the same mathematics (an LU, the same polynomial, the same quadrature rule): the difference
@@ -21,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from numerical_fundamentals.arithmetic import DoubleArithmetic
+from numerical_fundamentals import linear_systems
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
                                              NonlinearSystemProblem, ODEProblem, RepresentationProblem, RootProblem)
@@ -36,6 +35,7 @@ class LibraryCheck:
     library_value: object           # a number or a tuple
     our_value: object               # our method in IEEE double
     exact_value: object = None      # the case's exact solution, when it has one
+    allowance: float = 0.0          # an agreement wider than rounding, stated: n kappa u |x| for an ill-conditioned linear system
 
     @property
     def difference(self) -> float:
@@ -70,13 +70,15 @@ def scipy_available() -> bool:
     return True
 
 def library_check(case: Case) -> LibraryCheck | None:
-    """The library counterpart of a case, or None when there is none (the t-digit arithmetic of chapter 1, the
-    enumeration of a floating-point system, Sassenfeld's criterion) or SciPy is missing."""
+    """The library counterpart of a case, or None when there is none (a series summed term by term) or SciPy is
+    missing."""
     builder = CHECKS.get(case.method)
     if builder is None or not scipy_available():
         return None
     from numerical_fundamentals.analysis import final_value, run_case
-    ours = final_value(run_case(case, DoubleArithmetic()))
+    ours = final_value(run_case(case))
+    if ours is None:
+        return None
     return builder(case, case.problem, _plain(ours))
 
 def _plain(value):
@@ -85,7 +87,7 @@ def _plain(value):
     return float(value)
 
 # ------------------------------------------------------------------------------
-# Chapter 1
+# Appendix
 # ------------------------------------------------------------------------------
 def _representation(case, problem: RepresentationProblem, ours):
     if problem.base != 2 or problem.digits != 24:
@@ -103,10 +105,14 @@ def _root(case, problem: RootProblem, ours):
         value = optimize.newton(f, problem.x0, fprime=problem.df.value_at, tol=1e-15, maxiter=100)
         return LibraryCheck("scipy.optimize.newton(f, x0, fprime)", "Newton's method from the same x0: the same iterates, "
                             "stopped by the library's own tolerance.", SAME, float(value), ours, problem.exact)
+    if case.method == "secant":
+        value = optimize.newton(f, problem.x0, x1=problem.x1, tol=1e-15, maxiter=100)
+        return LibraryCheck("scipy.optimize.newton(f, x0, x1=x1)", "Without fprime the library's newton is the secant method "
+                            "from the same two starting points.", SAME, float(value), ours, problem.exact)
     a, b = problem.interval
     value = optimize.brentq(f, a, b, xtol=1e-15)
     return LibraryCheck("scipy.optimize.brentq(f, a, b)", "Brent's method: bisection made safe and fast by secant steps and "
-                        "inverse quadratic interpolation; it keeps the sign change, as bisection does.", REFERENCE, float(value),
+                        "inverse quadratic interpolation; it brackets the root the iteration converges to.", REFERENCE, float(value),
                         ours, problem.exact)
 
 def _newton_system(case, problem: NonlinearSystemProblem, ours):
@@ -129,17 +135,22 @@ def _newton_system(case, problem: NonlinearSystemProblem, ours):
 def _matrix(problem: LinearSystemProblem):
     return np.array([[float(v) for v in row] for row in problem.A])
 
+def linear_solve(A, b) -> np.ndarray:
+    """numpy.linalg.solve: LAPACK's getrf + getrs (PA = LU with partial pivoting, then the two triangular systems). The
+    interactive views of chapter 3 show it beside our direct solvers."""
+    return np.linalg.solve(np.asarray(A, dtype=float), np.asarray(b, dtype=float))
+
 def _linear(case, problem: LinearSystemProblem, ours):
     A = _matrix(problem)
-    if case.method == "inverse":
-        return LibraryCheck("numpy.linalg.inv(A)", "LAPACK's getrf (PA = LU with partial pivoting) and getri: the same "
-                            "elimination as section 7.", SAME, tuple(map(tuple, np.linalg.inv(A))), ours)
-    value = tuple(float(v) for v in np.linalg.solve(A, np.array([float(v) for v in problem.b])))
-    if case.method in ("gauss_seidel", "jacobi"):
-        return LibraryCheck("numpy.linalg.solve(A, b)", "LAPACK's direct solver as the reference: the difference is the "
-                            "iteration's own error at its stopping test.", REFERENCE, value, ours, problem.exact)
+    value = tuple(float(v) for v in linear_solve(A, [float(v) for v in problem.b]))
+    allowance = len(A) * linear_systems.condition_number(A) * 2.0 ** -53 * max(abs(v) for v in value)
+    if case.method == "cholesky":
+        return LibraryCheck("numpy.linalg.solve(A, b)", "LAPACK's LU with partial pivoting on the same symmetric positive "
+                            "definite matrix (numpy.linalg.cholesky would give the same L): two backward-stable direct "
+                            "solvers.", SAME, value, ours, allowance=allowance)
     return LibraryCheck("numpy.linalg.solve(A, b)", "LAPACK's getrf + getrs: PA = LU with partial pivoting, then the two "
-                        "triangular systems, in blocks tuned to the processor's cache.", SAME, value, ours)
+                        "triangular systems, in blocks tuned to the processor's cache.", SAME, value, ours,
+                        allowance=allowance)
 
 # ------------------------------------------------------------------------------
 # Chapter 4
@@ -235,17 +246,18 @@ def _ode(case, problem: ODEProblem, ours):
                         "method's error at t_F.", REFERENCE, end, ours, exact)
 
 CHECKS = {"represent_in_base": _representation,
-          "bisection": _root, "fixed_point": _root, "fixed_point_prescribed_precision": _root, "newton": _root, "secant": _root,
-          "newton_system": _newton_system,
-          "gaussian_elimination": _linear, "lu_decomposition": _linear, "iterative_refinement": _linear, "inverse": _linear,
-          "gauss_seidel": _linear, "jacobi": _linear,
+          "fixed_point": _root, "newton": _root, "secant": _root, "newton_system": _newton_system,
+          "gaussian_elimination": _linear, "lu_decomposition": _linear, "cholesky": _linear,
           "normal_equations": _least_squares, "vandermonde": _interpolation, "lagrange": _interpolation,
           "trapezoidal": _integration, "simpson": _integration, "gauss_legendre": _integration,
           "euler": _ode, "heun": _ode, "runge_kutta4": _ode}
 
 def describe(check: LibraryCheck) -> list[tuple[str, str]]:
-    """The lines of the Results block."""
-    if check.kind == SAME:
+    """The lines that show the comparison under a result."""
+    if check.kind == SAME and check.allowance > 1e-9 * max(1.0, check.scale):
+        verdict = (f"{check.difference:.2g} (same mathematics on an ill-conditioned matrix: both lose about log10 κ digits; "
+                   f"agreement to n κ u = {check.allowance:.1g} is expected)")
+    elif check.kind == SAME:
         verdict = f"{check.difference:.2g} (same mathematics: expected at the level of rounding)"
     else:
         verdict = f"{check.difference:.2g} (the library is a reference: this is our method's own error)"

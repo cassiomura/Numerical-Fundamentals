@@ -4,18 +4,19 @@
 #                          Title: test_integration.py
 # ==============================================================================
 import math
-from fractions import Fraction as F
 
 import numpy as np
 import pytest
 
-from numerical_fundamentals.arithmetic import DoubleArithmetic, FloatingPointSystem
+from numerical_fundamentals import integration
+from numerical_fundamentals.analysis import _matches
 from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.integration import gauss_legendre, legendre_rule, simpson, trapezoidal
+from numerical_fundamentals.integration import legendre_rule
+from numerical_fundamentals.records.integration import gauss_legendre, simpson, trapezoidal
 from numerical_fundamentals.problems import IntegrationProblem
 
 def integral(f, a, b, exact=None, max_derivative=None) -> IntegrationProblem:
-    return IntegrationProblem(parse(f, ("x",)), (F(str(a)), F(str(b))), exact, max_derivative)
+    return IntegrationProblem(parse(f, ("x",)), (float(a), float(b)), exact, max_derivative)
 
 LOG10 = integral("log10(x)", 6, 10, exact=3.5939146)
 
@@ -47,39 +48,44 @@ def test_gauss_legendre_is_exact_up_to_degree_2n_minus_1(points):
     degree = 2 * points                                       # the first degree it misses
     assert sum(w * z ** degree for z, w in zip(nodes, weights, strict=True)) != pytest.approx(2 / (degree + 1))
 
-def test_book_example_1_3_trapezoids_with_8_digits():
-    """The book keeps 8 significant digits: 2 x 0.81291336 = 1.6258267, ..."""
+def test_book_example_1_3_trapezoids():
+    """Every printed term c_i f(x_i) agrees with the book; its sum, accumulated with 8 digits, is 3.5933118 in the book
+    and 3.59331166 in double (the case's known difference)."""
     problem = integral("log10(x)", 6, 10, exact=3.5939146, max_derivative=math.log10(math.e) / 36)
-    result = trapezoidal(problem, FloatingPointSystem(digits=8), subintervals=8)
-    assert [v.fraction() for v in result.table.column("cf")] == [F(t) for t in (
-        "0.77815125", "1.6258267", "1.6901961", "1.7501225", "1.80618", "1.8588379", "1.908485", "1.9554472", "1.0")]
-    assert result.value.fraction() == F("3.5933118")
+    result = trapezoidal(problem, subintervals=8)
+    printed = ("0.77815125", "1.6258267", "1.6901961", "1.7501225", "1.80618", "1.8588379", "1.908485", "1.9554472", "1.0")
+    assert all(_matches(p, v, 0) for p, v in zip(printed, result.table.column("cf"), strict=True))
+    assert not _matches("3.5933118", result.value, 0) and result.value == pytest.approx(3.5933117, abs=1e-7)
     assert result.bounds[0].bound == pytest.approx(0.0010053113, rel=1e-8)
     assert result.bounds[0].satisfied
 
-def test_book_examples_1_4_and_1_5_simpson_with_8_digits():
+def test_book_examples_1_4_and_1_5_simpson():
     problem = integral("log10(x)", 6, 10, exact=3.5939146, max_derivative=6 * math.log10(math.e) / 6 ** 4)
-    assert simpson(problem, FloatingPointSystem(digits=8), subintervals=2).value.fraction() == F("3.5936742")
-    result = simpson(problem, FloatingPointSystem(digits=8), subintervals=8)
-    assert result.value.fraction() == F("3.5939136")
+    assert simpson(problem, subintervals=2).value == pytest.approx(3.5936742, abs=1e-7)
+    result = simpson(problem, subintervals=8)
+    assert result.value == pytest.approx(3.5939136, abs=2e-7)              # the book, with 8 digits, prints 3.5939136
     assert result.bounds[0].bound == pytest.approx(4 ** 5 / (2880 * 4 ** 4) * 6 * math.log10(math.e) / 6 ** 4, rel=1e-15)
     # The book prints 2.792528e-6 (and "2800" for 2880 in the formula): its intermediate values were rounded; the
     # formula (1.21) gives 2.7925314e-6, 1.2e-6 relative away.
     assert abs(result.bounds[0].bound - 2.792528e-6) / 2.792528e-6 < 2e-6
 
 def test_simpson_needs_an_even_number_of_subintervals():
-    result = simpson(LOG10, DoubleArithmetic(), subintervals=3)
+    result = simpson(LOG10, subintervals=3)
     assert result.failed and result.value is None
 
 def test_book_example_2_1_gauss_three_points_against_simpson():
     problem = integral("x^4 + 1", -1, 1, exact=2.4)
-    assert float(gauss_legendre(problem, DoubleArithmetic(), points=3).value) == pytest.approx(2.4, abs=1e-14)
-    assert round(float(simpson(problem, DoubleArithmetic(), subintervals=2).value), 7) == 2.6666667
+    assert gauss_legendre(problem, points=3).value == pytest.approx(2.4, abs=1e-14)
+    assert round(simpson(problem, subintervals=2).value, 7) == 2.6666667
 
 def test_gauss_legendre_maps_the_interval():
     problem = integral("exp(x)", 0, 1, exact=math.e - 1)
-    result = gauss_legendre(problem, DoubleArithmetic(), points=4)
-    assert float(result.value) == pytest.approx(math.e - 1, abs=1e-8)
+    result = gauss_legendre(problem, points=4)
+    assert result.value == pytest.approx(math.e - 1, abs=1e-8)
     assert result.function_evaluations == 4
-    xs = [float(x) for x in result.table.column("x")]
-    assert all(0 < x < 1 for x in xs)
+    assert all(0 < x < 1 for x in result.table.column("x"))
+
+def test_the_cores_on_plain_functions():
+    assert integration.trapezoidal(lambda x: x, 0.0, 1.0, 4) == 0.5
+    assert integration.simpson(lambda x: x ** 3, 0.0, 2.0, 2) == pytest.approx(4.0)           # exact for cubics
+    assert integration.gauss_legendre(lambda x: x ** 5, -1.0, 2.0, 3) == pytest.approx((64 - 1) / 6)

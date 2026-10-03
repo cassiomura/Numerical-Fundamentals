@@ -1,79 +1,61 @@
 # ==============================================================================
 #                     CASSIO MURAKAMI - NUMERICAL METHODS
 #                      Project: Numerical Fundamentals
-#                             Title: analysis.py
+#                            Title: analysis.py
 # ==============================================================================
 """
-Runs the cases and the Compare views, independent of any user interface. The
-window, the tests and your own scripts all go through these functions:
-
-    from numerical_fundamentals.analysis import run_case
-    from numerical_fundamentals.cases import load_cases
-    case = next(c for c in load_cases(2) if c.name == "Bisection_sqrt5")
-    result = run_case(case)
-    print(result.table.rows[-1], result.stop_reason.text)
+Runs the cases and builds the Compare views of each chapter, for the window, the
+tests and scripts alike: run_case gives the MethodResult of a case (the record of
+its method), note_consistency checks it against the case's note and answer key,
+and compare_chapter gives the views that put the chapter's methods side by side.
 """
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from numerical_fundamentals import floating_point, integration, interpolation, least_squares, linear_systems, ode, roots
-from numerical_fundamentals.arithmetic import (Arithmetic, DoubleArithmetic, ExactArithmetic, FloatingPointSystem, Real,
-                                               Rounding)
+import numpy as np
+
+from numerical_fundamentals import integration, interpolation, linear_systems
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
 from numerical_fundamentals.convergence import STARTING_POINTS, errors, method_order
 from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.problems import ExpressionProblem, LinearSystemProblem
+from numerical_fundamentals.records import floating_point as floating_point_records
+from numerical_fundamentals.records import integration as integration_records
+from numerical_fundamentals.records import interpolation as interpolation_records
+from numerical_fundamentals.records import least_squares as least_squares_records
+from numerical_fundamentals.records import linear_systems as linear_records
+from numerical_fundamentals.records import ode as ode_records
+from numerical_fundamentals.records import roots as root_records
 from numerical_fundamentals.results import Column, IterationTable, MethodResult
 
 METHODS: dict[str, Callable] = {
-    "evaluate_stepwise": floating_point.evaluate_stepwise, "represent_in_base": floating_point.represent_in_base,
-    "enumerate_system": floating_point.enumerate_system, "isolate_by_table": roots.isolate_by_table,
-    "bisection": roots.bisection, "fixed_point": roots.fixed_point,
-    "fixed_point_prescribed_precision": roots.fixed_point_prescribed_precision, "newton": roots.newton, "secant": roots.secant,
-    "newton_system": roots.newton_system, "gaussian_elimination": linear_systems.gaussian_elimination,
-    "lu_decomposition": linear_systems.lu_decomposition, "iterative_refinement": linear_systems.iterative_refinement,
-    "inverse": linear_systems.inverse, "gauss_seidel": linear_systems.gauss_seidel, "jacobi": linear_systems.jacobi,
-    "sassenfeld": linear_systems.sassenfeld, "vandermonde": interpolation.vandermonde, "lagrange": interpolation.lagrange,
-    "trapezoidal": integration.trapezoidal, "simpson": integration.simpson, "gauss_legendre": integration.gauss_legendre,
-    "normal_equations": least_squares.normal_equations, "euler": ode.euler, "heun": ode.heun,
-    "runge_kutta4": ode.runge_kutta4}
+    "represent_in_base": floating_point_records.represent_in_base, "exponential_series": floating_point_records.exponential_series,
+    "fixed_point": root_records.fixed_point, "newton": root_records.newton, "secant": root_records.secant,
+    "newton_system": root_records.newton_system, "gaussian_elimination": linear_records.gaussian_elimination,
+    "lu_decomposition": linear_records.lu_decomposition, "cholesky": linear_records.cholesky,
+    "vandermonde": interpolation_records.vandermonde, "lagrange": interpolation_records.lagrange,
+    "trapezoidal": integration_records.trapezoidal, "simpson": integration_records.simpson,
+    "gauss_legendre": integration_records.gauss_legendre, "normal_equations": least_squares_records.normal_equations,
+    "euler": ode_records.euler, "heun": ode_records.heun, "runge_kutta4": ode_records.runge_kutta4}
 METHOD_TITLES = {
-    "evaluate_stepwise": "Operations step by step", "represent_in_base": "Representation in base B",
-    "enumerate_system": "Floating-point system", "isolate_by_table": "Isolation by a sign table", "bisection": "Bisection",
-    "fixed_point": "Fixed-point iteration", "fixed_point_prescribed_precision": "Fixed point, prescribed precision",
-    "newton": "Newton's method", "secant": "Secant method", "newton_system": "Newton's method for systems",
-    "gaussian_elimination": "Gaussian elimination", "lu_decomposition": "PA = LU", "iterative_refinement": "Iterative refinement",
-    "inverse": "Inverse by elimination", "gauss_seidel": "Gauss-Seidel", "jacobi": "Jacobi (beyond the book)",
-    "sassenfeld": "Sassenfeld's criterion", "vandermonde": "Vandermonde system", "lagrange": "Lagrange's form",
-    "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule", "gauss_legendre": "Gauss-Legendre",
-    "normal_equations": "Normal equations", "euler": "Euler's method", "heun": "Heun's method (Runge-Kutta 2)",
-    "runge_kutta4": "Runge-Kutta 4"}
-NO_ARITHMETIC = {"represent_in_base", "enumerate_system", "sassenfeld"}
+    "represent_in_base": "Representation in base B", "exponential_series": "Taylor series term by term",
+    "fixed_point": "Fixed-point iteration", "newton": "Newton's method", "secant": "Secant method",
+    "newton_system": "Newton's method for systems", "gaussian_elimination": "Gaussian elimination",
+    "lu_decomposition": "PA = LU", "cholesky": "Cholesky, A = LLᵀ", "vandermonde": "Vandermonde system",
+    "lagrange": "Lagrange's form", "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule",
+    "gauss_legendre": "Gauss-Legendre", "normal_equations": "Normal equations", "euler": "Euler's method",
+    "heun": "Heun's method (Runge-Kutta 2)", "runge_kutta4": "Runge-Kutta 4"}
 
-def make_arithmetic(spec: dict | None) -> Arithmetic:
-    if spec is None:
-        return DoubleArithmetic()
-    if spec.get("exact"):
-        return ExactArithmetic()
-    return FloatingPointSystem(int(spec.get("base", 10)), int(spec["digits"]), spec.get("min_exponent"), spec.get("max_exponent"),
-                               Rounding(spec.get("rounding", "round")))
-
-def run_case(case: Case, arithmetic: Arithmetic | None = None, **overrides) -> MethodResult:
-    function, parameters = METHODS[case.method], {**case.parameters, **overrides}
-    if case.method in NO_ARITHMETIC:
-        return function(case.problem, **parameters)
-    return function(case.problem, arithmetic=arithmetic if arithmetic is not None else make_arithmetic(case.arithmetic),
-                    **parameters)
+def run_case(case: Case, **overrides) -> MethodResult:
+    return METHODS[case.method](case.problem, **{**case.parameters, **overrides})
 
 # ------------------------------------------------------------------------------
 # Answer keys and notes
 # ------------------------------------------------------------------------------
 def final_value(result: MethodResult):
-    if isinstance(result.value, floating_point.StepwiseValue):
-        return result.value.result
-    if isinstance(result.value, floating_point.Representation):
+    if isinstance(result.value, floating_point_records.Representation):
         return result.value.value
     return result.value
 
@@ -87,9 +69,19 @@ def _is_number(value) -> bool:
 def _text(value) -> str:
     if isinstance(value, (tuple, list)):
         return "(" + ", ".join(_text(v) for v in value) + ")"
-    return repr(float(value)) if isinstance(value, Real) else str(value)
+    return repr(float(value)) if isinstance(value, float) else str(value)
+
+def decimals(text: str) -> int:
+    """How many decimal places a printed number shows: 0.72 -> 2, 1.80618 -> 5, 4 -> 0."""
+    mantissa, _, exponent = text.lower().partition("e")
+    places = len(mantissa.partition(".")[2])
+    return max(0, places - int(exponent or 0))
 
 def _matches(expected, actual, tolerance: float) -> bool:
+    """A printed number against a computed one. Tolerance 0: every printed digit must agree, i.e. the computed value
+    rounded to the printed decimal places is the printed number (0.7199999999999995 matches 0.72; 3.5933116563
+    does not match 3.5933118). A positive tolerance: a relative one, for keys printed with fewer digits than they
+    were checked to."""
     if isinstance(expected, (tuple, list)):          # a vector or a matrix: element by element
         return (isinstance(actual, (tuple, list)) and len(actual) == len(expected)
                 and all(_matches(e, a, tolerance) for e, a in zip(expected, actual, strict=True)))
@@ -98,8 +90,9 @@ def _matches(expected, actual, tolerance: float) -> bool:
     if actual is None or isinstance(actual, str):
         return False
     want = Fraction(str(expected))
-    got = actual.fraction() if isinstance(actual, Real) else Fraction(actual)
-    return got == want if tolerance == 0 else abs(got - want) <= Fraction(tolerance) * max(1, abs(want))
+    if tolerance == 0:
+        return round(Fraction(actual), decimals(str(expected))) == want
+    return abs(Fraction(actual) - want) <= Fraction(tolerance) * max(1, abs(want))
 
 def check_answer_key(case: Case, result: MethodResult) -> list[str]:
     key, problems = case.answer_key, []
@@ -155,9 +148,9 @@ class Series:
 
 @dataclass(frozen=True)
 class CompareView:
-    axis: str                       # "convergence", "cost", "robustness" or "rounding"
+    axis: str                       # "convergence", "cost", "robustness" or "conditioning"
     title: str
-    kind: str                       # "lines", "bars" or "table"
+    kind: str                       # "lines", "loglog", "bars" or "table"
     xlabel: str = ""
     ylabel: str = ""
     log_y: bool = False
@@ -165,11 +158,19 @@ class CompareView:
     table: IterationTable | None = None
     note: str = ""
 
+def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, ...]:
+    spec = read_chapter(chapter, root).get("compare")
+    if not spec:
+        return ()
+    builders = {2: _compare_roots, 3: _compare_linear, 4: _compare_least_squares, 5: _compare_interpolation,
+                6: _compare_integration, 7: _compare_ode}
+    return builders[chapter](spec)
+
+# ------------------------------------------------------------------------------
+# Chapter 2
+# ------------------------------------------------------------------------------
 def _root_problem(table: dict):
     return build_problem({"kind": "root", **{k: v for k, v in table.items() if k != "title"}})
-
-def _runs(problem, methods: dict, arithmetic_factory=DoubleArithmetic) -> dict[str, MethodResult]:
-    return {name: METHODS[name](problem, arithmetic=arithmetic_factory(), **params) for name, params in methods.items()}
 
 def _convergence(runs: dict[str, MethodResult], exact: float) -> CompareView:
     series, orders = [], []
@@ -182,29 +183,25 @@ def _convergence(runs: dict[str, MethodResult], exact: float) -> CompareView:
     return CompareView("convergence", "Error against iteration", "lines", "iteration n", r"$|\bar{x} - x_n|$", True,
                        tuple(series), note="Observed order p: " + ", ".join(orders))
 
-COST_COLUMNS = (Column("method", "method"), Column("iterations", "n"), Column("evaluations", r"\mathrm{evaluations}"),
-                Column("additions", r"+,\ -"), Column("multiplications", r"\times"), Column("divisions", r"\div"),
-                Column("functions", r"\sin,\ \exp\ldots"), Column("total", r"\mathrm{total}"), Column("error", r"|\bar{x} - \tilde{x}|"))
+COST_COLUMNS = (Column("method", "method"), Column("iterations", "n"), Column("evaluations", r"\mathrm{evaluations\ of}\ f,\ f'"),
+                Column("error", r"|\bar{x} - \tilde{x}|"))
 
 def _cost(runs: dict[str, MethodResult], exact: float) -> CompareView:
     rows = []
     for name, result in runs.items():
-        ops = result.operations
-        rows.append((METHOD_TITLES[name], len(result.iterates) - STARTING_POINTS.get(name, 0), result.function_evaluations, ops.additions, ops.multiplications,
-                     ops.divisions, ops.functions, ops.total, abs(exact - float(result.value)) if result.value is not None else ""))
-    bars = tuple(Series(row[0], (0.0,), (float(row[7]),)) for row in rows)
-    return CompareView("cost", "Operations to reach the precision", "bars", "", "operations", False, bars,
+        rows.append((METHOD_TITLES[name], len(result.iterates) - STARTING_POINTS.get(name, 0), result.function_evaluations,
+                     abs(exact - float(result.value)) if result.value is not None else ""))
+    bars = tuple(Series(row[0], (0.0,), (float(row[2]),)) for row in rows)
+    return CompareView("cost", "Evaluations to reach the precision", "bars", "", "evaluations", False, bars,
                        IterationTable("Cost", COST_COLUMNS, tuple(rows)),
-                       note="Newton evaluates f and f' at every step; the secant method only f.")
+                       note="Newton evaluates f and f' at every step; the secant method only f, and pays with a lower order.")
 
-NEEDS = {"bisection": ("interval",), "fixed_point": ("phi", "x0"), "newton": ("df", "x0"), "secant": ("x0", "x1")}
+NEEDS = {"fixed_point": ("phi", "x0"), "newton": ("df", "x0"), "secant": ("x0", "x1")}
 
 def _outcome(name: str, result: MethodResult, exact: float | None) -> str:
     if result.stop_reason.failure:
         return result.stop_reason.value.replace("_", " ")
-    if exact is None:
-        return "false root"
-    if result.value is None or abs(float(result.value) - exact) > 1e-6:
+    if exact is not None and (result.value is None or abs(float(result.value) - exact) > 1e-6):
         return "another root"
     return f"converged in {len(result.iterates) - STARTING_POINTS.get(name, 0)}"
 
@@ -218,91 +215,26 @@ def _robustness(items: list[dict], methods: dict) -> CompareView:
             if any(getattr(problem, field) is None for field in NEEDS[name]):
                 cells.append("n/a")
                 continue
-            cells.append(_outcome(name, METHODS[name](problem, arithmetic=DoubleArithmetic(), **params), problem.exact))
+            cells.append(_outcome(name, METHODS[name](problem, **params), problem.exact))
         rows.append(tuple(cells))
     return CompareView("robustness", "Hard problems", "table", table=IterationTable("Robustness", columns, tuple(rows)),
                        note="n/a: the problem gives no data for that method (e.g. no iteration function).")
 
-def _rounding_roots(problem, methods: dict, digits: list[int]) -> CompareView:
-    series = []
-    for name in methods:
-        xs, ys = [], []
-        for t in digits:
-            precision = 0.5 * 10.0 ** (1 - t)
-            parameters = {k: v for k, v in methods[name].items() if k != "precision"}
-            key = "delta" if name == "fixed_point_prescribed_precision" else "precision"
-            result = METHODS[name](problem, arithmetic=FloatingPointSystem(digits=t), **{key: precision}, **parameters)
-            if result.value is not None:
-                xs.append(float(t))
-                ys.append(max(abs(float(result.value) - problem.exact), 1e-17))
-        series.append(Series(METHOD_TITLES[name], tuple(xs), tuple(ys)))
-    return CompareView("rounding", "Final error against the number of digits", "lines", "digits t",
-                       r"$|\bar{x} - \tilde{x}|$", True, tuple(series),
-                       note="Each method stops at the precision 0.5 · 10^(1−t) of its arithmetic.")
-
-def _rounding_floating_point(spec: dict) -> CompareView:
-    exact = number(spec["exact"])
-    series = []
-    for item in spec["series"]:
-        expression = parse(item["expression"], variables=())
-        for rounding in spec.get("roundings", ["round"]):
-            xs, ys = [], []
-            for t in spec["digits"]:
-                result = floating_point.evaluate_stepwise(ExpressionProblem(expression),
-                                                          FloatingPointSystem(digits=t, rounding=Rounding(rounding)))
-                xs.append(float(t))
-                ys.append(max(abs(exact - float(result.value.result)), 1e-17))
-            series.append(Series(f"{item['label']}, {rounding}", tuple(xs), tuple(ys)))
-    reference = tuple(0.5 * 10.0 ** (1 - t) * exact for t in spec["digits"])
-    series.append(Series("u · S (one rounding)", tuple(float(t) for t in spec["digits"]), reference))
-    return CompareView("rounding", "Error of the same sum in two orders", "lines", "digits t", "error", True, tuple(series),
-                       note="Many roundings accumulate; the order of the operations decides how much.")
-
-def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, ...]:
-    spec = read_chapter(chapter, root).get("compare")
-    if not spec:
-        return ()
-    if chapter == 1:
-        return (_rounding_floating_point(spec["rounding"]),)
-    if chapter == 3:
-        return _compare_linear(spec)
-    if chapter == 4:
-        return tuple(_least_squares_conditioning(spec["conditioning"]) for axis in spec["axes"] if axis == "conditioning")
-    if chapter == 7:
-        return tuple(_ode_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
-    if chapter == 5:
-        return tuple(_interpolation_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
-    if chapter == 6:
-        return tuple(_integration_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
+def _compare_roots(spec: dict) -> tuple[CompareView, ...]:
     problem = _root_problem(spec["problem"])
-    runs = _runs(problem, spec["methods"])
+    runs = {name: METHODS[name](problem, **params) for name, params in spec["methods"].items()}
     builders = {"convergence": lambda: _convergence(runs, problem.exact), "cost": lambda: _cost(runs, problem.exact),
-                "robustness": lambda: _robustness(spec["robustness"], spec["methods"]),
-                "rounding": lambda: _rounding_roots(problem, spec["methods"], spec["rounding"]["digits"])}
+                "robustness": lambda: _robustness(spec["robustness"], spec["methods"])}
     return tuple(builders[axis]() for axis in spec["axes"])
 
 # ------------------------------------------------------------------------------
-# Compare views of chapter 3
+# Chapter 3
 # ------------------------------------------------------------------------------
-def _linear_problem(item: dict) -> LinearSystemProblem:
+def _linear_problem(item: dict):
     return build_problem({"kind": "linear_system", **{k: item[k] for k in ("A", "b", "exact", "x0") if k in item}})
-
-def _digits(item: dict) -> Arithmetic:
-    return FloatingPointSystem(digits=int(item["digits"])) if "digits" in item else DoubleArithmetic()
 
 def _max_error(x, exact) -> float:
     return max(abs(float(v) - e) for v, e in zip(x, exact, strict=True))
-
-def _linear_convergence(items: list[dict]) -> CompareView:
-    series = []
-    for item in items:
-        problem = _linear_problem(item)
-        result = METHODS[item["method"]](problem, arithmetic=_digits(item), precision=item["precision"])
-        points = [(k, e) for k, e in enumerate(result.errors) if e > 0]
-        series.append(Series(item["label"], tuple(float(p[0]) for p in points), tuple(p[1] for p in points)))
-    return CompareView("convergence", "Error against iteration", "lines", "iteration k", r"$\max_i |\bar{x}_i - x_i^{(k)}|$",
-                       True, tuple(series), note="Gauss-Seidel gains a fixed factor per iteration (for order 2 the ratio "
-                       "|a12 a21 / (a11 a22)| of Prop. 8.1); refinement stops when the working precision is reached.")
 
 def _cramer_operations(n: int) -> int:
     """S_n of the book (section 1): A_n = n - 1 + n A_{n-1}, M_n = n + n M_{n-1}, S_n = (n + 1)(A_n + M_n) + n."""
@@ -313,34 +245,27 @@ def _cramer_operations(n: int) -> int:
 
 def _linear_cost(spec: dict) -> CompareView:
     sizes = [int(n) for n in spec["sizes"]]
-    counted, formula, cramer, seidel = [], [], [], []
-    for n in sizes:
-        A = [[4 if i == j else (-1 if abs(i - j) == 1 else 0) for j in range(n)] for i in range(n)]
-        b = [sum(row) for row in A]                            # solution (1, ..., 1)
-        problem = _linear_problem({"A": A, "b": b, "exact": [1] * n})
-        counted.append(float(linear_systems.gaussian_elimination(problem, DoubleArithmetic()).operations.total))
-        formula.append(float((4 * n ** 3 + 9 * n ** 2 - 7 * n) // 6))
-        cramer.append(float(_cramer_operations(n)))
-        seidel.append(float(linear_systems.gauss_seidel(problem, DoubleArithmetic(), precision=1e-8).operations.total))
     x = tuple(float(n) for n in sizes)
-    series = (Series("Gaussian elimination (counted)", x, tuple(counted)), Series("G_n = (4n³ + 9n² − 7n)/6", x, tuple(formula)),
-              Series("Cramer's rule (S_n)", x, tuple(cramer)), Series("Gauss-Seidel to Var ≤ 1e-8 (counted)", x, tuple(seidel)))
+    series = (Series("Cramer's rule (S_n)", x, tuple(float(_cramer_operations(n)) for n in sizes)),
+              Series("Gaussian elimination, G_n = (4n³ + 9n² − 7n)/6", x,
+                     tuple(float(linear_records.elimination_operations(n)) for n in sizes)),
+              Series("PA = LU, the factorization alone", x, tuple(float(linear_records.lu_factor_operations(n)) for n in sizes)),
+              Series("Cholesky A = LLᵀ, n(n + 1)(2n + 1)/6", x,
+                     tuple(float(linear_records.cholesky_factor_operations(n)) for n in sizes)))
     return CompareView("cost", "Operations against the order n", "lines", "order n", "operations", True, series,
-                       note="Counted by the arithmetic on the tridiagonal system 4 on the diagonal, -1 beside it: the count "
-                       "equals the book's G_n exactly. Cramer with Laplace expansion grows like (n + 1)!. (The book's Table 1.1 "
-                       "prints M_8 = 62280 for 69280 and carries the slip into n = 9, 10 and 20.)")
+                       note="Cramer's rule with Laplace expansion grows like (n + 1)!, elimination like 2n³/3. The "
+                       "factorization PA = LU is elimination without the right-hand side, and for a symmetric positive "
+                       "definite matrix Cholesky needs about half of it, n³/3. The book's Table 1.1 prints M_8 = 62280 for "
+                       "69280 and carries the slip into n = 9, 10 and 20.")
 
 def _linear_outcome(result: MethodResult, exact) -> str:
-    if result.stop_reason.failure:
-        return result.stop_reason.value.replace("_", " ")
-    if exact is None or result.value is None:            # nothing to compare with: say only how it stopped
+    if result.stop_reason.failure or exact is None or result.value is None:
         return result.stop_reason.value.replace("_", " ")
     return f"error {_max_error(result.value, exact):.2g}"
 
 LINEAR_RUNS = {"No pivoting": ("gaussian_elimination", {"pivoting": "none"}),
-               "Partial pivoting": ("gaussian_elimination", {"pivoting": "partial"}),
-               "Refinement": ("iterative_refinement", {"precision": 1e-3}),
-               "Gauss-Seidel": ("gauss_seidel", {"precision": 1e-3, "max_iterations": 30})}
+               "PA = LU": ("lu_decomposition", {}),
+               "Cholesky": ("cholesky", {})}
 
 def _linear_robustness(items: list[dict]) -> CompareView:
     columns = (Column("problem", "problem"),) + tuple(Column(label, label) for label in LINEAR_RUNS)
@@ -349,52 +274,86 @@ def _linear_robustness(items: list[dict]) -> CompareView:
         problem = _linear_problem(item)
         cells = [item["title"]]
         for method, parameters in LINEAR_RUNS.values():
-            cells.append(_linear_outcome(METHODS[method](problem, arithmetic=_digits(item), **parameters), problem.exact))
+            cells.append(_linear_outcome(METHODS[method](problem, **parameters), problem.exact))
         rows.append(tuple(cells))
     return CompareView("robustness", "Hard systems", "table", table=IterationTable("Robustness", columns, tuple(rows)),
-                       note="error: max |x-bar_i - x_i| of the answer. Pivoting helps unless the rows are badly scaled; "
-                       "refinement recovers digits unless the system is ill-conditioned; Gauss-Seidel depends on the "
-                       "order of the equations, and on a singular system it can stop on Var <= epsilon without any "
-                       "solution (Example 8.6).")
-
-def _linear_rounding(spec: dict) -> CompareView:
-    problem = _linear_problem(spec)
-    series = []
-    for label, (method, parameters) in list(LINEAR_RUNS.items())[:3]:
-        xs, ys = [], []
-        for t in spec["digits"]:
-            if method == "iterative_refinement":
-                parameters = {"precision": 0.5 * 10.0 ** (1 - t)}
-            result = METHODS[method](problem, arithmetic=FloatingPointSystem(digits=int(t)), **parameters)
-            error = _max_error(result.value, problem.exact) if result.value is not None else 0.0
-            if error > 0:                              # an exact answer has no point on a log scale: left out
-                xs.append(float(t))
-                ys.append(error)
-        series.append(Series(label, tuple(xs), tuple(ys)))
-    return CompareView("rounding", "Final error against the number of digits", "lines", "digits t",
-                       r"$\max_i |\bar{x}_i - \tilde{x}_i|$", True, tuple(series),
-                       note="A pivot of 1e-5 (rows 1e-5 x1 + x2 = 1, x1 + x2 = 2): without pivoting the multiplier 1e5 "
-                       "wipes out the second row up to t = 4 and the error never goes below 1e-5; with partial pivoting "
-                       "it follows the arithmetic. Example 4.1 shows the same at t = 3.")
+                       note="error: max |x-bar_i - x_i| of the answer, in IEEE double. A tiny pivot destroys elimination "
+                       "without pivoting; Cholesky needs a symmetric positive definite matrix and never pivots; an "
+                       "ill-conditioned matrix loses about log10 κ digits whatever the direct method; a singular matrix, "
+                       "such as a structure without supports, stops all of them at a zero pivot.")
 
 def _compare_linear(spec: dict) -> tuple[CompareView, ...]:
-    builders = {"convergence": lambda: _linear_convergence(spec["convergence"]), "cost": lambda: _linear_cost(spec["cost"]),
-                "robustness": lambda: _linear_robustness(spec["robustness"]), "rounding": lambda: _linear_rounding(spec["rounding"])}
+    builders = {"cost": lambda: _linear_cost(spec["cost"]),
+                "robustness": lambda: _linear_robustness(spec["robustness"])}
     return tuple(builders[axis]() for axis in spec["axes"])
 
 # ------------------------------------------------------------------------------
-# Compare view of chapter 5
+# Chapter 4
 # ------------------------------------------------------------------------------
+def _compare_least_squares(spec: dict) -> tuple[CompareView, ...]:
+    return tuple(_least_squares_conditioning(spec["conditioning"]) for axis in spec["axes"] if axis == "conditioning")
+
+def _least_squares_conditioning(spec: dict) -> CompareView:
+    """The condition number of the normal system on [a, b] against the degree: the monomials 1, x, ..., x^m (on [0, 1]
+    their Gram matrix is Hilbert's) against the Legendre polynomials moved to [a, b] (a diagonal matrix)."""
+    from numerical_fundamentals.least_squares import continuous_inner_product
+    a, b = (number(v) for v in spec["interval"])
+    t = f"(2*(x - {a})/{b - a} - 1)"
+    legendre = ["1", t]
+    for k in range(2, int(max(spec["degrees"])) + 1):          # k P_k = (2k - 1) t P_(k-1) - (k - 1) P_(k-2)
+        legendre.append(f"((2*{k} - 1)*{t}*({legendre[-1]}) - ({k} - 1)*({legendre[-2]}))/{k}")
+    bases = {"Monomials 1, x, …, xᵐ": [f"x^{k}" for k in range(int(max(spec["degrees"])) + 1)],
+             "Legendre polynomials P₀, …, Pₘ": legendre}
+    inner = continuous_inner_product(a, b)
+    series = []
+    for label, texts in bases.items():
+        xs, ys = [], []
+        for m in spec["degrees"]:
+            basis = [parse(g, ("x",)).value_at for g in texts[: int(m) + 1]]
+            gram = np.array([[inner(u, v) for v in basis] for u in basis])
+            try:
+                kappa = linear_systems.condition_number(gram)
+            except linear_systems.SingularMatrixError:
+                continue
+            xs.append(float(m))
+            ys.append(float(kappa))
+        series.append(Series(label, tuple(xs), tuple(ys)))
+    return CompareView("conditioning", "Condition number of the normal system against the degree", "lines", "degree m",
+                       r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
+                       note=f"Continuous inner product on [{spec['interval'][0]}, {spec['interval'][1]}]. The monomials look "
+                       "more and more alike as the degree grows: their Gram matrix (Hilbert's on [0, 1]) loses about one "
+                       "digit per degree. An orthogonal basis makes the system diagonal, κ = 2m + 1.")
+
+# ------------------------------------------------------------------------------
+# Chapter 5
+# ------------------------------------------------------------------------------
+def piecewise_interpolant(nodes, values, degree: int) -> Callable[[float], float]:
+    """The finite element interpolant: consecutive groups of degree + 1 nodes (sharing their end nodes) each carry
+    their own Lagrange polynomial, P1 (linear) or P2 (quadratic) elements."""
+    if (len(nodes) - 1) % degree:
+        raise ValueError(f"{len(nodes)} nodes do not split into elements of degree {degree}")
+    elements = [(nodes[k + degree], nodes[k:k + degree + 1], values[k:k + degree + 1]) for k in range(0, len(nodes) - 1, degree)]
+
+    def p(x: float) -> float:
+        for high, element_nodes, element_values in elements:
+            if x <= high:
+                return interpolation.lagrange(element_nodes, element_values, x)
+        return interpolation.lagrange(elements[-1][1], elements[-1][2], x)
+    return p
+
+def _compare_interpolation(spec: dict) -> tuple[CompareView, ...]:
+    return tuple(_interpolation_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
+
 def _interpolation_convergence(spec: dict) -> CompareView:
     """Maximum error on the interval against the number of nodes: one global polynomial through equally spaced
     nodes, against the piecewise linear (P1) and quadratic (P2) interpolants of finite elements on the same nodes."""
     f = parse(spec["f"], ("x",))
     low, high = (number(v) for v in spec["interval"])
-    grid = [low + (high - low) * k / 2000 for k in range(2001)]
+    grid = [low + (high - low) * k / 1000 for k in range(1001)]
     exact = [f.value_at(x) for x in grid]
-    builders = {"One polynomial (degree n − 1)": lambda xs, ys: interpolation.interpolant(xs, ys),
-                "Piecewise linear, P1": lambda xs, ys: interpolation.piecewise_interpolant(xs, ys, 1),
-                "Piecewise quadratic, P2": lambda xs, ys: interpolation.piecewise_interpolant(xs, ys, 2)}
+    builders = {"One polynomial (degree n − 1)": lambda xs, ys: (lambda x: interpolation.lagrange(xs, ys, x)),
+                "Piecewise linear, P1": lambda xs, ys: piecewise_interpolant(xs, ys, 1),
+                "Piecewise quadratic, P2": lambda xs, ys: piecewise_interpolant(xs, ys, 2)}
     series = []
     for label, build in builders.items():
         xs_plot, ys_plot = [], []
@@ -411,24 +370,26 @@ def _interpolation_convergence(spec: dict) -> CompareView:
                        "h³ (P2): the error estimate of the method, ‖u − u_h‖ ≤ C h^(p+1).")
 
 # ------------------------------------------------------------------------------
-# Compare view of chapter 6
+# Chapter 6
 # ------------------------------------------------------------------------------
+def _compare_integration(spec: dict) -> tuple[CompareView, ...]:
+    return tuple(_integration_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
+
 def _integration_convergence(spec: dict) -> CompareView:
     """Error against the number of evaluations of f, the cost of every rule: trapezoids (n + 1), Simpson (n + 1, n
-    even) and Gauss-Legendre (n points), in IEEE double."""
+    even) and Gauss-Legendre (n points)."""
     problem = build_problem({"kind": "integration", **{k: v for k, v in spec.items() if k != "evaluations"}})
-    runs = {"Repeated trapezoidal rule": ("trapezoidal", "subintervals", lambda m: m - 1),
-            "Repeated Simpson rule": ("simpson", "subintervals", lambda m: m - 1 if (m - 1) % 2 == 0 else None),
-            "Gauss-Legendre": ("gauss_legendre", "points", lambda m: m)}
+    f, (a, b) = problem.f.value_at, problem.interval
+    runs = {"Repeated trapezoidal rule": (lambda m: integration.trapezoidal(f, a, b, m - 1), lambda m: m >= 2),
+            "Repeated Simpson rule": (lambda m: integration.simpson(f, a, b, m - 1), lambda m: m >= 3 and (m - 1) % 2 == 0),
+            "Gauss-Legendre": (lambda m: integration.gauss_legendre(f, a, b, m), lambda m: m >= 1)}
     series = []
-    for label, (method, parameter, size) in runs.items():
+    for label, (rule, allowed) in runs.items():
         xs, ys = [], []
-        for m in spec["evaluations"]:
-            value = size(int(m))
-            if not value:
+        for m in (int(v) for v in spec["evaluations"]):
+            if not allowed(m):
                 continue
-            result = METHODS[method](problem, arithmetic=DoubleArithmetic(), **{parameter: value})
-            error = abs(float(result.value) - problem.exact)
+            error = abs(rule(m) - problem.exact)
             if error > 0:
                 xs.append(float(m))
                 ys.append(error)
@@ -440,41 +401,11 @@ def _integration_convergence(spec: dict) -> CompareView:
                        "reaches the double precision with a handful of points.")
 
 # ------------------------------------------------------------------------------
-# Compare view of chapter 4
+# Chapter 7
 # ------------------------------------------------------------------------------
-def _least_squares_conditioning(spec: dict) -> CompareView:
-    """The condition number of the normal system on [a, b] against the degree: the monomials 1, x, ..., x^m (on [0, 1]
-    their Gram matrix is Hilbert's) against the Legendre polynomials moved to [a, b] (a diagonal matrix)."""
-    from numerical_fundamentals.linear_systems import condition_number
-    from numerical_fundamentals.problems import LeastSquaresProblem
-    a, b = (number(v) for v in spec["interval"])
-    t = f"(2*(x - {a})/{b - a} - 1)"
-    legendre = ["1", t]
-    for k in range(2, int(max(spec["degrees"])) + 1):          # k P_k = (2k - 1) t P_(k-1) - (k - 1) P_(k-2)
-        legendre.append(f"((2*{k} - 1)*{t}*({legendre[-1]}) - ({k} - 1)*({legendre[-2]}))/{k}")
-    bases = {"Monomials 1, x, …, xᵐ": [f"x^{k}" for k in range(int(max(spec["degrees"])) + 1)],
-             "Legendre polynomials P₀, …, Pₘ": legendre}
-    series = []
-    for label, texts in bases.items():
-        xs, ys = [], []
-        for m in spec["degrees"]:
-            basis = tuple(parse(g, ("x",)) for g in texts[: int(m) + 1])
-            problem = LeastSquaresProblem(basis, f=parse("x", ("x",)), interval=(Fraction(a), Fraction(b)))
-            gram = [[Fraction(least_squares.inner_product(problem, u.value_at, v.value_at)) for v in basis] for u in basis]
-            kappa = condition_number(gram)
-            if kappa is not None:
-                xs.append(float(m))
-                ys.append(float(kappa))
-        series.append(Series(label, tuple(xs), tuple(ys)))
-    return CompareView("conditioning", "Condition number of the normal system against the degree", "lines", "degree m",
-                       r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
-                       note=f"Continuous inner product on [{spec['interval'][0]}, {spec['interval'][1]}]. The monomials look "
-                       "more and more alike as the degree grows: their Gram matrix (Hilbert's on [0, 1]) loses about one "
-                       "digit per degree. An orthogonal basis makes the system diagonal, κ = 2m + 1.")
+def _compare_ode(spec: dict) -> tuple[CompareView, ...]:
+    return tuple(_ode_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
 
-# ------------------------------------------------------------------------------
-# Compare view of chapter 7
-# ------------------------------------------------------------------------------
 def _ode_convergence(spec: dict) -> CompareView:
     """The error at t_F against the step h, on a log-log scale: the slope is the order of the method."""
     problem = build_problem({"kind": "ode", **{k: v for k, v in spec.items() if k != "steps"}})
@@ -482,13 +413,12 @@ def _ode_convergence(spec: dict) -> CompareView:
     for name in ("euler", "heun", "runge_kutta4"):
         hs, errs = [], []
         for n in spec["steps"]:
-            result = METHODS[name](problem, arithmetic=DoubleArithmetic(), steps=int(n))
+            result = METHODS[name](problem, steps=int(n))
             if result.errors and result.errors[-1] > 0:
-                hs.append(float(problem.interval[1] - problem.interval[0]) / int(n))
+                hs.append((problem.interval[1] - problem.interval[0]) / int(n))
                 errs.append(result.errors[-1])
         series.append(Series(METHOD_TITLES[name], tuple(hs), tuple(errs)))
         if len(errs) >= 2:
-            import math
             orders.append(f"{METHOD_TITLES[name]}: {math.log(errs[-2] / errs[-1]) / math.log(hs[-2] / hs[-1]):.2f}")
     return CompareView("convergence", "Error at the end against the step h", "loglog", "step h",
                        r"$\max_i |y_i(t_F) - y_{n,i}|$", True, tuple(series),

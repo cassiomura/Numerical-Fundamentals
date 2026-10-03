@@ -1,5 +1,5 @@
 order = 2
-title = "Partial pivoting, 3 digits: (1.0, 0.998, 1.0)"
+title = "Partial pivoting: the largest entry of each column as pivot"
 source = "Humes 3.4, Example 4.2"
 [problem]
 kind = "linear_system"
@@ -9,14 +9,12 @@ exact = [1, 1, 1]
 [method]
 name = "gaussian_elimination"
 pivoting = "partial"
-[arithmetic]
-digits = 3
 [answer_key]
 columns = ["p"]
 rows = [[""], [2], [3]]
 complete = false
 value = [1.0, 0.998, 1.0]
 [note]
-kind = "verified"
-summary = "Choosing the largest |a| of each column as pivot (27, then −87.7) keeps the multipliers below 1 in size, and the same 3-digit arithmetic gives (1.0, 0.998, 1.0)."
-details = ["p₁ = 2 and p₂ = 3 record the exchanges; the multipliers 0.815, 0.0370 and 0.000798 are stored below the staircase and reused by the refinement of section 5."]
+kind = "known_difference"
+summary = "Choosing the largest |a| of each column as pivot (27, then −87.7) keeps every multiplier below 1 in size, and the solution is (1, 1, 1). The book computed this table with 3 digits and printed (1.0, 0.998, 1.0)."
+details = ["p₁ = 2 and p₂ = 3 record the exchanges; the multipliers (about 0.815, 0.037 and 0.0008) are stored below the staircase: they are the L of PA = LU."]

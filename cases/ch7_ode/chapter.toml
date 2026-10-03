@@ -1,4 +1,19 @@
 title = "Ordinary differential equations"
+
+[[topics]]
+name = "euler"
+title = "Euler's method"
+principle = "Follow the slope for one step: y_{l+1} = y_l + h F(t_l, y_l), the Taylor series cut after y′. Each step errs by about h², and the n = (t_F − t₀)/h steps add up to a global error of order h. An explicit step must not amplify the modes of the problem: Euler amplifies every oscillation."
+example = "Euler_decay"
+variants = ["Oscillator_euler"]
+
+[[topics]]
+name = "runge_kutta"
+title = "Runge-Kutta methods"
+principle = "Several slopes inside the step, weighted to match the Taylor series without derivatives of F: Heun (order 2) averages the slopes at the start and at the end; the classical method (order 4) uses four. A higher-order equation, such as M ü + K u = F(t), is a first-order system in (u, u̇)."
+example = "Runge_Kutta4_decay"
+variants = ["Heun_decay", "Oscillator_runge_kutta4"]
+
 [compare]
 axes = ["convergence"]
 

@@ -12,11 +12,11 @@ from numerical_fundamentals.gui.summaries import format_number
 from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem
 from numerical_fundamentals.results import (Column, HypothesisCheck, IterationTable, MethodResult, StopReason)
 
-def test_linear_system_entries_are_exact():
+def test_linear_system_entries_may_be_written_as_fractions():
     problem = build_problem({"kind": "linear_system", "A": [[0.47, 0.27], ["1/3", 2]], "b": [0.20, "2/3"],
                              "exact": [1, -1]})
     assert isinstance(problem, LinearSystemProblem)
-    assert problem.A == ((F("0.47"), F("0.27")), (F(1, 3), F(2))) and problem.b == (F("0.2"), F(2, 3))
+    assert problem.A == ((0.47, 0.27), (1 / 3, 2.0)) and problem.b == (0.2, 2 / 3)
     assert problem.exact == (1.0, -1.0) and problem.x0 is None
 
 def test_nonlinear_system_problem():
@@ -47,7 +47,7 @@ def test_vector_answer_keys_compare_element_by_element():
     assert len(problems) == 2
 
 def test_informative_checks_do_not_fail_a_method():
-    sufficient = HypothesisCheck("M < 1", "Sassenfeld (sufficient)", holds=False, informative=True)
+    sufficient = HypothesisCheck("M < 1", "a sufficient criterion", holds=False, informative=True)
     result = MethodResult("m", None, IterationTable("t", (), ()), StopReason.PRECISION_REACHED, hypotheses=(sufficient,))
     assert not result.failed
     assert StopReason.SINGULAR.failure and "det" in StopReason.SINGULAR.text

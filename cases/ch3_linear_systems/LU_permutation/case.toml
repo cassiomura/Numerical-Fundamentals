@@ -1,4 +1,4 @@
-order = 3
+order = 1
 title = "PA = LU: the multipliers form L"
 [problem]
 kind = "linear_system"
@@ -7,13 +7,11 @@ b = [9, 8, 8]
 exact = [1, 1, 1]
 [method]
 name = "lu_decomposition"
-[arithmetic]
-exact = true
 [answer_key]
 columns = ["L", "U"]
 rows = [[[1, 0, 0], [4, 2, 3]], [[0.5, 1, 0], [0, 4, -0.5]], [[1, 0.25, 1], [0, 0, -1.875]]]
 value = [1, 1, 1]
 [note]
 kind = "verified"
-summary = "Partial pivoting exchanges rows 2 and 3 at stage 2; L holds the multipliers 0.5, 1 and 0.25, U the triangle, and Ly = Pb, Ux = y give (1, 1, 1)."
-details = ["PA = LU is Gaussian elimination written as a factorization: the same operations, but A is factored once and each new right-hand side costs only the two triangular solutions (2n² − n operations).", "This is what numpy.linalg.solve does (LAPACK's getrf + getrs). For several right-hand sides with the same matrix, such as the load cases of one model, A is factored once and only b changes."]
+summary = "P is the identity with the rows reordered as partial pivoting exchanged them: at stage 2 the largest |a| of column 2 is 4, in row 3, so rows 2 and 3 change places in U, in P and in the multipliers already in L. L holds the multipliers 1, 0.5 and 0.25 under a unit diagonal, U the triangle; PA = LU, then Ly = Pb and Ux = y give (1, 1, 1)."
+details = ["Why it is faster: the factorization costs n(n − 1)/2 + (n − 1)n(2n − 1)/3 operations once, each right-hand side 2n² − n. For n = 3 the two are alike (13 against 15); for n = 1000 they are about 6.7 × 10⁸ against 2 × 10⁶. A model with many load cases, or a time integration with the same matrix at every step, factors it once.", "This is what numpy.linalg.solve does (LAPACK's getrf + getrs); the result agrees with it to rounding."]

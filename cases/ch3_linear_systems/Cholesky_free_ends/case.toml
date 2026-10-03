@@ -1,0 +1,15 @@
+order = 4
+title = "No supports: the same chain with free ends"
+
+[problem]
+kind = "linear_system"
+A = [[1, -1, 0, 0], [-1, 2, -1, 0], [0, -1, 2, -1], [0, 0, -1, 1]]
+b = [-1, 0, 0, 1]
+
+[method]
+name = "cholesky"
+
+[note]
+kind = "expected_failure"
+summary = "Without supports the last diagonal entry of L is √(1 − 1) = 0: the matrix is singular and Cholesky stops at a zero pivot."
+details = ["Every row sums to zero, so A (1, 1, 1, 1) = 0: a rigid translation that costs no energy, xᵀAx > 0 fails and A x = b has no unique solution. A finite element solver meets the same zero (after rounding, sometimes slightly negative) pivot when a support is missing, and reports a singular matrix or rigid body motion."]

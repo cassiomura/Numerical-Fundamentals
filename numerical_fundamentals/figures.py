@@ -7,25 +7,30 @@
 The pictures of each method, drawn with matplotlib on a Figure (no pyplot, no
 Qt): the window embeds the figure, the tests draw it off screen. Each view is
 drawn up to a step (a row of the table), so the stepper replays the method.
+The look is 3Blue1Brown's: a dark screen, thin grey axes over a faint blue grid,
+labels and formulas in Computer Modern.
 """
 import math
 from fractions import Fraction
 
+import matplotlib
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 from numerical_fundamentals.analysis import CompareView
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.floating_point import Representation
-from numerical_fundamentals.interpolation import interpolant
+from numerical_fundamentals.interpolation import lagrange, lagrange_basis
+from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, GRID, PURPLE, RED, TEAL, WHITE, YELLOW
 from numerical_fundamentals.problems import InterpolationProblem, ODEProblem
+from numerical_fundamentals.records.floating_point import Representation
+from numerical_fundamentals.records.interpolation import polynomial
 from numerical_fundamentals.results import MethodResult
 
-DEFAULT_COLORS = {"background": "#fbfcf8", "ink": "#222b27", "muted": "#5e6b64", "grid": "#cbd8c6", "grid_minor": "#e3ebe0",
-                  "curve": "#1d5ba6", "accent": "#1d5ba6", "highlight": "#b83a2e", "past": "#a3aea6",
-                  "series": ("#1d5ba6", "#b83a2e", "#7a4fa3", "#c27c0e", "#c04f8a", "#8c6d1f"),
-                  "heading_font": "Bahnschrift"}       # the light theme of gui.style (the computation pad)
+DEFAULT_COLORS = {"background": BACKGROUND, "ink": WHITE, "muted": GREY, "grid": GRID, "grid_minor": GRID, "curve": BLUE,
+                  "accent": TEAL, "highlight": YELLOW, "past": "#6A6A6A", "series": (BLUE, YELLOW, TEAL, GOLD, PURPLE, RED),
+                  "heading_font": "cmr10"}             # gui.style.mpl_colors(): manim's colours on its screen
+matplotlib.rcParams.update({"mathtext.fontset": "cm", "axes.formatter.use_mathtext": True})   # formulas in Computer Modern
 
 def _heading_family(colors: dict) -> str:
     """The heading font if matplotlib can find it, so a machine without it gets no warning."""
@@ -33,12 +38,10 @@ def _heading_family(colors: dict) -> str:
     wanted = colors.get("heading_font")
     names = {f.name for f in font_manager.fontManager.ttflist}
     return wanted if wanted in names else "DejaVu Sans"
-VIEWS = {"evaluate_stepwise": ("Operations",), "represent_in_base": ("Number line",), "enumerate_system": ("Number line",),
-         "isolate_by_table": ("Function",), "bisection": ("Intervals", "Error"), "fixed_point": ("Cobweb", "Error"),
-         "fixed_point_prescribed_precision": ("Cobweb", "Error"), "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
-         "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",),
-         "iterative_refinement": ("Error",), "inverse": ("Matrix",), "gauss_seidel": ("Lines", "Error"), "jacobi": ("Lines", "Error"),
-         "sassenfeld": ("Betas",), "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
+VIEWS = {"represent_in_base": ("Number line",), "exponential_series": ("Terms",), "fixed_point": ("Cobweb", "Error"),
+         "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
+         "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",), "cholesky": ("Matrix",),
+         "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
          "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",), "normal_equations": ("Fit", "Residual"),
          "euler": ("Solution", "Phase", "Error"), "heun": ("Solution", "Phase", "Error"),
          "runge_kutta4": ("Solution", "Phase", "Error")}
@@ -48,19 +51,18 @@ def step_count(result: MethodResult) -> int:
 
 def _axes(figure: Figure, colors: dict, title: str):
     figure.clear()
+    figure.set_layout_engine("tight")            # laid out again at every draw: a resized canvas never cuts the labels
     figure.set_facecolor(colors["background"])
     ax = figure.add_subplot(1, 1, 1)
     ax.set_facecolor(colors["background"])
     for name, spine in ax.spines.items():
         spine.set_color(colors["muted"])
+        spine.set_linewidth(0.8)
         spine.set_visible(name in ("left", "bottom"))
     ax.tick_params(colors=colors["muted"], labelsize=8)
-    ax.minorticks_on()                       # the ruled paper of a computation pad: fine squares inside coarse ones
-    ax.tick_params(which="minor", length=0)
-    ax.grid(True, which="major", color=colors["grid"], linewidth=0.7)
-    ax.grid(True, which="minor", color=colors.get("grid_minor", colors["grid"]), linewidth=0.4)
+    ax.grid(True, color=colors["grid"], linewidth=0.8)    # manim's NumberPlane: a faint blue grid behind everything
     ax.set_axisbelow(True)
-    ax.set_title(title, color=colors["ink"], fontsize=11, fontfamily=_heading_family(colors), loc="left")
+    ax.set_title(title, color=colors["ink"], fontsize=12, fontfamily=_heading_family(colors), loc="left")
     return ax
 
 def _sample(expression, low: float, high: float, points: int = 400) -> tuple[np.ndarray, np.ndarray]:
@@ -96,16 +98,6 @@ def _function(ax, case, low, high, colors) -> None:
     xs, ys = _sample(case.problem.f, low, high)
     ax.plot(xs, ys, color=colors["curve"], linewidth=1.6, label=f"$f({case.problem.f.variables[0]})$")
     _zero_line(ax, colors)
-
-def _draw_intervals(ax, case, result, step, colors) -> None:
-    low, high = _range(case, result, step)
-    _function(ax, case, low, high, colors)
-    current = result.steps[step]
-    ax.axvspan(current["a"], current["b"], color=colors["accent"], alpha=0.12)
-    for k in range(step):
-        ax.hlines(0, result.steps[k]["a"], result.steps[k]["b"], color=colors["past"], linewidth=6, alpha=0.25)
-    ax.plot([current["x"]], [case.problem.f.value_at(current["x"])], "o", color=colors["highlight"])
-    ax.set_xlim(low, high)
 
 def _draw_cobweb(ax, case, result, step, colors) -> None:
     problem = case.problem
@@ -155,28 +147,6 @@ def _draw_error(ax, case, result, step, colors) -> None:
     ax.set_xlabel("n", color=colors["muted"])
     ax.set_ylabel(r"$|\bar{x} - x_n|$", color=colors["muted"])
 
-def _draw_isolation(ax, case, result, step, colors) -> None:
-    points = [s["x"] for s in result.steps]
-    low, high = min(points), max(points)
-    pad = 0.05 * (high - low or 1)
-    _function(ax, case, low - pad, high + pad, colors)
-    for k, s in enumerate(result.steps[: step + 1]):
-        if s["fx"] is not None:
-            ax.plot([s["x"]], [s["fx"]], "o", color=colors["highlight"] if k == step else colors["accent"])
-
-def _draw_operations(ax, case, result, step, colors) -> None:
-    rows = result.table.rows[: step + 1]
-    # exact rational arithmetic: float - Fraction would round a double's error of 1e-17 back to 0
-    errors = [float(abs(Fraction(r[5]) - Fraction(r[4])) / abs(Fraction(r[4]))) if r[4] != 0 else 0.0 for r in rows]
-    ax.bar([r[0] for r in rows], errors, color=colors["accent"])
-    u = result.bounds[0].bound
-    if u > 0:
-        ax.axhline(u, color=colors["highlight"], linestyle="--", linewidth=1, label="unit roundoff u")
-        ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
-    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_xlabel("operation k", color=colors["muted"])
-    ax.set_ylabel("relative rounding error", color=colors["muted"])
-
 def _draw_number_line(ax, case, result, step, colors) -> None:
     ax.get_yaxis().set_visible(False)
     if isinstance(result.value, Representation):
@@ -188,14 +158,18 @@ def _draw_number_line(ax, case, result, step, colors) -> None:
         ax.axvline(float(problem.value), color=colors["highlight"], linewidth=1.5, label="x")
         ax.axvline(center, color=colors["accent"], linewidth=2, label="fl(x)")
         ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
-        return
-    numbers = [float(v) for v in result.value]
-    ax.set_xscale("log")
-    ax.vlines(numbers, 0, 1, color=colors["past"], linewidth=0.6)
-    ax.set_xlim(min(numbers) / 1.5, max(numbers) * 1.5)       # vlines do not autoscale a log axis
-    e, smallest, largest = result.table.rows[min(step, len(result.table.rows) - 1)][:3]
-    ax.axvspan(float(smallest), float(largest), color=colors["accent"], alpha=0.15)
-    ax.set_xlabel(f"positive numbers of the system; highlighted: exponent {e}", color=colors["muted"])
+
+def _draw_terms(ax, case, result, step, colors) -> None:
+    """|x^k / k!| and |S_k| against k on a log scale, with e^x: the terms dwarf the sum they cancel down to."""
+    rows = result.table.rows[: step + 1]
+    ks = [row[0] for row in rows]
+    ax.semilogy(ks, [abs(row[1]) or np.nan for row in rows], "o-", color=colors["curve"], markersize=3, linewidth=1,
+                label=r"$|x^k / k!|$")
+    ax.semilogy(ks, [abs(row[2]) or np.nan for row in rows], "s-", color=colors["highlight"], markersize=3, linewidth=1,
+                label=r"$|S_k|$")
+    ax.axhline(abs(case.problem.exact), color=colors["muted"], linestyle="--", linewidth=1, label=r"$e^x$")
+    ax.set_xlabel("k", color=colors["muted"])
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
 # ------------------------------------------------------------------------------
 # Chapter 3 (and Newton for systems): matrices, the 2 x 2 lines, errors, betas
@@ -244,11 +218,13 @@ def _draw_matrix(ax, case, result, step, colors) -> None:
     _matrix_axes(ax)
     state = result.steps[min(step, len(result.steps) - 1)]
     n = case.problem.n
-    if "L" in state:                                    # PA = LU: the two factors and the row order
-        end = _draw_matrix_grid(ax, state["L"], n, 0, None, colors, label="L")
-        end = _draw_matrix_grid(ax, state["U"], n, 0, None, colors, left=end + 1, label="U")
-        ax.text(end + 0.6, n / 2, "P: rows " + ", ".join(str(p) for p in state["P"]), va="center", fontsize=9,
-                color=colors["muted"])
+    if "L" in state:                                    # a factorization: its two factors (and the row order of P)
+        first, second = state.get("names", ("L", "U"))
+        end = _draw_matrix_grid(ax, state["L"], n, 0, None, colors, label=first)
+        end = _draw_matrix_grid(ax, state["U"], n, 0, None, colors, left=end + 1, label=second)
+        if "P" in state:
+            ax.text(end + 0.6, n / 2, "P: rows " + ", ".join(str(p) for p in state["P"]), va="center", fontsize=9,
+                    color=colors["muted"])
         ax.set_xlim(-0.5, end + 4)
     else:
         matrix = state["matrix"]
@@ -259,8 +235,6 @@ def _draw_matrix(ax, case, result, step, colors) -> None:
             notes.append(f"rows {i + 1} and {p + 1} exchanged")
         for index, value in state.get("x", ()):
             notes.append(f"x{index} = {_short(value)}")
-        if "column" in state:
-            notes.append(f"column {state['column'] + 1} of the inverse")
         for k, text in enumerate(notes):
             ax.text(end + 0.6, n - 0.5 - 0.45 * k, text, va="center", fontsize=9, color=colors["highlight"] if k == 0 else
                     colors["ink"])
@@ -268,7 +242,7 @@ def _draw_matrix(ax, case, result, step, colors) -> None:
     ax.set_ylim(-0.3, n + 1)
 
 def _draw_lines(ax, case, result, step, colors) -> None:
-    """The two equations of a 2 x 2 system as lines; Gauss-Seidel's zigzag between them (book Fig. 8.1)."""
+    """The two equations of a 2 x 2 system as lines."""
     A, b = case.problem.A, case.problem.b
     state = result.steps[min(step, len(result.steps) - 1)]
     path = list(state.get("path", ()))
@@ -320,15 +294,6 @@ def _draw_vector_error(ax, case, result, step, colors) -> None:
     ax.set_xlabel("k", color=colors["muted"])
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
-def _draw_betas(ax, case, result, step, colors) -> None:
-    betas = [float(row[1]) for row in result.table.rows[: step + 1]]
-    ax.bar(range(1, len(betas) + 1), betas, color=colors["accent"])
-    ax.axhline(1, color=colors["highlight"], linestyle="--", linewidth=1, label=r"$1$")
-    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_xlabel("i", color=colors["muted"])
-    ax.set_ylabel(r"$\beta_i$", color=colors["muted"])
-    ax.set_xlim(0.5, len(result.table.rows) + 0.5)
-
 def _draw_curves(ax, case, result, step, colors) -> None:
     """F_1 = 0 and F_2 = 0 as curves in the plane, with Newton's iterates."""
     problem = case.problem
@@ -367,7 +332,7 @@ def _draw_polynomial(ax, case, result, step, colors) -> None:
     problem = case.problem
     low, high = _interpolation_range(problem)
     xs = np.linspace(low, high, 400)
-    p = interpolant(problem.nodes, problem.values, problem.slopes)
+    p = polynomial(problem)
     if problem.f is not None:
         _, fs = _sample(problem.f, low, high)
         ax.plot(xs, fs, color=colors["muted"], linewidth=1.2, linestyle="--", label="$f(x)$")
@@ -387,10 +352,8 @@ def _draw_basis(ax, case, result, step, colors) -> None:
     xs = np.linspace(low, high, 400)
     n = len(problem.nodes)
     for i in range(n):
-        unit = [1 if j == i else 0 for j in range(n)]
-        L = interpolant(problem.nodes, unit)
         current = i == min(step, n - 1)
-        ax.plot(xs, [L(x) for x in xs], color=colors["series"][i % len(colors["series"])],
+        ax.plot(xs, [lagrange_basis(problem.nodes, i, x) for x in xs], color=colors["series"][i % len(colors["series"])],
                 linewidth=2.2 if current else 1.0, alpha=1 if current else 0.6, label=rf"$L_{i}(x)$")
     ax.plot([float(x) for x in problem.nodes], [0] * n, "o", color=colors["ink"], markersize=4)
     ax.axhline(1, color=colors["grid"], linewidth=0.8)
@@ -408,9 +371,9 @@ def _draw_interpolation_error(ax, case, result, step, colors) -> None:
     low, high = min(low, float(problem.point)), max(high, float(problem.point))
     xs = np.linspace(low, high, 600)
     f = [problem.f.value_at(float(x)) for x in xs]
-    table = interpolant(problem.nodes, problem.values, problem.slopes)
+    table = polynomial(problem)
     exact_values = [problem.f.value_at(float(v)) for v in problem.nodes]
-    truncation = interpolant(problem.nodes, exact_values, problem.slopes)
+    truncation = polynomial(problem, exact_values)
     with_table = [abs(fx - table(float(x))) for x, fx in zip(xs, f, strict=True)]
     ax.plot(xs, [abs(fx - truncation(float(x))) for x, fx in zip(xs, f, strict=True)], color=colors["curve"], linewidth=1.4,
             label=r"truncation: $p$ through exact $f(x_i)$")
@@ -456,8 +419,7 @@ def _draw_rule(ax, case, result, step, colors) -> None:
         else:
             for k in range(0, len(x) - 2, 2):
                 local = np.linspace(x[k], x[k + 2], 40)
-                p = interpolant(x[k:k + 3], f[k:k + 3])
-                values = [p(t) for t in local]
+                values = [lagrange(x[k:k + 3], f[k:k + 3], t) for t in local]
                 ax.fill_between(local, values, color=colors["accent"], alpha=0.15, label="parabolas" if k == 0 else None)
                 ax.plot(local, values, color=colors["accent"], linewidth=1)
         ax.plot(x, f, "o", color=colors["accent"], markersize=3)
@@ -547,8 +509,7 @@ def _draw_phase(ax, case, result, step, colors) -> None:
     ax.set_ylabel(rf"${problem.names[1]}$", color=colors["muted"])
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
-VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse", "gauss_seidel", "jacobi",
-                  "sassenfeld", "newton_system", "euler", "heun", "runge_kutta4"}
+VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "cholesky", "newton_system", "euler", "heun", "runge_kutta4"}
 
 def views(case: Case) -> tuple[str, ...]:
     """The views of a case: those of its method, without the 2 x 2 pictures for larger systems."""
@@ -558,10 +519,10 @@ def views(case: Case) -> tuple[str, ...]:
     return tuple(v for v in VIEWS[case.method] if (two or v not in ("Lines", "Curves")) and (plane or v != "Phase")
                  and (error or v != "Error"))
 
-DRAWERS = {"Intervals": _draw_intervals, "Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
+DRAWERS = {"Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
-           "Function": _draw_isolation, "Operations": _draw_operations, "Number line": _draw_number_line,
-           "Matrix": _draw_matrix, "Lines": _draw_lines, "Betas": _draw_betas, "Curves": _draw_curves,
+           "Number line": _draw_number_line, "Terms": _draw_terms,
+           "Matrix": _draw_matrix, "Lines": _draw_lines, "Curves": _draw_curves,
            "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule, "Fit": _draw_fit,
            "Residual": _draw_residual, "Solution": _draw_solution, "Phase": _draw_phase}
 
@@ -570,7 +531,7 @@ def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, 
     last = step_count(result) - 1
     step = last if step is None else max(0, min(step, last))
     ax = _axes(figure, colors, f"{view}, step {step + 1} of {last + 1}")     # the case's title is in the view bar
-    if not result.steps and view not in ("Operations", "Number line"):
+    if not result.steps and view != "Number line":
         ax.text(0.5, 0.5, result.stop_reason.text, ha="center", va="center", transform=ax.transAxes, color=colors["muted"])
         return
     if view == "Error" and case.method in VECTOR_METHODS:
@@ -579,7 +540,6 @@ def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, 
         _draw_interpolation_error(ax, case, result, step, colors)
     else:
         DRAWERS[view](ax, case, result, step, colors)
-    figure.tight_layout()
 
 def draw_compare_view(figure: Figure, view: CompareView, colors: dict = DEFAULT_COLORS) -> None:
     ax = _axes(figure, colors, view.title)
@@ -602,4 +562,3 @@ def draw_compare_view(figure: Figure, view: CompareView, colors: dict = DEFAULT_
         ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
     ax.set_xlabel(view.xlabel, color=colors["muted"])
     ax.set_ylabel(view.ylabel, color=colors["muted"])
-    figure.tight_layout()

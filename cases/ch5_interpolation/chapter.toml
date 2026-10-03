@@ -1,4 +1,31 @@
 title = "Interpolation"
+
+[[topics]]
+name = "polynomial"
+title = "Polynomial interpolation"
+principle = "Through n + 1 points with distinct abscissas passes exactly one polynomial of degree at most n (Proposition 1.1). The Vandermonde system finds its coefficients but becomes ill-conditioned; Lagrange's form needs no system: p(x) = Σ yᵢ Lᵢ(x), with Lᵢ(xⱼ) = δᵢⱼ. These Lᵢ are the shape functions of a finite element."
+example = "Lagrange_e_x"
+variants = ["Vandermonde_e_x"]
+
+[[topics]]
+name = "interpolation_error"
+title = "The interpolation error"
+principle = "The error is f(x) − p(x) = (x − x₀)⋯(x − xₙ) f⁽ⁿ⁺¹⁾(ξ)/(n + 1)!: it goes like h^(n+1) for nodes h apart. Small spacing, not high degree, makes interpolation accurate; a high degree on equally spaced nodes can diverge (Runge). This is the error estimate ‖u − u_h‖ ≤ C h^(p+1) of finite elements."
+example = "Error_bound_e_x"
+variants = ["Runge_eleven_nodes"]
+
+[[topics]]
+name = "hermite"
+title = "Hermite interpolation"
+principle = "Prescribing the slope p′(xᵢ) as well as the value adds one condition, so one degree, per node. Two nodes with value and slope give a cubic, the shape functions of a beam element, whose unknowns are displacements and rotations."
+example = "Hermite_two_points"
+
+[[topics]]
+name = "splines"
+title = "Splines"
+principle = "Instead of one polynomial of high degree, a cubic on each interval, joined so that the value, the slope and the curvature are continuous at the nodes. The coefficients solve a tridiagonal system; the result follows the data without Runge's oscillations."
+status = "planned"
+
 [compare]
 axes = ["convergence"]
 

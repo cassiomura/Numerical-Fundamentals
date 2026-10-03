@@ -1,11 +1,13 @@
 title = "Floating point"
-[compare]
-axes = ["rounding"]
-[compare.rounding]
-exact = "1 - 1/1024"
-digits = [2, 3, 4, 5, 6, 7, 8]
-roundings = ["round", "chop"]
-series = [
-    { label = "largest term first", expression = "1/2 + 1/4 + 1/8 + 1/16 + 1/32 + 1/64 + 1/128 + 1/256 + 1/512 + 1/1024" },
-    { label = "smallest term first", expression = "1/1024 + 1/512 + 1/256 + 1/128 + 1/64 + 1/32 + 1/16 + 1/8 + 1/4 + 1/2" },
-]
+
+[[topics]]
+name = "representation"
+title = "Numbers of the machine"
+principle = "A computer keeps a number as a sign, a mantissa of t digits in base 2 and an exponent: x = ±0.d₁d₂…d_t × 2ᵉ. Most decimals, 0.1 among them, have no exact binary form, so each one is stored with a relative error of at most u = 2⁻ᵗ (about 1.1e−16 in double, t = 53)."
+example = "Single_precision_0_1"
+
+[[topics]]
+name = "cancellation"
+title = "Cancellation"
+principle = "Each operation in double is correct to a relative error u; the danger is subtracting nearly equal numbers, which keeps the error of the operands and loses the digits they shared. A sum whose terms are much larger than the result can be left with no correct digit, however exact each step was."
+example = "Cancellation_exp_minus_20"

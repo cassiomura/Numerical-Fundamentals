@@ -21,14 +21,14 @@ def observed_orders(errs: list[float]) -> list[float]:
 
 def observed_order(errs: list[float], floor: float = 1e-12) -> float | None:
     """The last estimate computed from errors above `floor` (below it round-off dominates); None if too few, or if
-    the errors do not decrease all along (the ratio formula assumes e_{n+1} < e_n; bisection's error goes up and down)."""
+    the errors do not decrease all along (the ratio formula assumes e_{n+1} < e_n)."""
     usable = [e for e in errs if e > floor]
     if len(usable) < 3 or any(later >= earlier for earlier, later in zip(usable, usable[1:], strict=False)):
         return None
     return observed_orders(usable)[-1]
 
 # iterates a method is given rather than computes (x0; x0 and x1 for the secant): left out of the observed order
-STARTING_POINTS = {"fixed_point": 1, "fixed_point_prescribed_precision": 1, "newton": 1, "secant": 2}
+STARTING_POINTS = {"fixed_point": 1, "newton": 1, "secant": 2}
 
 def method_order(method: str, iterates, exact: float) -> float | None:
     """Observed order of a method's run, measured on the iterates it computed."""
