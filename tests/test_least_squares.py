@@ -90,3 +90,16 @@ def test_cholesky_solves_the_monomial_normal_systems_up_to_degree_12():
         basis = [monomial(k) for k in range(m + 1)]
         a = least_squares.normal_equations(basis, math.exp, inner)
         assert len(a) == m + 1 and all(math.isfinite(v) for v in a)
+
+
+def test_a_dependent_basis_stops_as_singular_without_a_warning():
+    """1, x, 2x + 1 on three points: the Gram matrix is singular, a zero pivot in Cholesky (no exception, no warning)."""
+    import warnings
+
+    from numerical_fundamentals.results import StopReason
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        result = normal_equations(discrete(["1", "x", "2*x + 1"], [0, 1, 2], [1, 3, 2]))
+    assert result.stop_reason == StopReason.SINGULAR
+    assert result.value is None

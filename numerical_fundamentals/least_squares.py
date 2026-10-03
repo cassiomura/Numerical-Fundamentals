@@ -6,7 +6,7 @@
 """
 Chapter 4, least squares (Humes et al. 1984, chapter 4): the readable numerical cores. The g = sum a_k g_k closest
 to f in the norm of an inner product, discrete (a table) or continuous (an integral). At the minimum the residual is
-orthogonal to every g_k, which gives the normal system, solved by the elimination of chapter 3; a continuous inner
+orthogonal to every g_k, which gives the normal system, solved by Cholesky (linear_systems.cholesky); a continuous inner
 product is an integral computed by the Gauss-Legendre rule of chapter 6. The same orthogonality defines the Galerkin
 method.
 """
@@ -34,7 +34,7 @@ def normal_equations(basis, f, inner_product):
     """
     Least squares by the normal system (Humes 4.3, (3.4)): minimizing (r | r), r = f - sum a_k g_k, makes the residual
     orthogonal to every g_l, so sum_k (g_l | g_k) a_k = (g_l | f). The symmetric positive definite system is solved by
-    Cholesky (chapter 1); with an orthogonal basis it is diagonal.
+    Cholesky (linear_systems.cholesky); with an orthogonal basis it is diagonal.
     """
     G = np.array([[inner_product(g_l, g_k) for g_k in basis] for g_l in basis])
     c = np.array([inner_product(g_l, f) for g_l in basis])
