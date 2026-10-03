@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+
+# OS / editor
+desktop.ini
+Thumbs.db
+.vscode/
+
+# Private material, kept only on this machine (never published)
+docs/
+prototypes/
+Knowledge/
+CLAUDE.local.md
+.superpowers/

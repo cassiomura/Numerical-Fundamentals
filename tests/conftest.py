@@ -1,0 +1,18 @@
+# ==============================================================================
+#                     CASSIO MURAKAMI - NUMERICAL METHODS
+#                      Project: Numerical Fundamentals
+#                            Title: conftest.py
+# ==============================================================================
+import os
+
+import pytest
+
+ON_CI = bool(os.environ.get("CI"))
+
+def pytest_collection_modifyitems(config, items):
+    """Tests that open the window use the `qt_app` fixture: mark them `gui` and skip them on CI (no display)."""
+    for item in items:
+        if "qt_app" in getattr(item, "fixturenames", ()):
+            item.add_marker(pytest.mark.gui)
+        if ON_CI and item.get_closest_marker("gui"):
+            item.add_marker(pytest.mark.skip(reason="no display on CI"))

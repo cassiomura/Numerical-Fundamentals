@@ -1,0 +1,53 @@
+# Single source of truth for the project: metadata, dependencies and tool settings.
+# Install (editable, with test tools):  python -m pip install -e ".[dev]"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "numerical-fundamentals"
+dynamic = ["version"]   # read from numerical_fundamentals.__version__
+description = "Didactic review of undergraduate numerical methods: every method written by hand, step by step, as in the book"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Cássio Murakami" }]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "matplotlib>=3.7",           # plots (QtAgg canvas) and equations (mathtext)
+    "PySide6-Essentials>=6.5",   # Qt main window
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "scipy>=1.11"]   # scipy: only as an independent check in the tests
+
+[project.gui-scripts]
+numerical-fundamentals = "numerical_fundamentals.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "numerical_fundamentals.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["numerical_fundamentals*"]
+
+[tool.setuptools.package-data]
+"numerical_fundamentals.gui" = ["assets/*.svg", "assets/icons/*.svg"]
+
+# Linter: `python -m ruff check .` (also runs in CI). Formatting is NOT enforced: hand-aligned
+# tables and formulas are part of the didactic style.
+[tool.ruff]
+target-version = "py311"
+line-length = 140
+extend-exclude = ["prototypes"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = ["E741"]   # single-letter names as in the book (l, I)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = ['gui: opens the Qt window or draws with Qt (deselect with -m "not gui")']
