@@ -69,3 +69,24 @@ def test_the_core_with_a_plain_inner_product():
     inner = least_squares.discrete_inner_product([0.0, 1.0, 2.0])
     a = least_squares.normal_equations([lambda x: 1.0, lambda x: x], lambda x: 2 * x + 1, inner)
     assert list(a) == pytest.approx([1.0, 2.0])
+
+
+def test_the_normal_system_is_solved_by_cholesky():
+    """The Gram matrix is symmetric positive definite (chapter 1): least squares uses Cholesky."""
+    import inspect
+
+    assert "cholesky" in inspect.getsource(least_squares.normal_equations)
+
+
+def monomial(k):
+    return lambda x: x ** k
+
+
+def test_cholesky_solves_the_monomial_normal_systems_up_to_degree_12():
+    """Monomials on [0, 1] give Hilbert-like normal matrices (kappa about 1e16 at degree 12): Cholesky still succeeds
+    (checked when this plan was written); the explorer goes only to degree 7."""
+    inner = least_squares.continuous_inner_product(0.0, 1.0)
+    for m in range(13):
+        basis = [monomial(k) for k in range(m + 1)]
+        a = least_squares.normal_equations(basis, math.exp, inner)
+        assert len(a) == m + 1 and all(math.isfinite(v) for v in a)

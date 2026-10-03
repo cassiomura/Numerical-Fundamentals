@@ -108,7 +108,7 @@ METHOD_EQUATIONS = {
                        Equation("gauss_formula", r"$I \approx \frac{b-a}{2}\sum_{i=1}^{n} w_i\,f\left(\frac{(b-a)\,z_i + a + b}{2}\right)$",
                                 "The rule on [-1, 1], moved to [a, b].")],
     "normal_equations": [Equation("normal_system", r"$\sum_{k=0}^{m} (g_l\,|\,g_k)\,a_k = (g_l\,|\,f),\quad l = 0, \ldots, m$",
-                                  "The normal system: symmetric, solved by Gaussian elimination.")],
+                                  "The normal system: symmetric positive definite, solved by Cholesky (chapter 1).")],
     "euler": [Equation("step", r"$t_l = t_0 + l\,h,\qquad h = \frac{t_F - t_0}{n}$", "Equally spaced steps."), Equation("euler", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$",
                        "Follow the tangent for one step.")],
     "heun": [Equation("step", r"$t_l = t_0 + l\,h,\qquad h = \frac{t_F - t_0}{n}$", "Equally spaced steps."), Equation("heun", r"$K_1 = F(t_l, y_l),\ K_2 = F(t_l + h,\ y_l + h K_1),\ y_{l+1} = y_l + \frac{h}{2}(K_1 + K_2)$",

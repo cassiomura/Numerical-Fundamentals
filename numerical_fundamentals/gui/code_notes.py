@@ -149,7 +149,8 @@ METHOD_CODE = {
         part("Continuous inner product", "An integral over [a, b], by Gauss-Legendre.", "return (b - a) / 2 * sum(w * u(x) * v(x)"),
         part("Normal matrix", "G_lk = (g_l | g_k): symmetric.", "G = np.array([[inner_product(g_l, g_k)"),
         part("Right-hand side", "c_l = (g_l | f).", "c = np.array([inner_product(g_l, f)"),
-        part("Solve", "Ga = c by Gaussian elimination.", "return gaussian_elimination(G, c)"),
+        part("Cholesky", "G is symmetric positive definite: G = LLᵀ, then two triangular systems (chapter 1).",
+             "L = cholesky(G)", "return cholesky_solve(L, c)"),
     )),
     "euler": MethodCode((ode.euler,), (
         part("Euler step", "Follow the slope F(t, y) for a step h.", "y = y + h * F(t, y)"),

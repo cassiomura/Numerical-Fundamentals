@@ -39,7 +39,7 @@ def normal_equations(problem: LeastSquaresProblem) -> MethodResult:
     try:
         a = least_squares.normal_equations(basis, f, inner)
         kappa = condition_number(np.array(G))
-    except SingularMatrixError:
+    except (SingularMatrixError, ValueError, ZeroDivisionError):
         rows = tuple((k, labels[k], tuple(G[k]), c[k], "") for k in range(m))
         return MethodResult("normal_equations", None, IterationTable("Normal system", COLUMNS, rows), StopReason.SINGULAR)
     rows = tuple((k, labels[k], tuple(G[k]), c[k], a[k]) for k in range(m))
