@@ -34,23 +34,24 @@ The look follows 3Blue1Brown's videos: a dark screen and the colours of manim, e
 
 ## Chapters
 
+The chapters tell the mathematical journey to a finite element solver: linear systems first, Newton's method early because the Gauss points need it, and numerical integration as the destination.
+
 | Chapter | Topics |
 |---|---|
-| 1. Roots of equations | fixed-point iteration; Newton's method and the secant; Newton's method for systems |
-| 2. Linear systems | PA = LU (with elimination and partial pivoting); Cholesky A = LLᵀ; conditioning on the Hilbert matrices; each compared with numpy.linalg.solve. Iterative solvers: a note, left for the Quarteroni app |
+| 1. Linear systems | PA = LU (with elimination and partial pivoting); Cholesky A = LLᵀ; conditioning on the Hilbert matrices; each compared with numpy.linalg.solve |
+| 2. Roots of equations | fixed-point iteration; Newton's method and the secant; Newton's method for systems |
 | 3. Least squares | fitting a table; approximating a function; orthogonal bases |
-| 4. Interpolation | polynomial interpolation (Lagrange, Vandermonde); the interpolation error and Runge; Hermite; splines (planned) |
-| 5. Numerical integration | the trapezoidal rule; Simpson's rule; Gauss-Legendre with its points and weights computed for any n |
+| 4. Interpolation | polynomial interpolation (Lagrange, Vandermonde); the interpolation error and Runge; Hermite |
+| 5. Numerical integration | trapezoids and Simpson (integrate the interpolant); Legendre polynomials and their roots by Newton's method; Gauss-Legendre for any n |
 | 6. Ordinary differential equations | Euler's method; Runge-Kutta methods (Heun and the classical order 4), for one equation or a system |
-| Appendix: floating point | numbers of the machine; cancellation |
 
 ## Validation
 
 Every example carries a note, shown in the window, and a test checks that the computation agrees with it. A number printed in the book is matched digit by digit: the result, rounded to the printed decimals, must be the printed number.
 
-- **Verified** (24 examples): the answer key matches, the method stops normally and every error bound holds.
-- **Expected failure** (2 examples): the method fails where the theory says it may: Newton's method from a bad starting point, and Euler's method on an undamped oscillation, which it amplifies at every step.
-- **Known difference** (4 examples): the result differs from the book's, and the note says why. Three of the book's tables were computed with 3 or 8 significant digits; and in Example 3.1 of the least squares chapter the book takes cos 4.5 as positive, so its fit is 0.9861 x + 1.64 cos x instead of 1.004 x + 1.013 cos x.
+- **Verified** (21 examples): the answer key matches, the method stops normally and every error bound holds.
+- **Expected failure** (3 examples): the method fails where the theory says it may: Newton's method from a bad starting point, Cholesky on a singular matrix (a zero pivot), and Euler's method on an undamped oscillation, which it amplifies at every step.
+- **Known difference** (5 examples): the result differs from the book's, and the note says why. Three of the book's tables were computed with 3 or 8 significant digits; in Example 3.1 of the least squares chapter the book takes cos 4.5 as positive, so its fit is 0.9861 x + 1.64 cos x instead of 1.004 x + 1.013 cos x; and on the Hilbert matrix H₈ the error of order 10⁻⁷ is the condition number at work, shared by numpy.linalg.solve.
 
 The examples live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the answer key and the note; each chapter's `chapter.toml` lists its topics and their Compare views.
 

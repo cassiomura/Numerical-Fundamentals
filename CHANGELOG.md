@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The topic "Legendre polynomials and their roots" in numerical integration (Humes, Table 2.1 of chapter 6): the
+  polynomials, orthogonal on [-1, 1], and their roots found by Newton's method, with an interactive view.
 - Project skeleton: package, tests, lint and CI.
 - Arithmetic: IEEE double, exact rational, and the book's floating-point system F(B, t, m, M) on exact fractions, with
   rounding (ties away from zero), chopping or ties to even after every operation, operation counts and a trace.
@@ -57,6 +59,12 @@ All notable changes to this project are documented here. The format follows
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
 
 ### Changed
+- The chapters follow the story of the mathematics: 1 linear systems, 2 roots of equations, 3 least squares,
+  4 interpolation, 5 numerical integration, 6 ordinary differential equations; the window opens on linear systems.
+- Trapezoids and Simpson are one topic, the first strategy of integration: integrate the interpolant.
+- Gauss-Legendre finds its points with Newton's method of chapter 2 (`integration.legendre_rule` calls `roots.newton`).
+- Least squares solves its normal system by Cholesky; a dependent basis stops as singular.
+- Every topic shows what it leads to ("Next").
 - Chapter 3 (linear systems) is now the chapter of the direct solvers of K u = F: PA = LU explained stage by stage
   (P, L, U side by side, PA = LU after every stage, the cost of many right-hand sides), Cholesky A = LLᵀ (new, with a
   singular case without supports) and conditioning on the Hilbert matrices H₂ to H₁₄, each compared with
@@ -100,6 +108,7 @@ All notable changes to this project are documented here. The format follows
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
 ### Removed
+- The floating point appendix, the planned splines topic, and the case "x⁴ + 1 by Gauss-Legendre with 3 points".
 - Gauss-Seidel (core, cases, view), the planned conjugate gradients topic and the 2 × 2 sensitivity example of chapter 3.
 - The t-digit and exact arithmetics (`arithmetic.py`), the operation counts, the "rounding" axis of Compare, and the
   methods kept only for hand arithmetic or not used by any topic: bisection, isolation by a sign table, prescribed
