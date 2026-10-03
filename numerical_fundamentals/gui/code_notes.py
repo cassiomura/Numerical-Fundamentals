@@ -124,11 +124,13 @@ METHOD_CODE = {
              "weight = 4 if i % 2 == 1 else 2"),
         part("Rule", "h/3 times the weighted sum.", "return h / 3 * total"),
     )),
-    "gauss_legendre": MethodCode((integration.legendre, integration.legendre_rule, integration.gauss_legendre), (
+    "gauss_legendre": MethodCode((integration.legendre, integration.legendre_guess, integration.legendre_rule,
+                                  integration.gauss_legendre), (
         part("Legendre recurrence", "k P_k = (2k − 1) z P_(k−1) − (k − 1) P_(k−2).", "previous, current = current, ((2 * k - 1)"),
-        part("Starting guess", "Near the i-th root of P_n.", "z = math.cos(math.pi * (i + 0.75) / (n + 0.5))"),
-        part("Newton on P_n", "The points are the roots of P_n, found by Newton's method (chapter 2).", "step = value / derivative"),
-        part("Weight", "w_i = 2 / ((1 − z_i²) P_n′(z_i)²).", "weights.append(2 / ((1 - z * z) * derivative ** 2))"),
+        part("Starting guess", "Near the i-th root of P_n.", "math.cos(math.pi * (i + 0.75) / (n + 0.5))"),
+        part("Newton on P_n", "The points are the roots of P_n, found by Newton's method of chapter 2.",
+             "z = newton(P, dP, legendre_guess(n, i), precision, max_iterations)[-1]"),
+        part("Weight", "w_i = 2 / ((1 − z_i²) P_n′(z_i)²).", "weights.append(2 / ((1 - z * z) * dP(z) ** 2))"),
         part("Change of variables", "x = ((b − a) z + a + b)/2 moves [−1, 1] to [a, b].", "x = ((b - a) * z + a + b) / 2"),
         part("Rule", "(b − a)/2 Σ w_i f(x_i).", "return (b - a) / 2 * total"),
     )),

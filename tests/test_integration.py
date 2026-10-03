@@ -89,3 +89,17 @@ def test_the_cores_on_plain_functions():
     assert integration.trapezoidal(lambda x: x, 0.0, 1.0, 4) == 0.5
     assert integration.simpson(lambda x: x ** 3, 0.0, 2.0, 2) == pytest.approx(4.0)           # exact for cubics
     assert integration.gauss_legendre(lambda x: x ** 5, -1.0, 2.0, 3) == pytest.approx((64 - 1) / 6)
+
+
+def test_legendre_rule_uses_newton_of_chapter_2():
+    """The story told by the code: the Gauss points are found by roots.newton, the method of chapter 2."""
+    import numpy as np
+
+    from numerical_fundamentals import integration, roots
+    assert integration.newton is roots.newton
+    for n in range(2, 13):
+        points, weights = integration.legendre_rule(n)
+        z, w = np.polynomial.legendre.leggauss(n)
+        assert max(abs(a - b) for a, b in zip(points, z, strict=True)) < 1e-14
+        assert max(abs(a - b) for a, b in zip(weights, w, strict=True)) < 1e-14
+    assert integration.legendre_guess(4, 0) == pytest.approx(0.8660, abs=1e-3)      # near the largest root 0.8611

@@ -10,6 +10,8 @@ whose points and weights are computed here for any n, not copied from a table.
 """
 import math
 
+from numerical_fundamentals.roots import newton
+
 def trapezoidal(f, a, b, n):
     """The repeated trapezoidal rule (Humes 6.1a, (1.10)): h/2 [f_0 + 2 f_1 + ... + 2 f_(n-1) + f_n], h = (b - a)/n."""
     h = (b - a) / n
@@ -38,26 +40,31 @@ def legendre(n, z):
     derivative = n * (z * current - previous) / (z * z - 1)
     return current, derivative
 
+def legendre_guess(n, i):
+    """A starting guess near the i-th root of P_n, counted from the right: cos(pi (i + 3/4) / (n + 1/2))."""
+    return math.cos(math.pi * (i + 0.75) / (n + 0.5))
+
 def legendre_rule(n, precision=1e-15, max_iterations=100):
     """
     The n-point Gauss-Legendre rule on [-1, 1] (Humes 6.2, (2.8) to (2.10)): the points z_i are the n roots of the
-    Legendre polynomial P_n (Theorem 2.1), found by Newton's method (chapter 2) from a starting guess near each root;
-    the weights are w_i = 2 / ((1 - z_i^2) P_n'(z_i)^2). Exact for every polynomial of degree up to 2n - 1.
+    Legendre polynomial P_n (Theorem 2.1), found by Newton's method of chapter 2 (roots.newton) from a starting guess
+    near each root; the weights are w_i = 2 / ((1 - z_i^2) P_n'(z_i)^2). Exact for every polynomial of degree up to
+    2n - 1.
     """
     if n == 1:
         return [0.0], [2.0]
+
+    def P(z):
+        return legendre(n, z)[0]
+
+    def dP(z):
+        return legendre(n, z)[1]
+
     points, weights = [], []
     for i in range(n):
-        z = math.cos(math.pi * (i + 0.75) / (n + 0.5))
-        for k in range(max_iterations):
-            value, derivative = legendre(n, z)
-            step = value / derivative
-            z = z - step
-            if abs(step) <= precision:
-                break
-        value, derivative = legendre(n, z)
+        z = newton(P, dP, legendre_guess(n, i), precision, max_iterations)[-1]
         points.append(z)
-        weights.append(2 / ((1 - z * z) * derivative ** 2))
+        weights.append(2 / ((1 - z * z) * dP(z) ** 2))
     return points[::-1], weights[::-1]
 
 def gauss_legendre(f, a, b, n):
