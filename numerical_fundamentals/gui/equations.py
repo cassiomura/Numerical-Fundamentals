@@ -1,0 +1,142 @@
+# ==============================================================================
+#                     CASSIO MURAKAMI - NUMERICAL METHODS
+#                      Project: Numerical Fundamentals
+#                            Title: equations.py
+# ==============================================================================
+"""
+The equations each step block shows, as mathtext, numbered (1), (2)... in panel
+order. They must match what the code computes. Plain data: no Qt here.
+"""
+from dataclasses import dataclass
+
+from numerical_fundamentals.cases import Case
+from numerical_fundamentals.problems import (ExpressionProblem, LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem,
+                                             RootProblem, SystemProblem)
+
+@dataclass(frozen=True)
+class Equation:
+    key: str            # key of its theory in theory.THEORIES
+    latex: str          # full mathtext string, "$...$"
+    explanation: str    # one sentence, the tooltip
+
+def problem_equations(case: Case) -> list[Equation]:
+    problem = case.problem
+    if isinstance(problem, ExpressionProblem):
+        return [Equation("expression", f"${problem.expression.latex()}$", "The formula, evaluated one operation at a time.")]
+    if isinstance(problem, RepresentationProblem):
+        return [Equation("normalized", rf"$x = {problem.value} \;\to\; \pm 0.d_1 d_2 \ldots d_{{{problem.digits}}} \times {problem.base}^e$",
+                         "The number to write in base B with t digits.")]
+    if isinstance(problem, SystemProblem):
+        return [Equation("system", rf"$F(B,\,t,\,m,\,M) = F({problem.base},\,{problem.digits},\,{problem.min_exponent},\,"
+                                   rf"{problem.max_exponent})$", "The floating-point system: base, digits and exponent range.")]
+    if isinstance(problem, LinearSystemProblem):
+        if problem.b is None:
+            return [Equation("inverse_problem", rf"$A\,A^{{-1}} = I,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
+                             "Find the matrix whose product with A is the identity.")]
+        return [Equation("linear_system", rf"$A\,x = b,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
+                         "n linear equations in n unknowns, with a unique solution when det(A) is not zero.")]
+    if isinstance(problem, NonlinearSystemProblem):
+        rows = r",\quad ".join(f"{f.latex()} = 0" for f in problem.F)
+        return [Equation("nonlinear_system", f"${rows}$", "n nonlinear equations F(x) = 0 in n unknowns.")]
+    assert isinstance(problem, RootProblem)
+    variable = problem.f.variables[0]
+    symbol = {"theta": r"\theta"}.get(variable, variable)
+    equations = [Equation("root_problem", f"$f({symbol}) = {problem.f.latex()} = 0$", "The equation whose root is sought.")]
+    if problem.phi is not None:
+        equations.append(Equation("fixed_point_form", rf"${symbol} = \varphi({symbol}) = {problem.phi.latex()}$",
+                                  "The same equation written as a fixed point."))
+    return equations
+
+MULTIPLIER = Equation("multiplier", r"$m_{ik} = \frac{a_{ik}}{a_{kk}},\quad |a_{kk}| = \max_{i \geq k} |a_{ik}|\ \mathrm{(pivoting)}$",
+                      "The multiplier of row i at stage k; with pivoting, the pivot is the largest entry of the column.")
+ELIMINATION = Equation("elimination", r"$a_{ij} \leftarrow a_{ij} - m_{ik}\,a_{kj},\qquad b_i \leftarrow b_i - m_{ik}\,b_k$",
+                       "Subtract m_ik times the pivot row: the solution does not change (Property 2.1).")
+BACK = Equation("back_substitution", r"$x_i = \frac{b_i - \sum_{j > i} a_{ij}\,x_j}{a_{ii}}$",
+                "Solve the triangular system from the last unknown up.")
+VARIATION = Equation("variation", r"$\mathrm{Var}^{(k)} = \max_i \frac{|x_i^{(k)} - x_i^{(k-1)}|}{|x_i^{(k)}|} \leq \varepsilon$",
+                     "The stopping test of the iterative methods: the relative change of the last iterate.")
+
+METHOD_EQUATIONS = {
+    "evaluate_stepwise": [Equation("rounding", r"$fl(a \circ b) = (a \circ b)(1 + \epsilon),\quad |\epsilon| \leq u$",
+                                   "Every operation is done exactly and then rounded to t digits.")],
+    "represent_in_base": [Equation("digits", r"$d_k = \lfloor B\,m_k \rfloor,\quad m_{k+1} = B\,m_k - d_k$",
+                                   "Each multiplication of the mantissa by B gives the next digit.")],
+    "enumerate_system": [Equation("count", r"$N_F = 2(B-1)B^{t-1}(M-m+1) + 1$",
+                                  "How many numbers the system has, zero and negatives included.")],
+    "isolate_by_table": [Equation("bolzano", r"$f(a)\,f(b) < 0 \;\Rightarrow\; \exists\,\bar{x} \in (a,\,b)$",
+                                  "A sign change of a continuous f traps a root.")],
+    "bisection": [Equation("midpoint", r"$\tilde{x}_i = \frac{a_i + b_i}{2}$", "The midpoint of the current interval."),
+                  Equation("half_width", r"$\varepsilon_i = \frac{|b_i - a_i|}{2}$", "Half the interval: the root is within it.")],
+    "fixed_point": [Equation("iteration", r"$x_{n+1} = \varphi(x_n)$", "Apply phi to the last iterate."),
+                    Equation("contraction", r"$k = \max_I |\varphi'(x)| < 1$", "Theorem 3.1: phi must shrink distances on I.")],
+    "fixed_point_prescribed_precision": [
+        Equation("iteration", r"$x_{n+1} = \varphi(x_n)$", "Apply phi to the last iterate."),
+        Equation("prescribed", r"$x_n - 2\delta < \varphi(x_n - 2\delta) \;\Rightarrow\; \tilde{x} = x_n - \delta$",
+                 "For a decreasing sequence: once x_n - 2 delta is below the root, the root is bracketed.")],
+    "newton": [Equation("newton", r"$x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}$", "The root of the tangent at x_n.")],
+    "secant": [Equation("secant", r"$x_{n+1} = x_n - f(x_n)\,\frac{x_n - x_{n-1}}{f(x_n) - f(x_{n-1})}$",
+                        "The root of the secant through the last two points.")],
+    "newton_system": [Equation("newton_system", r"$J(x^{(k)})\,\Delta^{(k)} = -F(x^{(k)}),\quad x^{(k+1)} = x^{(k)} + \Delta^{(k)}$",
+                               "Linearize F at x^(k) and solve the linear system by Gaussian elimination.")],
+    "gaussian_elimination": [MULTIPLIER, ELIMINATION, BACK],
+    "lu_decomposition": [Equation("lu", r"$PA = LU,\qquad L\,y = Pb,\qquad U\,x = y$",
+                                  "The elimination written as a factorization: L holds the multipliers."), BACK],
+    "iterative_refinement": [Equation("residual", r"$r^{(k)} = b - A\,x^{(k)}\quad (2t\ \mathrm{digits})$",
+                                      "The residual, computed with twice the digits and rounded back."),
+                             Equation("correction", r"$A\,c^{(k)} = r^{(k)},\qquad x^{(k+1)} = x^{(k)} + c^{(k)}$",
+                                      "Solve for the correction with the stored multipliers and swaps."), VARIATION],
+    "inverse": [Equation("inverse_columns", r"$A\,x_j = e_j,\quad j = 1, \ldots, n$",
+                         "Column j of the inverse solves a system with the j-th column of I."), MULTIPLIER, BACK],
+    "gauss_seidel": [Equation("seidel", r"$x_i^{(k+1)} = \frac{1}{a_{ii}}\left[b_i - \sum_{j<i} a_{ij}x_j^{(k+1)} - \sum_{j>i} a_{ij}x_j^{(k)}\right]$",
+                              "Each new component is used at once in the next ones."), VARIATION],
+    "sassenfeld": [Equation("sassenfeld", r"$\beta_i = \frac{1}{|a_{ii}|}\left[\sum_{j<i}|a_{ij}|\,\beta_j + \sum_{j>i}|a_{ij}|\right]$",
+                            "How much of the previous error can reach x_i (8.6).")],
+}
+
+ITERATIVE = {"bisection", "fixed_point", "fixed_point_prescribed_precision", "newton", "secant"}
+ORDER = Equation("observed_order", r"$p \approx \frac{\ln(e_{n+1}/e_n)}{\ln(e_n/e_{n-1})}$",
+                 "The order measured on the errors e_n = |x-bar - x_n|.")
+CERTIFICATE = Equation("certificate", r"$f(\tilde{x} - \varepsilon)\,f(\tilde{x} + \varepsilon) < 0$",
+                       "A sign change around x-tilde proves the error is below epsilon.")
+RESULT_EQUATIONS = {
+    "evaluate_stepwise": [Equation("unit_roundoff", r"$\frac{|fl(a \circ b) - a \circ b|}{|a \circ b|} \leq u = \frac{1}{2}B^{1-t}\ \mathrm{(round)},\ B^{1-t}\ \mathrm{(chop)}$",
+                                   "The relative error of one rounding is at most u; chopping doubles it.")],
+    "represent_in_base": [Equation("representation_error", r"$|x - fl(x)| \leq \frac{1}{2}B^{e-t}\ \mathrm{(round)},\ B^{e-t}\ \mathrm{(chop)}$",
+                                   "The representation error is at most half the spacing (a whole spacing when chopping).")],
+    "enumerate_system": [],
+    "isolate_by_table": [],
+    "bisection": [Equation("bisection_bound", r"$|\bar{x} - \tilde{x}_n| \leq \varepsilon_n = \frac{b - a}{2^{n+1}}$",
+                           "Known before computing: each step halves the error bound.")],
+    "fixed_point": [Equation("corollary", r"$|\bar{x} - x_n| \leq \frac{k}{1-k}\,|x_n - x_{n-1}|$",
+                             "Corollary 3.1: the step size bounds the error when k < 1.")],
+    "fixed_point_prescribed_precision": [Equation("prescribed_bound", r"$|\bar{x} - \tilde{x}| \leq \delta$",
+                                                  "The bracket guarantees the prescribed precision.")],
+    "newton": [Equation("quadratic", r"$e_{n+1} \approx \frac{|f''(\bar{x})|}{2\,|f'(\bar{x})|}\,e_n^2$",
+                        "Quadratic convergence when f'(x-bar) is not zero."), CERTIFICATE],
+    "secant": [Equation("golden", r"$e_{n+1} \approx C\,e_n\,e_{n-1},\quad p = \frac{1 + \sqrt{5}}{2}$",
+                        "Superlinear: order about 1.618 with one evaluation of f per step."), CERTIFICATE],
+    "newton_system": [Equation("newton_system_quadratic", r"$\max_i |\bar{x}_i - x_i^{(k+1)}| \leq C \left(\max_i |\bar{x}_i - x_i^{(k)}|\right)^2$",
+                               "Quadratic near a solution where J is invertible, as for one equation.")],
+    "gaussian_elimination": [Equation("gauss_cost", r"$G_n = \frac{4n^3 + 9n^2 - 7n}{6}$",
+                                      "Operations of elimination and back substitution (Table 3.1)."),
+                             Equation("determinant", r"$\det A = (-1)^s\,a_{11}\,a_{22} \cdots a_{nn}$",
+                                      "The product of the pivots, s the number of row exchanges.")],
+    "lu_decomposition": [Equation("lu_cost", r"$\mathrm{each\ new\ } b:\ 2n^2 - n\ \mathrm{operations}$",
+                                  "Once A is factored, a right-hand side costs only the two triangular systems.")],
+    "iterative_refinement": [],
+    "inverse": [],
+    "gauss_seidel": [Equation("seidel_bound", r"$\max_i |\bar{x}_i - x_i^{(k)}| \leq \frac{M}{1-M}\,\max_i |x_i^{(k)} - x_i^{(k-1)}|$",
+                              "Prop. 8.3: with Sassenfeld's M < 1, the last step bounds the error.")],
+    "sassenfeld": [Equation("sassenfeld_m", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \mathrm{Gauss\!-\!Seidel\ converges}$",
+                            "Prop. 8.2: a sufficient condition, for any starting vector.")],
+}
+
+def method_equations(method: str) -> list[Equation]:
+    return list(METHOD_EQUATIONS[method])
+
+def result_equations(method: str) -> list[Equation]:
+    return list(RESULT_EQUATIONS[method]) + ([ORDER] if method in ITERATIVE else [])
+
+def equation_numbers(case: Case) -> dict[str, int]:
+    keys = [e.key for e in problem_equations(case) + method_equations(case.method) + result_equations(case.method)]
+    return {key: number for number, key in enumerate(keys, start=1)}
