@@ -1,0 +1,10 @@
+title = "Ordinary differential equations"
+[compare]
+axes = ["convergence"]
+
+[compare.convergence]
+F = ["-t*y"]
+interval = [0, 1]
+y0 = [1]
+exact = ["exp(-t^2/2)"]
+steps = [5, 10, 20, 40, 80, 160, 320]

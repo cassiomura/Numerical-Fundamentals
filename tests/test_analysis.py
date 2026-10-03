@@ -11,7 +11,7 @@ from numerical_fundamentals.analysis import check_answer_key, compare_chapter, m
 from numerical_fundamentals.arithmetic import DoubleArithmetic, FloatingPointSystem
 from numerical_fundamentals.cases import AnswerKey, load_cases
 
-ALL_CASES = [case for chapter in (1, 2, 3, 4, 5, 6) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in (1, 2, 3, 4, 5, 6, 7) for case in load_cases(chapter)]
 
 @pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
 def test_every_case_agrees_with_its_note(case):
@@ -51,8 +51,8 @@ def test_compare_chapter_1_rounding_order_matters():
     errors = {s.label: dict(zip(s.x, s.y, strict=True)) for s in view.series}
     assert errors["smallest term first, round"][3] < errors["largest term first, round"][3]
 
-def test_no_compare_table():
-    assert compare_chapter(7) == ()          # a chapter not built yet has no Compare
+def test_no_compare_table(tmp_path):
+    assert compare_chapter(7, root=tmp_path) == ()          # a chapter without chapter.toml has no Compare
 
 def test_compare_convergence_note_gives_no_order_for_bisection():
     note = compare_chapter(2)[0].note

@@ -21,8 +21,8 @@ from pathlib import Path
 from numerical_fundamentals.arithmetic import Rounding
 from numerical_fundamentals.expressions import ExpressionError, parse
 from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LeastSquaresProblem,
-                                             LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem, RootProblem,
-                                             SystemProblem)
+                                             LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RepresentationProblem,
+                                             RootProblem, SystemProblem)
 
 CASES_DIR = Path(__file__).resolve().parents[1] / "cases"
 
@@ -79,7 +79,8 @@ METHOD_PROBLEMS = {"evaluate_stepwise": "expression", "represent_in_base": "repr
                    "lu_decomposition": "linear_system", "iterative_refinement": "linear_system", "inverse": "linear_system",
                    "gauss_seidel": "linear_system", "jacobi": "linear_system", "sassenfeld": "linear_system",
                    "vandermonde": "interpolation", "lagrange": "interpolation", "trapezoidal": "integration",
-                   "simpson": "integration", "gauss_legendre": "integration", "normal_equations": "least_squares"}
+                   "simpson": "integration", "gauss_legendre": "integration", "normal_equations": "least_squares",
+                   "euler": "ode", "heun": "ode", "runge_kutta4": "ode"}
 METHOD_PARAMETERS = {"evaluate_stepwise": set(), "represent_in_base": set(), "enumerate_system": set(),
                      "isolate_by_table": set(), "bisection": {"precision", "max_iterations"},
                      "fixed_point": {"precision", "max_iterations", "contraction"},
@@ -89,7 +90,8 @@ METHOD_PARAMETERS = {"evaluate_stepwise": set(), "represent_in_base": set(), "en
                      "lu_decomposition": set(), "iterative_refinement": {"precision", "max_iterations"}, "inverse": set(),
                      "gauss_seidel": {"precision", "max_iterations"}, "jacobi": {"precision", "max_iterations"},
                      "sassenfeld": set(), "vandermonde": set(), "lagrange": set(), "trapezoidal": {"subintervals"},
-                     "simpson": {"subintervals"}, "gauss_legendre": {"points"}, "normal_equations": set()}
+                     "simpson": {"subintervals"}, "gauss_legendre": {"points"}, "normal_equations": set(),
+                     "euler": {"steps"}, "heun": {"steps"}, "runge_kutta4": {"steps"}}
 # what each method cannot run without: problem fields and [method] parameters
 METHOD_REQUIRES = {"isolate_by_table": (("points",), ()), "bisection": (("interval",), ("precision",)),
                    "fixed_point": (("phi", "x0"), ("precision",)), "fixed_point_prescribed_precision": (("phi", "x0"), ("delta",)),
@@ -100,7 +102,9 @@ METHOD_REQUIRES = {"isolate_by_table": (("points",), ()), "bisection": (("interv
                    "gauss_seidel": (("A", "b"), ("precision",)), "jacobi": (("A", "b"), ("precision",)),
                    "sassenfeld": (("A",), ()), "vandermonde": (("nodes", "point"), ()), "lagrange": (("nodes", "point"), ()),
                    "trapezoidal": (("f", "interval"), ("subintervals",)), "simpson": (("f", "interval"), ("subintervals",)),
-                   "gauss_legendre": (("f", "interval"), ("points",)), "normal_equations": (("basis",), ())}
+                   "gauss_legendre": (("f", "interval"), ("points",)), "normal_equations": (("basis",), ()),
+                   "euler": (("F", "interval", "y0"), ("steps",)), "heun": (("F", "interval", "y0"), ("steps",)),
+                   "runge_kutta4": (("F", "interval", "y0"), ("steps",))}
 PIVOTING = ("none", "partial")
 TOP_KEYS = {"order", "title", "source", "problem", "method", "arithmetic", "answer_key", "note"}
 PROBLEM_KEYS = {"expression": {"kind", "expression", "variables", "values", "exact"},
@@ -111,7 +115,8 @@ PROBLEM_KEYS = {"expression": {"kind", "expression", "variables", "values", "exa
                 "nonlinear_system": {"kind", "variables", "F", "J", "x0", "exact"},
                 "interpolation": {"kind", "nodes", "values", "slopes", "point", "f", "max_derivative"},
                 "integration": {"kind", "f", "interval", "exact", "max_derivative"},
-                "least_squares": {"kind", "basis", "x", "y", "f", "interval"}}
+                "least_squares": {"kind", "basis", "x", "y", "f", "interval"},
+                "ode": {"kind", "variables", "F", "interval", "y0", "exact", "eigenvalues"}}
 ARITHMETIC_KEYS = {"base", "digits", "rounding", "min_exponent", "max_exponent"}     # or exact = true alone
 ANSWER_KEYS = {"columns", "rows", "value", "tolerance", "complete"}
 NOTE_KEYS = {"kind", "summary", "details"}
@@ -192,6 +197,21 @@ def build_problem(table: dict):
         return NonlinearSystemProblem(F, J, names, tuple(number(v) for v in table["x0"]), exact)
     if kind == "interpolation":
         return _interpolation(table)
+    if kind == "ode":
+        names = tuple(table.get("variables", ["y"]))
+        F = tuple(parse(text, ("t",) + names) for text in table["F"])
+        y0 = _vector(table["y0"], "y0")
+        if len(F) != len(names) or len(y0) != len(names):
+            raise ValueError(f"F and y0 need one entry for each of the {len(names)} variable(s)")
+        exact = tuple(parse(text, ("t",)) for text in table["exact"]) if "exact" in table else None
+        if exact is not None and len(exact) != len(names):
+            raise ValueError(f"exact needs {len(names)} function(s) of t")
+        a, b = (exact_number(v) for v in table["interval"])
+        if not a < b:
+            raise ValueError("the interval [t0, tF] needs t0 < tF")
+        eigenvalues = tuple(complex(float(number(re)), float(number(im))) for re, im in table["eigenvalues"]) \
+            if "eigenvalues" in table else None
+        return ODEProblem(F, names, (a, b), y0, exact, eigenvalues)
     if kind == "least_squares":
         basis = tuple(parse(g, ("x",)) for g in table["basis"])
         if not basis:
@@ -264,7 +284,7 @@ def read_case(path: Path, chapter: int) -> Case:
             raise ValueError(f"{method} needs {', '.join(missing)}")
         if method_table.get("pivoting", "none") not in PIVOTING:
             raise ValueError(f"[method] pivoting must be one of {', '.join(PIVOTING)}, not {method_table['pivoting']!r}")
-        for name in ("subintervals", "points"):
+        for name in ("subintervals", "points", "steps"):
             if name in method_table and not (isinstance(method_table[name], int) and method_table[name] >= 1):
                 raise ValueError(f"[method] {name} must be a positive integer, not {method_table[name]!r}")
         if method == "simpson" and method_table["subintervals"] % 2:

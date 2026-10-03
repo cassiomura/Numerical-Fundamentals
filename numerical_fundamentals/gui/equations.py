@@ -11,8 +11,8 @@ from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LeastSquaresProblem,
-                                             LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem, RootProblem,
-                                             SystemProblem)
+                                             LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RepresentationProblem,
+                                             RootProblem, SystemProblem)
 
 @dataclass(frozen=True)
 class Equation:
@@ -36,6 +36,12 @@ def problem_equations(case: Case) -> list[Equation]:
                              "Find the matrix whose product with A is the identity.")]
         return [Equation("linear_system", rf"$A\,x = b,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
                          "n linear equations in n unknowns, with a unique solution when det(A) is not zero.")]
+    if isinstance(problem, ODEProblem):
+        t0, tf = (f"{float(v):.4g}" for v in problem.interval)
+        rows = r",\quad ".join(f"{name}' = {f.latex()}" for name, f in zip(problem.names, problem.F, strict=True))
+        start = ", ".join(f"{name}({t0}) = {float(v):g}" for name, v in zip(problem.names, problem.y0, strict=True))
+        return [Equation("initial_value_problem", rf"${rows},\quad {start},\quad t \in [{t0},\,{tf}]$",
+                         "An initial value problem: the derivative and the starting value determine the solution.")]
     if isinstance(problem, LeastSquaresProblem):
         family = r",\ ".join(g.latex() for g in problem.basis)
         product = (r"(u\,|\,v) = \sum_i u(x_i)\,v(x_i)" if problem.discrete else
@@ -125,6 +131,12 @@ METHOD_EQUATIONS = {
                                 "The rule on [-1, 1], moved to [a, b].")],
     "normal_equations": [Equation("normal_system", r"$\sum_{k=0}^{m} (g_l\,|\,g_k)\,a_k = (g_l\,|\,f),\quad l = 0, \ldots, m$",
                                   "The normal system: symmetric, solved by Gaussian elimination.")],
+    "euler": [Equation("step", r"$t_l = t_0 + l\,h,\qquad h = \frac{t_F - t_0}{n}$", "Equally spaced steps."), Equation("euler", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$",
+                       "Follow the tangent for one step.")],
+    "heun": [Equation("step", r"$t_l = t_0 + l\,h,\qquad h = \frac{t_F - t_0}{n}$", "Equally spaced steps."), Equation("heun", r"$K_1 = F(t_l, y_l),\ K_2 = F(t_l + h,\ y_l + h K_1),\ y_{l+1} = y_l + \frac{h}{2}(K_1 + K_2)$",
+                      "Average the slope at the start and at the end predicted by Euler.")],
+    "runge_kutta4": [Equation("step", r"$t_l = t_0 + l\,h,\qquad h = \frac{t_F - t_0}{n}$", "Equally spaced steps."), Equation("runge_kutta4", r"$y_{l+1} = y_l + \frac{h}{6}\left(K_1 + 2K_2 + 2K_3 + K_4\right)$",
+                              "Four slopes: at the start, twice at the middle, at the end (3.11).")],
     "sassenfeld": [Equation("sassenfeld", r"$\beta_i = \frac{1}{|a_{ii}|}\left[\sum_{j<i}|a_{ij}|\,\beta_j + \sum_{j>i}|a_{ij}|\right]$",
                             "How much of the previous error can reach x_i (8.6).")],
 }
@@ -177,6 +189,13 @@ RESULT_EQUATIONS = {
                                 "n points and n weights: 2n conditions, so degree 2n - 1.")],
     "normal_equations": [Equation("orthogonal_residual", r"$(f - g\,|\,g_k) = 0,\quad k = 0, \ldots, m$",
                                   "At the minimum the residual is orthogonal to the whole family: g is the projection of f.")],
+    "euler": [Equation("euler_order", r"$|y(t_F) - y_n| = O(h)$", "First order: halving h halves the error."), Equation("absolute_stability", r"$y' = \lambda y:\ y_{l+1} = R(h\lambda)\,y_l,\quad |R(h\lambda)| \leq 1$",
+                                    "The step must not amplify the modes of the problem.")],
+    "heun": [Equation("heun_order", r"$|y(t_F) - y_n| = O(h^2)$", "Second order: halving h divides the error by 4."), Equation("absolute_stability", r"$y' = \lambda y:\ y_{l+1} = R(h\lambda)\,y_l,\quad |R(h\lambda)| \leq 1$",
+                                    "The step must not amplify the modes of the problem.")],
+    "runge_kutta4": [Equation("rk4_order", r"$|y(t_F) - y_n| = O(h^4)$", "Fourth order: halving h divides the error by 16."),
+                     Equation("absolute_stability", r"$y' = \lambda y:\ y_{l+1} = R(h\lambda)\,y_l,\quad |R(h\lambda)| \leq 1$",
+                                    "The step must not amplify the modes of the problem.")],
     "sassenfeld": [Equation("sassenfeld_m", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \mathrm{Gauss\!-\!Seidel\ converges}$",
                             "Prop. 8.2: a sufficient condition, for any starting vector.")],
 }

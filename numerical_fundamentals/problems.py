@@ -106,3 +106,14 @@ class LeastSquaresProblem:
     @property
     def discrete(self) -> bool:
         return self.x is not None
+
+@dataclass(frozen=True)
+class ODEProblem:
+    """Chapter 7: the initial value problem y' = F(t, y), y(t0) = y0, for one equation or a system, integrated up to
+    t_F; optionally the exact solution and the eigenvalues lambda of dF/dy, for the absolute stability of the step."""
+    F: tuple[Expression, ...]
+    names: tuple[str, ...]
+    interval: tuple[Fraction, Fraction]
+    y0: tuple[Fraction, ...]
+    exact: tuple[Expression, ...] | None = None
+    eigenvalues: tuple[complex, ...] | None = None

@@ -1,0 +1,17 @@
+order = 5
+title = "The same oscillator by Euler's method"
+[problem]
+kind = "ode"
+variables = ["u", "v"]
+F = ["v", "-u"]
+interval = [0, "2*pi"]
+y0 = [1, 0]
+exact = ["cos(t)", "-sin(t)"]
+eigenvalues = [[0, 1], [0, -1]]
+[method]
+name = "euler"
+steps = 20
+[note]
+kind = "expected_failure"
+summary = "Beyond the book: on an oscillation (λ = ±i) Euler multiplies the amplitude by |1 + ih| = √(1 + h²) > 1 at every step, whatever h: after one period it has grown by 2.6."
+details = ["The energy u² + v² should stay 1; the Phase view shows a spiral going out. No step size makes explicit Euler stable on an undamped oscillation; Runge-Kutta 4 is stable for h ≤ 2.8.", "For decaying modes (λ < 0) the condition is h |λ| ≤ 2: the step of an explicit method is limited by the fastest mode of the problem, not by the accuracy wanted."]

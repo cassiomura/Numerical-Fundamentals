@@ -19,7 +19,7 @@ from numerical_fundamentals.analysis import CompareView
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.floating_point import Representation
 from numerical_fundamentals.interpolation import interpolant
-from numerical_fundamentals.problems import InterpolationProblem
+from numerical_fundamentals.problems import InterpolationProblem, ODEProblem
 from numerical_fundamentals.results import MethodResult
 
 DEFAULT_COLORS = {"background": "#ffffff", "ink": "#1f2328", "muted": "#5f6874", "grid": "#d5dae0", "curve": "#1f5fbf",
@@ -31,7 +31,9 @@ VIEWS = {"evaluate_stepwise": ("Operations",), "represent_in_base": ("Number lin
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",),
          "iterative_refinement": ("Error",), "inverse": ("Matrix",), "gauss_seidel": ("Lines", "Error"), "jacobi": ("Lines", "Error"),
          "sassenfeld": ("Betas",), "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
-         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",), "normal_equations": ("Fit", "Residual")}
+         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",), "normal_equations": ("Fit", "Residual"),
+         "euler": ("Solution", "Phase", "Error"), "heun": ("Solution", "Phase", "Error"),
+         "runge_kutta4": ("Solution", "Phase", "Error")}
 
 def step_count(result: MethodResult) -> int:
     return max(1, len(result.table.rows))
@@ -496,20 +498,59 @@ def _draw_residual(ax, case, result, step, colors) -> None:
     _zero_line(ax, colors)
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
+# ------------------------------------------------------------------------------
+# Chapter 7: the solution in time and in the phase plane
+# ------------------------------------------------------------------------------
+def _draw_solution(ax, case, result, step, colors) -> None:
+    problem = case.problem
+    trajectory = result.steps[-1]["trajectory"]
+    current = min(step, len(trajectory) - 1)
+    ts = [p[0] for p in trajectory]
+    for i, name in enumerate(problem.names):
+        color = colors["series"][i % len(colors["series"])]
+        ax.plot(ts[: current + 1], [p[1][i] for p in trajectory[: current + 1]], "o-", color=color, markersize=3,
+                linewidth=1, label=rf"${name}_l$")
+        if problem.exact is not None:
+            fine = np.linspace(ts[0], ts[-1], 300)
+            ax.plot(fine, [problem.exact[i].value_at(t) for t in fine], "--", color=color, linewidth=1, alpha=0.7,
+                    label=rf"${name}(t)$ exact")
+    ax.set_xlim(ts[0], ts[-1])
+    ax.set_xlabel("t", color=colors["muted"])
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
+def _draw_phase(ax, case, result, step, colors) -> None:
+    """A system of two equations as a curve in the plane (y_1, y_2): a closed orbit is a conserved energy."""
+    problem = case.problem
+    trajectory = result.steps[-1]["trajectory"]
+    current = min(step, len(trajectory) - 1)
+    ax.plot([p[1][0] for p in trajectory[: current + 1]], [p[1][1] for p in trajectory[: current + 1]], "o-",
+            color=colors["curve"], markersize=3, linewidth=1, label="computed")
+    if problem.exact is not None:
+        fine = np.linspace(trajectory[0][0], trajectory[-1][0], 400)
+        ax.plot([problem.exact[0].value_at(t) for t in fine], [problem.exact[1].value_at(t) for t in fine], "--",
+                color=colors["muted"], linewidth=1, label="exact")
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.set_xlabel(rf"${problem.names[0]}$", color=colors["muted"])
+    ax.set_ylabel(rf"${problem.names[1]}$", color=colors["muted"])
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
 VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse", "gauss_seidel", "jacobi",
-                  "sassenfeld", "newton_system"}
+                  "sassenfeld", "newton_system", "euler", "heun", "runge_kutta4"}
 
 def views(case: Case) -> tuple[str, ...]:
     """The views of a case: those of its method, without the 2 x 2 pictures for larger systems."""
     two = len(getattr(case.problem, "A", ())) == 2 or len(getattr(case.problem, "variables", ())) == 2
-    return tuple(v for v in VIEWS[case.method] if two or v not in ("Lines", "Curves"))
+    plane = len(getattr(case.problem, "names", ())) == 2
+    error = getattr(case.problem, "exact", None) is not None or not isinstance(case.problem, ODEProblem)
+    return tuple(v for v in VIEWS[case.method] if (two or v not in ("Lines", "Curves")) and (plane or v != "Phase")
+                 and (error or v != "Error"))
 
 DRAWERS = {"Intervals": _draw_intervals, "Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
            "Function": _draw_isolation, "Operations": _draw_operations, "Number line": _draw_number_line,
            "Matrix": _draw_matrix, "Lines": _draw_lines, "Betas": _draw_betas, "Curves": _draw_curves,
            "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule, "Fit": _draw_fit,
-           "Residual": _draw_residual}
+           "Residual": _draw_residual, "Solution": _draw_solution, "Phase": _draw_phase}
 
 def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, step: int | None = None,
                    colors: dict = DEFAULT_COLORS) -> None:
@@ -543,6 +584,8 @@ def draw_compare_view(figure: Figure, view: CompareView, colors: dict = DEFAULT_
             ax.plot(s.x, s.y, "o-", color=palette[i % len(palette)], markersize=3, linewidth=1.2, label=s.label)
         if view.log_y:
             ax.set_yscale("log")
+        if view.kind == "loglog":
+            ax.set_xscale("log")
         ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
     ax.set_xlabel(view.xlabel, color=colors["muted"])
     ax.set_ylabel(view.ylabel, color=colors["muted"])

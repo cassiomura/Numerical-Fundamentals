@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from numerical_fundamentals import (arithmetic, convergence, floating_point, integration, interpolation, least_squares,
-                                    linear_systems, roots)
+                                    linear_systems, ode, roots)
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -260,6 +260,36 @@ THEORIES = {
                                    step("Pythagoras", r"$(f\,|\,f) = (g\,|\,g) + (r\,|\,r)$"),
                                    step("Galerkin", r"$a(u - u_h,\,v_h) = 0\ \forall v_h \in V_h$")),
                                   least_squares.normal_equations, "Standard result"),
+    "initial_value_problem": Theory("Initial value problem", "y' = F(t, y) gives the slope everywhere; y(t0) picks one solution.",
+                                    (step("Taylor (1.3)", r"$y(t + h) = y(t) + h\,y'(t) + \frac{h^2}{2!}\,y''(t) + \frac{h^3}{3!}\,y^{(3)}(t) + \cdots$"),
+                                     step("Higher order as a system", r"$u'' = g(t, u, u') \Leftrightarrow (u, v)' = (v,\ g(t, u, v))$")),
+                                    None, "Humes 7.1"),
+    "step": Theory("The step", "The methods advance from t_l to t_l + h using only y_l (one-step methods).",
+                   (step("Grid", r"$t_l = t_0 + l\,h,\quad l = 0, \ldots, n$"),), None, "Humes 7.1"),
+    "euler": Theory("Euler's method", "The Taylor series cut after the first derivative.",
+                    (step("Core: Taylor", r"$y(t_l + h) \approx y(t_l) + h\,y'(t_l) = y_l + h\,F(t_l, y_l)$"),
+                     step("Error", r"$\mathrm{local}\ O(h^2)\ \times\ n = \frac{t_F - t_0}{h}\ \mathrm{steps} \Rightarrow\ \mathrm{global}\ O(h)$")),
+                    ode.euler, "Humes 7.2"),
+    "heun": Theory("Heun's method", "Runge-Kutta of order 2: match Taylor up to h^2 without derivatives of F.",
+                   (step("Form (3.3)", r"$y_{l+1} = y_l + h\,(a K_1 + b K_2),\ K_2 = F(t_l + p h,\ y_l + q h K_1)$"),
+                    step("Taylor in two variables (3.9)", r"$a + b = 1,\quad b\,p = b\,q = \frac{1}{2}$"),
+                    step("b = 1/2 (3.10)", r"$a = b = \frac{1}{2},\ p = q = 1$")),
+                   ode.heun, "Humes 7.3"),
+    "runge_kutta4": Theory("Runge-Kutta of order 4", "Four evaluations of F per step match the Taylor series up to h^4.",
+                           (step("Slopes", r"$K_2 = F(t + \frac{h}{2},\ y + \frac{h}{2}K_1),\ K_3 = F(t + \frac{h}{2},\ y + \frac{h}{2}K_2),\ K_4 = F(t + h,\ y + h K_3)$"),
+                            step("Simpson in disguise", r"$F\ \mathrm{independent\ of}\ y:\ \frac{h}{6}(K_1 + 4K_{mid} + K_4)\ \mathrm{is\ Simpson's\ rule}$")),
+                           ode.runge_kutta4, "Humes 7.3, (3.11)"),
+    "euler_order": Theory("Order of Euler's method", "Each step errs by about h^2 y''/2; n = (t_F − t_0)/h steps add up to O(h).",
+                          (step("Local error", r"$y(t + h) - [y + h\,y'] = \frac{h^2}{2}\,y''(\xi)$"),), ode.euler, "Humes 7.2"),
+    "heun_order": Theory("Order of Heun's method", "Local error O(h^3), global O(h^2).",
+                         (step("Global", r"$|y(t_F) - y_n| \leq C\,h^2$"),), ode.heun, "Humes 7.3"),
+    "rk4_order": Theory("Order of Runge-Kutta 4", "Local error O(h^5), global O(h^4).",
+                        (step("Global", r"$|y(t_F) - y_n| \leq C\,h^4$"),), ode.runge_kutta4, "Humes 7.3"),
+    "absolute_stability": Theory("Absolute stability", "On y' = lambda y each method multiplies y by a polynomial R(h lambda).",
+                                 (step("Factors", r"$R_{\mathrm{Euler}} = 1 + z,\ R_{\mathrm{Heun}} = 1 + z + \frac{z^2}{2},\ R_{\mathrm{RK4}} = \sum_{k=0}^{4}\frac{z^k}{k!}$"),
+                                  step("Decay, lambda < 0", r"$\mathrm{Euler\ stable\ iff}\ h\,|\lambda| \leq 2$"),
+                                  step("Oscillation, lambda = i omega", r"$|1 + i\,h\omega| = \sqrt{1 + h^2\omega^2} > 1:\ \mathrm{Euler\ always\ amplifies}$")),
+                                 ode.euler, "Standard result (beyond the book)"),
     "sassenfeld": Theory("Sassenfeld's criterion", "beta_i bounds the error of x_i by the largest previous error (Lemma 8.1).",
                          (step("Lemma 8.1", r"$|\Delta x_i^{(k+1)}| \leq \beta_i\,\max_j |\Delta x_j^{(k)}|$"),
                           step("Prop. 8.2", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \max_i |\Delta x_i^{(k)}| \leq M^k \max_j |\Delta x_j^{(0)}| \to 0$"),

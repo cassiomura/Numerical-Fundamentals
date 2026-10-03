@@ -26,7 +26,7 @@ Less is more: each chapter keeps at most five cases, chosen because the idea the
 
 Each chapter shows:
 
-- **Core**: the few principles that govern the chapter, as formulas, each linked to the cases that show it; where the chapter is at work in CAE Fundamentals' solver; and where the same idea returns in Quarteroni.
+- **Core**: the few principles that govern the chapter, as formulas, each linked to the cases that show it; where the chapter is at work inside a finite element solver; and where the same idea returns in Quarteroni.
 - **Cases**: at most five fixed problems per chapter, book examples and a few beyond the book. A case runs in IEEE double, in the book's decimal arithmetic with t significant digits, rounded after every operation, as the book computes its tables by hand, or with exact fractions.
 - **Step by step**: a stepper moves the plot (intervals, cobweb, tangents, secants, errors) and the highlighted row of the method's table, laid out as in the book.
 - **Theory and practice**: the hypotheses of each theorem are checked on the problem (a contraction constant, the sign conditions of Newton's method...), and the error bounds are compared with the actual error.
@@ -44,14 +44,14 @@ Every "?" beside an equation opens its theory: the derivation in a few steps and
 | 5. Polynomial interpolation | the Vandermonde system (with slopes: Hermite), Lagrange's form, the error bound, piecewise interpolation against Runge | available |
 | 6. Numerical integration | repeated trapezoidal and Simpson rules with their error bounds; Gauss-Legendre with its points and weights computed for any n | available |
 | 4. Least squares | the normal system for any basis, discrete or continuous inner product, orthogonal (Legendre) bases | available |
-| 7. Ordinary differential equations | Euler, Taylor, Runge-Kutta, systems | stage 6 |
+| 7. Ordinary differential equations | Euler, Heun (Runge-Kutta 2) and Runge-Kutta 4, for one equation or a system, with their absolute stability | available |
 
 ## Validation
 
 Every case carries a note, shown in the window, and a test checks that the computation agrees with it:
 
-- **Verified** (27 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
-- **Expected failure** (1 case): the method fails where the theory says it may: Newton's method from a bad starting point.
+- **Verified** (31 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
+- **Expected failure** (2 cases): the method fails where the theory says it may: Newton's method from a bad starting point, and Euler's method on an undamped oscillation, which it amplifies at every step.
 - **Known difference** (1 case): the result differs from the book's, and the note explains why. In Example 3.1 of chapter 4 the book takes cos 4.5 as positive; with the right sign the fit is 1.004 x + 1.013 cos x, not 0.9861 x + 1.64 cos x.
 
 The cases live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the arithmetic, the answer key and the note.

@@ -39,10 +39,15 @@ All notable changes to this project are documented here. The format follows
 - Chapter 4, least squares: the normal system for any basis, with a discrete (table) or continuous (Gauss-Legendre)
   inner product, the orthogonality of the residual, and a Compare view of the conditioning of monomials against
   Legendre polynomials. Example 3.1 is a known difference: the book takes cos 4.5 as positive.
+- Chapter 7, ordinary differential equations: Euler, Heun and the classical Runge-Kutta method for one equation or a
+  system, the book's Examples 2.1, 3.1 and 3.2, the absolute stability |R(h lambda)| <= 1 as a hypothesis, the phase
+  plane, and a Compare view of the observed orders 1, 2 and 4.
 
 ### Changed
 - Chapter 5: the two cases built on finite element examples became general ones (Lagrange's form of Example 2.1 and
   a two-point Hermite cubic).
+- Core cards say where each chapter is at work inside a finite element solver in general terms, without naming the
+  code of a particular solver.
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
 ### Fixed

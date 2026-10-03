@@ -32,7 +32,7 @@ from numerical_fundamentals.gui.theory import THEORIES
 from numerical_fundamentals.gui.widgets import (BookTable, CaseBox, CoreView, EquationRow, NoteBadge, PlotCanvas, StepBlock,
                                                 Stepper, TheoryPanel, ViewTitleBar, clear_layout, formula_label, repolish)
 
-BUILT_CHAPTERS = (1, 2, 3, 4, 5, 6)
+BUILT_CHAPTERS = (1, 2, 3, 4, 5, 6, 7)
 STAGE_OF_CHAPTER = {5: 3, 6: 4, 4: 5, 7: 6}       # build order of the spec
 DOUBLE_INDEX, DIGITS_INDEX, EXACT_INDEX = 0, 1, 2       # items of the arithmetic box
 # Exact fractions only where their size stays bounded: a finite formula (chapter 1) or a fixed number of rational

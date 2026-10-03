@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-Status: STAGES 1 TO 5 DONE (chapters 1 to 6), 2026-10-03. Next: stage 6 (chapter 7, ordinary differential equations). Current state and next steps: `CLAUDE.local.md` (private).
+Status: STAGES 1 TO 6 DONE (all seven chapters), 2026-10-03. Next: a final review of the whole app, then the optional industrial comparison. Current state and next steps: `CLAUDE.local.md` (private).
 
 ## What this project is
 A didactic desktop application that reviews an undergraduate numerical methods course, written by hand and explained step by step, as **CAE Fundamentals** (the author's finite element app, github.com/cassiomura/CAE-Fundamentals) does for the finite element method. Audience: someone who already took the course and masters it, reviewing the principles, the methods and the choices between them before Quarteroni's _Numerical Models for Differential Problems_. Theory is condensed, but the core principle that governs each method is always shown. Series: this app → an app on Quarteroni → CAE Fundamentals.
 
-**Less is more (user's rule, 2026-10-03):** at most 5 cases per chapter (6 only if indispensable), chosen for what they show about the finite element solver of CAE Fundamentals; a book topic the solver does not use is left out (and flagged to the user), not implemented for completeness. Each Core card says where the chapter is at work in CAE Fundamentals. Build the numerical algorithms here, general and reusable (e.g. Gauss-Legendre points for any n), without concrete CAE element examples in new cases: the user couples them to CAE himself (2026-10-03).
+**Less is more (user's rule, 2026-10-03):** at most 5 cases per chapter (6 only if indispensable), chosen for what they show about the finite element solver of CAE Fundamentals; a book topic the solver does not use is left out (and flagged to the user), not implemented for completeness. Each Core card says, in general terms (no CAE class names), where the chapter is at work inside a finite element solver. Build the numerical algorithms here, general and reusable (e.g. Gauss-Legendre points for any n), without concrete CAE element examples in new cases: the user couples them to CAE himself (2026-10-03).
 
 Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_, McGraw-Hill do Brasil, 1984. Private reference material (copyrighted PDFs, notes, design records) lives in git-ignored folders described in `CLAUDE.local.md`; nothing from them is committed.
 
@@ -16,7 +16,7 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - `python -m numerical_fundamentals` (the window)
 
 ## Architecture (spec §5)
-- Pure computation: `arithmetic` (IEEE double, exact, the book's F(B, t, m, M) on exact fractions), `expressions` (safe parser, evaluation in any arithmetic, LaTeX), `floating_point` (ch. 1), `roots` (ch. 2, with Newton for systems), `linear_systems` (ch. 3: one `triangularize` reused by Gauss, LU, refinement, inverse, the condition number and Newton for systems), `interpolation` (ch. 5), `integration` (ch. 6; `legendre_rule(n)` is meant to be reused by the CAE solver), `least_squares` (ch. 4), `convergence`; every method returns a `results.MethodResult` (value, book-style `IterationTable`, `StopReason`, steps, hypotheses, bounds, operation counts).
+- Pure computation: `arithmetic` (IEEE double, exact, the book's F(B, t, m, M) on exact fractions), `expressions` (safe parser, evaluation in any arithmetic, LaTeX), `floating_point` (ch. 1), `roots` (ch. 2, with Newton for systems), `linear_systems` (ch. 3: one `triangularize` reused by Gauss, LU, refinement, inverse, the condition number and Newton for systems), `interpolation` (ch. 5), `integration` (ch. 6; `legendre_rule(n)` is meant to be reused by the CAE solver), `least_squares` (ch. 4), `ode` (ch. 7), `convergence`; every method returns a `results.MethodResult` (value, book-style `IterationTable`, `StopReason`, steps, hypotheses, bounds, operation counts).
 - `cases.py` reads and validates `cases/<chapter folder>/<CASE>/case.toml` (and `chapter.toml` for Compare); `analysis.py` runs cases and Compare views for the window, the tests and scripts alike; `figures.py` draws with matplotlib, no Qt.
 - `gui/` only presents: `style`, `widgets`, `equations`, `theory`, `core`, `summaries`, `main_window`. Nothing outside `gui/` imports Qt.
 

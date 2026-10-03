@@ -11,7 +11,7 @@ from numerical_fundamentals.cases import CHAPTERS, CaseError, load_cases, number
 from numerical_fundamentals.problems import ExpressionProblem, LinearSystemProblem, NonlinearSystemProblem, RootProblem
 
 def test_every_case_of_the_built_chapters_loads():
-    for chapter in (1, 2, 3, 4, 5, 6):
+    for chapter in (1, 2, 3, 4, 5, 6, 7):
         cases = load_cases(chapter)
         assert cases, f"no cases in chapter {chapter}"
         assert [c.order for c in cases] == sorted(c.order for c in cases)
@@ -93,3 +93,14 @@ def test_exact_arithmetic_takes_no_digits(tmp_path):
     assert read_case(write(tmp_path, exact), chapter=2).arithmetic == {"exact": True}
     with pytest.raises(CaseError, match="exact"):
         read_case(write(tmp_path, GOOD.replace("[note]", "[arithmetic]\nexact = true\ndigits = 3\n[note]")), chapter=2)
+
+def test_notes_name_only_existing_cases():
+    """A note may point to another case by its folder name; after pruning, that case must still exist."""
+    import re
+    from pathlib import Path
+
+    from numerical_fundamentals.cases import CASES_DIR
+    names = {p.parent.name for p in Path(CASES_DIR).glob("*/*/case.toml")}
+    for path in Path(CASES_DIR).glob("*/*/case.toml"):
+        for name in re.findall(r"\b([A-Z][a-z]+(?:_[A-Za-z0-9]+)+)\b", path.read_text(encoding="utf-8")):
+            assert name in names, f"{path.parent.name} names {name}"

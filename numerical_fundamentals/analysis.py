@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from numerical_fundamentals import floating_point, integration, interpolation, least_squares, linear_systems, roots
+from numerical_fundamentals import floating_point, integration, interpolation, least_squares, linear_systems, ode, roots
 from numerical_fundamentals.arithmetic import (Arithmetic, DoubleArithmetic, ExactArithmetic, FloatingPointSystem, Real,
                                                Rounding)
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
@@ -37,7 +37,8 @@ METHODS: dict[str, Callable] = {
     "inverse": linear_systems.inverse, "gauss_seidel": linear_systems.gauss_seidel, "jacobi": linear_systems.jacobi,
     "sassenfeld": linear_systems.sassenfeld, "vandermonde": interpolation.vandermonde, "lagrange": interpolation.lagrange,
     "trapezoidal": integration.trapezoidal, "simpson": integration.simpson, "gauss_legendre": integration.gauss_legendre,
-    "normal_equations": least_squares.normal_equations}
+    "normal_equations": least_squares.normal_equations, "euler": ode.euler, "heun": ode.heun,
+    "runge_kutta4": ode.runge_kutta4}
 METHOD_TITLES = {
     "evaluate_stepwise": "Operations step by step", "represent_in_base": "Representation in base B",
     "enumerate_system": "Floating-point system", "isolate_by_table": "Isolation by a sign table", "bisection": "Bisection",
@@ -47,7 +48,8 @@ METHOD_TITLES = {
     "inverse": "Inverse by elimination", "gauss_seidel": "Gauss-Seidel", "jacobi": "Jacobi (beyond the book)",
     "sassenfeld": "Sassenfeld's criterion", "vandermonde": "Vandermonde system", "lagrange": "Lagrange's form",
     "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule", "gauss_legendre": "Gauss-Legendre",
-    "normal_equations": "Normal equations"}
+    "normal_equations": "Normal equations", "euler": "Euler's method", "heun": "Heun's method (Runge-Kutta 2)",
+    "runge_kutta4": "Runge-Kutta 4"}
 NO_ARITHMETIC = {"represent_in_base", "enumerate_system", "sassenfeld"}
 
 def make_arithmetic(spec: dict | None) -> Arithmetic:
@@ -266,6 +268,8 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
         return _compare_linear(spec)
     if chapter == 4:
         return tuple(_least_squares_conditioning(spec["conditioning"]) for axis in spec["axes"] if axis == "conditioning")
+    if chapter == 7:
+        return tuple(_ode_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
     if chapter == 5:
         return tuple(_interpolation_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
     if chapter == 6:
@@ -467,3 +471,26 @@ def _least_squares_conditioning(spec: dict) -> CompareView:
                        note=f"Continuous inner product on [{spec['interval'][0]}, {spec['interval'][1]}]. The monomials look "
                        "more and more alike as the degree grows: their Gram matrix (Hilbert's on [0, 1]) loses about one "
                        "digit per degree. An orthogonal basis makes the system diagonal, κ = 2m + 1.")
+
+# ------------------------------------------------------------------------------
+# Compare view of chapter 7
+# ------------------------------------------------------------------------------
+def _ode_convergence(spec: dict) -> CompareView:
+    """The error at t_F against the step h, on a log-log scale: the slope is the order of the method."""
+    problem = build_problem({"kind": "ode", **{k: v for k, v in spec.items() if k != "steps"}})
+    series, orders = [], []
+    for name in ("euler", "heun", "runge_kutta4"):
+        hs, errs = [], []
+        for n in spec["steps"]:
+            result = METHODS[name](problem, arithmetic=DoubleArithmetic(), steps=int(n))
+            if result.errors and result.errors[-1] > 0:
+                hs.append(float(problem.interval[1] - problem.interval[0]) / int(n))
+                errs.append(result.errors[-1])
+        series.append(Series(METHOD_TITLES[name], tuple(hs), tuple(errs)))
+        if len(errs) >= 2:
+            import math
+            orders.append(f"{METHOD_TITLES[name]}: {math.log(errs[-2] / errs[-1]) / math.log(hs[-2] / hs[-1]):.2f}")
+    return CompareView("convergence", "Error at the end against the step h", "loglog", "step h",
+                       r"$\max_i |y_i(t_F) - y_{n,i}|$", True, tuple(series),
+                       note="Observed order (slope of the last segment): " + ", ".join(orders) + ". Halving h divides the "
+                       "error by 2, 4 and 16: Runge-Kutta 4 costs four evaluations of F per step and still wins by far.")

@@ -1,0 +1,20 @@
+order = 4
+title = "An undamped oscillator by Runge-Kutta 4"
+[problem]
+kind = "ode"
+variables = ["u", "v"]
+F = ["v", "-u"]
+interval = [0, "2*pi"]
+y0 = [1, 0]
+exact = ["cos(t)", "-sin(t)"]
+eigenvalues = [[0, 1], [0, -1]]
+[method]
+name = "runge_kutta4"
+steps = 20
+[answer_key]
+value = [1, 0]
+tolerance = 1e-3
+[note]
+kind = "verified"
+summary = "Beyond the book: u'' = −u written as the system u' = v, v' = −u; twenty steps of Runge-Kutta 4 come back to (1, 0) after one period within 5e-4."
+details = ["Any equation of higher order becomes a first-order system; the methods apply to it component by component, with vector slopes K.", "The eigenvalues of the system are ±i: R(h i) has |R| slightly below 1 for h = π/10, so the orbit closes and decays only very slowly (see the Phase view)."]

@@ -7,10 +7,10 @@
 Chapter 5, polynomial interpolation (Humes et al. 1984, chapter 5): the polynomial through a table by the
 Vandermonde system Xa = y (1) and in Lagrange's form (2), with the truncation error (4.1) and its bound (4.2).
 
-Chosen for the finite element solver of CAE Fundamentals: its shape functions are Lagrange polynomials (the 3-node
-bar), and its beam element builds the Hermite cubic by a Vandermonde system with rows for v and v' (here: slopes).
-Beyond the book, piecewise interpolation, the interpolant of the finite element method. The book's Newton form and
-Newton-Gregory are left out: the solver does not use them.
+Chosen for what a finite element solver needs: shape functions are Lagrange polynomials, and elements with slopes
+as unknowns use Hermite interpolation, a Vandermonde system with derivative rows (here: slopes). Beyond the book,
+piecewise interpolation, the interpolant of the finite element method. The book's Newton form and Newton-Gregory are
+left out.
 """
 import math
 from collections.abc import Callable
@@ -108,7 +108,7 @@ def vandermonde(problem: InterpolationProblem, arithmetic: Arithmetic = DOUBLE) 
     """
     The interpolating polynomial p(x) = a_0 + a_1 x + ... + a_n x^n by the linear system Xa = y (Humes et al. 1984,
     5.1, Proposition 1.1, Example 1.1): row i is (1, x_i, x_i^2, ..., x_i^n). A slope y'_i adds the row of
-    p'(x_i) = a_1 + 2 a_2 x_i + ... (Hermite), as CAE Fundamentals' beam element does with [A]{C} = {V}. Solved by
+    p'(x_i) = a_1 + 2 a_2 x_i + ... (Hermite), as the shape functions of a beam element are built. Solved by
     Gaussian elimination with partial pivoting (chapter 3); p(x-bar) by nested multiplication.
     """
     start = arithmetic.count.copy()

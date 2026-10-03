@@ -1,0 +1,19 @@
+order = 3
+title = "The same problem by Runge-Kutta 4"
+source = "Humes 7.3, Example 3.2"
+[problem]
+kind = "ode"
+F = ["-t*y"]
+interval = [0, 0.9]
+y0 = [1]
+exact = ["exp(-t^2/2)"]
+[method]
+name = "runge_kutta4"
+steps = 9
+[answer_key]
+value = 0.666976845
+tolerance = 1e-9
+[note]
+kind = "verified"
+summary = "Four slopes per step give y(0.9) ≈ 0.666976845, as the book, within 4e-8 of e^(−0.405)."
+details = ["The weights 1, 2, 2, 1 over 6 are Simpson's rule of chapter 6 when F does not depend on y. Four evaluations of F per step buy the fourth order: halving h divides the error by 16."]

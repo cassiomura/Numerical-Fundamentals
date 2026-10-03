@@ -59,11 +59,11 @@ def window(qt_app, tmp_path):
 def test_opens_on_the_core_card_of_chapter_1(window):
     from numerical_fundamentals.gui.main_window import PAGE_CORE
     assert window.chapter == 1 and window.stack.currentIndex() == PAGE_CORE
-    assert not window.chapter_actions[7].isEnabled() and window.chapter_actions[6].isEnabled()   # chapter 7 comes later
+    assert all(action.isEnabled() for action in window.chapter_actions.values())                # every chapter is built
 
 def test_every_case_opens_and_steps(window):
     from numerical_fundamentals.gui.main_window import PAGE_CASE
-    for chapter in (1, 2, 3, 4, 5, 6):
+    for chapter in (1, 2, 3, 4, 5, 6, 7):
         window.select_chapter(chapter)
         for index in range(1, window.case_box.count()):
             window.case_box.setCurrentIndex(index)

@@ -15,7 +15,7 @@ from numerical_fundamentals.gui.equations import equation_numbers, method_equati
 from numerical_fundamentals.gui.summaries import bound_lines, format_number, hypothesis_lines, result_lines
 from numerical_fundamentals.gui.theory import THEORIES, code_source
 
-ALL_CASES = [case for chapter in (1, 2, 3, 4, 5, 6) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in (1, 2, 3, 4, 5, 6, 7) for case in load_cases(chapter)]
 PARSER = MathTextParser("agg")
 
 def all_equations(case):
@@ -43,7 +43,7 @@ def test_every_theory_renders_and_shows_live_code():
             assert "def " in code_source(theory.code)
 
 def test_core_cards_link_to_existing_cases():
-    names = {chapter: {c.name for c in load_cases(chapter)} for chapter in (1, 2, 3, 4, 5, 6)}
+    names = {chapter: {c.name for c in load_cases(chapter)} for chapter in (1, 2, 3, 4, 5, 6, 7)}
     for chapter, card in CORE_CARDS.items():
         assert card.bridge and card.cae
         for item in card.items:

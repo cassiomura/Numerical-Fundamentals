@@ -391,7 +391,7 @@ def jacobi(problem: LinearSystemProblem, arithmetic: Arithmetic = DOUBLE, precis
     """
     Jacobi iteration (not in the book; Quarteroni 7.2): x_i^(k+1) = (b_i - sum_{j != i} a_ij x_j^(k)) / a_ii, every
     component from the previous iterate only, with the book's stop Var^(k) <= epsilon. The splitting A = D - (L + U)
-    with D the diagonal: the simplest preconditioner of the conjugate gradient solvers (Ansys JCG).
+    with D the diagonal: the simplest preconditioner of the conjugate gradient solvers.
     """
     return _iterate("jacobi", problem, arithmetic, precision, max_iterations, newest=False)
 

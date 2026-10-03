@@ -5,9 +5,9 @@
 # ==============================================================================
 """
 The Core card of each chapter: the few principles everything in it derives
-from, each linked to the cases that show it, where the chapter lives inside
-the finite element solver of CAE Fundamentals, and the bridge to Quarteroni,
-Numerical Models for Differential Problems. Plain data: no Qt here.
+from, each linked to the cases that show it, where the chapter is at work
+inside a finite element solver (in general terms), and the bridge to
+Quarteroni, Numerical Models for Differential Problems. Plain data: no Qt here.
 """
 from dataclasses import dataclass
 
@@ -23,7 +23,7 @@ class CoreCard:
     chapter: int
     title: str
     items: tuple[CoreItem, ...]
-    cae: tuple[str, ...]           # "In CAE Fundamentals": where the chapter is used by the finite element solver
+    cae: tuple[str, ...]           # "In a finite element solver": where the chapter is at work, in general terms
     bridge: tuple[str, ...]        # "Next in Quarteroni"
 
 CORE_CARDS = {
@@ -40,10 +40,10 @@ CORE_CARDS = {
         CoreItem("Three sources of error", (r"$\mathrm{total} = \mathrm{data} + \mathrm{truncation} + \mathrm{rounding}$",),
                  "Exact arithmetic isolates the truncation error of a formula; t digits add the rounding error.",
                  ("Exponential_series",)),
-    ), ("The Ansys result files keep single precision (24 binary digits, u ≈ 6e-8): agreement to about 1e-7 is all a "
-        "benchmark can show, and the cases verified 'to float32' stop there.",
-        "Assembling [K] sums the contributions of every element at each node; the penalty method adds a huge C to a "
-        "diagonal entry, and every digit of K_ii below C · u is lost."),
+    ), ("Results written in single precision (24 binary digits, u ≈ 6e-8) can agree with a double precision solution to "
+        "about 1e-7 at best: a comparison between solvers cannot ask for more.",
+        "Assembling [K] sums the contributions of every element at each node; a penalty that adds a huge C to a "
+        "diagonal entry loses every digit of K_ii below C · u."),
         ("Quarteroni 4.5.2: the conditioning of the finite element stiffness matrix decides how much these rounding "
          "errors are amplified.",)),
     2: CoreCard(2, "Roots of equations", (
@@ -58,11 +58,12 @@ CORE_CARDS = {
         CoreItem("Newton for systems", (r"$J(x^{(k)})\,\Delta^{(k)} = -F(x^{(k)}),\qquad x^{(k+1)} = x^{(k)} + \Delta^{(k)}$",),
                  "The Jacobian takes the place of f'; each step is a linear system, solved by chapter 3.",
                  ("Newton_system_circle_hyperbola",)),
-    ), ("CAE Fundamentals solves linear statics: one system [K]{u} = {F}. A nonlinear analysis (large displacements, "
-        "plasticity, contact) repeats it inside Newton-Raphson: the tangent stiffness [K_T] is the Jacobian of the "
-        "residual {R(u)} = {F} − {f_int(u)}.",
+    ), ("Linear statics is one system [K]{u} = {F}. A nonlinear analysis (large displacements, plasticity, contact) "
+        "repeats it inside Newton-Raphson: the tangent stiffness [K_T] is the Jacobian of the residual "
+        "{R(u)} = {F} − {f_int(u)}.",
         "Keeping [K] from the first step is the fixed-point iteration (the initial stiffness method): cheaper steps, linear "
-        "convergence. When Newton fails to converge, Ansys bisects the load increment, as bisection halves an interval."),
+        "convergence. When Newton fails to converge, solvers cut the load increment in half, as bisection halves an "
+        "interval."),
         ("Quarteroni ch. 16 (Navier-Stokes): the nonlinear algebraic systems are solved by Newton or by Picard, i.e. "
          "fixed-point, iterations.",)),
     3: CoreCard(3, "Linear systems", (
@@ -81,12 +82,12 @@ CORE_CARDS = {
                  "Each iteration costs about 2n² operations (much less for a sparse matrix); the book's criteria are "
                  "sufficient only, and a stiffness matrix converges by being positive definite.",
                  ("Gauss_Seidel_positive_definite",)),
-    ), ("solver.solve: numpy.linalg.solve is LAPACK's PA = LU with partial pivoting (dense [K]); scipy's spsolve is a "
-        "sparse LU. With the supports applied, [K] is symmetric positive definite: pivoting is not needed and Cholesky "
-        "(LLᵀ, half the work) is what dedicated sparse solvers use.",
+    ), ("A direct solver is PA = LU with partial pivoting (LAPACK's getrf for a dense matrix, a sparse LU otherwise). "
+        "With the supports applied, [K] is symmetric positive definite: pivoting is not needed, and Cholesky (LLᵀ, half "
+        "the work) is what dedicated sparse solvers use.",
         "One factorization serves every load case: only the forward and back substitutions are repeated.",
-        "The penalty method makes κ(K) grow with C: a stiffer penalty enforces the support better and loses more digits.",
-        "Ansys's iterative solvers (PCG, JCG) are conjugate gradients preconditioned, at the simplest, by Jacobi's "
+        "A penalty support makes κ(K) grow with C: a stiffer penalty enforces the support better and loses more digits.",
+        "Iterative solvers for large models are conjugate gradients, preconditioned at the simplest by Jacobi's "
         "diagonal D⁻¹."),
         ("Quarteroni 7.1 and 7.2: the stiffness matrices are large and sparse; elimination becomes LU or Cholesky with "
          "fill-in, and the iterative methods are written as x^(k+1) = B x^(k) + f, converging iff ρ(B) < 1.",)),
@@ -145,4 +146,22 @@ CORE_CARDS = {
         "fewer points (reduced integration) is a deliberate choice, not an accident."),
         ("Quarteroni 8.2: the numerical computation of the integrals of the finite element method; 10.2.2 and 10.2.3: "
          "Gaussian integration and the Gauss-Legendre-Lobatto points of spectral methods.",)),
+    7: CoreCard(7, "Ordinary differential equations", (
+        CoreItem("Follow the slope, step by step", (r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$",),
+                 "Euler cuts the Taylor series after y'; each step's error is carried into the next, and the global error "
+                 "is of order h.", ("Euler_decay",)),
+        CoreItem("Runge-Kutta: Taylor without derivatives", (r"$y_{l+1} = y_l + h \sum_j b_j K_j,\qquad |y(t_F) - y_n| = O(h^p)$",),
+                 "Several slopes inside the step match the Taylor series to order p: 2 for Heun, 4 for the classical method.",
+                 ("Heun_decay", "Runge_Kutta4_decay")),
+        CoreItem("Systems and stability", (r"$y' = \lambda y:\ y_{l+1} = R(h\lambda)\,y_l,\qquad |R(h\lambda)| \leq 1$",),
+                 "A higher-order equation is a first-order system. An explicit step must not amplify the modes of the "
+                 "problem: Euler amplifies every oscillation, Runge-Kutta 4 does not for small enough h.",
+                 ("Oscillator_runge_kutta4", "Oscillator_euler")),
+    ), ("A dynamic analysis M ü + C u̇ + K u = F(t) is this chapter's initial value problem, with the state (u, u̇): its "
+        "modes are oscillations with λ ≈ ±iω for each natural frequency ω of the mesh.",
+        "Explicit methods are stable only below a critical step set by the highest frequency (h ω_max ≤ a constant), "
+        "which shrinks with the element size; implicit methods (implicit Euler, the trapezoidal rule, Newmark) remove "
+        "that limit at the price of a linear system per step."),
+        ("Quarteroni 5.4 and 5.5: the θ-method (Crank-Nicolson is the trapezoidal rule), its stability and convergence; "
+         "8.5: the integration in time of parabolic problems.",)),
 }
