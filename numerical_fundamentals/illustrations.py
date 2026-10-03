@@ -24,7 +24,7 @@ from matplotlib.patches import FancyArrowPatch, Polygon
 from numerical_fundamentals.integration import legendre, legendre_rule
 from numerical_fundamentals.interpolation import horner, lagrange, lagrange_basis, vandermonde
 from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
-from numerical_fundamentals.linear_systems import condition_number, gaussian_elimination
+from numerical_fundamentals.linear_systems import condition_number
 from numerical_fundamentals.ode import euler
 from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GREY, PURPLE, RED, TEAL, WHITE, YELLOW
 from numerical_fundamentals.roots import fixed_point, newton_system
@@ -263,37 +263,6 @@ def _hermite(ax) -> None:
     _label(ax, 0.08, 0.05, r"$p'(x_0) = y'_0$", GOLD, 12)
     _label(ax, 0.95, 1.2, r"$p'(x_1) = y'_1$", GOLD, 12, ha="right")
 
-def _natural_spline(xs, ys):
-    """The natural cubic spline with equally spaced knots: M_(i-1) + 4 M_i + M_(i+1) = 6 (y_(i+1) - 2 y_i + y_(i-1)) / h^2."""
-    n, h = len(xs) - 1, xs[1] - xs[0]
-    A = np.zeros((n - 1, n - 1))
-    rhs = np.zeros(n - 1)
-    for i in range(1, n):
-        A[i - 1, i - 1] = 4
-        if i > 1:
-            A[i - 1, i - 2] = 1
-        if i < n - 1:
-            A[i - 1, i] = 1
-        rhs[i - 1] = 6 * (ys[i + 1] - 2 * ys[i] + ys[i - 1]) / h ** 2
-    M = [0.0, *gaussian_elimination(A, rhs), 0.0]
-
-    def piece(i, x):
-        left, right = xs[i + 1] - x, x - xs[i]
-        return (M[i] * left ** 3 + M[i + 1] * right ** 3) / (6 * h) + (ys[i] - M[i] * h * h / 6) * left / h \
-            + (ys[i + 1] - M[i + 1] * h * h / 6) * right / h
-    return piece
-
-def _splines(ax) -> None:
-    xs, ys = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [1.0, 2.3, 1.3, 2.8, 1.9, 2.6]
-    piece = _natural_spline(xs, ys)
-    _plane(ax, (-0.3, 5.3), (-0.2, 3.4))
-    for i in range(len(xs) - 1):
-        local = np.linspace(xs[i], xs[i + 1], 60)
-        ax.plot(local, [piece(i, x) for x in local], color=BLUE if i % 2 == 0 else TEAL, lw=2.8)
-    for x, y in zip(xs, ys, strict=True):
-        _dot(ax, x, y, YELLOW, 7)
-    _label(ax, 2.5, 3.15, "one cubic per interval", GREY, 11, ha="center")
-
 # ------------------------------------------------------------------------------ integration
 def _integrand(x):
     return 1.2 + 0.6 * math.sin(1.4 * x) + 0.25 * x
@@ -407,7 +376,6 @@ ILLUSTRATIONS = {
                                         r"$|f(x) - p(x)| \leq \dfrac{\max|f^{(n+1)}|}{(n+1)!}\,\prod_i |x - x_i|$",
                                         _interpolation_error),
     "hermite": Illustration("Match the values and the slopes", r"$p(x_i) = y_i,\qquad p'(x_i) = y'_i$", _hermite),
-    "splines": Illustration("Cubic pieces, joined smoothly", r"$s|_{[x_i,\,x_{i+1}]} \in P_3,\qquad s \in C^2$", _splines),
     "trapezoids": Illustration("Straight lines between the points",
                                r"$T = \dfrac{h}{2}\,\left[f_0 + 2f_1 + \cdots + 2f_{n-1} + f_n\right]$", _trapezoids),
     "simpson": Illustration("Parabolas through three points",

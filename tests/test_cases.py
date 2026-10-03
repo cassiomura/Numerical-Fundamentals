@@ -132,10 +132,10 @@ def test_every_chapter_has_topics_and_every_case_belongs_to_one():
         assert sorted(shown) == sorted(c.name for c in cases), chapter
         assert len({t.name for t in topics}) == len(topics)
 
-def test_the_syllabus_topics_are_announced():
-    """The MAP3121 syllabus: splines (chapter 5) are a topic, built or planned. Conjugate gradients were moved to the
-    Quarteroni app by the user (2026-10-03): this app keeps only the direct solvers of K u = F."""
-    assert "splines" in {t.name for t in load_topics(5)}
+def test_topics_left_out_by_the_user_stay_out():
+    """Splines (removed 2026-10-03: a finite element solver uses piecewise C0 bases) and the iterative solvers (moved to
+    the Quarteroni app) are not topics of this app."""
+    assert "splines" not in {t.name for t in load_topics(5)}
     assert not {"gauss_seidel", "conjugate_gradients"} & {t.name for t in load_topics(3)}
 
 def test_notes_name_only_existing_cases():

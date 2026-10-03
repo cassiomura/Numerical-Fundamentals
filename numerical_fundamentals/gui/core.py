@@ -153,12 +153,6 @@ CORE_CARDS = {
                  "Ask the polynomial to match the slope at each node as well as the value: two nodes give four "
                  "conditions, so a cubic. Neighbouring pieces then join without a kink, which is what a beam element "
                  "needs between its displacements and rotations."),
-        CoreItem("splines", "Cubic pieces, joined smoothly",
-                 "Follow many points smoothly, without the oscillations of a single high-degree polynomial.",
-                 (r"$s,\ s',\ s''\ \mathrm{continuous\ at\ the\ nodes}$",),
-                 "Use a separate cubic on each interval and join them so that the value, the slope and the curvature are "
-                 "continuous at the nodes. The coefficients come from one tridiagonal system, and the curve bends like "
-                 "a flexible ruler through the data."),
     ), ("Shape functions are interpolation: inside an element u(r) = Σ Nᵢ(r) uᵢ, with Nᵢ the Lagrange polynomials of "
         "the element's nodes (Nᵢ(rⱼ) = δᵢⱼ: a nodal value is the displacement of that node).",
         "Elements that carry slopes as unknowns (beams, plates) use Hermite interpolation: their shape functions solve a "

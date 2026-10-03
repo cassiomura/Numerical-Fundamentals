@@ -20,12 +20,6 @@ title = "Hermite interpolation"
 principle = "Prescribing the slope p′(xᵢ) as well as the value adds one condition, so one degree, per node. Two nodes with value and slope give a cubic, the shape functions of a beam element, whose unknowns are displacements and rotations."
 example = "Hermite_two_points"
 
-[[topics]]
-name = "splines"
-title = "Splines"
-principle = "Instead of one polynomial of high degree, a cubic on each interval, joined so that the value, the slope and the curvature are continuous at the nodes. The coefficients solve a tridiagonal system; the result follows the data without Runge's oscillations."
-status = "planned"
-
 [compare]
 axes = ["convergence"]
 
