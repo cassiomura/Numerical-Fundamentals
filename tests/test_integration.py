@@ -103,3 +103,15 @@ def test_legendre_rule_uses_newton_of_chapter_2():
         assert max(abs(a - b) for a, b in zip(points, z, strict=True)) < 1e-14
         assert max(abs(a - b) for a, b in zip(weights, w, strict=True)) < 1e-14
     assert integration.legendre_guess(4, 0) == pytest.approx(0.8660, abs=1e-3)      # near the largest root 0.8611
+
+
+def test_legendre_roots_reproduce_the_book_table():
+    """Humes 6.2, Table 2.1, four points: the roots of P_4 and their weights, every printed digit."""
+    from numerical_fundamentals.problems import LegendreProblem
+    from numerical_fundamentals.records.integration import legendre_roots
+    result = legendre_roots(LegendreProblem(4))
+    assert [round(z, 8) for z in result.table.column("z")] == [-0.86113631, -0.33998104, 0.33998104, 0.86113631]
+    assert [round(w, 8) for w in result.table.column("w")] == [0.34785485, 0.65214515, 0.65214515, 0.34785485]
+    assert all(1 <= steps <= 6 for steps in result.table.column("steps"))
+    assert result.value == tuple(result.table.column("z"))
+    assert all(step["iterates"][-1] == z for step, z in zip(result.steps, result.value, strict=True))

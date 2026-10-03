@@ -4,12 +4,13 @@
 #                           Title: integration.py
 # ==============================================================================
 """
-Chapter 6 explored. The repeated trapezoidal and Simpson rules are one picture
+Chapter 6 explored (chapter 5 of the window). The repeated trapezoidal and Simpson rules are one picture
 with a different polynomial on each panel (a line through 2 nodes, a parabola
 through 3): the slider sets the number of subintervals, the mouse reads one
 panel's area against the area under f there, and the error of that panel is
 magnified. Gauss-Legendre: the slider sets the number of points; each point
 carries its weight as the width of a rectangle, and the rectangles tile [a, b].
+Legendre: the slider sets the degree; the mouse chooses a root and shows the Newton steps that found it.
 
 The totals come from the readable cores (integration.py); the area under f on a
 panel, the reference for that panel's error, from Gauss-Legendre with
@@ -21,11 +22,11 @@ from dataclasses import dataclass
 import numpy as np
 from matplotlib.patches import Polygon, Rectangle
 
-from numerical_fundamentals import integration
+from numerical_fundamentals import integration, roots
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.expressions import OPERATORS, integer_exponent
-from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, new_axes, number, padded,
-                                                   ratio_text, signed, style_axes)
+from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, new_axes, number,
+                                                   padded, ratio_text, sci, signed, style_axes)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, RED, TEAL, WHITE, YELLOW
 
 REFERENCE_POINTS = 10        # Gauss-Legendre points per panel for the exact area under f
@@ -362,3 +363,90 @@ class GaussExploration(Exploration):
         ax.set_yticks([])
         ax.text(-1.0, 0.92, f"P{str(s.n).translate(str.maketrans('0123456789', '₀₁₂₃₄₅₆₇₈₉'))}(z)", color=GOLD,
                 fontsize=10)
+
+# ------------------------------------------------------------------------------
+# Legendre polynomials: the roots of P_n by Newton's method
+# ------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class LegendreState:
+    n: int
+    points: tuple[float, ...]                  # the roots of P_n, ascending (integration.legendre_rule)
+    weights: tuple[float, ...]
+    paths: tuple[tuple[float, ...], ...]       # the Newton iterates of each root, starting guess first
+
+def legendre_state(n: int) -> LegendreState:
+    points, weights = integration.legendre_rule(n)
+
+    def P(z: float) -> float:
+        return integration.legendre(n, z)[0]
+
+    def dP(z: float) -> float:
+        return integration.legendre(n, z)[1]
+
+    paths = tuple(tuple(roots.newton(P, dP, integration.legendre_guess(n, n - 1 - i), 1e-15, 100)) for i in range(n))
+    return LegendreState(n, tuple(points), tuple(weights), paths)
+
+class LegendreExploration(Exploration):
+    """The roots of P_n: the degree on a slider; the mouse chooses a root and shows the Newton steps that found it."""
+
+    def __init__(self, case: Case):
+        degrees = tuple(range(2, MAX_GAUSS_POINTS + 1))
+        super().__init__(
+            formula=r"$P_n(z_i) = 0,\qquad z \leftarrow z - \frac{P_n(z)}{P_n'(z)}$",
+            controls=(Control("n", "Degree", degrees, degrees.index(case.problem.degree),
+                              lambda n: f"n = {n}    {n} roots in (−1, 1)"),),
+            hint="Move the mouse over a root",
+            hint_detail="The Newton steps from its starting guess, and its weight, appear here.",
+            detail="always",
+            detail_caption="The Newton steps to the chosen root: |z_(k+1) − z_k| falls quadratically, the correct digits double.")
+
+    def state(self, settings: dict) -> LegendreState:
+        return legendre_state(settings["n"])
+
+    def draw(self, figure, s: LegendreState, chosen: int | None) -> None:
+        ax = new_axes(figure, (0.06, 0.1, 0.92, 0.86))
+        z = np.linspace(-0.999, 0.999, CURVE_SAMPLES)
+        ax.plot(z, [integration.legendre(s.n, float(t))[0] for t in z], color=BLUE, linewidth=2.6, zorder=3)
+        ax.axhline(0, color=GREY, linewidth=0.8, zorder=1)
+        ax.scatter(s.points, [0] * s.n, s=34, color=TEAL, zorder=5, linewidths=0)
+        if chosen is not None:
+            path = s.paths[chosen]
+            for z0, z1 in zip(path, path[1:]):
+                value = integration.legendre(s.n, z0)[0]
+                ax.plot([z0, z0], [0, value], color=GOLD, linewidth=1.0, linestyle=(0, (3, 3)), zorder=4)
+                ax.plot([z0, z1], [value, 0], color=YELLOW, linewidth=1.4, zorder=4)
+            ax.scatter([path[0]], [0], s=30, color=GOLD, zorder=6, linewidths=0)
+            ax.scatter([s.points[chosen]], [0], s=90, facecolors="none", edgecolors=YELLOW, linewidths=1.6, zorder=6)
+        ax.set_xlim(-1.05, 1.05)
+        ax.set_ylim(-1.1, 1.1)
+
+    def hit(self, figure, s: LegendreState, event) -> int | None:
+        return nearest(figure.axes[0], [(z, 0.0) for z in s.points], event)
+
+    def readouts(self, s: LegendreState) -> list[Readout]:
+        residual = max(abs(integration.legendre(s.n, z)[0]) for z in s.points)
+        return [Readout(f"Roots of P<sub>{s.n}</sub>", str(s.n), "exact"),
+                Readout("Newton steps, all roots", str(sum(len(p) - 1 for p in s.paths)), "rule"),
+                Readout("Largest |Pₙ(zᵢ)|", sci(residual), "error")]
+
+    def note(self, s: LegendreState) -> str:
+        average = sum(len(p) - 1 for p in s.paths) / s.n
+        return (f"From cos(π(i + 3/4)/(n + 1/2)) each root needs about {average:.1f} Newton steps: the guess is close, "
+                f"and near a simple root Newton doubles the correct digits at every step (chapter 2). These are the "
+                f"points of the {s.n}-point Gauss rule; the weights add up to ∫₋₁¹ 1 dz = 2: {sum(s.weights):.15f}.")
+
+    def chosen(self, s: LegendreState, i: int) -> Chosen:
+        path = s.paths[i]
+        steps = "<br>".join(f"z<sup>({k})</sup> = {z:.15f}" for k, z in enumerate(path))
+        return Chosen(f"Root {i + 1} of {s.n}", f"{s.points[i]:.12f}", f"{steps}<br>w<sub>{i + 1}</sub> = {s.weights[i]:.12f}")
+
+    def draw_detail(self, figure, s: LegendreState, chosen: int | None) -> None:
+        figure.clear()
+        figure.set_facecolor(BACKGROUND)
+        ax = figure.add_axes((0.14, 0.18, 0.82, 0.76))
+        style_axes(ax)
+        path = s.paths[0 if chosen is None else chosen]
+        moves = [abs(b - a) for a, b in zip(path, path[1:]) if b != a]
+        if moves:
+            ax.semilogy(range(1, len(moves) + 1), moves, "o-", color=GOLD, linewidth=1.4, markersize=4)
+        ax.set_xlabel("Newton step", color=GREY, fontsize=9)

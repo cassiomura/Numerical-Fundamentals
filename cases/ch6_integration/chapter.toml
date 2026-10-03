@@ -8,6 +8,12 @@ example = "Trapezoids_log10"
 variants = ["Simpson_log10"]
 
 [[topics]]
+name = "legendre"
+title = "Legendre polynomials and their roots"
+principle = "Gram-Schmidt on 1, z, z², … with the inner product (u, v) = ∫₋₁¹ u v dz of least squares gives the Legendre polynomials: Pₙ is orthogonal to every polynomial of degree less than n. A three-term recurrence evaluates Pₙ and Pₙ′, and Newton's method of chapter 2 finds its n real roots in (−1, 1) (Theorem 2.1)."
+example = "Legendre_roots_P4"
+
+[[topics]]
 name = "gauss_legendre"
 title = "Gauss-Legendre"
 principle = "Choose the points as well as the weights: n points at the roots of the Legendre polynomial Pₙ. Divide a polynomial p of degree 2n − 1 by Pₙ, p = q Pₙ + r: ∫ q Pₙ = 0 by orthogonality, and ∫ r is exact because the rule integrates the interpolant of r at n points. So n points integrate every polynomial of degree 2n − 1 exactly. These are the Gauss points where a finite element solver evaluates its element integrals."

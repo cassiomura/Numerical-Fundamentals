@@ -11,8 +11,8 @@ problem. They must match what the code computes. Plain data: no Qt here.
 from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, ODEProblem, RootProblem)
+from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
+                                             LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
 @dataclass(frozen=True)
 class Equation:
@@ -38,6 +38,9 @@ def problem_equations(case: Case) -> list[Equation]:
         return [Equation("least_squares_problem", rf"$\min_a\,(f - g\,|\,f - g),\quad g \in \mathrm{{span}}\{{{family}\}}$",
                          "The g of the family closest to f, in the norm of the inner product."),
                 Equation("inner_product", f"${product}$", "Discrete for a table, continuous for a function.")]
+    if isinstance(problem, LegendreProblem):
+        return [Equation("legendre_problem", rf"$P_{{{problem.degree}}}(z) = 0,\quad z \in (-1,\,1)$",
+                         "The roots of the Legendre polynomial of degree n: the points of the n-point Gauss rule.")]
     if isinstance(problem, IntegrationProblem):
         a, b = (f"{float(v):g}" for v in problem.interval)
         return [Equation("integral", rf"$I = \int_{{{a}}}^{{{b}}} {problem.f.latex()}\,dx$",
@@ -96,6 +99,10 @@ METHOD_EQUATIONS = {
                              "The integral of the piecewise linear interpolant.")],
     "simpson": [Equation("simpson", r"$I \approx \frac{h}{3}\left[f_0 + 4f_1 + 2f_2 + \cdots + 4f_{n-1} + f_n\right],\quad n\ \mathrm{even}$",
                          "The integral of a parabola through each pair of subintervals.")],
+    "legendre_roots": [Equation("legendre_recurrence", r"$k\,P_k = (2k-1)\,z\,P_{k-1} - (k-1)\,P_{k-2},\quad P_0 = 1,\ P_1 = z$",
+                                "P_n and its derivative from the two polynomials before: no coefficients to store."),
+                       Equation("legendre_newton", r"$z \leftarrow z - \frac{P_n(z)}{P_n'(z)},\quad z^{(0)} = \cos\frac{\pi(i + 3/4)}{n + 1/2}$",
+                                "Newton's method of chapter 2, started near each root.")],
     "gauss_legendre": [Equation("legendre_points", r"$P_n(z_i) = 0,\qquad w_i = \frac{2}{(1 - z_i^2)\,P_n'(z_i)^2}$",
                                 "The points are the roots of the Legendre polynomial, found by Newton's method."),
                        Equation("gauss_formula", r"$I \approx \frac{b-a}{2}\sum_{i=1}^{n} w_i\,f\left(\frac{(b-a)\,z_i + a + b}{2}\right)$",
@@ -140,6 +147,8 @@ RESULT_EQUATIONS = {
                              "Error of order h^2 (1.12).")],
     "simpson": [Equation("simpson_bound", r"$|E_T| \leq \frac{(b-a)^5}{2880\,m^4}\,\max_{[a,b]} |f^{(4)}|,\quad n = 2m$",
                          "Error of order h^4 (1.21): one order better than its degree.")],
+    "legendre_roots": [Equation("legendre_orthogonality", r"$\int_{-1}^{1} P_n\,q\,dz = 0\quad \mathrm{for\ every}\ q \in P_{n-1}$",
+                                "P_n is orthogonal to every polynomial of lower degree: what makes the Gauss rule exact to degree 2n - 1.")],
     "gauss_legendre": [Equation("gauss_degree", r"$\mathrm{exact\ for\ every\ } p \in P_{2n-1}$",
                                 "n points and n weights: 2n conditions, so degree 2n - 1.")],
     "normal_equations": [Equation("orthogonal_residual", r"$(f - g\,|\,g_k) = 0,\quad k = 0, \ldots, m$",

@@ -35,14 +35,15 @@ METHODS: dict[str, Callable] = {
     "lu_decomposition": linear_records.lu_decomposition, "cholesky": linear_records.cholesky,
     "vandermonde": interpolation_records.vandermonde, "lagrange": interpolation_records.lagrange,
     "trapezoidal": integration_records.trapezoidal, "simpson": integration_records.simpson,
-    "gauss_legendre": integration_records.gauss_legendre, "normal_equations": least_squares_records.normal_equations,
+    "gauss_legendre": integration_records.gauss_legendre,
+    "legendre_roots": integration_records.legendre_roots, "normal_equations": least_squares_records.normal_equations,
     "euler": ode_records.euler, "heun": ode_records.heun, "runge_kutta4": ode_records.runge_kutta4}
 METHOD_TITLES = {
     "fixed_point": "Fixed-point iteration", "newton": "Newton's method", "secant": "Secant method",
     "newton_system": "Newton's method for systems", "gaussian_elimination": "Gaussian elimination",
     "lu_decomposition": "PA = LU", "cholesky": "Cholesky, A = LLᵀ", "vandermonde": "Vandermonde system",
     "lagrange": "Lagrange's form", "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule",
-    "gauss_legendre": "Gauss-Legendre", "normal_equations": "Normal equations", "euler": "Euler's method",
+    "gauss_legendre": "Gauss-Legendre", "legendre_roots": "Roots of Pₙ by Newton's method", "normal_equations": "Normal equations", "euler": "Euler's method",
     "heun": "Heun's method (Runge-Kutta 2)", "runge_kutta4": "Runge-Kutta 4"}
 
 def run_case(case: Case, **overrides) -> MethodResult:

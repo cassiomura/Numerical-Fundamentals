@@ -170,6 +170,13 @@ CORE_CARDS = {
                  "is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. Halving h divides the error "
                  "by about 4 for the lines and 16 for the parabolas. The points were fixed in advance; the next topics "
                  "ask where they should be."),
+        CoreItem("legendre", "Orthogonal polynomials, roots by Newton",
+                 "Find the best places to sample f before integrating it.",
+                 (r"$k\,P_k = (2k-1)\,z\,P_{k-1} - (k-1)\,P_{k-2}$",),
+                 "Orthogonalize 1, z, z², … on [−1, 1] with the inner product of least squares and you get the Legendre "
+                 "polynomials: Pₙ is orthogonal to every polynomial of lower degree. Pₙ has n real roots inside (−1, 1), "
+                 "and Newton's method of chapter 2, started from a close guess, finds each one in a few steps, as the "
+                 "picture shows."),
         CoreItem("gauss_legendre", "Choose where to sample",
                  "Integrate with the fewest evaluations of f: what a finite element solver does inside every element.",
                  (r"$n\ \mathrm{points} \;\Rightarrow\; \mathrm{exact\ on}\ P_{2n-1}$",),

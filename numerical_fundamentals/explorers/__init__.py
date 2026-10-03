@@ -18,6 +18,7 @@ EXPLORATIONS = {
     "newton": roots.NewtonExploration,
     "newton_system": roots.NewtonSystemExploration,
     "newton_cotes": lambda case: integration.PanelExploration(case, degree=1 if case.method == "trapezoidal" else 2),
+    "legendre": integration.LegendreExploration,
     "gauss_legendre": integration.GaussExploration,
     "lu_factorization": lambda case: (linear_systems.EliminationExploration(case) if case.method == "gaussian_elimination"
                                       else linear_systems.LUExploration(case)),

@@ -288,6 +288,17 @@ def _newton_cotes(ax) -> None:
     _label(ax, 1.0, 0.25, "lines", WHITE, 11, ha="center")
     _label(ax, 3.0, 0.25, "a parabola", WHITE, 11, ha="center")
 
+def _legendre(ax) -> None:
+    _plane(ax, (-1.15, 1.15), (-1.15, 1.25))
+    zs = np.linspace(-0.999, 0.999, 300)           # (legendre also returns P_n', undefined at z = ±1)
+    for k in (1, 2, 3):
+        ax.plot(zs, [legendre(k, float(z))[0] for z in zs], color=GREY, lw=1.2, ls=(0, (4, 3)))
+    ax.plot(zs, [legendre(4, float(z))[0] for z in zs], color=BLUE, lw=2.6)
+    for z in legendre_rule(4)[0]:
+        _dot(ax, z, 0, YELLOW, 7)
+    _label(ax, 1.1, 1.05, r"$P_4(z)$", BLUE, 12, ha="right")
+    _label(ax, -1.1, -1.0, r"$P_1,\ P_2,\ P_3$", GREY, 11)
+
 def _gauss_legendre(ax) -> None:
     n = 4
     points, weights = legendre_rule(n)
@@ -370,6 +381,8 @@ ILLUSTRATIONS = {
     "hermite": Illustration("Match the values and the slopes", r"$p(x_i) = y_i,\qquad p'(x_i) = y'_i$", _hermite),
     "newton_cotes": Illustration("Integrate the interpolant",
                                  r"$\int_a^b f \approx \sum_i w_i\,f(x_i),\qquad w_i = \int_a^b L_i(x)\,dx$", _newton_cotes),
+    "legendre": Illustration("Orthogonal polynomials and their roots",
+                             r"$\int_{-1}^{1} P_m\,P_n\,dz = 0\ \ (m \neq n),\qquad P_n(z_i) = 0$", _legendre),
     "gauss_legendre": Illustration("Points at the roots of $P_n$",
                                    r"$\int_{-1}^{1} f \approx \sum_i w_i\, f(z_i),\qquad P_n(z_i) = 0$", _gauss_legendre),
     "euler": Illustration("Follow the slope, step by step", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$", _euler),

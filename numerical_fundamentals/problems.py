@@ -68,6 +68,11 @@ class IntegrationProblem:
     max_derivative: float | None = None
 
 @dataclass(frozen=True)
+class LegendreProblem:
+    """Chapter 6 (Gauss-Legendre): the roots of the Legendre polynomial P_n, of degree n >= 2, in (-1, 1)."""
+    degree: int
+
+@dataclass(frozen=True)
 class LeastSquaresProblem:
     """Chapter 4: the best g = a_0 g_0 + ... + a_m g_m in the least squares sense, for a table (x_i, y_i) (discrete
     inner product, sum over the points) or for a function f on [a, b] (continuous inner product, an integral)."""

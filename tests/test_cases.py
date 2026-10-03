@@ -162,3 +162,25 @@ def test_integration_tells_its_story_in_order():
     assert [t.name for t in topics][0] == "newton_cotes" and [t.name for t in topics][-1] == "gauss_legendre"
     assert topics[0].example == "Trapezoids_log10" and topics[0].variants == ("Simpson_log10",)
     assert len(load_cases(6)) <= 5
+
+
+LEGENDRE = '''
+order = 1
+title = "t"
+[problem]
+kind = "legendre"
+degree = 4
+[method]
+name = "legendre_roots"
+[note]
+kind = "verified"
+summary = "s"
+'''
+
+@pytest.mark.parametrize("degree", ["1", "0", "2.5", "true"])
+def test_a_legendre_degree_below_two_is_refused(tmp_path, degree):
+    with pytest.raises(CaseError, match="degree"):
+        read_case(write(tmp_path, LEGENDRE.replace("degree = 4", f"degree = {degree}")), chapter=6)
+
+def test_a_legendre_case_reads(tmp_path):
+    assert read_case(write(tmp_path, LEGENDRE), chapter=6).problem.degree == 4

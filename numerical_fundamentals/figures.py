@@ -20,6 +20,7 @@ from matplotlib.ticker import MaxNLocator
 
 from numerical_fundamentals.analysis import CompareView
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.integration import legendre
 from numerical_fundamentals.interpolation import lagrange, lagrange_basis
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, GRID, PURPLE, RED, TEAL, WHITE, YELLOW
 from numerical_fundamentals.problems import InterpolationProblem, ODEProblem
@@ -41,7 +42,7 @@ VIEWS = {"fixed_point": ("Cobweb", "Error"),
          "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",), "cholesky": ("Matrix",),
          "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
-         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",), "normal_equations": ("Fit", "Residual"),
+         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",), "legendre_roots": ("Roots",), "normal_equations": ("Fit", "Residual"),
          "euler": ("Solution", "Phase", "Error"), "heun": ("Solution", "Phase", "Error"),
          "runge_kutta4": ("Solution", "Phase", "Error")}
 
@@ -402,6 +403,21 @@ def _draw_rule(ax, case, result, step, colors) -> None:
     ax.set_xlim(a - pad, b + pad)
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
+def _draw_legendre_roots(ax, case, result, step, colors) -> None:
+    """P_n on [-1, 1] with its roots; the current root with the Newton iterates that found it."""
+    n = case.problem.degree
+    z = np.linspace(-0.999, 0.999, 400)                # legendre also returns P_n', undefined at z = ±1
+    ax.plot(z, [legendre(n, float(t))[0] for t in z], color=colors["curve"], linewidth=1.6, label=f"$P_{{{n}}}(z)$")
+    _zero_line(ax, colors)
+    rows = result.table.rows
+    current = min(step, len(rows) - 1)
+    ax.plot([float(row[3]) for row in rows], [0] * len(rows), "o", color=colors["accent"], markersize=4)
+    iterates = result.steps[current]["iterates"]
+    ax.plot(iterates, [0] * len(iterates), "x", color=colors["highlight"], markersize=6, label="Newton iterates")
+    ax.plot([float(rows[current][3])], [0], "o", color=colors["highlight"])
+    ax.set_xlim(-1.05, 1.05)
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
 # ------------------------------------------------------------------------------
 # Chapter 4: the fit and its residual
 # ------------------------------------------------------------------------------
@@ -494,7 +510,7 @@ def views(case: Case) -> tuple[str, ...]:
     return tuple(v for v in VIEWS[case.method] if (two or v not in ("Lines", "Curves")) and (plane or v != "Phase")
                  and (error or v != "Error"))
 
-DRAWERS = {"Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
+DRAWERS = {"Roots": _draw_legendre_roots, "Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
            "Matrix": _draw_matrix, "Lines": _draw_lines, "Curves": _draw_curves,
            "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule, "Fit": _draw_fit,

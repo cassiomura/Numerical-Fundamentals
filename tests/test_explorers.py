@@ -136,3 +136,25 @@ def test_lu_view_on_a_singular_matrix_stops_without_raising():
     view = LUExploration(_system_case(free, (-1.0, 0, 0, 1)))
     state = view.state(view.settings())
     assert state.x is None and "stops" in view.note(state)
+
+
+def test_the_legendre_view_finds_every_root_with_newton():
+    import numpy as np
+
+    from numerical_fundamentals.explorers.integration import legendre_state
+    for n in range(2, 13):
+        state = legendre_state(n)
+        z, _ = np.polynomial.legendre.leggauss(n)
+        assert max(abs(a - b) for a, b in zip(state.points, z, strict=True)) < 1e-14
+        assert all(path[-1] == point for path, point in zip(state.paths, state.points, strict=True))
+
+def test_the_legendre_view_ignores_the_mouse_away_from_the_roots():
+    from matplotlib.figure import Figure
+
+    from numerical_fundamentals.cases import load_cases
+    from numerical_fundamentals.explorers import exploration_for
+    case = next(c for c in load_cases(6) if c.name == "Legendre_roots_P4")
+    view = exploration_for("legendre", case)
+    state, figure = view.state(view.settings()), Figure()
+    view.draw(figure, state, None)
+    assert view.hit(figure, state, None) is None

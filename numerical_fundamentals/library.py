@@ -22,8 +22,8 @@ import numpy as np
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, ODEProblem, RootProblem)
+from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
+                                             LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
 SAME, REFERENCE = "same", "reference"
 
@@ -217,6 +217,15 @@ def _integration(case, problem: IntegrationProblem, ours):
     return LibraryCheck("scipy.integrate.simpson(y, x=x)", "The repeated Simpson rule on the same points (an even number of "
                         "subintervals).", SAME, float(integrate.simpson(ys, x=xs)), ours)
 
+def _legendre(case, problem: LegendreProblem, ours):
+    from numerical_fundamentals.integration import legendre_rule
+    z, w = np.polynomial.legendre.leggauss(problem.degree)
+    _, weights = legendre_rule(problem.degree)
+    return LibraryCheck("numpy.polynomial.legendre.leggauss(n)", "The Golub-Welsch algorithm: the roots of P_n as the "
+                        "eigenvalues of the Jacobi matrix of the Legendre recurrence (here: Newton on P_n). Points and "
+                        "weights are compared.", SAME, tuple(map(float, z)) + tuple(map(float, w)),
+                        tuple(ours) + tuple(weights))
+
 # ------------------------------------------------------------------------------
 # Chapter 7
 # ------------------------------------------------------------------------------
@@ -240,6 +249,7 @@ CHECKS = {"fixed_point": _root, "newton": _root, "secant": _root, "newton_system
           "gaussian_elimination": _linear, "lu_decomposition": _linear, "cholesky": _linear,
           "normal_equations": _least_squares, "vandermonde": _interpolation, "lagrange": _interpolation,
           "trapezoidal": _integration, "simpson": _integration, "gauss_legendre": _integration,
+          "legendre_roots": _legendre,
           "euler": _ode, "heun": _ode, "runge_kutta4": _ode}
 
 def describe(check: LibraryCheck) -> list[tuple[str, str]]:

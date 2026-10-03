@@ -1,0 +1,15 @@
+order = 3
+title = "The roots of P₄ by Newton's method"
+source = "Humes 6.2, Table 2.1"
+[problem]
+kind = "legendre"
+degree = 4
+[method]
+name = "legendre_roots"
+[answer_key]
+columns = ["z", "w"]
+rows = [[-0.86113631, 0.34785485], [-0.33998104, 0.65214515], [0.33998104, 0.65214515], [0.86113631, 0.34785485]]
+[note]
+kind = "verified"
+summary = "Newton's method of chapter 2, started from cos(π(i + 3/4)/(n + 1/2)), finds the four roots of P₄ in a few steps each; points and weights agree with the book's Table 2.1 in every printed digit."
+details = ["The roots are real, distinct and inside (−1, 1) (Theorem 2.1), and symmetric because P₄ is even.", "They are the points of the 4-point Gauss-Legendre rule (next topic); each weight follows from P₄′ at its root: wᵢ = 2/((1 − zᵢ²) P₄′(zᵢ)²)."]

@@ -5,8 +5,8 @@
 # ==============================================================================
 """Records of chapter 6: the cores of integration.py run on a case, with the table of points, coefficients and
 values, and the book's error bounds (1.12) and (1.21) against the real error."""
-from numerical_fundamentals import integration
-from numerical_fundamentals.problems import IntegrationProblem
+from numerical_fundamentals import integration, roots
+from numerical_fundamentals.problems import IntegrationProblem, LegendreProblem
 from numerical_fundamentals.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
 
 RULE_COLUMNS = (Column("i", "i"), Column("x", r"x_i"), Column("f", r"f(x_i)"), Column("c", r"c_i"), Column("cf", r"c_i\,f(x_i)"))
@@ -72,3 +72,28 @@ def gauss_legendre(problem: IntegrationProblem, points: int = 2) -> MethodResult
     steps = tuple({"row": i} for i in range(len(rows)))
     return MethodResult("gauss_legendre", value, IterationTable("Gauss-Legendre", GAUSS_COLUMNS, tuple(rows)),
                         StopReason.COMPLETED, steps=steps, bounds=_measured(problem, value, None), function_evaluations=points)
+
+LEGENDRE_COLUMNS = (Column("i", "i"), Column("guess", r"z_i^{(0)}"), Column("steps", r"\mathrm{Newton\ steps}"),
+                    Column("z", r"z_i"), Column("w", r"w_i"))
+NEWTON_PRECISION, NEWTON_ITERATIONS = 1e-15, 100      # the defaults of integration.legendre_rule
+
+def legendre_roots(problem: LegendreProblem) -> MethodResult:
+    """The roots of P_n as legendre_rule finds them, with the Newton iterates of each root (from its starting guess)."""
+    n = problem.degree
+    points, weights = integration.legendre_rule(n, NEWTON_PRECISION, NEWTON_ITERATIONS)
+
+    def P(z: float) -> float:
+        return integration.legendre(n, z)[0]
+
+    def dP(z: float) -> float:
+        return integration.legendre(n, z)[1]
+
+    rows, steps = [], []
+    for i, (z, w) in enumerate(zip(points, weights, strict=True)):
+        guess = integration.legendre_guess(n, n - 1 - i)      # legendre_rule counts the roots from the right
+        iterates = roots.newton(P, dP, guess, NEWTON_PRECISION, NEWTON_ITERATIONS)
+        rows.append((i + 1, guess, len(iterates) - 1, z, w))
+        steps.append({"row": i, "iterates": tuple(iterates)})
+    evaluations = 2 * sum(row[2] for row in rows)
+    return MethodResult("legendre_roots", tuple(points), IterationTable("Roots of P_n", LEGENDRE_COLUMNS, tuple(rows)),
+                        StopReason.COMPLETED, steps=tuple(steps), function_evaluations=evaluations)

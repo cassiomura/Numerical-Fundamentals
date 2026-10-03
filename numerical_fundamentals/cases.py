@@ -17,8 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from numerical_fundamentals.expressions import ExpressionError, parse
-from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, ODEProblem, RootProblem)
+from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
+                                             LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
 CASES_DIR = Path(__file__).resolve().parents[1] / "cases"
 
@@ -83,13 +83,15 @@ METHOD_PROBLEMS = {"fixed_point": "root",
                    "cholesky": "linear_system",
                    "vandermonde": "interpolation", "lagrange": "interpolation",
                    "trapezoidal": "integration", "simpson": "integration", "gauss_legendre": "integration",
+                   "legendre_roots": "legendre",
                    "normal_equations": "least_squares", "euler": "ode", "heun": "ode", "runge_kutta4": "ode"}
 METHOD_PARAMETERS = {"fixed_point": {"precision", "max_iterations", "contraction"},
                      "newton": {"precision", "max_iterations"}, "secant": {"precision", "max_iterations"},
                      "newton_system": {"precision", "max_iterations"}, "gaussian_elimination": {"pivoting"},
                      "lu_decomposition": set(), "cholesky": set(),
                      "vandermonde": set(), "lagrange": set(), "trapezoidal": {"subintervals"},
-                     "simpson": {"subintervals"}, "gauss_legendre": {"points"}, "normal_equations": set(),
+                     "simpson": {"subintervals"}, "gauss_legendre": {"points"}, "legendre_roots": set(),
+                     "normal_equations": set(),
                      "euler": {"steps"}, "heun": {"steps"}, "runge_kutta4": {"steps"}}
 # what each method cannot run without: problem fields and [method] parameters
 METHOD_REQUIRES = {"fixed_point": (("phi", "x0"), ("precision",)),
@@ -99,7 +101,8 @@ METHOD_REQUIRES = {"fixed_point": (("phi", "x0"), ("precision",)),
                    "cholesky": (("A", "b"), ()),
                    "vandermonde": (("nodes", "point"), ()), "lagrange": (("nodes", "point"), ()),
                    "trapezoidal": (("f", "interval"), ("subintervals",)), "simpson": (("f", "interval"), ("subintervals",)),
-                   "gauss_legendre": (("f", "interval"), ("points",)), "normal_equations": (("basis",), ()),
+                   "gauss_legendre": (("f", "interval"), ("points",)),
+                   "legendre_roots": (("degree",), ()), "normal_equations": (("basis",), ()),
                    "euler": (("F", "interval", "y0"), ("steps",)), "heun": (("F", "interval", "y0"), ("steps",)),
                    "runge_kutta4": (("F", "interval", "y0"), ("steps",))}
 PIVOTING = ("none", "partial")
@@ -109,6 +112,7 @@ PROBLEM_KEYS = {"root": {"kind", "variable", "f", "df", "d2f", "phi", "dphi", "i
                 "nonlinear_system": {"kind", "variables", "F", "J", "x0", "exact"},
                 "interpolation": {"kind", "nodes", "values", "slopes", "point", "f", "max_derivative"},
                 "integration": {"kind", "f", "interval", "exact", "max_derivative"},
+                "legendre": {"kind", "degree"},
                 "least_squares": {"kind", "basis", "x", "y", "f", "interval"},
                 "ode": {"kind", "variables", "F", "interval", "y0", "exact", "eigenvalues"}}
 ANSWER_KEYS = {"columns", "rows", "value", "tolerance", "complete"}
@@ -197,6 +201,11 @@ def build_problem(table: dict):
                 raise ValueError(f"x has {len(x)} entries and y {len(y)}")
             return LeastSquaresProblem(basis, x=x, y=y)
         return LeastSquaresProblem(basis, f=parse(table["f"], ("x",)), interval=_interval(table))
+    if kind == "legendre":
+        degree = table["degree"]
+        if not isinstance(degree, int) or isinstance(degree, bool) or degree < 2:
+            raise ValueError(f"degree must be an integer of at least 2, not {degree!r}")
+        return LegendreProblem(degree)
     if kind == "integration":
         return IntegrationProblem(parse(table["f"], ("x",)), _interval(table), number(table["exact"]) if "exact" in table else None,
                                   number(table["max_derivative"]) if "max_derivative" in table else None)
