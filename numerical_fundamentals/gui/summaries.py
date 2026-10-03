@@ -4,6 +4,7 @@
 #                            Title: summaries.py
 # ==============================================================================
 """Text of the Results block and of the tables. Plain data: no Qt here."""
+import html
 import math
 from fractions import Fraction
 
@@ -11,8 +12,9 @@ from numerical_fundamentals.arithmetic import Real
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.convergence import method_order
 from numerical_fundamentals.floating_point import Representation, StepwiseValue
+from numerical_fundamentals.library import CHECKS, describe, library_check, scipy_available
 from numerical_fundamentals.linear_systems import condition_number
-from numerical_fundamentals.problems import LinearSystemProblem
+from numerical_fundamentals.problems import InterpolationProblem, LinearSystemProblem, ODEProblem
 from numerical_fundamentals.results import MethodResult
 
 def _finite_decimal(value: Fraction) -> bool:
@@ -86,6 +88,11 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
                                     f"functions {ops.functions})"))
     if result.function_evaluations:
         lines.append(("Evaluations", str(result.function_evaluations)))
+    check = library_check(case)
+    if check is not None:
+        lines.extend(describe(check))
+    elif case.method in CHECKS and not scipy_available():
+        lines.append(("Library", "install SciPy to compare with the library (pip install scipy)"))
     return lines
 
 SUPERSCRIPTS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
@@ -116,3 +123,82 @@ def bound_lines(result: MethodResult) -> list[tuple[str, str, str]]:
         actual = "" if b.actual is None else f", real error {b.actual:.3g}"
         lines.append((f"${b.latex}$", bound + actual, "✓" if b.satisfied else "✗"))
     return lines
+
+# ------------------------------------------------------------------------------
+# The result digit by digit
+# ------------------------------------------------------------------------------
+def agreeing_digits(value: float, reference: float) -> int:
+    """The largest k such that value and reference, both rounded to k significant digits, are equal (17 when they are
+    the same double): the digits a reader sees agree, which the relative error alone does not say."""
+    if value == reference:
+        return 17
+    k = 0
+    while k < 17 and float(f"{value:.{k + 1}g}") == float(f"{reference:.{k + 1}g}"):
+        k += 1
+    return k
+
+def digit_spans(text: str, correct: int) -> list[tuple[str, bool]]:
+    """Split a number's text after its first `correct` significant digits: [(agreeing part, True), (rest, False)]."""
+    seen, started = 0, False
+    for i, c in enumerate(text):
+        if c.isdigit():
+            started = started or c != "0"
+            if started:
+                if seen == correct:
+                    return [(text[:i], True), (text[i:], False)] if i else [(text, False)]
+                seen += 1
+        elif c in "eE":
+            break
+    return [(text, True)]
+
+def _reference(case: Case, result: MethodResult) -> tuple[object, str] | None:
+    """The true answer of the case and where it comes from: the exact solution, or the library in double."""
+    problem, value = case.problem, result.value
+    if isinstance(value, StepwiseValue):
+        return value.true_value, "the true value"
+    if isinstance(value, Representation):
+        return float(case.problem.value), "the decimal number"
+    exact = getattr(problem, "exact", None)
+    if exact is not None and not isinstance(problem, ODEProblem):
+        return (tuple(exact) if isinstance(exact, (tuple, list)) else float(exact)), "the exact value"
+    if isinstance(problem, ODEProblem) and problem.exact is not None:
+        t = float(problem.interval[1])
+        values = tuple(e.value_at(t) for e in problem.exact)
+        return (values[0] if len(values) == 1 else values), "the exact solution"
+    if isinstance(problem, InterpolationProblem) and problem.f is not None:
+        return problem.f.value_at(float(problem.point)), "f(x̄)"
+    check = library_check(case)
+    if check is not None and check.kind == "same":
+        return check.library_value, f"{check.function} (IEEE double)"
+    return None
+
+def result_digits(case: Case, result: MethodResult, ok_color: str, wrong_color: str) -> tuple[str, str] | None:
+    """The Result as rich text, each number split into the digits that agree with the true answer (ok_color) and the
+    ones that do not (wrong_color), with a caption. None when there is no true answer to compare with."""
+    if result.value is None:
+        return None
+    reference = _reference(case, result)
+    value = result.value.result if isinstance(result.value, StepwiseValue) else result.value
+    if isinstance(value, Representation):
+        value = value.value
+    if reference is None:
+        return None
+    truth, source = reference
+    values = value if isinstance(value, (tuple, list)) else (value,)
+    truths = truth if isinstance(truth, (tuple, list)) else (truth,)
+    if len(values) != len(truths) or any(isinstance(v, (tuple, list)) for v in values):
+        return None
+    parts, counts = [], []
+    for v, r in zip(values, truths, strict=True):
+        k = agreeing_digits(float(v), float(r))
+        counts.append(k)
+        text = format_number(v)
+        parts.append("".join(f'<span style="color:{ok_color if good else wrong_color}">{html.escape(piece)}</span>'
+                             for piece, good in digit_spans(text, k) if piece))
+    body = parts[0] if len(parts) == 1 else "(" + ", ".join(parts) + ")"
+    k = min(counts)
+    if k >= 15:
+        caption = f"every digit shown agrees with {source}"
+    else:
+        caption = f"{k} significant digit{'' if k == 1 else 's'} agree{'s' if k == 1 else ''} with {source}"
+    return body, caption

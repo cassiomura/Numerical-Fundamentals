@@ -102,3 +102,20 @@ def test_polynomial_text_folds_signs_and_drops_zero_terms():
     assert polynomial_text([F(0), F(0), F(1, 2), F(-1, 6)]) == "0.5 x² − 0.166666666667 x³"
     assert polynomial_text([F("2.382"), F("-1.675"), F("2.05")]) == "2.382 − 1.675 x + 2.05 x²"
     assert polynomial_text([F(0)]) == "0"
+
+def test_agreeing_digits():
+    from numerical_fundamentals.gui.summaries import agreeing_digits, digit_spans
+    assert agreeing_digits(0.62815651, 0.60653066) == 1           # 0.6 | 0.63 against 0.61
+    assert agreeing_digits(3.74292, 3.743) == 4
+    assert agreeing_digits(2.0, 2.0) == 17
+    assert digit_spans("-0.0628", 2) == [("-0.062", True), ("8", False)]
+    assert digit_spans("1.5", 5) == [("1.5", True)]
+
+def test_result_digits_of_a_case_against_its_exact_value():
+    from numerical_fundamentals.gui.summaries import result_digits
+    case = next(c for c in load_cases(7) if c.name == "Euler_decay")
+    markup = result_digits(case, run_case(case), "#000000", "#ff0000")
+    assert markup is not None
+    html, caption = markup
+    assert '<span style="color:#000000">0.6</span><span style="color:#ff0000">2815650955' in html
+    assert caption.startswith("1 significant digit agrees with the exact solution")

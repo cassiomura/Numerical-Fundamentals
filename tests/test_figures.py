@@ -23,7 +23,7 @@ def test_every_view_of_every_case_draws_at_every_step(case):
         for step in range(step_count(result)):
             draw_case_view(figure, case, result, view, step)
             figure.canvas.draw()
-        assert figure.axes and figure.axes[0].get_title()
+        assert figure.axes and figure.axes[0].get_title(loc="left")
 
 @pytest.mark.parametrize("chapter", [1, 2])
 def test_every_compare_view_draws(chapter):
@@ -32,7 +32,7 @@ def test_every_compare_view_draws(chapter):
     for view in compare_chapter(chapter):
         draw_compare_view(figure, view)
         figure.canvas.draw()
-        assert figure.axes[0].get_title() == view.title
+        assert figure.axes[0].get_title(loc="left") == view.title
 
 def test_step_count_is_the_number_of_rows():
     case = next(c for c in load_cases(2) if c.name == "Bisection_sqrt5")

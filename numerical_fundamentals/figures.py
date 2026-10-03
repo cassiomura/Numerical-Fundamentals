@@ -22,9 +22,17 @@ from numerical_fundamentals.interpolation import interpolant
 from numerical_fundamentals.problems import InterpolationProblem, ODEProblem
 from numerical_fundamentals.results import MethodResult
 
-DEFAULT_COLORS = {"background": "#ffffff", "ink": "#1f2328", "muted": "#5f6874", "grid": "#d5dae0", "curve": "#1f5fbf",
-                  "accent": "#3d4f72", "highlight": "#c0392b", "past": "#9aa6b8",
-                  "series": ("#1f5fbf", "#c0392b", "#2e7d4f", "#e08a1e", "#7b4fa0", "#5f6874")}
+DEFAULT_COLORS = {"background": "#fbfcf8", "ink": "#222b27", "muted": "#5e6b64", "grid": "#cbd8c6", "grid_minor": "#e3ebe0",
+                  "curve": "#1d5ba6", "accent": "#1d5ba6", "highlight": "#b83a2e", "past": "#a3aea6",
+                  "series": ("#1d5ba6", "#b83a2e", "#7a4fa3", "#c27c0e", "#c04f8a", "#8c6d1f"),
+                  "heading_font": "Bahnschrift"}       # the light theme of gui.style (the computation pad)
+
+def _heading_family(colors: dict) -> str:
+    """The heading font if matplotlib can find it, so a machine without it gets no warning."""
+    from matplotlib import font_manager
+    wanted = colors.get("heading_font")
+    names = {f.name for f in font_manager.fontManager.ttflist}
+    return wanted if wanted in names else "DejaVu Sans"
 VIEWS = {"evaluate_stepwise": ("Operations",), "represent_in_base": ("Number line",), "enumerate_system": ("Number line",),
          "isolate_by_table": ("Function",), "bisection": ("Intervals", "Error"), "fixed_point": ("Cobweb", "Error"),
          "fixed_point_prescribed_precision": ("Cobweb", "Error"), "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
@@ -43,11 +51,16 @@ def _axes(figure: Figure, colors: dict, title: str):
     figure.set_facecolor(colors["background"])
     ax = figure.add_subplot(1, 1, 1)
     ax.set_facecolor(colors["background"])
-    for spine in ax.spines.values():
+    for name, spine in ax.spines.items():
         spine.set_color(colors["muted"])
+        spine.set_visible(name in ("left", "bottom"))
     ax.tick_params(colors=colors["muted"], labelsize=8)
-    ax.grid(True, color=colors["grid"], linewidth=0.6)
-    ax.set_title(title, color=colors["ink"], fontsize=10)
+    ax.minorticks_on()                       # the ruled paper of a computation pad: fine squares inside coarse ones
+    ax.tick_params(which="minor", length=0)
+    ax.grid(True, which="major", color=colors["grid"], linewidth=0.7)
+    ax.grid(True, which="minor", color=colors.get("grid_minor", colors["grid"]), linewidth=0.4)
+    ax.set_axisbelow(True)
+    ax.set_title(title, color=colors["ink"], fontsize=11, fontfamily=_heading_family(colors), loc="left")
     return ax
 
 def _sample(expression, low: float, high: float, points: int = 400) -> tuple[np.ndarray, np.ndarray]:
@@ -556,7 +569,7 @@ def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, 
                    colors: dict = DEFAULT_COLORS) -> None:
     last = step_count(result) - 1
     step = last if step is None else max(0, min(step, last))
-    ax = _axes(figure, colors, f"{case.title}: {view.lower()}, step {step + 1} of {last + 1}")
+    ax = _axes(figure, colors, f"{view}, step {step + 1} of {last + 1}")     # the case's title is in the view bar
     if not result.steps and view not in ("Operations", "Number line"):
         ax.text(0.5, 0.5, result.stop_reason.text, ha="center", va="center", transform=ax.transAxes, color=colors["muted"])
         return

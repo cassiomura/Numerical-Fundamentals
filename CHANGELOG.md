@@ -42,8 +42,16 @@ All notable changes to this project are documented here. The format follows
 - Chapter 7, ordinary differential equations: Euler, Heun and the classical Runge-Kutta method for one equation or a
   system, the book's Examples 2.1, 3.1 and 3.2, the absolute stability |R(h lambda)| <= 1 as a hypothesis, the phase
   plane, and a Compare view of the observed orders 1, 2 and 4.
+- Library comparison (`library.py`): every case solved again by the NumPy/SciPy routine doing the same job, shown in
+  Results; "same" checks must agree to rounding, "reference" checks reproduce our method's own error; a test runs it
+  for every case. SciPy is optional at run time (extra `library`).
+- The result digit by digit: the significant digits that agree with the exact value (or the library) in ink, the
+  others in red pencil, with the count.
 
 ### Changed
+- A look of its own: the light theme is an engineering computation pad (pale green ruled paper, graphite, fountain-pen
+  blue, a red pencil), the dark theme unchanged; headings in Bahnschrift (DIN 1451 lettering); steps marked by a
+  rule instead of filled bars; figures on ruled paper with series colours checked for colour-vision deficiency.
 - Chapter 5: the two cases built on finite element examples became general ones (Lagrange's form of Example 2.1 and
   a two-point Hermite cubic).
 - Core cards say where each chapter is at work inside a finite element solver in general terms, without naming the

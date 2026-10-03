@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: the steps Problem, Method and Results on the left with their numbered equations; in the centre the cobweb of a fixed-point iteration over the book-style table of iterates; on the right the theory of the iteration and the Python source that computes it.">
+  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: the steps Problem, Method and Results on the left with their numbered equations, the result with its agreeing digits and the comparison with SciPy; in the centre the tangents of Newton's method on ruled paper over the table of iterates; on the right the theory of the method and the Python source that computes it.">
 </p>
 
 ## Overview
@@ -30,7 +30,8 @@ Each chapter shows:
 - **Cases**: at most five fixed problems per chapter, book examples and a few beyond the book. A case runs in IEEE double, in the book's decimal arithmetic with t significant digits, rounded after every operation, as the book computes its tables by hand, or with exact fractions.
 - **Step by step**: a stepper moves the plot (intervals, cobweb, tangents, secants, errors) and the highlighted row of the method's table, laid out as in the book.
 - **Theory and practice**: the hypotheses of each theorem are checked on the problem (a contraction constant, the sign conditions of Newton's method...), and the error bounds are compared with the actual error.
-- **Compare**: the chapter's methods on the same problems, on four axes: convergence, cost, robustness and rounding.
+- **Compare**: the chapter's methods on the same problems: convergence, cost, robustness, rounding or conditioning, as each chapter needs.
+- **Library check**: each case solved again by the NumPy or SciPy routine that does the same job, with the difference shown beside the result; the digits of the result that agree with the exact value are set apart from the ones that do not.
 
 Every "?" beside an equation opens its theory: the derivation in a few steps and the function of this code that computes it, read live from the source. No library replaces a method the book teaches; NumPy and SciPy appear only in the tests, as independent checks.
 

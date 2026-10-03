@@ -21,7 +21,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "scipy>=1.11"]   # scipy: only as an independent check in the tests
+dev = ["pytest>=8", "ruff>=0.6", "scipy>=1.11"]   # scipy: an independent check in the tests
+library = ["scipy>=1.11"]                          # the library comparison in the window (library.py)
 
 [project.gui-scripts]
 numerical-fundamentals = "numerical_fundamentals.__main__:main"

@@ -27,7 +27,7 @@ from numerical_fundamentals.figures import draw_case_view, draw_compare_view, st
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.gui.equations import equation_numbers, method_equations, problem_equations, result_equations
-from numerical_fundamentals.gui.summaries import bound_lines, hypothesis_lines, result_lines
+from numerical_fundamentals.gui.summaries import bound_lines, hypothesis_lines, result_digits, result_lines
 from numerical_fundamentals.gui.theory import THEORIES
 from numerical_fundamentals.gui.widgets import (BookTable, CaseBox, CoreView, EquationRow, NoteBadge, PlotCanvas, StepBlock,
                                                 Stepper, TheoryPanel, ViewTitleBar, clear_layout, formula_label, repolish)
@@ -416,9 +416,19 @@ class MainWindow(QMainWindow):
         if self.result is None:
             return
         row = 0
+        digits = result_digits(self.case, self.result, self.theme.text, self.theme.error)
         for label, text in result_lines(self.case, self.result):
             self.results_grid.addWidget(QLabel(label, objectName="Muted"), row, 0, Qt.AlignTop)
-            self.results_grid.addWidget(QLabel(text, objectName="Value", wordWrap=True), row, 1)
+            if label == "Result" and digits is not None:     # the digits that agree with the truth, then the others
+                value = QLabel(digits[0], objectName="Digits", wordWrap=True)
+                value.setTextFormat(Qt.RichText)
+                value.setToolTip(digits[1])
+                self.results_grid.addWidget(value, row, 1)
+                row += 1
+                self.results_grid.addWidget(QLabel("Digits", objectName="Muted"), row, 0, Qt.AlignTop)
+                self.results_grid.addWidget(QLabel(digits[1], objectName="Value", wordWrap=True), row, 1)
+            else:
+                self.results_grid.addWidget(QLabel(text, objectName="Value", wordWrap=True), row, 1)
             row += 1
         for mark, latex, description in hypothesis_lines(self.result) + [(m, l, d) for l, d, m in bound_lines(self.result)]:
             check = QLabel(mark, objectName="Check")
