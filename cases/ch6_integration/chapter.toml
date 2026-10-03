@@ -1,0 +1,9 @@
+title = "Numerical integration"
+[compare]
+axes = ["convergence"]
+
+[compare.convergence]
+f = "sin(x)"
+interval = [0, "pi"]
+exact = 2
+evaluations = [2, 3, 4, 5, 6, 7, 9, 11, 13, 17, 21, 33, 65, 129]

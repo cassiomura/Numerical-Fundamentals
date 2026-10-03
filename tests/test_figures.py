@@ -12,7 +12,7 @@ from numerical_fundamentals.analysis import compare_chapter, run_case
 from numerical_fundamentals.cases import load_cases
 from numerical_fundamentals.figures import DEFAULT_COLORS, draw_case_view, draw_compare_view, step_count, views
 
-ALL_CASES = [case for chapter in (1, 2, 3, 5) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in (1, 2, 3, 5, 6) for case in load_cases(chapter)]
 
 @pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
 def test_every_view_of_every_case_draws_at_every_step(case):

@@ -111,4 +111,21 @@ CORE_CARDS = {
         "estimate ‖u − u_h‖ ≤ C h^(p+1) is the interpolation error (4.2) carried to the finite element solution."),
         ("Quarteroni 4.3.4: the interpolation operator Π_h and its error estimate, the core of the a priori error "
          "estimates of the finite element method (Céa's lemma: the Galerkin solution is as good as the interpolant).",)),
+    6: CoreCard(6, "Numerical integration", (
+        CoreItem("Interpolate, then integrate", (r"$\int_a^b f \approx \int_a^b p = \sum_i w_i\,f(x_i),\qquad w_i = \int_a^b L_i$",),
+                 "Every rule is a weighted sum of values of f; the weights are integrals of the Lagrange basis of chapter 5.",
+                 ("Trapezoids_log10",)),
+        CoreItem("Order of the error", (r"$E_{\mathrm{trap}} \sim h^2,\qquad E_{\mathrm{Simpson}} \sim h^4$",),
+                 "The same values of f, weighted better, gain two orders: Simpson is exact for cubics by symmetry.",
+                 ("Simpson_log10",)),
+        CoreItem("Gauss: choose the points too", (r"$P_n(z_i) = 0,\quad w_i = \frac{2}{(1 - z_i^2)\,P_n'(z_i)^2},\quad \mathrm{exact\ on}\ P_{2n-1}$",),
+                 "n points and n weights are 2n conditions. The points are roots of the Legendre polynomial, computed by "
+                 "Newton's method for any n.",
+                 ("Gauss_three_points_quartic", "Gauss_degree_limit", "Gauss_four_points_exp")),
+    ), ("Element matrices and load vectors are integrals over the reference element [−1, 1]ᵈ, evaluated as weighted sums "
+        "at Gauss points: legendre_rule(n) gives the points and weights a solver tabulates, for any n.",
+        "Choosing n per element is the degree rule of this chapter: an integrand of degree p + q needs 2n − 1 ≥ p + q; "
+        "fewer points (reduced integration) is a deliberate choice, not an accident."),
+        ("Quarteroni 8.2: the numerical computation of the integrals of the finite element method; 10.2.2 and 10.2.3: "
+         "Gaussian integration and the Gauss-Legendre-Lobatto points of spectral methods.",)),
 }

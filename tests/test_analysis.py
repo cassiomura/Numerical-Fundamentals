@@ -11,7 +11,7 @@ from numerical_fundamentals.analysis import check_answer_key, compare_chapter, m
 from numerical_fundamentals.arithmetic import DoubleArithmetic, FloatingPointSystem
 from numerical_fundamentals.cases import AnswerKey, load_cases
 
-ALL_CASES = [case for chapter in (1, 2, 3, 5) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in (1, 2, 3, 5, 6) for case in load_cases(chapter)]
 
 @pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
 def test_every_case_agrees_with_its_note(case):

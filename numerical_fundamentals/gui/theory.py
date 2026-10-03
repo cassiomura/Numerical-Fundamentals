@@ -13,7 +13,7 @@ import inspect
 from dataclasses import dataclass
 from pathlib import Path
 
-from numerical_fundamentals import arithmetic, convergence, floating_point, interpolation, linear_systems, roots
+from numerical_fundamentals import arithmetic, convergence, floating_point, integration, interpolation, linear_systems, roots
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -207,6 +207,40 @@ THEORIES = {
                                 (step("Condition number", r"$\kappa_\infty(X) = \|X\|_\infty\,\|X^{-1}\|_\infty$"),
                                  step("Remedy", r"$\mathrm{a\ local\ basis}\ (L_i\ \mathrm{or}\ N_i)\ \mathrm{instead\ of}\ x^j$")),
                                 linear_systems.condition_number, "Standard result (beyond the book)"),
+    "integral": Theory("Numerical integration", "Replace f by a polynomial that interpolates it and integrate the polynomial.",
+                       (step("Core: interpolate, then integrate", r"$\int_a^b f \approx \int_a^b p = \sum_i w_i\,f(x_i),\quad w_i = \int_a^b L_i$"),
+                        step("Error", r"$\int_a^b (f - p) = \int_a^b (x - x_0)\cdots(x - x_n)\,\frac{f^{(n+1)}(\xi_x)}{(n+1)!}\,dx$")),
+                       None, "Humes 6"),
+    "trapezoids": Theory("Repeated trapezoidal rule", "Integrate the straight line through each pair of neighbouring points.",
+                         (step("One trapezoid (1.1)", r"$\int_{x_0}^{x_1} f \approx \frac{h}{2}\left[f(x_0) + f(x_1)\right]$"),
+                          step("n of them (1.10)", r"$\frac{h}{2}\left[f_0 + 2f_1 + \cdots + 2f_{n-1} + f_n\right]$")),
+                         integration.trapezoidal, "Humes 6.1a"),
+    "trapezoid_bound": Theory("Error of the trapezoids", "The interpolation error integrated, by the mean value theorem for integrals.",
+                              (step("One trapezoid (1.4)", r"$E = -\frac{h^3}{12}\,f''(\xi)$"),
+                               step("n of them (1.11)", r"$E_T = -\frac{(b-a)^3}{12\,n^2}\,f''(\varepsilon) = -\frac{(b-a)\,h^2}{12}\,f''(\varepsilon)$")),
+                              integration.trapezoidal, "Humes 6.1a, (1.12)"),
+    "simpson": Theory("Repeated Simpson rule", "Integrate the parabola through a, the midpoint m and b (Newton-Gregory form).",
+                      (step("One parabola (1.16)", r"$\int_a^b f \approx \frac{h}{3}\left[f(a) + 4f(m) + f(b)\right],\quad h = \frac{b-a}{2}$"),
+                       step("Repeated (1.19)", r"$\frac{h}{3}\left[f_0 + 4f_1 + 2f_2 + \cdots + 4f_{2m-1} + f_{2m}\right]$")),
+                      integration.simpson, "Humes 6.1b"),
+    "simpson_bound": Theory("Error of Simpson's rule", "By symmetry the cubic term integrates to zero: exact for cubics.",
+                            (step("One parabola (Prop. 1.3)", r"$E = -\frac{h^5}{90}\,f^{(4)}(\xi)$"),
+                             step("Repeated (1.20)", r"$E_T = -\frac{(b-a)^5}{2880\,m^4}\,f^{(4)}(\varepsilon)$")),
+                            integration.simpson, "Humes 6.1b, (1.21)"),
+    "legendre_points": Theory("Gauss-Legendre points and weights", "Choose the points too: the roots of the orthogonal polynomial P_n.",
+                              (step("Legendre recurrence", r"$k\,P_k = (2k-1)\,x\,P_{k-1} - (k-1)\,P_{k-2},\quad P_0 = 1,\ P_1 = x$"),
+                               step("Theorem 2.1", r"$P_n\ \mathrm{has}\ n\ \mathrm{real\ distinct\ roots\ in}\ (-1,\,1)$"),
+                               step("Points by Newton (chapter 2)", r"$z \leftarrow z - \frac{P_n(z)}{P_n'(z)},\quad z^{(0)} = \cos\frac{\pi(i + 3/4)}{n + 1/2}$"),
+                               step("Weights (2.10)", r"$w_i = \int_{-1}^{1} L_i(z)\,dz = \frac{2}{(1 - z_i^2)\,P_n'(z_i)^2}$")),
+                              integration.legendre_rule, "Humes 6.2, Table 2.1"),
+    "gauss_formula": Theory("Gauss-Legendre on [a, b]", "A linear change of variables moves [-1, 1] to [a, b].",
+                            (step("Change of variables (2.9)", r"$x = \frac{(b-a)\,z + a + b}{2},\quad dx = \frac{b-a}{2}\,dz$"),),
+                            integration.gauss_legendre, "Humes 6.2, (2.9)"),
+    "gauss_degree": Theory("Why degree 2n − 1", "Divide p by P_n: the quotient is orthogonal to P_n, the remainder is interpolated.",
+                           (step("Division", r"$p = q\,P_n + r,\quad q, r \in P_{n-1}$"),
+                            step("Orthogonality", r"$\int_{-1}^{1} q\,P_n = 0\ \mathrm{and}\ \sum_i w_i\,q(z_i)\,P_n(z_i) = 0$"),
+                            step("Remainder", r"$\int_{-1}^{1} r = \sum_i w_i\,r(z_i)\ \mathrm{(n\ points\ integrate}\ P_{n-1}\mathrm{)}$")),
+                           integration.legendre_rule, "Humes 6.2"),
     "sassenfeld": Theory("Sassenfeld's criterion", "beta_i bounds the error of x_i by the largest previous error (Lemma 8.1).",
                          (step("Lemma 8.1", r"$|\Delta x_i^{(k+1)}| \leq \beta_i\,\max_j |\Delta x_j^{(k)}|$"),
                           step("Prop. 8.2", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \max_i |\Delta x_i^{(k)}| \leq M^k \max_j |\Delta x_j^{(0)}| \to 0$"),

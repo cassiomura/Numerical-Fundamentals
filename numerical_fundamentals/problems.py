@@ -83,3 +83,12 @@ class InterpolationProblem:
     def conditions(self) -> int:
         """How many conditions the polynomial meets: its degree is at most this minus one."""
         return len(self.nodes) + sum(1 for s in self.slopes or () if s is not None)
+
+@dataclass(frozen=True)
+class IntegrationProblem:
+    """Chapter 6: the integral of f over [a, b], with the exact value when known and M = max |f^(k)| on [a, b] for the
+    error bound of the rule (k = 2 for the trapezoids, 4 for Simpson), as the book takes it."""
+    f: Expression
+    interval: tuple[Fraction, Fraction]
+    exact: float | None = None
+    max_derivative: float | None = None

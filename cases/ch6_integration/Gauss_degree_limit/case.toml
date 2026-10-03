@@ -1,0 +1,17 @@
+order = 4
+title = "x⁶ with 3 points: one degree too many"
+[problem]
+kind = "integration"
+f = "x^6"
+interval = [-1, 1]
+exact = "2/7"
+[method]
+name = "gauss_legendre"
+points = 3
+[answer_key]
+value = 0.24
+tolerance = 1e-14
+[note]
+kind = "verified"
+summary = "Beyond the book's examples: 3 points are exact up to degree 5, and x⁶ is the first polynomial they miss: 0.24 against 2/7 = 0.2857."
+details = ["The error is the rule applied to P₃² (the part of x⁶ the division by P₃ does not cancel): this is how the degree of a rule decides how many points an integrand needs.", "A product of polynomials of degree p and q needs n points with 2n − 1 ≥ p + q."]

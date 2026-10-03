@@ -42,7 +42,7 @@ Every "?" beside an equation opens its theory: the derivation in a few steps and
 | 2. Roots of equations | bisection, fixed-point iteration, Newton's method, Newton's method for systems | available |
 | 3. Linear systems | Gaussian elimination with and without partial pivoting, PA = LU, the condition number, Gauss-Seidel on a positive definite matrix | available |
 | 5. Polynomial interpolation | the Vandermonde system (with slopes: Hermite), Lagrange's form, the error bound, piecewise interpolation against Runge | available |
-| 6. Numerical integration | trapezoidal and Simpson rules, Romberg, Gauss-Legendre | stage 4 |
+| 6. Numerical integration | repeated trapezoidal and Simpson rules with their error bounds; Gauss-Legendre with its points and weights computed for any n | available |
 | 4. Least squares | normal equations, the projection view | stage 5 |
 | 7. Ordinary differential equations | Euler, Taylor, Runge-Kutta, systems | stage 6 |
 
@@ -50,7 +50,7 @@ Every "?" beside an equation opens its theory: the derivation in a few steps and
 
 Every case carries a note, shown in the window, and a test checks that the computation agrees with it:
 
-- **Verified** (19 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
+- **Verified** (24 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
 - **Expected failure** (1 case): the method fails where the theory says it may: Newton's method from a bad starting point.
 - **Known difference**: the result differs from the book's, and the note explains why (none among the current cases).
 

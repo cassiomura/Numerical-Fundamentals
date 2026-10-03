@@ -63,7 +63,7 @@ def test_opens_on_the_core_card_of_chapter_1(window):
 
 def test_every_case_opens_and_steps(window):
     from numerical_fundamentals.gui.main_window import PAGE_CASE
-    for chapter in (1, 2, 3, 5):
+    for chapter in (1, 2, 3, 5, 6):
         window.select_chapter(chapter)
         for index in range(1, window.case_box.count()):
             window.case_box.setCurrentIndex(index)

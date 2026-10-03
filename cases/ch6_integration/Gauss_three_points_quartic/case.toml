@@ -1,0 +1,18 @@
+order = 3
+title = "x⁴ + 1 by Gauss-Legendre with 3 points"
+source = "Humes 6.2, Example 2.1"
+[problem]
+kind = "integration"
+f = "x^4 + 1"
+interval = [-1, 1]
+exact = 2.4
+[method]
+name = "gauss_legendre"
+points = 3
+[answer_key]
+value = 2.4
+tolerance = 1e-14
+[note]
+kind = "verified"
+summary = "Three points z = −√(3/5), 0, √(3/5) with weights 5/9, 8/9, 5/9 integrate x⁴ + 1 exactly (2.4); Simpson with the same three points gives 2.6666667."
+details = ["The points are not chosen by hand: legendre_rule computes them as the roots of the Legendre polynomial P₃ by Newton's method, and the weights from P₃'. The same function gives the rule for any number of points.", "Three points and three weights are six conditions: every polynomial of degree up to 5 is integrated exactly."]

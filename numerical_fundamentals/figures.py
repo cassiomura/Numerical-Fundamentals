@@ -30,7 +30,8 @@ VIEWS = {"evaluate_stepwise": ("Operations",), "represent_in_base": ("Number lin
          "fixed_point_prescribed_precision": ("Cobweb", "Error"), "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",),
          "iterative_refinement": ("Error",), "inverse": ("Matrix",), "gauss_seidel": ("Lines", "Error"), "jacobi": ("Lines", "Error"),
-         "sassenfeld": ("Betas",), "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error")}
+         "sassenfeld": ("Betas",), "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
+         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",)}
 
 def step_count(result: MethodResult) -> int:
     return max(1, len(result.table.rows))
@@ -408,6 +409,47 @@ def _draw_interpolation_error(ax, case, result, step, colors) -> None:
     ax.set_xlabel("x", color=colors["muted"])
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
+# ------------------------------------------------------------------------------
+# Chapter 6: what each rule integrates
+# ------------------------------------------------------------------------------
+def _draw_rule(ax, case, result, step, colors) -> None:
+    """f and the area the rule really computes: the trapezoids, the parabolas of Simpson, or for Gauss-Legendre one
+    rectangle per point, of height f(x_i) and width (b - a) w_i / 2; the current point highlighted."""
+    problem = case.problem
+    a, b = (float(v) for v in problem.interval)
+    pad = 0.05 * (b - a)
+    xs, ys = _sample(problem.f, a - pad, b + pad)
+    ax.plot(xs, ys, color=colors["curve"], linewidth=1.6, label="$f(x)$")
+    _zero_line(ax, colors)
+    rows = result.table.rows
+    current = min(step, len(rows) - 1)
+    if case.method == "gauss_legendre":
+        left = a
+        for k, row in enumerate(rows):
+            width = (b - a) * float(row[2]) / 2
+            ax.bar(left, float(row[4]), width=width, align="edge", color=colors["accent"], alpha=0.35 if k == current else 0.15,
+                   edgecolor=colors["accent"], linewidth=0.8)
+            ax.plot([float(row[3])], [float(row[4])], "o", color=colors["highlight"] if k == current else colors["accent"])
+            left += width
+        ax.plot([], [], "s", color=colors["accent"], alpha=0.35, label=r"$\frac{b-a}{2}\,w_i \times f(x_i)$")
+    else:
+        x = [float(row[1]) for row in rows]
+        f = [float(row[2]) for row in rows]
+        if case.method == "trapezoidal":
+            ax.fill_between(x, f, color=colors["accent"], alpha=0.15, label="trapezoids")
+            ax.plot(x, f, color=colors["accent"], linewidth=1)
+        else:
+            for k in range(0, len(x) - 2, 2):
+                local = np.linspace(x[k], x[k + 2], 40)
+                p = interpolant(x[k:k + 3], f[k:k + 3])
+                values = [p(t) for t in local]
+                ax.fill_between(local, values, color=colors["accent"], alpha=0.15, label="parabolas" if k == 0 else None)
+                ax.plot(local, values, color=colors["accent"], linewidth=1)
+        ax.plot(x, f, "o", color=colors["accent"], markersize=3)
+        ax.plot([x[current]], [f[current]], "o", color=colors["highlight"])
+    ax.set_xlim(a - pad, b + pad)
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
 VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse", "gauss_seidel", "jacobi",
                   "sassenfeld", "newton_system"}
 
@@ -420,7 +462,7 @@ DRAWERS = {"Intervals": _draw_intervals, "Cobweb": _draw_cobweb, "Tangents": _dr
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
            "Function": _draw_isolation, "Operations": _draw_operations, "Number line": _draw_number_line,
            "Matrix": _draw_matrix, "Lines": _draw_lines, "Betas": _draw_betas, "Curves": _draw_curves,
-           "Polynomial": _draw_polynomial, "Basis": _draw_basis}
+           "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule}
 
 def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, step: int | None = None,
                    colors: dict = DEFAULT_COLORS) -> None:

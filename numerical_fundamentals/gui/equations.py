@@ -10,8 +10,8 @@ order. They must match what the code computes. Plain data: no Qt here.
 from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.problems import (ExpressionProblem, InterpolationProblem, LinearSystemProblem, NonlinearSystemProblem,
-                                             RepresentationProblem, RootProblem, SystemProblem)
+from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LinearSystemProblem,
+                                             NonlinearSystemProblem, RepresentationProblem, RootProblem, SystemProblem)
 
 @dataclass(frozen=True)
 class Equation:
@@ -35,6 +35,10 @@ def problem_equations(case: Case) -> list[Equation]:
                              "Find the matrix whose product with A is the identity.")]
         return [Equation("linear_system", rf"$A\,x = b,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
                          "n linear equations in n unknowns, with a unique solution when det(A) is not zero.")]
+    if isinstance(problem, IntegrationProblem):
+        a, b = (f"{float(v):g}" for v in problem.interval)
+        return [Equation("integral", rf"$I = \int_{{{a}}}^{{{b}}} {problem.f.latex()}\,dx$",
+                         "The integral to approximate from values of f.")]
     if isinstance(problem, InterpolationProblem):
         slopes = r",\quad p'(x_i) = y'_i" if problem.slopes is not None else ""
         return [Equation("interpolation_problem", rf"$p(x_i) = y_i,\ i = 0, \ldots, {len(problem.nodes) - 1}{slopes},"
@@ -103,6 +107,14 @@ METHOD_EQUATIONS = {
     "lagrange": [Equation("lagrange_basis", r"$L_i(x) = \prod_{j \neq i} \frac{x - x_j}{x_i - x_j},\qquad L_i(x_j) = \delta_{ij}$",
                           "One polynomial per node: 1 at its node, 0 at the others (the shape functions)."),
                  Equation("lagrange_form", r"$p(x) = \sum_{i=0}^{n} y_i\,L_i(x)$", "The table's values weight the basis: no system.")],
+    "trapezoidal": [Equation("trapezoids", r"$I \approx \frac{h}{2}\left[f_0 + 2f_1 + \cdots + 2f_{n-1} + f_n\right],\quad h = \frac{b-a}{n}$",
+                             "The integral of the piecewise linear interpolant.")],
+    "simpson": [Equation("simpson", r"$I \approx \frac{h}{3}\left[f_0 + 4f_1 + 2f_2 + \cdots + 4f_{n-1} + f_n\right],\quad n\ \mathrm{even}$",
+                         "The integral of a parabola through each pair of subintervals.")],
+    "gauss_legendre": [Equation("legendre_points", r"$P_n(z_i) = 0,\qquad w_i = \frac{2}{(1 - z_i^2)\,P_n'(z_i)^2}$",
+                                "The points are the roots of the Legendre polynomial, found by Newton's method."),
+                       Equation("gauss_formula", r"$I \approx \frac{b-a}{2}\sum_{i=1}^{n} w_i\,f\left(\frac{(b-a)\,z_i + a + b}{2}\right)$",
+                                "The rule on [-1, 1], moved to [a, b].")],
     "sassenfeld": [Equation("sassenfeld", r"$\beta_i = \frac{1}{|a_{ii}|}\left[\sum_{j<i}|a_{ij}|\,\beta_j + \sum_{j>i}|a_{ij}|\right]$",
                             "How much of the previous error can reach x_i (8.6).")],
 }
@@ -147,6 +159,12 @@ RESULT_EQUATIONS = {
                              "How much the system amplifies errors in the table: large for close nodes or high degree.")],
     "lagrange": [Equation("interpolation_error", r"$E(x) = f(x) - p(x) = (x - x_0)\cdots(x - x_n)\,\frac{f^{(n+1)}(\xi)}{(n+1)!}$",
                           "The truncation error (4.1); its bound (4.2) takes the largest |f^(n+1)| on the interval.")],
+    "trapezoidal": [Equation("trapezoid_bound", r"$|E_T| \leq \frac{(b-a)^3}{12\,n^2}\,\max_{[a,b]} |f''|$",
+                             "Error of order h^2 (1.12).")],
+    "simpson": [Equation("simpson_bound", r"$|E_T| \leq \frac{(b-a)^5}{2880\,m^4}\,\max_{[a,b]} |f^{(4)}|,\quad n = 2m$",
+                         "Error of order h^4 (1.21): one order better than its degree.")],
+    "gauss_legendre": [Equation("gauss_degree", r"$\mathrm{exact\ for\ every\ } p \in P_{2n-1}$",
+                                "n points and n weights: 2n conditions, so degree 2n - 1.")],
     "sassenfeld": [Equation("sassenfeld_m", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \mathrm{Gauss\!-\!Seidel\ converges}$",
                             "Prop. 8.2: a sufficient condition, for any starting vector.")],
 }

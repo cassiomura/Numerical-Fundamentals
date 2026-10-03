@@ -27,6 +27,7 @@ class StopReason(Enum):
     ZERO_DERIVATIVE = "zero_derivative"
     NO_SIGN_CHANGE = "no_sign_change"
     OUT_OF_DOMAIN = "out_of_domain"
+    INVALID_PARAMETER = "invalid_parameter"
 
     @property
     def text(self) -> str:
@@ -48,6 +49,8 @@ STOP_TEXT = {
     StopReason.ZERO_DERIVATIVE: "Stopped: division by zero (zero derivative or zero denominator).",
     StopReason.NO_SIGN_CHANGE: "Not started: f(a) f(b) is not negative, so Bolzano's theorem does not apply.",
     StopReason.OUT_OF_DOMAIN: "Stopped: an iterate left the domain of the function.",
+    StopReason.INVALID_PARAMETER: "Not started: the parameters do not fit the method (Simpson's rule needs an even number "
+                                  "of subintervals).",
 }
 
 @dataclass(frozen=True)

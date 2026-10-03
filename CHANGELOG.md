@@ -32,6 +32,10 @@ All notable changes to this project are documented here. The format follows
 - Beyond the book in chapter 3: the condition number κ∞(A) in the results, Jacobi's iteration, and symmetric positive
   definiteness as a convergence hypothesis of Gauss-Seidel.
 - Core cards: "In CAE Fundamentals", where each chapter is at work in the finite element solver.
+- Chapter 6, numerical integration: the repeated trapezoidal and Simpson rules with the error bounds (1.12) and
+  (1.21), digit by digit with the book's 8 digits; Gauss-Legendre with `legendre_rule(n)`, the points and weights for
+  any n computed as the roots of the Legendre polynomial by Newton's method (the book's Table 2.1 to 8 decimals); a
+  Compare view of the error against the evaluations of f.
 
 ### Changed
 - At most five cases per chapter, chosen for what they show about a finite element solver.
