@@ -155,3 +155,10 @@ def test_the_chapters_tell_the_story_in_order():
     assert [(c.folder, c.label) for c in CHAPTERS.values()] == [
         ("ch3_linear_systems", "1"), ("ch2_roots", "2"), ("ch4_least_squares", "3"),
         ("ch5_interpolation", "4"), ("ch6_integration", "5"), ("ch7_ode", "6")]
+
+def test_integration_tells_its_story_in_order():
+    """Chapter 5 of the story: the intuitive rules first (one topic), Gauss-Legendre last."""
+    topics = load_topics(6)
+    assert [t.name for t in topics][0] == "newton_cotes" and [t.name for t in topics][-1] == "gauss_legendre"
+    assert topics[0].example == "Trapezoids_log10" and topics[0].variants == ("Simpson_log10",)
+    assert len(load_cases(6)) <= 5

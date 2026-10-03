@@ -33,7 +33,7 @@ def test_euler_against_a_reference_solution_measures_its_own_error():
     assert 0.02 < check.difference < 0.023                      # Euler's error at t = 1 with h = 0.1
 
 def test_gauss_legendre_points_agree_with_numpy():
-    case = next(c for c in ALL_CASES if c.name == "Gauss_three_points_quartic")
+    case = next(c for c in ALL_CASES if c.name == "Gauss_four_points_exp")
     check = library_check(case)
     assert check.function.startswith("numpy.polynomial.legendre.leggauss") and check.difference < 1e-14
 

@@ -1,23 +1,18 @@
 title = "Numerical integration"
 
 [[topics]]
-name = "trapezoids"
-title = "The trapezoidal rule"
-principle = "Interpolate f, then integrate the polynomial: every rule is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. The trapezoids integrate the piecewise linear interpolant; the error is of order h²."
+name = "newton_cotes"
+title = "Trapezoids and Simpson: integrate the interpolant"
+principle = "Interpolate f at equally spaced points, then integrate the polynomial: every rule is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. Straight lines (the trapezoids) err like h²; a parabola through each three points (Simpson) errs like h⁴ and is exact for cubics by symmetry. The points are fixed in advance."
 example = "Trapezoids_log10"
-
-[[topics]]
-name = "simpson"
-title = "Simpson's rule"
-principle = "A parabola through each pair of subintervals. The same values of f, weighted 1, 4, 2, 4, …, 1, gain two orders: the error is of order h⁴, and the rule is exact for cubics by symmetry."
-example = "Simpson_log10"
+variants = ["Simpson_log10"]
 
 [[topics]]
 name = "gauss_legendre"
 title = "Gauss-Legendre"
-principle = "Choose the points as well as the weights: n points and n weights are 2n conditions, so the rule is exact for every polynomial of degree 2n − 1. The points are the roots of the Legendre polynomial Pₙ, computed by Newton's method for any n. These are the Gauss points where a finite element solver evaluates its element integrals."
+principle = "Choose the points as well as the weights: n points at the roots of the Legendre polynomial Pₙ. Divide a polynomial p of degree 2n − 1 by Pₙ, p = q Pₙ + r: ∫ q Pₙ = 0 by orthogonality, and ∫ r is exact because the rule integrates the interpolant of r at n points. So n points integrate every polynomial of degree 2n − 1 exactly. These are the Gauss points where a finite element solver evaluates its element integrals."
 example = "Gauss_four_points_exp"
-variants = ["Gauss_three_points_quartic", "Gauss_degree_limit"]
+variants = ["Gauss_degree_limit"]
 
 [compare]
 axes = ["convergence"]

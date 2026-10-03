@@ -185,7 +185,7 @@ def test_the_trapezoid_view_answers_the_slider_and_the_mouse(window):
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QKeyEvent
     window.select_chapter(6)
-    window.topic_list.select("trapezoids")
+    window.topic_list.select("newton_cotes")
     explorer = window.explorer
     slider = explorer.sliders["n"]
     assert explorer.settings["n"] == 8 and explorer.state.n == 8                   # the book's example first

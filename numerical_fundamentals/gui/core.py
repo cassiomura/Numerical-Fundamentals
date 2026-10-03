@@ -162,24 +162,21 @@ CORE_CARDS = {
         ("Quarteroni 4.3.4: the interpolation operator Π_h and its error estimate, the core of the a priori error "
          "estimates of the finite element method (Céa's lemma: the Galerkin solution is as good as the interpolant).",)),
     6: CoreCard(6, "Numerical integration", (
-        CoreItem("trapezoids", "Area as a sum of trapezoids",
+        CoreItem("newton_cotes", "Integrate the interpolant",
                  "Compute an integral when f has no antiderivative, or is known only at points.",
-                 (r"$E \sim h^2$",),
-                 "Cut [a, b] into small sections of width h and join the values of f by straight lines: under each "
-                 "section stands a trapezoid, and the sum of their areas approximates the area under f, as the picture "
-                 "shows. Halving h divides the error by about 4."),
-        CoreItem("simpson", "Parabolas instead of lines",
-                 "Get far more accuracy from the same values of f.",
-                 (r"$E \sim h^4$",),
-                 "Take the sections in pairs and pass a parabola through each three consecutive points; the area under "
-                 "the parabolas approximates the area under f. Parabolas follow a curve much better than straight lines: "
-                 "halving h divides the error by about 16, and the rule is even exact for cubics."),
+                 (r"$E_T \sim h^2,\qquad E_S \sim h^4$",),
+                 "Join the values of f at equally spaced points by straight lines (the trapezoids) or by a parabola "
+                 "through each three (Simpson), and integrate those polynomials, as the picture shows: every such rule "
+                 "is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. Halving h divides the error "
+                 "by about 4 for the lines and 16 for the parabolas. The points were fixed in advance; the next topics "
+                 "ask where they should be."),
         CoreItem("gauss_legendre", "Choose where to sample",
                  "Integrate with the fewest evaluations of f: what a finite element solver does inside every element.",
                  (r"$n\ \mathrm{points} \;\Rightarrow\; \mathrm{exact\ on}\ P_{2n-1}$",),
-                 "Instead of equally spaced points, choose the points as well as the weights: n of each are 2n "
-                 "conditions, so n points integrate every polynomial of degree 2n − 1 exactly. The best points are the "
-                 "roots of the Legendre polynomial Pₙ: the Gauss points of an element."),
+                 "Instead of equally spaced points, sample f at the roots of Pₙ found in the previous topic. Divide a "
+                 "polynomial of degree 2n − 1 by Pₙ: the quotient integrates to zero against Pₙ by orthogonality, the "
+                 "remainder is integrated exactly by interpolation, so n points integrate every polynomial of degree "
+                 "2n − 1 exactly. These are the Gauss points of an element."),
     ), ("Element matrices and load vectors are integrals over the reference element [−1, 1]ᵈ, evaluated as weighted sums "
         "at Gauss points: legendre_rule(n) gives the points and weights a solver tabulates, for any n.",
         "Choosing n per element is the degree rule of this chapter: an integrand of degree p + q needs 2n − 1 ≥ p + q; "

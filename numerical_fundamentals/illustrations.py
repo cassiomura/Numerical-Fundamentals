@@ -272,29 +272,21 @@ def _rule_axes(ax):
     xs = np.linspace(-0.1, 4.2, 300)
     ax.plot(xs, [_integrand(x) for x in xs], color=BLUE, lw=2.6, zorder=3)
 
-def _trapezoids(ax) -> None:
+def _newton_cotes(ax) -> None:
     _rule_axes(ax)
     nodes = np.linspace(0, 4, 5)
-    for left, right in zip(nodes, nodes[1:], strict=False):
+    for left, right in zip(nodes[:2], nodes[1:3], strict=True):
         corners = [(left, 0), (left, _integrand(left)), (right, _integrand(right)), (right, 0)]
         ax.add_patch(Polygon(corners, closed=True, facecolor=TEAL, alpha=0.25, edgecolor=TEAL, lw=1.2))
+    three = nodes[2:]
+    local = np.linspace(three[0], three[-1], 60)
+    values = [lagrange(list(three), [_integrand(x) for x in three], t) for t in local]
+    ax.fill_between(local, values, color=TEAL, alpha=0.25, lw=0)
+    ax.plot(local, values, color=TEAL, lw=1.4)
     for x in nodes:
         _dot(ax, x, _integrand(x), YELLOW, 6)
-    _label(ax, 0.5, 0.25, r"$h$", WHITE, 12, ha="center")
-
-def _simpson(ax) -> None:
-    _rule_axes(ax)
-    nodes = np.linspace(0, 4, 5)
-    for k in (0, 2):
-        three = nodes[k:k + 3]
-        local = np.linspace(three[0], three[-1], 60)
-        values = [lagrange(list(three), [_integrand(x) for x in three], t) for t in local]
-        ax.fill_between(local, values, color=TEAL, alpha=0.25, lw=0)
-        ax.plot(local, values, color=TEAL, lw=1.4)
-        ax.plot([three[-1], three[-1]], [0, _integrand(three[-1])], color=TEAL, lw=1)
-    for x in nodes:
-        _dot(ax, x, _integrand(x), YELLOW, 6)
-    _label(ax, 1.0, 0.25, "one parabola per pair", WHITE, 11, ha="center")
+    _label(ax, 1.0, 0.25, "lines", WHITE, 11, ha="center")
+    _label(ax, 3.0, 0.25, "a parabola", WHITE, 11, ha="center")
 
 def _gauss_legendre(ax) -> None:
     n = 4
@@ -376,10 +368,8 @@ ILLUSTRATIONS = {
                                         r"$|f(x) - p(x)| \leq \dfrac{\max|f^{(n+1)}|}{(n+1)!}\,\prod_i |x - x_i|$",
                                         _interpolation_error),
     "hermite": Illustration("Match the values and the slopes", r"$p(x_i) = y_i,\qquad p'(x_i) = y'_i$", _hermite),
-    "trapezoids": Illustration("Straight lines between the points",
-                               r"$T = \dfrac{h}{2}\,\left[f_0 + 2f_1 + \cdots + 2f_{n-1} + f_n\right]$", _trapezoids),
-    "simpson": Illustration("Parabolas through three points",
-                            r"$S = \dfrac{h}{3}\,\left[f_0 + 4f_1 + 2f_2 + \cdots + 4f_{n-1} + f_n\right]$", _simpson),
+    "newton_cotes": Illustration("Integrate the interpolant",
+                                 r"$\int_a^b f \approx \sum_i w_i\,f(x_i),\qquad w_i = \int_a^b L_i(x)\,dx$", _newton_cotes),
     "gauss_legendre": Illustration("Points at the roots of $P_n$",
                                    r"$\int_{-1}^{1} f \approx \sum_i w_i\, f(z_i),\qquad P_n(z_i) = 0$", _gauss_legendre),
     "euler": Illustration("Follow the slope, step by step", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$", _euler),

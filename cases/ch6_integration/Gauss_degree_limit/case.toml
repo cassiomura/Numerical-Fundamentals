@@ -1,4 +1,4 @@
-order = 4
+order = 5
 title = "x⁶ with 3 points: one degree too many"
 [problem]
 kind = "integration"
