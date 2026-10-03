@@ -20,8 +20,8 @@ from pathlib import Path
 
 from numerical_fundamentals.arithmetic import Rounding
 from numerical_fundamentals.expressions import ExpressionError, parse
-from numerical_fundamentals.problems import (ExpressionProblem, LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem,
-                                             RootProblem, SystemProblem)
+from numerical_fundamentals.problems import (ExpressionProblem, InterpolationProblem, LinearSystemProblem, NonlinearSystemProblem,
+                                             RepresentationProblem, RootProblem, SystemProblem)
 
 CASES_DIR = Path(__file__).resolve().parents[1] / "cases"
 
@@ -76,7 +76,8 @@ METHOD_PROBLEMS = {"evaluate_stepwise": "expression", "represent_in_base": "repr
                    "fixed_point_prescribed_precision": "root", "newton": "root", "secant": "root",
                    "newton_system": "nonlinear_system", "gaussian_elimination": "linear_system",
                    "lu_decomposition": "linear_system", "iterative_refinement": "linear_system", "inverse": "linear_system",
-                   "gauss_seidel": "linear_system", "sassenfeld": "linear_system"}
+                   "gauss_seidel": "linear_system", "jacobi": "linear_system", "sassenfeld": "linear_system",
+                   "vandermonde": "interpolation", "lagrange": "interpolation"}
 METHOD_PARAMETERS = {"evaluate_stepwise": set(), "represent_in_base": set(), "enumerate_system": set(),
                      "isolate_by_table": set(), "bisection": {"precision", "max_iterations"},
                      "fixed_point": {"precision", "max_iterations", "contraction"},
@@ -84,7 +85,8 @@ METHOD_PARAMETERS = {"evaluate_stepwise": set(), "represent_in_base": set(), "en
                      "newton": {"precision", "max_iterations"}, "secant": {"precision", "max_iterations"},
                      "newton_system": {"precision", "max_iterations"}, "gaussian_elimination": {"pivoting"},
                      "lu_decomposition": set(), "iterative_refinement": {"precision", "max_iterations"}, "inverse": set(),
-                     "gauss_seidel": {"precision", "max_iterations"}, "sassenfeld": set()}
+                     "gauss_seidel": {"precision", "max_iterations"}, "jacobi": {"precision", "max_iterations"},
+                     "sassenfeld": set(), "vandermonde": set(), "lagrange": set()}
 # what each method cannot run without: problem fields and [method] parameters
 METHOD_REQUIRES = {"isolate_by_table": (("points",), ()), "bisection": (("interval",), ("precision",)),
                    "fixed_point": (("phi", "x0"), ("precision",)), "fixed_point_prescribed_precision": (("phi", "x0"), ("delta",)),
@@ -92,7 +94,8 @@ METHOD_REQUIRES = {"isolate_by_table": (("points",), ()), "bisection": (("interv
                    "newton_system": (("F", "J", "variables", "x0"), ("precision",)),
                    "gaussian_elimination": (("A", "b"), ()), "lu_decomposition": (("A", "b"), ()),
                    "iterative_refinement": (("A", "b"), ("precision",)), "inverse": (("A",), ()),
-                   "gauss_seidel": (("A", "b"), ("precision",)), "sassenfeld": (("A",), ())}
+                   "gauss_seidel": (("A", "b"), ("precision",)), "jacobi": (("A", "b"), ("precision",)),
+                   "sassenfeld": (("A",), ()), "vandermonde": (("nodes", "point"), ()), "lagrange": (("nodes", "point"), ())}
 PIVOTING = ("none", "partial")
 TOP_KEYS = {"order", "title", "source", "problem", "method", "arithmetic", "answer_key", "note"}
 PROBLEM_KEYS = {"expression": {"kind", "expression", "variables", "values", "exact"},
@@ -100,7 +103,8 @@ PROBLEM_KEYS = {"expression": {"kind", "expression", "variables", "values", "exa
                 "system": {"kind", "base", "digits", "min_exponent", "max_exponent"},
                 "root": {"kind", "variable", "f", "df", "d2f", "phi", "dphi", "interval", "x0", "x1", "exact", "points"},
                 "linear_system": {"kind", "A", "b", "exact", "x0"},
-                "nonlinear_system": {"kind", "variables", "F", "J", "x0", "exact"}}
+                "nonlinear_system": {"kind", "variables", "F", "J", "x0", "exact"},
+                "interpolation": {"kind", "nodes", "values", "slopes", "point", "f", "max_derivative"}}
 ARITHMETIC_KEYS = {"base", "digits", "rounding", "min_exponent", "max_exponent"}     # or exact = true alone
 ANSWER_KEYS = {"columns", "rows", "value", "tolerance", "complete"}
 NOTE_KEYS = {"kind", "summary", "details"}
@@ -179,6 +183,8 @@ def build_problem(table: dict):
                 raise ValueError(f"{name} has {len(table[name])} entries for {len(names)} variables")
         exact = tuple(number(v) for v in table["exact"]) if "exact" in table else None
         return NonlinearSystemProblem(F, J, names, tuple(number(v) for v in table["x0"]), exact)
+    if kind == "interpolation":
+        return _interpolation(table)
     variables = (table.get("variable", "x"),)
     interval = tuple(number(v) for v in table["interval"]) if "interval" in table else None
     return RootProblem(f=parse(table["f"], variables), df=_optional(table, "df", variables), d2f=_optional(table, "d2f", variables),
@@ -186,6 +192,27 @@ def build_problem(table: dict):
                        x0=number(table["x0"]) if "x0" in table else None, x1=number(table["x1"]) if "x1" in table else None,
                        exact=number(table["exact"]) if "exact" in table else None,
                        points=tuple(number(v) for v in table.get("points", ())))
+
+def _interpolation(table: dict) -> InterpolationProblem:
+    """The table x_i, y_i (y_i from f when only f is given), slopes y'_i where given ("" elsewhere), and x-bar."""
+    nodes = _vector(table["nodes"], "nodes")
+    if len(set(nodes)) != len(nodes):
+        raise ValueError("the nodes must be distinct (a slope counts a node twice: give it in slopes)")
+    f = parse(table["f"], ("x",)) if "f" in table else None
+    if "values" in table:
+        values = _vector(table["values"], "values")
+    elif f is not None:
+        values = tuple(Fraction(f.value_at(float(x))) for x in nodes)
+    else:
+        raise ValueError("an interpolation needs values (or f to compute them)")
+    slopes = None
+    if "slopes" in table:
+        slopes = tuple(None if s == "" else exact_number(s) for s in table["slopes"])
+    for name, vector in (("values", values), ("slopes", slopes)):
+        if vector is not None and len(vector) != len(nodes):
+            raise ValueError(f"{name} has {len(vector)} entries for {len(nodes)} nodes")
+    maximum = number(table["max_derivative"]) if "max_derivative" in table else None
+    return InterpolationProblem(nodes, values, exact_number(table["point"]), slopes, f, maximum)
 
 def read_case(path: Path, chapter: int) -> Case:
     path = Path(path)
@@ -215,6 +242,8 @@ def read_case(path: Path, chapter: int) -> Case:
             if name in method_table and not (isinstance(method_table[name], (int, float)) and method_table[name] > 0):
                 raise ValueError(f"[method] {name} must be a positive number, not {method_table[name]!r}")
         problem = build_problem(data["problem"])
+        if method == "lagrange" and getattr(problem, "slopes", None) is not None:
+            raise ValueError("slopes (Hermite) need the vandermonde method: Lagrange's form uses values only")
         arithmetic = data.get("arithmetic")
         if arithmetic is not None and "exact" in arithmetic:      # fractions, as the book's worked examples by hand
             if arithmetic != {"exact": True}:

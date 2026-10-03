@@ -1,4 +1,4 @@
-order = 11
+order = 5
 title = "e^0.5 by four terms of its series, 5 digits"
 source = "Humes ch. 1, exercise 1"
 [problem]

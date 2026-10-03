@@ -1,4 +1,4 @@
-order = 18
+order = 5
 title = "x² + y² = 2, x² − y² = 1 by Newton's method for systems"
 source = "Humes 2.5, Example 5.1"
 [problem]

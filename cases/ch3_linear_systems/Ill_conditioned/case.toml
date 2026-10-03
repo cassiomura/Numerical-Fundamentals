@@ -1,4 +1,4 @@
-order = 11
+order = 4
 title = "Ill-conditioned: x₁ + 0.98 x₂ = 4.95, x₁ + x₂ = 5"
 source = "Humes 3.6"
 [problem]
@@ -14,5 +14,5 @@ exact = true
 value = [2.5, 2.5]
 [note]
 kind = "verified"
-summary = "The exact solution is (2.5, 2.5); the next case changes 0.98 to 0.99 (1% of the data) and the solution becomes (0, 5)."
-details = ["The two lines are almost parallel: their intersection moves a lot when one slope changes a little. Rounding errors act like such data changes, which is why ill-conditioned systems lose digits."]
+summary = "The exact solution is (2.5, 2.5); changing 0.98 to 0.99 (1% of the data) moves it to (0, 5). κ∞(A) = 200: about two digits of the data are lost, by any method."
+details = ["The two lines are almost parallel: their intersection moves a lot when one slope changes a little. Rounding errors act like such data changes, which is why ill-conditioned systems lose digits.", "In a finite element model the same happens with the penalty method (a support enforced by a stiffness C much larger than the structure's) or with very stiff and very soft parts side by side: κ(K) grows and digits are lost. Run it with 3 digits to see."]

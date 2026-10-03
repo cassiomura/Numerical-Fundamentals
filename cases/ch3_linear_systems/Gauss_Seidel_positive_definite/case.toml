@@ -1,0 +1,18 @@
+order = 5
+title = "Gauss-Seidel on a positive definite matrix"
+[problem]
+kind = "linear_system"
+A = [[1, 0.6, 0.6], [0.6, 1, 0.6], [0.6, 0.6, 1]]
+b = [2.2, 2.2, 2.2]
+exact = [1, 1, 1]
+[method]
+name = "gauss_seidel"
+precision = 1e-6
+max_iterations = 100
+[answer_key]
+value = [1, 1, 1]
+tolerance = 1e-5
+[note]
+kind = "verified"
+summary = "Beyond the book: Sassenfeld (β₁ = 1.2) and the rows fail, yet Gauss-Seidel converges, because A is symmetric positive definite."
+details = ["For a symmetric positive definite matrix Gauss-Seidel converges from any starting vector (Quarteroni 7.2). Stiffness matrices of finite elements, once the supports are applied, are of this kind: what the book's criteria cannot decide, positive definiteness does.", "Jacobi on the same system diverges (Jacobi_positive_definite): positive definiteness is not enough for it."]

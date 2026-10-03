@@ -1,4 +1,4 @@
-order = 8
+order = 2
 title = "x² + x − 2 = 0 by x = 2/(x + 1)"
 [problem]
 kind = "root"

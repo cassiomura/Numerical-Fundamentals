@@ -228,7 +228,7 @@ def _phi_prime_keeps_sign(problem: RootProblem) -> tuple[HypothesisCheck, ...]:
     if problem.dphi is None or problem.interval is None:
         return ()
     values = _values_on_grid(problem.dphi, problem.interval)
-    return (HypothesisCheck(r"arphi'(x)\ \mathrm{keeps\ its\ sign\ on}\ I", "phi' does not change sign on I (checked on a grid)",
+    return (HypothesisCheck(r"\varphi'(x)\ \mathrm{keeps\ its\ sign\ on}\ I", "phi' does not change sign on I (checked on a grid)",
                             holds=values is not None and _keeps_sign(values), on_grid=True),)
 
 def fixed_point_prescribed_precision(problem: RootProblem, delta: float, arithmetic: Arithmetic = DOUBLE,

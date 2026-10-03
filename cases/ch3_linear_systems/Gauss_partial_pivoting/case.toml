@@ -1,4 +1,4 @@
-order = 5
+order = 2
 title = "Partial pivoting, 3 digits: (1.0, 0.998, 1.0)"
 source = "Humes 3.4, Example 4.2"
 [problem]

@@ -15,7 +15,7 @@ from numerical_fundamentals.gui.equations import equation_numbers, method_equati
 from numerical_fundamentals.gui.summaries import bound_lines, format_number, hypothesis_lines, result_lines
 from numerical_fundamentals.gui.theory import THEORIES, code_source
 
-ALL_CASES = [case for chapter in (1, 2, 3) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in (1, 2, 3, 5) for case in load_cases(chapter)]
 PARSER = MathTextParser("agg")
 
 def all_equations(case):
@@ -43,9 +43,9 @@ def test_every_theory_renders_and_shows_live_code():
             assert "def " in code_source(theory.code)
 
 def test_core_cards_link_to_existing_cases():
-    names = {chapter: {c.name for c in load_cases(chapter)} for chapter in (1, 2, 3)}
+    names = {chapter: {c.name for c in load_cases(chapter)} for chapter in (1, 2, 3, 5)}
     for chapter, card in CORE_CARDS.items():
-        assert card.bridge
+        assert card.bridge and card.cae
         for item in card.items:
             for formula in item.formulas:
                 PARSER.parse(formula)
@@ -58,7 +58,7 @@ def test_format_number():
     assert format_number("") == ""
 
 def test_summaries_of_a_case():
-    case = next(c for c in load_cases(2) if c.name == "Fixed_point_cos_over_two")
+    case = next(c for c in load_cases(2) if c.name == "Fixed_point_two_over_x_plus_one")
     result = run_case(case)
     labels = [label for label, _ in result_lines(case, result)]
     assert labels[:2] == ["Result", "Stopped"]
@@ -75,9 +75,30 @@ def test_summaries_of_vectors_matrices_and_the_determinant():
     from numerical_fundamentals.analysis import run_case
     from numerical_fundamentals.gui.summaries import result_lines
     cases = {c.name: c for c in load_cases(3)}
-    gauss = dict(result_lines(cases["Gauss_fractions"], run_case(cases["Gauss_fractions"])))
-    assert gauss["Result"] == "(1, -1, 3)" and gauss["det(A)"].startswith("-135 ") and "Observed order" not in gauss
-    inverse = dict(result_lines(cases["Inverse_three_digits"], run_case(cases["Inverse_three_digits"])))
-    assert inverse["Result"].startswith("((0.197, 0.1, 0.0997)")
-    seidel = dict(result_lines(cases["Gauss_Seidel_four_digits"], run_case(cases["Gauss_Seidel_four_digits"])))
-    assert seidel["Iterations"] == "6"
+    gauss = dict(result_lines(cases["Ill_conditioned"], run_case(cases["Ill_conditioned"])))
+    assert gauss["Result"] == "(2.5, 2.5)" and gauss["det(A)"].startswith("0.02 ") and "Observed order" not in gauss
+    assert gauss["κ∞(A)"].startswith("200 ")                      # ||A|| = 2, ||A^-1|| = 2 / 0.02
+    seidel = dict(result_lines(cases["Gauss_Seidel_positive_definite"], run_case(cases["Gauss_Seidel_positive_definite"])))
+    assert seidel["Iterations"] == "20"
+
+@pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
+def test_hypotheses_and_bounds_render(case):
+    result = run_case(case)
+    for _, latex, _ in hypothesis_lines(result):
+        PARSER.parse(latex)
+    for latex, _, _ in bound_lines(result):
+        PARSER.parse(latex)
+
+def test_no_control_characters_in_the_sources():
+    """A backslash lost by a shell (\v, \f) turns r"\varphi" into a vertical tab that mathtext cannot read."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for path in list((root / "numerical_fundamentals").rglob("*.py")) + list((root / "tests").rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        assert not any(c in text for c in "\x07\x08\x0b\x0c"), path.name
+
+def test_polynomial_text_folds_signs_and_drops_zero_terms():
+    from numerical_fundamentals.gui.summaries import polynomial_text
+    assert polynomial_text([F(0), F(0), F(1, 2), F(-1, 6)]) == "0.5 x² − 0.166666666667 x³"
+    assert polynomial_text([F("2.382"), F("-1.675"), F("2.05")]) == "2.382 − 1.675 x + 2.05 x²"
+    assert polynomial_text([F(0)]) == "0"

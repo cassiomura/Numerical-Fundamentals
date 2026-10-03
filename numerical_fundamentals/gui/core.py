@@ -5,7 +5,8 @@
 # ==============================================================================
 """
 The Core card of each chapter: the few principles everything in it derives
-from, each linked to the cases that show it, and the bridge to Quarteroni,
+from, each linked to the cases that show it, where the chapter lives inside
+the finite element solver of CAE Fundamentals, and the bridge to Quarteroni,
 Numerical Models for Differential Problems. Plain data: no Qt here.
 """
 from dataclasses import dataclass
@@ -22,68 +23,92 @@ class CoreCard:
     chapter: int
     title: str
     items: tuple[CoreItem, ...]
+    cae: tuple[str, ...]           # "In CAE Fundamentals": where the chapter is used by the finite element solver
     bridge: tuple[str, ...]        # "Next in Quarteroni"
 
 CORE_CARDS = {
     1: CoreCard(1, "Floating point", (
         CoreItem("Normalized numbers", (r"$x = \pm 0.d_1 d_2 \ldots d_t \times B^e,\quad d_1 \neq 0,\quad m \leq e \leq M$",),
-                 "Finitely many numbers: equally spaced inside each power of B, the spacing growing with the exponent.",
-                 ("Toy_system", "Binary_3_6", "Binary_2_47", "Single_precision_0_1")),
-        CoreItem("Every operation is rounded", (r"$fl(a \circ b) = (a \circ b)(1 + \epsilon),\quad |\epsilon| \leq u = \frac{1}{2}B^{1-t}$",),
-                 "The relative error of one operation is tiny; the danger is how errors accumulate and get amplified.",
+                 "Finitely many numbers: equally spaced inside each power of B, the spacing growing with the exponent. "
+                 "0.1 has no exact binary form.",
+                 ("Toy_system", "Single_precision_0_1")),
+        CoreItem("Every operation is rounded", (r"$fl(a \circ b) = (a \circ b)(1 + \epsilon),\quad |\epsilon| \leq u = \frac{1}{2}B^{1-t}$",
+                                                r"$(a + b) + c \neq a + (b + c)$"),
+                 "The relative error of one operation is tiny; the danger is how errors accumulate, and the order of the "
+                 "operations is part of the method.",
                  ("Sum_left_first", "Sum_right_first")),
-        CoreItem("The laws of arithmetic fail", (r"$(a + b) + c \neq a + (b + c),\qquad a(b + c) \neq ab + ac$",),
-                 "Mathematically equivalent formulas give different results: the order of the operations is part of the method.",
-                 ("Subtraction_left_first", "Subtraction_right_first", "Quotient_first", "Product_first",
-                  "Distributive_factored", "Distributive_expanded", "Halves_largest_first", "Halves_smallest_first")),
         CoreItem("Three sources of error", (r"$\mathrm{total} = \mathrm{data} + \mathrm{truncation} + \mathrm{rounding}$",),
                  "Exact arithmetic isolates the truncation error of a formula; t digits add the rounding error.",
                  ("Exponential_series",)),
-    ), ("Quarteroni 4.5.2: the conditioning of the finite element stiffness matrix decides how much these rounding errors are amplified.",
-        "Quarteroni 10.3.2: the same question for the stiffness matrix of spectral methods.")),
+    ), ("The Ansys result files keep single precision (24 binary digits, u ≈ 6e-8): agreement to about 1e-7 is all a "
+        "benchmark can show, and the cases verified 'to float32' stop there.",
+        "Assembling [K] sums the contributions of every element at each node; the penalty method adds a huge C to a "
+        "diagonal entry, and every digit of K_ii below C · u is lost."),
+        ("Quarteroni 4.5.2: the conditioning of the finite element stiffness matrix decides how much these rounding "
+         "errors are amplified.",)),
     2: CoreCard(2, "Roots of equations", (
         CoreItem("Bolzano: isolate, then halve", (r"$f(a)\,f(b) < 0 \;\Rightarrow\; \bar{x} \in (a,\,b),\qquad |\bar{x} - \tilde{x}_n| \leq \frac{b - a}{2^{n+1}}$",),
-                 "Bisection always converges, slowly (one bit per step), and needs only signs.",
-                 ("Isolation_x_ln_x", "Bisection_sqrt5", "Bisection_sqrt2", "Bisection_sqrt5_two_digits")),
+                 "Bisection always converges, slowly (one bit per step), and needs only signs.", ("Bisection_sqrt5",)),
         CoreItem("Fixed point and the mean value theorem", (r"$|\bar{x} - x_{n+1}| = |\varphi'(\xi_n)|\,|\bar{x} - x_n| \leq k\,|\bar{x} - x_n|$",),
-                 "If phi is a contraction (k < 1) on I and the iterates stay in I, they converge linearly; the choice of phi decides everything.",
-                 ("Fixed_point_cos_over_two", "Fixed_point_two_over_x_plus_one", "Fixed_point_cos_x",
-                  "Fixed_point_phi1_diverges", "Fixed_point_two_minus_x_squared", "Fixed_point_phi4_four_digits")),
+                 "If phi is a contraction (k < 1) the iterates converge linearly; the choice of phi decides everything.",
+                 ("Fixed_point_two_over_x_plus_one",)),
         CoreItem("Newton = first-order Taylor", (r"$x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)},\qquad e_{n+1} \approx \frac{|f''|}{2|f'|}\,e_n^2$",),
-                 "The fixed point with phi'(x-bar) = 0: quadratic near a simple root, but only local; the convexity conditions give a safe interval.",
-                 ("Newton_two_x_minus_cos_four_digits", "Newton_exp_minus_two", "Newton_middle_root", "Newton_bad_start",
-                  "Circular_segment")),
-        CoreItem("Secant: no derivative", (r"$f'(x_n) \approx \frac{f(x_n) - f(x_{n-1})}{x_n - x_{n-1}},\qquad p = \frac{1 + \sqrt{5}}{2}$",),
-                 "One evaluation of f per step and order 1.618: often cheaper than Newton overall.", ("Secant_two_x_minus_cos",)),
-        CoreItem("Stopping honestly", (r"$|x_n - x_{n-1}| \leq \delta \;\nRightarrow\; |\bar{x} - x_n| \leq \delta$",),
-                 "A small step proves nothing; a bound (Corollary 3.1), a bracket or a sign change does.",
-                 ("Newton_prescribed_precision",)),
-    ), ("Quarteroni ch. 16 (Navier-Stokes): the nonlinear algebraic systems are solved by Newton (Newton-Krylov) or by "
-        "Picard, i.e. fixed-point, iterations.",
-        "Newton for systems, J(x_k)(x_{k+1} - x_k) = -f(x_k), is in this chapter's last case: each step is a linear "
-        "system, solved by chapter 3.")),
+                 "Quadratic near a simple root, but only local: from a bad start it runs away.",
+                 ("Newton_exp_minus_two", "Newton_bad_start")),
+        CoreItem("Newton for systems", (r"$J(x^{(k)})\,\Delta^{(k)} = -F(x^{(k)}),\qquad x^{(k+1)} = x^{(k)} + \Delta^{(k)}$",),
+                 "The Jacobian takes the place of f'; each step is a linear system, solved by chapter 3.",
+                 ("Newton_system_circle_hyperbola",)),
+    ), ("CAE Fundamentals solves linear statics: one system [K]{u} = {F}. A nonlinear analysis (large displacements, "
+        "plasticity, contact) repeats it inside Newton-Raphson: the tangent stiffness [K_T] is the Jacobian of the "
+        "residual {R(u)} = {F} − {f_int(u)}.",
+        "Keeping [K] from the first step is the fixed-point iteration (the initial stiffness method): cheaper steps, linear "
+        "convergence. When Newton fails to converge, Ansys bisects the load increment, as bisection halves an interval."),
+        ("Quarteroni ch. 16 (Navier-Stokes): the nonlinear algebraic systems are solved by Newton or by Picard, i.e. "
+         "fixed-point, iterations.",)),
     3: CoreCard(3, "Linear systems", (
-        CoreItem("Elimination keeps the solution", (r"$E_i \leftarrow E_i - m_{ik}E_k,\qquad m_{ik} = \frac{a_{ik}}{a_{kk}}$",),
-                 "n − 1 stages make A triangular, back substitution finishes; about 2n³/3 operations against (n + 1)! for Cramer. "
-                 "A zero column below the pivot means det(A) = 0.",
-                 ("Gauss_fractions", "Gauss_zero_pivot", "Gauss_singular")),
-        CoreItem("Small pivots amplify rounding", (r"$|a_{pk}| = \max_{i \geq k}|a_{ik}| \;\Rightarrow\; |m_{ik}| \leq 1$",),
-                 "A large multiplier lets m a_kj swamp a_ij. Partial pivoting usually fixes it, but it depends on the scale of the rows.",
-                 ("Gauss_three_digits", "Gauss_partial_pivoting", "Gauss_scaled_pivoting", "Gauss_scaled_no_pivoting")),
-        CoreItem("Factor once, reuse", (r"$PA = LU,\qquad A\,c = r\ \mathrm{with\ the\ same}\ L, U$",),
-                 "The multipliers are L: refinement, the inverse and every new right-hand side reuse the factorization.",
-                 ("LU_permutation", "Refinement_three_digits", "Refinement_two_digits", "Inverse_three_digits")),
-        CoreItem("Ill-conditioning", (r"$0.98 \to 0.99:\quad (2.5,\,2.5) \to (0,\,5)$",),
-                 "When a 1% change of the data moves the solution by 100%, no method can recover the lost digits.",
-                 ("Ill_conditioned", "Ill_conditioned_perturbed")),
-        CoreItem("Gauss-Seidel: a contraction", (r"$|\Delta x_i^{(k+1)}| \leq \beta_i \max_j |\Delta x_j^{(k)}|,\qquad M = \max_i \beta_i < 1$",),
-                 "Each iteration costs about 2n² operations and ignores rounding history; it converges when the error contracts, "
-                 "which Sassenfeld or the rows guarantee and Prop. 8.1 decides for order 2. Var → 0 alone proves nothing.",
-                 ("Gauss_Seidel_three_digits", "Gauss_Seidel_four_digits", "Gauss_Seidel_swapped", "Sassenfeld_four_by_four",
-                  "Gauss_Seidel_without_Sassenfeld", "Sassenfeld_without_rows", "Gauss_Seidel_coincident_planes",
-                  "Gauss_Seidel_planes_on_a_line", "Gauss_Seidel_inconsistent")),
-    ), ("Quarteroni 7.1 and 7.2: the finite element stiffness matrices are large and sparse; Gaussian elimination becomes LU or "
-        "Cholesky with fill-in, and the iterative methods (Jacobi, Gauss-Seidel, then conjugate gradients) are written as "
-        "x^(k+1) = B x^(k) + f, converging if and only if the spectral radius of B is below 1.",
-        "The condition number κ(A) = ‖A‖ ‖A⁻¹‖, not in the book, measures the ill-conditioning of this chapter's section 6.")),
+        CoreItem("Elimination and small pivots", (r"$m_{ik} = \frac{a_{ik}}{a_{kk}},\qquad |a_{pk}| = \max_{i \geq k}|a_{ik}| \;\Rightarrow\; |m_{ik}| \leq 1$",),
+                 "About 2n³/3 operations against (n + 1)! for Cramer. A large multiplier lets m a_kj swamp a_ij; partial "
+                 "pivoting keeps every |m| ≤ 1.",
+                 ("Gauss_three_digits", "Gauss_partial_pivoting")),
+        CoreItem("Factor once, reuse", (r"$PA = LU,\qquad L\,y = Pb,\qquad U\,x = y$",),
+                 "The multipliers are L: every new right-hand side costs only two triangular systems (2n² − n).",
+                 ("LU_permutation",)),
+        CoreItem("Ill-conditioning", (r"$\kappa_\infty(A) = \|A\|_\infty\,\|A^{-1}\|_\infty$",),
+                 "When a 1% change of the data moves the solution by 100%, no method can recover the lost digits: about "
+                 "log10 κ of them are gone.",
+                 ("Ill_conditioned",)),
+        CoreItem("Iterations for positive definite matrices", (r"$A = A^T,\ x^TAx > 0 \;\Rightarrow\; \mathrm{Gauss\!-\!Seidel\ converges}$",),
+                 "Each iteration costs about 2n² operations (much less for a sparse matrix); the book's criteria are "
+                 "sufficient only, and a stiffness matrix converges by being positive definite.",
+                 ("Gauss_Seidel_positive_definite",)),
+    ), ("solver.solve: numpy.linalg.solve is LAPACK's PA = LU with partial pivoting (dense [K]); scipy's spsolve is a "
+        "sparse LU. With the supports applied, [K] is symmetric positive definite: pivoting is not needed and Cholesky "
+        "(LLᵀ, half the work) is what dedicated sparse solvers use.",
+        "One factorization serves every load case: only the forward and back substitutions are repeated.",
+        "The penalty method makes κ(K) grow with C: a stiffer penalty enforces the support better and loses more digits.",
+        "Ansys's iterative solvers (PCG, JCG) are conjugate gradients preconditioned, at the simplest, by Jacobi's "
+        "diagonal D⁻¹."),
+        ("Quarteroni 7.1 and 7.2: the stiffness matrices are large and sparse; elimination becomes LU or Cholesky with "
+         "fill-in, and the iterative methods are written as x^(k+1) = B x^(k) + f, converging iff ρ(B) < 1.",)),
+    5: CoreCard(5, "Interpolation", (
+        CoreItem("One polynomial through the table", (r"$p \in P_n,\ p(x_i) = y_i\ \Rightarrow\ X\,a = y,\ \det X \neq 0$",),
+                 "It exists and is unique (Proposition 1.1); every method finds the same p. The monomial basis makes X "
+                 "ill-conditioned.", ("Vandermonde_e_x",)),
+        CoreItem("Lagrange: a basis local to the nodes", (r"$p(x) = \sum_i y_i\,L_i(x),\qquad L_i(x_j) = \delta_{ij}$",),
+                 "No system to solve: the values weight the basis. These L_i are the shape functions of an element.",
+                 ("Bar_shape_functions",)),
+        CoreItem("The error goes like h^(n+1)", (r"$|E(x)| \leq \frac{|(x - x_0)\cdots(x - x_n)|}{(n+1)!}\,\max_I |f^{(n+1)}|$",),
+                 "Small spacing, not high degree, makes interpolation accurate: a high degree on equally spaced nodes can "
+                 "diverge (Runge).", ("Error_bound_four_digits", "Runge_eleven_nodes")),
+        CoreItem("Hermite: values and slopes", (r"$p(x_i) = y_i,\quad p'(x_i) = y'_i$",),
+                 "Each slope adds a row to the system and a degree to p: two nodes with v and v' give the cubic of the "
+                 "beam element.", ("Hermite_cantilever",)),
+    ), ("Shape functions are interpolation: u(r) = Σ Nᵢ(r) uᵢ with Nᵢ = Lᵢ for the bar, triangle and tetrahedron "
+        "families (the quadrilaterals and hexahedra of 8 and 20 nodes are their serendipity variants).",
+        "BeamFlexural.assemble_A_matrix builds the Hermite system [A]{C} = {V} for v and v' and inverts [A]: the "
+        "Vandermonde system of this chapter with slope rows.",
+        "Refining the mesh is choosing small h with low degree, the piecewise interpolants of Compare; the error "
+        "estimate ‖u − u_h‖ ≤ C h^(p+1) is the interpolation error (4.2) carried to the finite element solution."),
+        ("Quarteroni 4.3.4: the interpolation operator Π_h and its error estimate, the core of the a priori error "
+         "estimates of the finite element method (Céa's lemma: the Galerkin solution is as good as the interpolant).",)),
 }

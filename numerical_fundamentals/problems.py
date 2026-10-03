@@ -67,3 +67,19 @@ class NonlinearSystemProblem:
     variables: tuple[str, ...]
     x0: tuple[float, ...]
     exact: tuple[float, ...] | None = None
+
+@dataclass(frozen=True)
+class InterpolationProblem:
+    """Chapter 5: a table x_i, y_i (and, for Hermite, slopes y'_i), the point x-bar to interpolate, and optionally the
+    function itself (for the error) with M = max |f^(n+1)| on the interval, as the book takes it in (4.2)."""
+    nodes: tuple[Fraction, ...]
+    values: tuple[Fraction, ...]
+    point: Fraction
+    slopes: tuple[Fraction | None, ...] | None = None     # y'_i where given (None elsewhere)
+    f: Expression | None = None
+    max_derivative: float | None = None
+
+    @property
+    def conditions(self) -> int:
+        """How many conditions the polynomial meets: its degree is at most this minus one."""
+        return len(self.nodes) + sum(1 for s in self.slopes or () if s is not None)

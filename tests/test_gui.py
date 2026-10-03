@@ -63,7 +63,7 @@ def test_opens_on_the_core_card_of_chapter_1(window):
 
 def test_every_case_opens_and_steps(window):
     from numerical_fundamentals.gui.main_window import PAGE_CASE
-    for chapter in (1, 2, 3):
+    for chapter in (1, 2, 3, 5):
         window.select_chapter(chapter)
         for index in range(1, window.case_box.count()):
             window.case_box.setCurrentIndex(index)
@@ -157,7 +157,7 @@ def test_a_new_chapter_forgets_the_previous_case(window):
 def test_the_theory_panel_opens_with_a_width(window, qt_app):
     window.show()
     window.select_chapter(2)
-    window.open_case_by_name("Fixed_point_cos_over_two")
+    window.open_case_by_name("Fixed_point_two_over_x_plus_one")
     window.show_theory(window.method_block.rows[0].equation.key)
     qt_app.processEvents()
     assert window.splitter.sizes()[2] > 0
@@ -180,10 +180,10 @@ def test_the_case_base_and_exponent_range_are_kept(window):
 
 def test_chapter_3_and_exact_arithmetic(window):
     window.select_chapter(3)
-    assert window.case_box.count() > 20
-    window.open_case_by_name("Gauss_fractions")
+    assert window.case_box.count() >= 5
+    window.open_case_by_name("Ill_conditioned")
     assert window.arithmetic_combo.currentText().startswith("Exact") and window.note_badge.note is not None
-    assert [v.fraction() for v in window.result.value] == [1, -1, 3]
+    assert [v.fraction() for v in window.result.value] == [2.5, 2.5]
     window.arithmetic_combo.setCurrentIndex(1)
     window.digits_spin.setValue(3)
     window.run()
@@ -191,7 +191,7 @@ def test_chapter_3_and_exact_arithmetic(window):
 
 def test_compare_closes_the_note_of_the_previous_case(window):
     window.select_chapter(3)
-    window.open_case_by_name("Gauss_Seidel_three_digits")
+    window.open_case_by_name("Gauss_Seidel_positive_definite")
     window.show_note()
     window.compare_action.setChecked(True)
     assert window.theory_panel.isHidden()
@@ -200,7 +200,7 @@ def test_exact_fractions_only_where_they_stay_small(window):
     """phi = 2 - x^2 doubles the digits of a fraction at every iteration: exact arithmetic would hang the window."""
     from numerical_fundamentals.gui.main_window import EXACT_INDEX
     window.select_chapter(2)
-    window.open_case_by_name("Fixed_point_two_minus_x_squared")
+    window.open_case_by_name("Fixed_point_two_over_x_plus_one")
     assert not window.arithmetic_combo.model().item(EXACT_INDEX).isEnabled()
     window.select_chapter(3)
     window.open_case_by_name("Gauss_three_digits")
@@ -210,5 +210,5 @@ def test_opening_a_case_closes_the_previous_note(window):
     window.select_chapter(3)
     window.open_case_by_name("Gauss_three_digits")
     window.show_note()
-    window.open_case_by_name("Gauss_Seidel_swapped")
+    window.open_case_by_name("Ill_conditioned")
     assert window.theory_panel.isHidden()

@@ -10,8 +10,8 @@ order. They must match what the code computes. Plain data: no Qt here.
 from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.problems import (ExpressionProblem, LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem,
-                                             RootProblem, SystemProblem)
+from numerical_fundamentals.problems import (ExpressionProblem, InterpolationProblem, LinearSystemProblem, NonlinearSystemProblem,
+                                             RepresentationProblem, RootProblem, SystemProblem)
 
 @dataclass(frozen=True)
 class Equation:
@@ -35,6 +35,11 @@ def problem_equations(case: Case) -> list[Equation]:
                              "Find the matrix whose product with A is the identity.")]
         return [Equation("linear_system", rf"$A\,x = b,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
                          "n linear equations in n unknowns, with a unique solution when det(A) is not zero.")]
+    if isinstance(problem, InterpolationProblem):
+        slopes = r",\quad p'(x_i) = y'_i" if problem.slopes is not None else ""
+        return [Equation("interpolation_problem", rf"$p(x_i) = y_i,\ i = 0, \ldots, {len(problem.nodes) - 1}{slopes},"
+                                                  rf"\quad \mathrm{{find}}\ p(\bar{{x}}),\ \bar{{x}} = {float(problem.point):g}$",
+                         "A polynomial of degree at most n through the table, evaluated at x-bar.")]
     if isinstance(problem, NonlinearSystemProblem):
         rows = r",\quad ".join(f"{f.latex()} = 0" for f in problem.F)
         return [Equation("nonlinear_system", f"${rows}$", "n nonlinear equations F(x) = 0 in n unknowns.")]
@@ -89,6 +94,15 @@ METHOD_EQUATIONS = {
                          "Column j of the inverse solves a system with the j-th column of I."), MULTIPLIER, BACK],
     "gauss_seidel": [Equation("seidel", r"$x_i^{(k+1)} = \frac{1}{a_{ii}}\left[b_i - \sum_{j<i} a_{ij}x_j^{(k+1)} - \sum_{j>i} a_{ij}x_j^{(k)}\right]$",
                               "Each new component is used at once in the next ones."), VARIATION],
+    "jacobi": [Equation("jacobi", r"$x_i^{(k+1)} = \frac{1}{a_{ii}}\left[b_i - \sum_{j \neq i} a_{ij}x_j^{(k)}\right]$",
+                        "Every component from the previous iterate only (beyond the book)."), VARIATION],
+    "vandermonde": [Equation("vandermonde", r"$p(x_i) = \sum_{j=0}^{n} a_j\,x_i^j = y_i \;\Leftrightarrow\; X\,a = y,\quad X_{ij} = x_i^j$",
+                             "One equation per node: a linear system for the coefficients."),
+                    Equation("hermite_row", r"$p'(x_i) = \sum_{j=1}^{n} j\,a_j\,x_i^{j-1} = y'_i$",
+                             "A given slope adds one more row (Hermite): the beam element's [A]{C} = {V}.")],
+    "lagrange": [Equation("lagrange_basis", r"$L_i(x) = \prod_{j \neq i} \frac{x - x_j}{x_i - x_j},\qquad L_i(x_j) = \delta_{ij}$",
+                          "One polynomial per node: 1 at its node, 0 at the others (the shape functions)."),
+                 Equation("lagrange_form", r"$p(x) = \sum_{i=0}^{n} y_i\,L_i(x)$", "The table's values weight the basis: no system.")],
     "sassenfeld": [Equation("sassenfeld", r"$\beta_i = \frac{1}{|a_{ii}|}\left[\sum_{j<i}|a_{ij}|\,\beta_j + \sum_{j>i}|a_{ij}|\right]$",
                             "How much of the previous error can reach x_i (8.6).")],
 }
@@ -127,6 +141,12 @@ RESULT_EQUATIONS = {
     "inverse": [],
     "gauss_seidel": [Equation("seidel_bound", r"$\max_i |\bar{x}_i - x_i^{(k)}| \leq \frac{M}{1-M}\,\max_i |x_i^{(k)} - x_i^{(k-1)}|$",
                               "Prop. 8.3: with Sassenfeld's M < 1, the last step bounds the error.")],
+    "jacobi": [Equation("jacobi_rate", r"$\rho_{\mathrm{Jacobi}}^2 = \rho_{\mathrm{Gauss\!-\!Seidel}} = \left|\frac{a_{12}a_{21}}{a_{11}a_{22}}\right|\ (n = 2)$",
+                        "For order 2 Gauss-Seidel gains in one iteration what Jacobi gains in two.")],
+    "vandermonde": [Equation("vandermonde_kappa", r"$\kappa_\infty(X) = \|X\|_\infty\,\|X^{-1}\|_\infty$",
+                             "How much the system amplifies errors in the table: large for close nodes or high degree.")],
+    "lagrange": [Equation("interpolation_error", r"$E(x) = f(x) - p(x) = (x - x_0)\cdots(x - x_n)\,\frac{f^{(n+1)}(\xi)}{(n+1)!}$",
+                          "The truncation error (4.1); its bound (4.2) takes the largest |f^(n+1)| on the interval.")],
     "sassenfeld": [Equation("sassenfeld_m", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \mathrm{Gauss\!-\!Seidel\ converges}$",
                             "Prop. 8.2: a sufficient condition, for any starting vector.")],
 }

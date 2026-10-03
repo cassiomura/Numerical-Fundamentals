@@ -12,7 +12,7 @@ from numerical_fundamentals.analysis import compare_chapter, run_case
 from numerical_fundamentals.cases import load_cases
 from numerical_fundamentals.figures import DEFAULT_COLORS, draw_case_view, draw_compare_view, step_count, views
 
-ALL_CASES = [case for chapter in (1, 2, 3) for case in load_cases(chapter)]
+ALL_CASES = [case for chapter in (1, 2, 3, 5) for case in load_cases(chapter)]
 
 @pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
 def test_every_view_of_every_case_draws_at_every_step(case):
@@ -54,7 +54,7 @@ def test_operations_axis_has_integer_ticks():
     assert all(float(t).is_integer() for t in ax.get_xticks())
 
 def test_legend_text_uses_the_theme_ink():
-    case = next(c for c in load_cases(2) if c.name == "Fixed_point_cos_over_two")
+    case = next(c for c in load_cases(2) if c.name == "Fixed_point_two_over_x_plus_one")
     figure = Figure(figsize=(6, 4))
     FigureCanvasAgg(figure)
     colors = {**DEFAULT_COLORS, "ink": "#f1f1f1"}
@@ -80,8 +80,20 @@ def test_the_plot_follows_iterates_that_leave_the_interval():
     assert high > 10.07
 
 def test_a_divergence_does_not_flatten_the_plot():
-    low, high = draw("Fixed_point_phi1_diverges", 2, "Cobweb").axes[0].get_xlim()
-    assert high < 10                          # the interval is [1, 2]; x5 = 378800 is left off the scale
+    """Book Example 3.3 (x = x^2 + 1.96x - 2.08 on [1, 2], 4 digits): x5 = 378800 must be left off the scale."""
+    import dataclasses
+
+    from numerical_fundamentals.cases import build_problem
+    base = next(c for c in load_cases(2) if c.name == "Fixed_point_two_over_x_plus_one")
+    problem = build_problem({"kind": "root", "f": "x^2 + 0.96*x - 2.08", "phi": "x^2 + 1.96*x - 2.08", "dphi": "2*x + 1.96",
+                             "interval": [1, 2], "x0": 1.2, "exact": 1.04})
+    case = dataclasses.replace(base, problem=problem, parameters={"precision": 1e-4}, arithmetic={"digits": 4},
+                               answer_key=None)
+    figure = Figure(figsize=(6, 4))
+    FigureCanvasAgg(figure)
+    draw_case_view(figure, case, run_case(case), "Cobweb", step=2)
+    low, high = figure.axes[0].get_xlim()
+    assert high < 10
 
 def case_named(chapter: int, name: str):
     return next(c for c in load_cases(chapter) if c.name == name)
@@ -89,8 +101,8 @@ def case_named(chapter: int, name: str):
 def test_views_depend_on_the_size_of_the_system():
     from numerical_fundamentals.figures import views
     assert views(case_named(3, "Gauss_partial_pivoting")) == ("Matrix",)
-    assert views(case_named(3, "Gauss_Seidel_four_digits")) == ("Lines", "Error")
-    assert views(case_named(3, "Gauss_Seidel_three_digits")) == ("Error",)
+    assert views(case_named(3, "Ill_conditioned")) == ("Matrix", "Lines")
+    assert views(case_named(3, "Gauss_Seidel_positive_definite")) == ("Error",)
     assert views(case_named(2, "Newton_system_circle_hyperbola")) == ("Curves", "Error")
 
 def test_matrix_view_shows_the_stored_multipliers():

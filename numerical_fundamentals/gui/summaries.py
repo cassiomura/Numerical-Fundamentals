@@ -4,12 +4,15 @@
 #                            Title: summaries.py
 # ==============================================================================
 """Text of the Results block and of the tables. Plain data: no Qt here."""
+import math
 from fractions import Fraction
 
 from numerical_fundamentals.arithmetic import Real
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.convergence import method_order
 from numerical_fundamentals.floating_point import Representation, StepwiseValue
+from numerical_fundamentals.linear_systems import condition_number
+from numerical_fundamentals.problems import LinearSystemProblem
 from numerical_fundamentals.results import MethodResult
 
 def _finite_decimal(value: Fraction) -> bool:
@@ -38,7 +41,7 @@ def format_number(value) -> str:
         return f"{value:.12g}"
     return str(value)
 
-ITERATION_COUNTED = {"gauss_seidel", "iterative_refinement", "newton_system"}    # row 0 of their tables is x^(0)
+ITERATION_COUNTED = {"gauss_seidel", "jacobi", "iterative_refinement", "newton_system"}    # row 0 of their tables is x^(0)
 
 def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
     value = result.value
@@ -57,6 +60,16 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
     lines = [("Result", text), ("Stopped", result.stop_reason.text)]
     if result.steps and "det" in result.steps[-1]:
         lines.append(("det(A)", format_number(result.steps[-1]["det"]) + " (product of the computed pivots)"))
+    if isinstance(case.problem, LinearSystemProblem):
+        kappa = condition_number(case.problem.A)
+        lines.append(("κ∞(A)", "∞ (A is singular)" if kappa is None else
+                      f"{float(kappa):.3g} = ‖A‖∞ ‖A⁻¹‖∞, exact (beyond the book): up to about {max(0, math.log10(kappa)):.1f} "
+                      "digits of the data can be lost"))
+    if case.method == "vandermonde" and result.steps:
+        coefficients = result.steps[-1]["coefficients"]
+        lines.append(("p(x)", polynomial_text(coefficients)))
+        kappa = result.steps[-1]["kappa"]
+        lines.append(("κ∞(X)", "∞ (X is singular)" if kappa is None else f"{float(kappa):.3g} = ‖X‖∞ ‖X⁻¹‖∞ (beyond the book)"))
     if case.method in ITERATION_COUNTED:
         lines.append(("Iterations", str(len(result.table.rows) - 1)))
     if result.iterates and getattr(case.problem, "exact", None) is not None:
@@ -69,6 +82,23 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
     if result.function_evaluations:
         lines.append(("Evaluations", str(result.function_evaluations)))
     return lines
+
+SUPERSCRIPTS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+def polynomial_text(coefficients) -> str:
+    """a_0 + a_1 x + a_2 x² ... with the zero terms left out and the signs folded: 0.5 x² − 0.166666666667 x³."""
+    terms = []
+    for j, a in enumerate(coefficients):
+        value = a.fraction() if isinstance(a, Real) else Fraction(a)
+        if value == 0:
+            continue
+        power = "" if j == 0 else (" x" if j == 1 else f" x{str(j).translate(SUPERSCRIPTS)}")
+        text = format_number(abs(value)) + power
+        terms.append(("− " if value < 0 else "+ ") + text)
+    if not terms:
+        return "0"
+    first = terms[0]
+    return (first[2:] if first.startswith("+") else "−" + first[2:]) + "".join(" " + t for t in terms[1:])
 
 def hypothesis_lines(result: MethodResult) -> list[tuple[str, str, str]]:
     return [("✓" if h.holds else "✗", f"${h.latex}$", h.description + (" (checked on a grid)" if h.on_grid else ""))

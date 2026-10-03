@@ -1,0 +1,13 @@
+order = 4
+title = "Runge: 11 equally spaced nodes"
+[problem]
+kind = "interpolation"
+nodes = [-1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1]
+point = 0.95
+f = "1/(1 + 25*x^2)"
+[method]
+name = "lagrange"
+[note]
+kind = "verified"
+summary = "Beyond the book: the degree-10 polynomial through 11 equally spaced values of 1/(1 + 25x²) misses the function by almost 2 near the ends; more nodes make it worse."
+details = ["The bound (4.2) is not violated: max |f⁽¹¹⁾| grows faster than (n + 1)! hⁿ⁺¹ shrinks. A higher degree is not always better.", "This is why finite elements refine the mesh (smaller h, low degree p in each element) instead of raising the degree of one global polynomial: see Compare, where the piecewise linear and quadratic interpolants converge on the same function."]

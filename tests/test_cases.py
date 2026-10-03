@@ -11,7 +11,7 @@ from numerical_fundamentals.cases import CHAPTERS, CaseError, load_cases, number
 from numerical_fundamentals.problems import ExpressionProblem, LinearSystemProblem, NonlinearSystemProblem, RootProblem
 
 def test_every_case_of_the_built_chapters_loads():
-    for chapter in (1, 2, 3):
+    for chapter in (1, 2, 3, 5):
         cases = load_cases(chapter)
         assert cases, f"no cases in chapter {chapter}"
         assert [c.order for c in cases] == sorted(c.order for c in cases)

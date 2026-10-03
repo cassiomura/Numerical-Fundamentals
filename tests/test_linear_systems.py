@@ -198,3 +198,49 @@ def test_back_substitution_steps_announce_no_exchange():
     A = LinearSystemProblem(((F(2), F(-1), F(-1)), (F(3), F(4), F(-2)), (F(3), F(-2), F(4))))
     steps = inverse(A, FloatingPointSystem(digits=3)).steps
     assert all(step["swap"] is None for step in steps if "column" in step)
+
+# ------------------------------------------------------------------------------
+# Beyond the book: Jacobi, the condition number, symmetric positive definite matrices
+# ------------------------------------------------------------------------------
+EX_8_2 = system([[5, 3], [-4, 10]], [15, 19], (1.5, 2.5))
+SPD = system([[1, 0.6, 0.6], [0.6, 1, 0.6], [0.6, 0.6, 1]], [2.2, 2.2, 2.2], (1, 1, 1))
+
+def test_jacobi_uses_only_the_previous_iterate():
+    from numerical_fundamentals.linear_systems import jacobi
+    result = jacobi(EX_8_2, ExactArithmetic(), precision=1e-3)
+    first = [v.fraction() for v in result.table.rows[1][1]]
+    assert first == [3, F("1.9")]                      # (15 - 3*0)/5, (19 + 4*0)/10: no new value used at once
+    assert result.stop_reason is StopReason.PRECISION_REACHED
+    assert max(abs(float(v) - e) for v, e in zip(result.value, (1.5, 2.5), strict=True)) < 1e-2
+
+def test_jacobi_needs_about_twice_the_gauss_seidel_iterations_for_order_2():
+    """For order 2 both converge iff |a12 a21 / (a11 a22)| < 1; Jacobi's rate is the square root of Gauss-Seidel's."""
+    from numerical_fundamentals.linear_systems import gauss_seidel, jacobi
+    seidel = len(gauss_seidel(EX_8_2, DoubleArithmetic(), precision=1e-10).table.rows)
+    jac = len(jacobi(EX_8_2, DoubleArithmetic(), precision=1e-10).table.rows)
+    assert 1.6 * seidel < jac < 2.4 * seidel
+
+def test_jacobi_diverges_on_a_positive_definite_matrix_where_gauss_seidel_converges():
+    from numerical_fundamentals.linear_systems import gauss_seidel, jacobi
+    assert jacobi(SPD, DoubleArithmetic(), precision=1e-6, max_iterations=40).failed
+    seidel = gauss_seidel(SPD, DoubleArithmetic(), precision=1e-10, max_iterations=200)
+    assert not seidel.failed and max(abs(float(v) - 1) for v in seidel.value) < 1e-8
+
+def test_jacobi_hypotheses_omit_sassenfeld():
+    from numerical_fundamentals.linear_systems import jacobi
+    descriptions = " ".join(h.description for h in jacobi(EX_8_2, DoubleArithmetic(), precision=1e-3).hypotheses)
+    assert "Sassenfeld" not in descriptions and "Row criterion" in descriptions
+
+def test_positive_definite_hypothesis_for_gauss_seidel():
+    from numerical_fundamentals.linear_systems import criteria, positive_definite
+    assert positive_definite(SPD.A) and not positive_definite(EX_8_2.A)
+    assert not positive_definite(((F(1), F(2)), (F(2), F(1))))         # symmetric, indefinite
+    spd_check = next(h for h in criteria(SPD.A) if "positive definite" in h.description)
+    assert spd_check.holds and spd_check.informative
+
+def test_condition_number_infinity_norm():
+    from numerical_fundamentals.linear_systems import condition_number
+    assert condition_number(((F(1), F("0.98")), (F(1), F(1)))) == 200        # ||A|| = 2, ||A^-1|| = 2 / 0.02
+    hilbert = tuple(tuple(F(1, i + j + 1) for j in range(4)) for i in range(4))
+    assert condition_number(hilbert) == 28375
+    assert condition_number(EX_2_3.A) is None                                # singular

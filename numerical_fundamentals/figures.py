@@ -18,6 +18,8 @@ from matplotlib.ticker import MaxNLocator
 from numerical_fundamentals.analysis import CompareView
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.floating_point import Representation
+from numerical_fundamentals.interpolation import interpolant
+from numerical_fundamentals.problems import InterpolationProblem
 from numerical_fundamentals.results import MethodResult
 
 DEFAULT_COLORS = {"background": "#ffffff", "ink": "#1f2328", "muted": "#5f6874", "grid": "#d5dae0", "curve": "#1f5fbf",
@@ -27,7 +29,8 @@ VIEWS = {"evaluate_stepwise": ("Operations",), "represent_in_base": ("Number lin
          "isolate_by_table": ("Function",), "bisection": ("Intervals", "Error"), "fixed_point": ("Cobweb", "Error"),
          "fixed_point_prescribed_precision": ("Cobweb", "Error"), "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",),
-         "iterative_refinement": ("Error",), "inverse": ("Matrix",), "gauss_seidel": ("Lines", "Error"), "sassenfeld": ("Betas",)}
+         "iterative_refinement": ("Error",), "inverse": ("Matrix",), "gauss_seidel": ("Lines", "Error"), "jacobi": ("Lines", "Error"),
+         "sassenfeld": ("Betas",), "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error")}
 
 def step_count(result: MethodResult) -> int:
     return max(1, len(result.table.rows))
@@ -335,8 +338,78 @@ def _draw_curves(ax, case, result, step, colors) -> None:
     ax.set_ylabel(rf"${names[1]}$", color=colors["muted"])
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
-VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse", "gauss_seidel", "sassenfeld",
-                  "newton_system"}
+# ------------------------------------------------------------------------------
+# Chapter 5: the polynomial, the Lagrange basis (shape functions) and the error
+# ------------------------------------------------------------------------------
+def _interpolation_range(problem) -> tuple[float, float]:
+    points = [float(x) for x in problem.nodes] + [float(problem.point)]
+    low, high = min(points), max(points)
+    pad = 0.08 * (high - low or 1)
+    return low - pad, high + pad
+
+def _draw_polynomial(ax, case, result, step, colors) -> None:
+    problem = case.problem
+    low, high = _interpolation_range(problem)
+    xs = np.linspace(low, high, 400)
+    p = interpolant(problem.nodes, problem.values, problem.slopes)
+    if problem.f is not None:
+        _, fs = _sample(problem.f, low, high)
+        ax.plot(xs, fs, color=colors["muted"], linewidth=1.2, linestyle="--", label="$f(x)$")
+    ax.plot(xs, [p(x) for x in xs], color=colors["curve"], linewidth=1.6, label="$p(x)$")
+    ax.plot([float(x) for x in problem.nodes], [float(y) for y in problem.values], "o", color=colors["accent"],
+            label="table")
+    if result.value is not None:
+        ax.plot([float(problem.point)], [float(result.value)], "s", color=colors["highlight"],
+                label=r"$p(\bar{x})$")
+    ax.set_xlim(low, high)
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
+def _draw_basis(ax, case, result, step, colors) -> None:
+    """L_i(x) of the nodes: the shape functions N_i of an element with these nodes; the current row highlighted."""
+    problem = case.problem
+    low, high = _interpolation_range(problem)
+    xs = np.linspace(low, high, 400)
+    n = len(problem.nodes)
+    for i in range(n):
+        unit = [1 if j == i else 0 for j in range(n)]
+        L = interpolant(problem.nodes, unit)
+        current = i == min(step, n - 1)
+        ax.plot(xs, [L(x) for x in xs], color=colors["series"][i % len(colors["series"])],
+                linewidth=2.2 if current else 1.0, alpha=1 if current else 0.6, label=rf"$L_{i}(x)$")
+    ax.plot([float(x) for x in problem.nodes], [0] * n, "o", color=colors["ink"], markersize=4)
+    ax.axhline(1, color=colors["grid"], linewidth=0.8)
+    _zero_line(ax, colors)
+    ax.set_xlim(low, high)
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
+def _draw_interpolation_error(ax, case, result, step, colors) -> None:
+    problem = case.problem
+    if problem.f is None:
+        ax.text(0.5, 0.5, "No error to show (the function is not known)", ha="center", va="center",
+                transform=ax.transAxes, color=colors["muted"])
+        return
+    low, high = min(float(x) for x in problem.nodes), max(float(x) for x in problem.nodes)
+    low, high = min(low, float(problem.point)), max(high, float(problem.point))
+    xs = np.linspace(low, high, 600)
+    f = [problem.f.value_at(float(x)) for x in xs]
+    table = interpolant(problem.nodes, problem.values, problem.slopes)
+    exact_values = [problem.f.value_at(float(v)) for v in problem.nodes]
+    truncation = interpolant(problem.nodes, exact_values, problem.slopes)
+    with_table = [abs(fx - table(float(x))) for x, fx in zip(xs, f, strict=True)]
+    ax.plot(xs, [abs(fx - truncation(float(x))) for x, fx in zip(xs, f, strict=True)], color=colors["curve"], linewidth=1.4,
+            label=r"truncation: $p$ through exact $f(x_i)$")
+    if max(abs(float(y) - e) for y, e in zip(problem.values, exact_values, strict=True)) > 1e-14:
+        ax.plot(xs, with_table, color=colors["muted"], linewidth=1.0, label="with the table's values (data error added)")
+    if problem.max_derivative is not None and problem.slopes is None:
+        factor = problem.max_derivative / math.factorial(problem.conditions)
+        bound = [factor * abs(np.prod([x - float(v) for v in problem.nodes])) for x in xs]
+        ax.plot(xs, bound, color=colors["highlight"], linestyle="--", linewidth=1.2, label="bound (4.2)")
+    ax.axvline(float(problem.point), color=colors["past"], linewidth=0.8)
+    ax.set_xlabel("x", color=colors["muted"])
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
+VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse", "gauss_seidel", "jacobi",
+                  "sassenfeld", "newton_system"}
 
 def views(case: Case) -> tuple[str, ...]:
     """The views of a case: those of its method, without the 2 x 2 pictures for larger systems."""
@@ -346,7 +419,8 @@ def views(case: Case) -> tuple[str, ...]:
 DRAWERS = {"Intervals": _draw_intervals, "Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
            "Function": _draw_isolation, "Operations": _draw_operations, "Number line": _draw_number_line,
-           "Matrix": _draw_matrix, "Lines": _draw_lines, "Betas": _draw_betas, "Curves": _draw_curves}
+           "Matrix": _draw_matrix, "Lines": _draw_lines, "Betas": _draw_betas, "Curves": _draw_curves,
+           "Polynomial": _draw_polynomial, "Basis": _draw_basis}
 
 def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, step: int | None = None,
                    colors: dict = DEFAULT_COLORS) -> None:
@@ -358,6 +432,8 @@ def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, 
         return
     if view == "Error" and case.method in VECTOR_METHODS:
         _draw_vector_error(ax, case, result, step, colors)
+    elif view == "Error" and isinstance(case.problem, InterpolationProblem):
+        _draw_interpolation_error(ax, case, result, step, colors)
     else:
         DRAWERS[view](ax, case, result, step, colors)
     figure.tight_layout()

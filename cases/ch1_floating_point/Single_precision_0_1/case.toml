@@ -1,4 +1,4 @@
-order = 15
+order = 2
 title = "0.1 in IEEE single precision (base 2, 24 digits)"
 [problem]
 kind = "representation"

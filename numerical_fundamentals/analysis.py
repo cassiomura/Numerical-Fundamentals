@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from numerical_fundamentals import floating_point, linear_systems, roots
+from numerical_fundamentals import floating_point, interpolation, linear_systems, roots
 from numerical_fundamentals.arithmetic import (Arithmetic, DoubleArithmetic, ExactArithmetic, FloatingPointSystem, Real,
                                                Rounding)
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
@@ -34,14 +34,16 @@ METHODS: dict[str, Callable] = {
     "fixed_point_prescribed_precision": roots.fixed_point_prescribed_precision, "newton": roots.newton, "secant": roots.secant,
     "newton_system": roots.newton_system, "gaussian_elimination": linear_systems.gaussian_elimination,
     "lu_decomposition": linear_systems.lu_decomposition, "iterative_refinement": linear_systems.iterative_refinement,
-    "inverse": linear_systems.inverse, "gauss_seidel": linear_systems.gauss_seidel, "sassenfeld": linear_systems.sassenfeld}
+    "inverse": linear_systems.inverse, "gauss_seidel": linear_systems.gauss_seidel, "jacobi": linear_systems.jacobi,
+    "sassenfeld": linear_systems.sassenfeld, "vandermonde": interpolation.vandermonde, "lagrange": interpolation.lagrange}
 METHOD_TITLES = {
     "evaluate_stepwise": "Operations step by step", "represent_in_base": "Representation in base B",
     "enumerate_system": "Floating-point system", "isolate_by_table": "Isolation by a sign table", "bisection": "Bisection",
     "fixed_point": "Fixed-point iteration", "fixed_point_prescribed_precision": "Fixed point, prescribed precision",
     "newton": "Newton's method", "secant": "Secant method", "newton_system": "Newton's method for systems",
     "gaussian_elimination": "Gaussian elimination", "lu_decomposition": "PA = LU", "iterative_refinement": "Iterative refinement",
-    "inverse": "Inverse by elimination", "gauss_seidel": "Gauss-Seidel", "sassenfeld": "Sassenfeld's criterion"}
+    "inverse": "Inverse by elimination", "gauss_seidel": "Gauss-Seidel", "jacobi": "Jacobi (beyond the book)",
+    "sassenfeld": "Sassenfeld's criterion", "vandermonde": "Vandermonde system", "lagrange": "Lagrange's form"}
 NO_ARITHMETIC = {"represent_in_base", "enumerate_system", "sassenfeld"}
 
 def make_arithmetic(spec: dict | None) -> Arithmetic:
@@ -258,6 +260,8 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
         return (_rounding_floating_point(spec["rounding"]),)
     if chapter == 3:
         return _compare_linear(spec)
+    if chapter == 5:
+        return tuple(_interpolation_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
     problem = _root_problem(spec["problem"])
     runs = _runs(problem, spec["methods"])
     builders = {"convergence": lambda: _convergence(runs, problem.exact), "cost": lambda: _cost(runs, problem.exact),
@@ -365,3 +369,31 @@ def _compare_linear(spec: dict) -> tuple[CompareView, ...]:
     builders = {"convergence": lambda: _linear_convergence(spec["convergence"]), "cost": lambda: _linear_cost(spec["cost"]),
                 "robustness": lambda: _linear_robustness(spec["robustness"]), "rounding": lambda: _linear_rounding(spec["rounding"])}
     return tuple(builders[axis]() for axis in spec["axes"])
+
+# ------------------------------------------------------------------------------
+# Compare view of chapter 5
+# ------------------------------------------------------------------------------
+def _interpolation_convergence(spec: dict) -> CompareView:
+    """Maximum error on the interval against the number of nodes: one global polynomial through equally spaced
+    nodes, against the piecewise linear (P1) and quadratic (P2) interpolants of finite elements on the same nodes."""
+    f = parse(spec["f"], ("x",))
+    low, high = (number(v) for v in spec["interval"])
+    grid = [low + (high - low) * k / 2000 for k in range(2001)]
+    exact = [f.value_at(x) for x in grid]
+    builders = {"One polynomial (degree n − 1)": lambda xs, ys: interpolation.interpolant(xs, ys),
+                "Piecewise linear, P1": lambda xs, ys: interpolation.piecewise_interpolant(xs, ys, 1),
+                "Piecewise quadratic, P2": lambda xs, ys: interpolation.piecewise_interpolant(xs, ys, 2)}
+    series = []
+    for label, build in builders.items():
+        xs_plot, ys_plot = [], []
+        for n in spec["nodes"]:
+            nodes = [low + (high - low) * k / (int(n) - 1) for k in range(int(n))]
+            p = build(nodes, [f.value_at(x) for x in nodes])
+            xs_plot.append(float(n))
+            ys_plot.append(max(abs(e - p(x)) for x, e in zip(grid, exact, strict=True)))
+        series.append(Series(label, tuple(xs_plot), tuple(ys_plot)))
+    return CompareView("convergence", "Maximum error against the number of nodes", "lines", "nodes",
+                       r"$\max_I |f(x) - p(x)|$", True, tuple(series),
+                       note=f"f(x) = {spec['f']} on [{spec['interval'][0]}, {spec['interval'][1]}], equally spaced nodes. "
+                       "The single polynomial diverges (Runge); the finite element interpolants converge like h² (P1) and "
+                       "h³ (P2): the error estimate of the method, ‖u − u_h‖ ≤ C h^(p+1).")

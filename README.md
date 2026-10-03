@@ -20,12 +20,14 @@
 
 ## Overview
 
-Numerical Fundamentals revisits a first course in numerical methods for someone who has already taken it: the principles to remember, the choices between methods, and what each method does when the arithmetic has only a few digits. It follows Humes, Melo, Yoshida & Martins, *Noções de Cálculo Numérico* (1984), and prepares the way to Quarteroni's *Numerical Models for Differential Problems*.
+Numerical Fundamentals revisits a first course in numerical methods for someone who has already taken it: the principles to remember, the choices between methods, and what each method does when the arithmetic has only a few digits. It follows Humes, Melo, Yoshida & Martins, *Noções de Cálculo Numérico* (1984), and prepares the way to Quarteroni's *Numerical Models for Differential Problems* and to the finite element solver of [CAE Fundamentals](https://github.com/cassiomura/CAE-Fundamentals).
+
+Less is more: each chapter keeps at most five cases, chosen because the idea they show is at work inside a finite element solver (rounding in the assembly, Newton-Raphson, the LU of the stiffness matrix, shape functions as interpolation).
 
 Each chapter shows:
 
-- **Core**: the few principles that govern the chapter, as formulas, each linked to the cases that show it, and where the same idea returns in Quarteroni.
-- **Cases**: fixed problems, most of them the book's worked examples. A case runs in IEEE double, in the book's decimal arithmetic with t significant digits, rounded after every operation, as the book computes its tables by hand, or with exact fractions.
+- **Core**: the few principles that govern the chapter, as formulas, each linked to the cases that show it; where the chapter is at work in CAE Fundamentals' solver; and where the same idea returns in Quarteroni.
+- **Cases**: at most five fixed problems per chapter, book examples and a few beyond the book. A case runs in IEEE double, in the book's decimal arithmetic with t significant digits, rounded after every operation, as the book computes its tables by hand, or with exact fractions.
 - **Step by step**: a stepper moves the plot (intervals, cobweb, tangents, secants, errors) and the highlighted row of the method's table, laid out as in the book.
 - **Theory and practice**: the hypotheses of each theorem are checked on the problem (a contraction constant, the sign conditions of Newton's method...), and the error bounds are compared with the actual error.
 - **Compare**: the chapter's methods on the same problems, on four axes: convergence, cost, robustness and rounding.
@@ -37,9 +39,9 @@ Every "?" beside an equation opens its theory: the derivation in a few steps and
 | Chapter | Methods | Status |
 |---|---|---|
 | 1. Floating point | normalized numbers, representation in base B, operations step by step, the system F(B, t, m, M) | available |
-| 2. Roots of equations | isolation by a sign table, bisection, fixed-point iteration, prescribed precision, Newton's method, secant method, Newton's method for systems | available |
-| 3. Linear systems | Gaussian elimination with and without partial pivoting, PA = LU, iterative refinement, the inverse, Gauss-Seidel with Sassenfeld's and the row criteria, operation counts | available |
-| 5. Polynomial interpolation | Lagrange, Newton's divided differences, Hermite | stage 3 |
+| 2. Roots of equations | bisection, fixed-point iteration, Newton's method, Newton's method for systems | available |
+| 3. Linear systems | Gaussian elimination with and without partial pivoting, PA = LU, the condition number, Gauss-Seidel on a positive definite matrix | available |
+| 5. Polynomial interpolation | the Vandermonde system (with slopes: Hermite), Lagrange's form, the error bound, piecewise interpolation against Runge | available |
 | 6. Numerical integration | trapezoidal and Simpson rules, Romberg, Gauss-Legendre | stage 4 |
 | 4. Least squares | normal equations, the projection view | stage 5 |
 | 7. Ordinary differential equations | Euler, Taylor, Runge-Kutta, systems | stage 6 |
@@ -48,9 +50,9 @@ Every "?" beside an equation opens its theory: the derivation in a few steps and
 
 Every case carries a note, shown in the window, and a test checks that the computation agrees with it:
 
-- **Verified** (45 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's table, digit by digit (Table 5.1 of the refinement, for example, all seven rows), even when the book's point is a bad result, like 3-digit elimination without pivoting.
-- **Expected failure** (8 cases): the method fails where the theory says it may, for example the 2-digit bisection that stops shrinking its interval, a fixed-point iteration whose contraction constant exceeds 1, or Gauss-Seidel on the equations of a convergent system written in the other order.
-- **Known difference** (2 cases): the result differs from the book's, and the note explains why. In Example 4.1 of chapter 2 the book rounds an iterate up "for safety" before a test; this app tests the rounded value as it is and gets 1.188 instead of 1.189. In Table 8.1 of chapter 3 the book prints Var⁽³⁾ = 0.464, while the iterates it prints give 0.0464.
+- **Verified** (19 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
+- **Expected failure** (1 case): the method fails where the theory says it may: Newton's method from a bad starting point.
+- **Known difference**: the result differs from the book's, and the note explains why (none among the current cases).
 
 The cases live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the arithmetic, the answer key and the note.
 

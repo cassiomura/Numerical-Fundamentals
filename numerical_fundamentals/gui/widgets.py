@@ -486,6 +486,9 @@ class CoreView(QScrollArea):
             label.setTextInteractionFlags(Qt.TextBrowserInteraction)
             label.linkActivated.connect(self.case_requested.emit)
             self.layout_.addWidget(label)
+        self.layout_.addWidget(QLabel("In CAE Fundamentals", objectName="CoreItemTitle"))
+        for text in card.cae:
+            self.layout_.addWidget(QLabel(text, objectName="CoreBridge", wordWrap=True))
         self.layout_.addWidget(QLabel("Next in Quarteroni", objectName="CoreItemTitle"))
         for text in card.bridge:
             self.layout_.addWidget(QLabel(text, objectName="CoreBridge", wordWrap=True))

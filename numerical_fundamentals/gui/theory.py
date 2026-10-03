@@ -13,7 +13,7 @@ import inspect
 from dataclasses import dataclass
 from pathlib import Path
 
-from numerical_fundamentals import arithmetic, convergence, floating_point, linear_systems, roots
+from numerical_fundamentals import arithmetic, convergence, floating_point, interpolation, linear_systems, roots
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -169,6 +169,44 @@ THEORIES = {
                       step("Newest values", r"$j < i:\ x_j^{(k+1)},\qquad j > i:\ x_j^{(k)}\ (8.2)$"),
                       step("Order 2 (Prop. 8.1)", r"$\Delta x_1^{(k+1)} = \frac{a_{12}a_{21}}{a_{11}a_{22}}\,\Delta x_1^{(k)}\ \Rightarrow\ \mathrm{converges\ iff\ } \left|\frac{a_{12}a_{21}}{a_{11}a_{22}}\right| < 1$")),
                      linear_systems.gauss_seidel, "Humes 3.8"),
+    "jacobi": Theory("Jacobi's iteration", "Gauss-Seidel without using the new values at once: x^(k+1) = D^-1 (b - (A - D) x^(k)).",
+                     (step("Splitting", r"$A = D + R,\quad x^{(k+1)} = D^{-1}\left(b - R\,x^{(k)}\right)$"),
+                      step("Error", r"$e^{(k+1)} = -D^{-1}R\;e^{(k)}\ \Rightarrow\ \mathrm{converges\ iff\ } \rho(D^{-1}R) < 1$"),
+                      step("Sufficient", r"$\sum_{j \neq i}|a_{ij}| < |a_{ii}|\ \mathrm{(rows)};\ \mathrm{not\ Sassenfeld,\ not\ SPD}$")),
+                     linear_systems.jacobi, "Quarteroni 7.2 (beyond the book)"),
+    "jacobi_rate": Theory("Jacobi against Gauss-Seidel", "For order 2 the error of Gauss-Seidel contracts by the square of Jacobi's factor.",
+                          (step("Jacobi, two steps", r"$\Delta x_1^{(k+2)} = \frac{a_{12}a_{21}}{a_{11}a_{22}}\,\Delta x_1^{(k)}$"),
+                           step("Gauss-Seidel, one step", r"$\Delta x_1^{(k+1)} = \frac{a_{12}a_{21}}{a_{11}a_{22}}\,\Delta x_1^{(k)}\ \mathrm{(Prop.\ 8.1)}$")),
+                          linear_systems.jacobi, "Standard result"),
+    "interpolation_problem": Theory("Interpolation", "Replace a function known only at a table by the polynomial through it.",
+                                    (step("Problem", r"$p \in P_n,\quad p(x_i) = y_i,\ i = 0, \ldots, n$"),
+                                     step("Existence and uniqueness (Prop. 1.1)", r"$\det X \neq 0:\ \mathrm{a\ nonzero}\ q \in P_n\ \mathrm{has\ at\ most}\ n\ \mathrm{roots}$")),
+                                    None, "Humes 5.1"),
+    "vandermonde": Theory("The Vandermonde system", "The interpolation conditions are linear in the coefficients a_j.",
+                          (step("Rows", r"$a_0 + a_1 x_i + \cdots + a_n x_i^n = y_i,\ i = 0, \ldots, n$"),
+                           step("Cost and conditioning", r"$\frac{2}{3}(n+1)^3\ \mathrm{operations};\ \kappa(X)\ \mathrm{grows\ fast\ with}\ n$")),
+                          interpolation.vandermonde, "Humes 5.1, (1.3)"),
+    "hermite_row": Theory("Hermite conditions", "Prescribing p'(x_i) too doubles the node: two conditions, one more degree each.",
+                          (step("Slope row", r"$p'(x_i) = a_1 + 2a_2x_i + 3a_3x_i^2 + \cdots = y'_i$"),
+                           step("Beam element", r"$v_1, \theta_1, v_2, \theta_2\ \Rightarrow\ v(x)\ \mathrm{cubic},\ N_1 = 1 - 3\xi^2 + 2\xi^3$")),
+                          interpolation.vandermonde, "Standard result (beyond the book)"),
+    "lagrange_basis": Theory("Lagrange polynomials", "L_i vanishes at every other node and is 1 at its own.",
+                             (step("Definition (2.1)", r"$L_i(x) = \frac{(x - x_0)\cdots(x - x_{i-1})(x - x_{i+1})\cdots(x - x_n)}{(x_i - x_0)\cdots(x_i - x_{i-1})(x_i - x_{i+1})\cdots(x_i - x_n)}$"),
+                              step("Shape functions", r"$N_i(r) = L_i(r),\quad \sum_i N_i(r) = 1$")),
+                             interpolation.lagrange, "Humes 5.2"),
+    "lagrange_form": Theory("Lagrange's form", "With L_i(x_j) = delta_ij, the sum takes the value y_j at x_j.",
+                            (step("Form (2.3)", r"$p(x) = L_0(x)\,y_0 + L_1(x)\,y_1 + \cdots + L_n(x)\,y_n$"),
+                             step("Finite elements", r"$u(r) = \sum_i N_i(r)\,u_i:\ \mathrm{nodal\ values\ are\ displacements}$")),
+                            interpolation.lagrange, "Humes 5.2"),
+    "interpolation_error": Theory("Truncation error", "Rolle's theorem n + 1 times on H(t) = E(x)G(t) − E(t)G(x).",
+                                  (step("G and H", r"$G(t) = (t - x_0)\cdots(t - x_n),\quad H(t) = E(x)\,G(t) - E(t)\,G(x)$"),
+                                   step("n + 2 roots, then H^(n+1)(xi) = 0", r"$E(x) = G(x)\,\frac{f^{(n+1)}(\xi)}{(n+1)!}\quad (4.1)$"),
+                                   step("Bound (4.2)", r"$|E(x)| \leq \frac{|G(x)|}{(n+1)!}\,\max_I |f^{(n+1)}|,\quad |G| \sim h^{n+1}$")),
+                                  interpolation.lagrange, "Humes 5.4"),
+    "vandermonde_kappa": Theory("Conditioning of the Vandermonde matrix", "Monomials 1, x, x^2... look alike on a short interval.",
+                                (step("Condition number", r"$\kappa_\infty(X) = \|X\|_\infty\,\|X^{-1}\|_\infty$"),
+                                 step("Remedy", r"$\mathrm{a\ local\ basis}\ (L_i\ \mathrm{or}\ N_i)\ \mathrm{instead\ of}\ x^j$")),
+                                linear_systems.condition_number, "Standard result (beyond the book)"),
     "sassenfeld": Theory("Sassenfeld's criterion", "beta_i bounds the error of x_i by the largest previous error (Lemma 8.1).",
                          (step("Lemma 8.1", r"$|\Delta x_i^{(k+1)}| \leq \beta_i\,\max_j |\Delta x_j^{(k)}|$"),
                           step("Prop. 8.2", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \max_i |\Delta x_i^{(k)}| \leq M^k \max_j |\Delta x_j^{(0)}| \to 0$"),

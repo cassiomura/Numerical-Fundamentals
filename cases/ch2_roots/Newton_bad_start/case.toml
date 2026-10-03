@@ -1,4 +1,4 @@
-order = 15
+order = 4
 title = "cos x = 0 by Newton's method from x0 = 0.1"
 [problem]
 kind = "root"

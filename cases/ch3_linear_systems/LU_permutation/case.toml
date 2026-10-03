@@ -1,4 +1,4 @@
-order = 8
+order = 3
 title = "PA = LU: the multipliers form L"
 [problem]
 kind = "linear_system"
@@ -16,4 +16,4 @@ value = [1, 1, 1]
 [note]
 kind = "verified"
 summary = "Partial pivoting exchanges rows 2 and 3 at stage 2; L holds the multipliers 0.5, 1 and 0.25, U the triangle, and Ly = Pb, Ux = y give (1, 1, 1)."
-details = ["PA = LU is Gaussian elimination written as a factorization: the same operations, but A is factored once and each new right-hand side costs only the two triangular solutions (n² operations)."]
+details = ["PA = LU is Gaussian elimination written as a factorization: the same operations, but A is factored once and each new right-hand side costs only the two triangular solutions (2n² − n operations).", "This is numpy.linalg.solve (LAPACK's getrf + getrs) in CAE Fundamentals' solver. For several load cases on the same model, [K] is factored once and only {F} changes."]

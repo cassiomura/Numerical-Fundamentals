@@ -6,7 +6,9 @@
 """
 Chapter 3, linear systems Ax = b (Humes et al. 1984, chapter 3): Gaussian elimination with the multipliers kept
 below the "staircase" (2b), with or without partial pivoting (condensação pivotal, 4), PA = LU, iterative
-refinement (5), the inverse (7), the Gauss-Seidel iteration (8) and Sassenfeld's criterion (8b).
+refinement (5), the inverse (7), the Gauss-Seidel iteration (8) and Sassenfeld's criterion (8b). Beyond the book,
+as bridges to Quarteroni and to the finite element solver: Jacobi's iteration, the condition number and the test
+for a symmetric positive definite matrix (a stiffness matrix).
 
 Every operation goes through the given arithmetic, so the book's three-digit tables come out digit by digit and
 the operation counts are the book's A_n, M_n, D_n of section 3. Elimination is written once (triangularize) and
@@ -112,6 +114,29 @@ def determinant(T: Triangularization) -> Fraction:
     for k in range(T.n):
         product *= T.rows[k][k].fraction()
     return sign * product
+
+def condition_number(A) -> Fraction | None:
+    """kappa_inf(A) = ||A||_inf ||A^-1||_inf, ||A||_inf = max_i sum_j |a_ij| (not in the book; Quarteroni 3.1). Computed
+    exactly from the case's data, with the inverse of section 7 in fractions: a property of the problem, not of any
+    method. None when A is singular."""
+    n = len(A)
+    T = triangularize(A, [[1 if i == j else 0 for j in range(n)] for i in range(n)], ExactArithmetic(), "partial")
+    if T.singular_at is not None:
+        return None
+    exact = ExactArithmetic()
+    columns = [back_substitution(T.rows, [row[n + j] for row in T.rows], exact) for j in range(n)]
+    norm = max(sum(abs(Fraction(v)) for v in row) for row in A)
+    inverse_norm = max(sum(abs(columns[j][i].fraction()) for j in range(n)) for i in range(n))
+    return norm * inverse_norm
+
+def positive_definite(A) -> bool:
+    """A symmetric and every pivot of elimination without exchanges positive (Sylvester's criterion: the leading minors
+    are the products of the pivots). Exact. Not in the book: the stiffness matrices of finite elements are like this."""
+    n = len(A)
+    if any(A[i][j] != A[j][i] for i in range(n) for j in range(i)):
+        return False
+    T = triangularize(A, [[] for _ in range(n)], ExactArithmetic(), "none")
+    return T.swaps == list(range(1, n)) and all(T.rows[k][k].fraction() > 0 for k in range(n))
 
 def _error_bound(problem: LinearSystemProblem, x) -> tuple[ErrorBound, ...]:
     if problem.exact is None or x is None:
@@ -327,10 +352,27 @@ def criteria(A) -> tuple:
               HypothesisCheck(r"\sum_{j \neq i} |a_{ij}| < |a_{ii}|", "Row criterion: strict diagonal dominance (Prop. 8.4, "
                               "sufficient)", holds=rows_hold, informative=True)]
     if len(A) == 2:
-        ratio = abs(A[0][1] * A[1][0] / (A[0][0] * A[1][1]))
-        checks.append(HypothesisCheck(rf"\left|\frac{{a_{{12}} a_{{21}}}}{{a_{{11}} a_{{22}}}}\right| = {float(ratio):.4g} < 1",
-                                      "Prop. 8.1: for order 2, Gauss-Seidel converges if and only if this holds",
-                                      holds=ratio < 1))
+        checks.append(_order_two(A, "Gauss-Seidel"))
+    elif positive_definite(A):
+        checks.append(HypothesisCheck(r"A = A^T,\ x^T A x > 0", "A symmetric positive definite: Gauss-Seidel converges "
+                                      "(Quarteroni 7.2, not in the book; sufficient)", holds=True, informative=True))
+    return tuple(checks)
+
+def _order_two(A, method: str) -> HypothesisCheck:
+    ratio = abs(A[0][1] * A[1][0] / (A[0][0] * A[1][1]))
+    return HypothesisCheck(rf"\left|\frac{{a_{{12}} a_{{21}}}}{{a_{{11}} a_{{22}}}}\right| = {float(ratio):.4g} < 1",
+                           f"Prop. 8.1: for order 2, {method} converges if and only if this holds", holds=ratio < 1)
+
+def jacobi_criteria(A) -> tuple:
+    """Jacobi: the row criterion (sufficient) and, for order 2, the same condition as Prop. 8.1 (necessary and
+    sufficient: the iteration matrix has eigenvalues +-sqrt(a12 a21 / (a11 a22))). Sassenfeld does not apply."""
+    if any(A[i][i] == 0 for i in range(len(A))):
+        return ()
+    rows_hold = all(sum(abs(v) for j, v in enumerate(row) if j != i) < abs(row[i]) for i, row in enumerate(A))
+    checks = [HypothesisCheck(r"\sum_{j \neq i} |a_{ij}| < |a_{ii}|", "Row criterion: strict diagonal dominance "
+                              "(sufficient for Jacobi too)", holds=rows_hold, informative=True)]
+    if len(A) == 2:
+        checks.append(_order_two(A, "Jacobi"))
     return tuple(checks)
 
 SEIDEL_COLUMNS = (Column("k", "k"), Column("x", r"x^{(k)}"), Column("var", r"\mathrm{Var}^{(k)}"))
@@ -342,14 +384,29 @@ def gauss_seidel(problem: LinearSystemProblem, arithmetic: Arithmetic = DOUBLE, 
     - sum_{j>i} a_ij x_j^(k)) / a_ii, stopping when Var^(k) <= epsilon or after ITMAX iterations. Each new component
     is used at once. Convergence: Prop. 8.1 (order 2), Sassenfeld (8.2) and the row criterion (8.4) are checked.
     """
+    return _iterate("gauss_seidel", problem, arithmetic, precision, max_iterations, newest=True)
+
+def jacobi(problem: LinearSystemProblem, arithmetic: Arithmetic = DOUBLE, precision: float = 1e-3,
+           max_iterations: int = 50) -> MethodResult:
+    """
+    Jacobi iteration (not in the book; Quarteroni 7.2): x_i^(k+1) = (b_i - sum_{j != i} a_ij x_j^(k)) / a_ii, every
+    component from the previous iterate only, with the book's stop Var^(k) <= epsilon. The splitting A = D - (L + U)
+    with D the diagonal: the simplest preconditioner of the conjugate gradient solvers (Ansys JCG).
+    """
+    return _iterate("jacobi", problem, arithmetic, precision, max_iterations, newest=False)
+
+def _iterate(name: str, problem: LinearSystemProblem, arithmetic: Arithmetic, precision: float, max_iterations: int,
+             newest: bool) -> MethodResult:
+    """The loop of Gauss-Seidel (newest values used at once) and Jacobi (only the previous iterate)."""
     start = arithmetic.count.copy()
     n, A = problem.n, problem.A
-    hypotheses = criteria(A)
+    hypotheses = criteria(A) if newest else jacobi_criteria(A)
+    title = "Gauss-Seidel" if newest else "Jacobi"
     x0 = problem.x0 or (0.0,) * n
     x = [arithmetic.number(v) for v in x0]
     rows, steps = [(0, tuple(x), "")], [{"x": tuple(x), "path": ((float(x[0]), float(x[1])),) if n == 2 else ()}]
     if any(A[i][i] == 0 for i in range(n)):
-        return MethodResult("gauss_seidel", None, IterationTable("Gauss-Seidel", SEIDEL_COLUMNS, tuple(rows)),
+        return MethodResult(name, None, IterationTable(title, SEIDEL_COLUMNS, tuple(rows)),
                             StopReason.ZERO_DERIVATIVE, steps=tuple(steps), operations=arithmetic.count - start)
     a = [[arithmetic.number(v) for v in row] for row in A]
     b = [arithmetic.number(v) for v in problem.b]
@@ -358,14 +415,17 @@ def gauss_seidel(problem: LinearSystemProblem, arithmetic: Arithmetic = DOUBLE, 
     path = list(steps[0]["path"])
     for k in range(1, max_iterations + 1):
         old = list(x)
+        source = x if newest else old              # Gauss-Seidel reads x as it is updated; Jacobi the old vector
         for i in range(n):
             s = b[i]
             for j in range(n):
                 if j != i:
-                    s = s - a[i][j] * x[j]
+                    s = s - a[i][j] * source[j]
             x[i] = s / a[i][i]
-            if n == 2:
+            if n == 2 and newest:
                 path.append((float(x[0]), float(x[1])))
+        if n == 2 and not newest:                  # Jacobi moves both coordinates at once
+            path.append((float(x[0]), float(x[1])))
         var = relative_variation(x, old, arithmetic)
         rows.append((k, tuple(x), var))
         steps.append({"x": tuple(x), "path": tuple(path)})
@@ -376,8 +436,7 @@ def gauss_seidel(problem: LinearSystemProblem, arithmetic: Arithmetic = DOUBLE, 
             stop = StopReason.PRECISION_REACHED
             break
     bounds = []
-    betas = sassenfeld_betas(A)
-    M = float(max(betas))
+    M = float(max(sassenfeld_betas(A))) if newest else 1.0          # Prop. 8.3 holds for Gauss-Seidel only
     if problem.exact is not None:
         actual = max(abs(float(v) - e) for v, e in zip(x, problem.exact, strict=True))
         if M < 1 and len(rows) > 2:
@@ -392,7 +451,7 @@ def gauss_seidel(problem: LinearSystemProblem, arithmetic: Arithmetic = DOUBLE, 
             bounds.extend(_error_bound(problem, x))
     errors = [max(abs(float(v) - e) for v, e in zip(row[1], problem.exact, strict=True)) for row in rows] \
         if problem.exact is not None else []
-    return MethodResult("gauss_seidel", tuple(x), IterationTable("Gauss-Seidel", SEIDEL_COLUMNS, tuple(rows)), stop,
+    return MethodResult(name, tuple(x), IterationTable(title, SEIDEL_COLUMNS, tuple(rows)), stop,
                         steps=tuple(steps), hypotheses=hypotheses, bounds=tuple(bounds), operations=arithmetic.count - start,
                         errors=tuple(errors))
 
