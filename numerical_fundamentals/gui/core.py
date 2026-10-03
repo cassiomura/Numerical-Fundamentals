@@ -19,6 +19,7 @@ class CoreItem:
     goal: str                      # why the topic exists: the problem it solves, in one sentence
     formulas: tuple[str, ...]      # full mathtext strings, completing the picture's own formula
     text: str                      # the idea in plain words, told as the picture shows it
+    leads_to: str = ""             # what this topic leads to: the next step of the story (CLAUDE.md, "The north")
 
 @dataclass(frozen=True)
 class CoreCard:
@@ -36,19 +37,22 @@ CORE_CARDS = {
                  (r"$|\bar{x} - x_{n+1}| \leq k\,|\bar{x} - x_n|$",),
                  "Rewrite the equation as x = φ(x) and feed each answer back in: x_{n+1} = φ(x_n). In the picture the "
                  "iterates bounce between the curve and the line y = x; if φ is a contraction (|φ'| ≤ k < 1), every "
-                 "step shrinks the error by the factor k and the staircase closes in on the root."),
+                 "step shrinks the error by the factor k and the staircase closes in on the root.",
+                 leads_to="The contraction constant and the order of convergence are the language that measures Newton's method."),
         CoreItem("newton", "Follow the tangent to zero",
                  "Find a root fast: near it, the number of correct digits doubles at every step.",
                  (r"$e_{n+1} \approx \frac{|f''|}{2|f'|}\,e_n^2$",),
                  "Replace the curve by its tangent at x_n and take the point where the tangent crosses zero as x_{n+1}. "
                  "Near a simple root the error is squared at every step; from a bad start the tangent can throw the "
-                 "iterate far away. The secant does the same with the line through the last two points, without f'."),
+                 "iterate far away. The secant does the same with the line through the last two points, without f'.",
+                 leads_to="Newton's method finds the roots of the Legendre polynomials (chapter 5): the Gauss points."),
         CoreItem("newton_system", "Linearize every equation",
                  "Solve several nonlinear equations at once, as a nonlinear structural analysis does at every load step.",
                  (r"$x^{(k+1)} = x^{(k)} + \Delta^{(k)}$",),
                  "Replace each equation by its tangent at x^(k): the curves become straight lines, and where the lines "
                  "cross is the next iterate x^(k+1). Each step is one linear system with the Jacobian J, the f' of "
-                 "several variables, solved by chapter 1."),
+                 "several variables, solved by chapter 1.",
+                 leads_to="Each step is a linear system of chapter 1: the loop a nonlinear analysis repeats."),
     ), ("Linear statics is one system [K]{u} = {F}. A nonlinear analysis (large displacements, plasticity, contact) "
         "repeats it inside Newton-Raphson: the tangent stiffness [K_T] is the Jacobian of the residual "
         "{R(u)} = {F} − {f_int(u)}.",
@@ -64,21 +68,24 @@ CORE_CARDS = {
                  "Elimination makes A triangular: that triangle is U, and the multipliers it used, kept under a unit "
                  "diagonal, are L. Partial pivoting takes the largest entry of each column as pivot; the rows it exchanges "
                  "are recorded in P, the identity with its rows reordered, so PA = LU after every stage. The expensive "
-                 "part is done once; each new right-hand side costs only two triangular solves."),
+                 "part is done once; each new right-hand side costs only two triangular solves.",
+                 leads_to="Factor once, solve many: every step of Newton's method for systems (chapter 2) is one more linear system."),
         CoreItem("cholesky", "Half the work, no pivoting",
                  "Solve the symmetric positive definite systems of structures at half the cost of LU.",
                  (r"$K = LL^T,\qquad \frac{n(n+1)(2n+1)}{6} \approx \frac{n^3}{3}\ \mathrm{operations}$",),
                  "When K is symmetric positive definite one triangle is enough: K = LLᵀ, column by column, each diagonal "
                  "entry the square root of what the earlier columns leave of k_jj. Positive definiteness keeps those "
                  "numbers positive, so no pivoting is needed; a zero one means a structure that is not held, a "
-                 "negative one a matrix that is not what it should be."),
+                 "negative one a matrix that is not what it should be.",
+                 leads_to="The normal matrices of least squares (chapter 3) are symmetric positive definite: Cholesky solves them."),
         CoreItem("conditioning", "The matrix, not the method, loses the digits",
                  "Know how many digits of u a direct solver can deliver for a given K.",
                  (r"$\frac{\|\delta x\|}{\|x\|} \leq \kappa(A)\,\frac{\|\delta b\|}{\|b\|},\qquad "
                   r"\mathrm{digits\ lost} \approx \log_{10}\kappa(A)$",),
                  "Storing the data with 16 digits is already a relative change of about 10⁻¹⁶; κ = ‖A‖ ‖A⁻¹‖ says how much "
                  "the solution can amplify it. The Hilbert matrices are symmetric positive definite like K, yet κ grows so "
-                 "fast that by n = 12 no digit is left, whether by LU, by Cholesky or by numpy.linalg.solve."),
+                 "fast that by n = 12 no digit is left, whether by LU, by Cholesky or by numpy.linalg.solve.",
+                 leads_to="The Hilbert matrix returns as the normal matrix of the monomials (chapter 3): the reason to look for orthogonal bases."),
     ), ("A linear static analysis is one system K u = F, and with the supports applied K is symmetric positive definite. "
         "numpy.linalg.solve factors a dense K by PA = LU (LAPACK's getrf and getrs) and scipy.sparse.linalg.spsolve does a "
         "sparse LU; dedicated solvers use Cholesky (LLᵀ or LDLᵀ) and reorder the unknowns to limit the fill-in.",
@@ -114,19 +121,22 @@ CORE_CARDS = {
                  "Choose the coefficients that make the sum of the squared vertical distances rᵢ between the points and "
                  "the curve as small as possible, the gold segments of the picture. The family only has to be linear in "
                  "its coefficients (a x + b cos x is allowed); the minimum solves a small linear system, the normal "
-                 "equations."),
+                 "equations.",
+                 leads_to="With as many functions as points the residual vanishes: the fit becomes interpolation (chapter 4)."),
         CoreItem("continuous", "Minimize the squared gap",
                  "Replace a complicated function by a simple one that stays close on a whole interval, not only at points.",
                  (r"$(f - g,\,g_l) = 0,\qquad (f,\,g) = \int_a^b f(x)\,g(x)\,dx$",),
                  "The same idea as for a table, with the sum replaced by an integral: make the squared gap between f and "
                  "g as small as possible over the interval. At the minimum the error f − g is orthogonal to every "
-                 "function of the family: g is the projection of f."),
+                 "function of the family: g is the projection of f.",
+                 leads_to="The integral inner product on [−1, 1] defines the Legendre polynomials (chapter 5)."),
         CoreItem("orthogonal_basis", "Project on each direction",
                  "Get each coefficient on its own, without solving an ill-conditioned system.",
                  (r"$(g_k,\,g_l) = 0\ \ (k \neq l)$",),
                  "When the basis functions are orthogonal, like perpendicular axes, the coefficient on each one is just "
                  "the projection of f on it, as the picture shows. Monomials are nearly parallel on [0, 1] and give the "
-                 "ill-conditioned Hilbert matrix; Legendre polynomials make the system diagonal."),
+                 "ill-conditioned Hilbert matrix; Legendre polynomials make the system diagonal.",
+                 leads_to="Orthogonality is what will make Gauss's rule exact to degree 2n − 1 (chapter 5)."),
     ), ("The Galerkin method is this chapter with another inner product: the finite element solution u_h makes the error "
         "orthogonal to every shape function, a(u − u_h, N_i) = 0, and [K]{u} = {F} is its normal system, with "
         "K_ij = a(N_j, N_i).",
@@ -140,19 +150,22 @@ CORE_CARDS = {
                  (r"$p \in P_n,\ p(x_i) = y_i\ \Rightarrow\ p\ \mathrm{exists\ and\ is\ unique}$",),
                  "Through n + 1 points passes exactly one polynomial of degree n. Lagrange writes it as the sum of the "
                  "values, each weighting a basis polynomial Lᵢ that is 1 at its own node and 0 at the others; these Lᵢ "
-                 "are the shape functions of a finite element."),
+                 "are the shape functions of a finite element.",
+                 leads_to="Integrating the basis Lᵢ gives the weights of a quadrature rule (chapter 5)."),
         CoreItem("interpolation_error", "Small spacing, not high degree",
                  "Know when an interpolant can be trusted, and why a mesh is refined rather than its degree raised.",
                  (r"$|E(x)| = O(h^{n+1})$",),
                  "The error is the next Taylor term times the product of the distances to the nodes, so it shrinks like "
                  "h^(n+1) as the spacing h shrinks. Raising the degree on equally spaced nodes does the opposite near "
-                 "the ends: the polynomial oscillates wildly (Runge's example, in the picture)."),
+                 "the ends: the polynomial oscillates wildly (Runge's example, in the picture).",
+                 leads_to="Which nodes make ω(x) orthogonal to every polynomial of lower degree? The roots of Legendre (chapter 5)."),
         CoreItem("hermite", "Match the values and the slopes",
                  "Interpolate when slopes matter as much as values, like the rotations of a beam.",
                  (r"$2\ \mathrm{nodes} \times (y,\ y') = 4\ \mathrm{conditions} \;\Rightarrow\; p \in P_3$",),
                  "Ask the polynomial to match the slope at each node as well as the value: two nodes give four "
                  "conditions, so a cubic. Neighbouring pieces then join without a kink, which is what a beam element "
-                 "needs between its displacements and rotations."),
+                 "needs between its displacements and rotations.",
+                 leads_to="Values and slopes at n nodes reach degree 2n − 1, the degree of Gauss's rule."),
     ), ("Shape functions are interpolation: inside an element u(r) = Σ Nᵢ(r) uᵢ, with Nᵢ the Lagrange polynomials of "
         "the element's nodes (Nᵢ(rⱼ) = δᵢⱼ: a nodal value is the displacement of that node).",
         "Elements that carry slopes as unknowns (beams, plates) use Hermite interpolation: their shape functions solve a "
@@ -169,21 +182,24 @@ CORE_CARDS = {
                  "through each three (Simpson), and integrate those polynomials, as the picture shows: every such rule "
                  "is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. Halving h divides the error "
                  "by about 4 for the lines and 16 for the parabolas. The points were fixed in advance; the next topics "
-                 "ask where they should be."),
+                 "ask where they should be.",
+                 leads_to="Equally spaced points reach degree n or n + 1. What if the points are chosen too?"),
         CoreItem("legendre", "Orthogonal polynomials, roots by Newton",
                  "Find the best places to sample f before integrating it.",
                  (r"$k\,P_k = (2k-1)\,z\,P_{k-1} - (k-1)\,P_{k-2}$",),
                  "Orthogonalize 1, z, z², … on [−1, 1] with the inner product of least squares and you get the Legendre "
                  "polynomials: Pₙ is orthogonal to every polynomial of lower degree. Pₙ has n real roots inside (−1, 1), "
                  "and Newton's method of chapter 2, started from a close guess, finds each one in a few steps, as the "
-                 "picture shows."),
+                 "picture shows.",
+                 leads_to="Their roots are the points of the Gauss-Legendre rule."),
         CoreItem("gauss_legendre", "Choose where to sample",
                  "Integrate with the fewest evaluations of f: what a finite element solver does inside every element.",
                  (r"$n\ \mathrm{points} \;\Rightarrow\; \mathrm{exact\ on}\ P_{2n-1}$",),
                  "Instead of equally spaced points, sample f at the roots of Pₙ found in the previous topic. Divide a "
                  "polynomial of degree 2n − 1 by Pₙ: the quotient integrates to zero against Pₙ by orthogonality, the "
                  "remainder is integrated exactly by interpolation, so n points integrate every polynomial of degree "
-                 "2n − 1 exactly. These are the Gauss points of an element."),
+                 "2n − 1 exactly. These are the Gauss points of an element.",
+                 leads_to="These weighted sums evaluate every integral of a finite element; the matrices they fill are solved by chapter 1."),
     ), ("Element matrices and load vectors are integrals over the reference element [−1, 1]ᵈ, evaluated as weighted sums "
         "at Gauss points: legendre_rule(n) gives the points and weights a solver tabulates, for any n.",
         "Choosing n per element is the degree rule of this chapter: an integrand of degree p + q needs 2n − 1 ≥ p + q; "
@@ -196,7 +212,8 @@ CORE_CARDS = {
                  (r"$|y(t_F) - y_n| = O(h)$",),
                  "From the current point, move a step h along the slope the equation gives there. Each step misses the "
                  "curve a little and the next one starts from the wrong place, so the error grows with time and goes "
-                 "like h; a step too large for the problem amplifies its oscillations."),
+                 "like h; a step too large for the problem amplifies its oscillations.",
+                 leads_to="Its first-order error asks for better steps: several slopes in one step."),
         CoreItem("runge_kutta", "Average several slopes in one step",
                  "Reach high accuracy in time without computing derivatives of the equation.",
                  (r"$|y(t_F) - y_n| = O(h^4)$",),

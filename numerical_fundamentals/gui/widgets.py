@@ -631,14 +631,22 @@ class BookTable(QTableWidget):
             self.selectRow(row)
             self.scrollToItem(self.item(row, 0))
 
-def goal_label(goal: str) -> QLabel:
-    """Why a topic exists, in one sentence, after a small "Why" in the accent colour."""
-    body = prose_html(goal)
+def _tagged_label(tag: str, text: str) -> QLabel:
+    """One sentence after a small tag in the accent colour (Why, Next)."""
+    body = prose_html(text)
     head = body.index(">") + 1
-    why = f'<span style="font-style:normal; font-family:{style.HEADING_FONT}; color:{style.THEME.accent};">Why&nbsp;&nbsp;</span>'
-    label = QLabel(body[:head] + why + body[head:], objectName="CoreGoal", wordWrap=True)
+    mark = f'<span style="font-style:normal; font-family:{style.HEADING_FONT}; color:{style.THEME.accent};">{tag}&nbsp;&nbsp;</span>'
+    label = QLabel(body[:head] + mark + body[head:], objectName="CoreGoal", wordWrap=True)
     label.setTextFormat(Qt.RichText)
     return label
+
+def goal_label(goal: str) -> QLabel:
+    """Why a topic exists, in one sentence."""
+    return _tagged_label("Why", goal)
+
+def next_label(leads_to: str) -> QLabel:
+    """What a topic leads to: the next step of the story."""
+    return _tagged_label("Next", leads_to)
 
 class PrincipleBlock(QWidget):
     """
@@ -663,6 +671,8 @@ class PrincipleBlock(QWidget):
         text.addWidget(prose_label(item.text, "CoreText"))
         for latex in item.formulas if formulas else ():
             text.addWidget(formula_label(latex, ink, self.devicePixelRatioF()))
+        if item.leads_to:
+            text.addWidget(next_label(item.leads_to))
         if link:
             label = QLabel(f'<a href="{item.topic}">Open the topic &rarr;</a>', objectName="CaseLink")
             label.setTextFormat(Qt.RichText)

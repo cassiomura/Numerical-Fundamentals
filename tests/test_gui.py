@@ -115,6 +115,13 @@ def test_the_code_button_shows_the_core_that_runs(window):
     window.code_button.click()
     assert "def condition_number" in window.details.source.toPlainText()     # the topic's own code, not elimination's
 
+def test_the_topic_page_shows_where_the_topic_leads(window):
+    from PySide6.QtWidgets import QLabel
+    window.select_chapter(2)
+    window.topic_list.select("newton")
+    texts = [label.text() for label in window.findChildren(QLabel) if label.objectName() == "CoreGoal"]
+    assert any("Next" in text and "Legendre" in text for text in texts)
+
 def test_overview_links_and_pictures_open_topics(window):
     window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
     from numerical_fundamentals.gui.widgets import Illustration

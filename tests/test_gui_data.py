@@ -50,6 +50,11 @@ def test_overview_cards_have_one_principle_per_topic():
             for formula in item.formulas:
                 PARSER.parse(formula)
 
+def test_every_topic_says_what_it_leads_to():
+    """The story of the mathematics: each topic leads to the next step; only the very last topic may end the story."""
+    items = [item for chapter in CHAPTERS for item in CORE_CARDS[chapter].items]      # CHAPTERS is in window order
+    assert all(item.leads_to for item in items[:-1]), [item.topic for item in items[:-1] if not item.leads_to]
+
 def test_every_method_has_its_code_and_every_part_its_lines():
     """The Code tab: every method shows its cores, and each part's anchors are in that code (they follow the code)."""
     assert set(METHOD_CODE) == set(METHODS)
