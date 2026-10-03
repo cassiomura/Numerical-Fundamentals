@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Status: TOPIC NAVIGATION (part 1 of the user's redesign) DONE on branch `topic-navigation`, 2026-10-03; chapter 3 rewritten as the direct solvers of K·u = F (2026-10-03, same branch). The chapters were then reordered as the story of the mathematics (below): linear systems, roots, least squares, interpolation, numerical integration (trapezoids and Simpson as one topic, Legendre polynomials and their roots by Newton's method, Gauss-Legendre), ODEs; floating point and splines removed. Next: chapter 6, ODEs, waits for the user's decision. Current state and next steps: `CLAUDE.local.md` (private).
+Status: TOPIC NAVIGATION (part 1 of the user's redesign) DONE on branch `topic-navigation`, 2026-10-03; linear systems rewritten as the direct solvers of K·u = F (2026-10-03, same branch). The chapters were then reordered as the story of the mathematics (below): linear systems, roots, least squares, interpolation, numerical integration (trapezoids and Simpson as one topic, Legendre polynomials and their roots by Newton's method, Gauss-Legendre), ODEs; floating point and splines removed. Next: the ODE chapter waits for the user's decision. Current state and next steps: `CLAUDE.local.md` (private).
 
 ## The north: the story of the mathematics (user, 2026-10-03)
 The app tells the mathematical journey that makes a finite element solver possible; the book's order does not matter. Every chapter and every topic must say what it leads to: a topic is there because the next step needs it.
@@ -55,7 +55,7 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - Step by step: each stage is usable on its own before the next starts. Stage plans live in `docs/superpowers/plans/` (private).
 
 ## Findings that shape the design
-- The book computes in decimal floating point with t significant digits (t = 2 to 4; 8 in chapter 6). In double most of its printed tables still agree digit by digit; where its arithmetic changed a printed digit (the 8-digit sums of the trapezoids and Simpson) the case is a known difference. The removed t-digit machinery is in git history (before branch `topic-navigation`).
+- The book computes in decimal floating point with t significant digits (t = 2 to 4; 8 in book chapter 6). In double most of its printed tables still agree digit by digit; where its arithmetic changed a printed digit (the 8-digit sums of the trapezoids and Simpson) the case is a known difference. The removed t-digit machinery is in git history (before branch `topic-navigation`).
 - Book misprints found so far (kept as known differences or documented in tests): book ch. 3 Table 1.1 M₈; book ch. 4 Ex. 3.1 takes cos 4.5 as positive; book ch. 6 Simpson bound 2.792528e-6 for 2.7925314e-6.
 
 ## Gotchas
