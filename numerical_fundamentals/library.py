@@ -23,7 +23,7 @@ import numpy as np
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, ODEProblem, RepresentationProblem, RootProblem)
+                                             NonlinearSystemProblem, ODEProblem, RootProblem)
 
 SAME, REFERENCE = "same", "reference"
 
@@ -70,7 +70,7 @@ def scipy_available() -> bool:
     return True
 
 def library_check(case: Case) -> LibraryCheck | None:
-    """The library counterpart of a case, or None when there is none (a series summed term by term) or SciPy is
+    """The library counterpart of a case, or None when there is none (a method without a library counterpart) or SciPy is
     missing."""
     builder = CHECKS.get(case.method)
     if builder is None or not scipy_available():
@@ -85,15 +85,6 @@ def _plain(value):
     if isinstance(value, (tuple, list)):
         return tuple(_plain(v) for v in value)
     return float(value)
-
-# ------------------------------------------------------------------------------
-# Appendix
-# ------------------------------------------------------------------------------
-def _representation(case, problem: RepresentationProblem, ours):
-    if problem.base != 2 or problem.digits != 24:
-        return None
-    return LibraryCheck("numpy.float32", "IEEE single precision: 24 binary digits with rounding to nearest, the system of this "
-                        "case.", SAME, float(np.float32(float(problem.value))), ours)
 
 # ------------------------------------------------------------------------------
 # Chapter 2
@@ -245,8 +236,7 @@ def _ode(case, problem: ODEProblem, ours):
                         "Prince) that chooses its own step to meet a tolerance: the reference; the difference is our "
                         "method's error at t_F.", REFERENCE, end, ours, exact)
 
-CHECKS = {"represent_in_base": _representation,
-          "fixed_point": _root, "newton": _root, "secant": _root, "newton_system": _newton_system,
+CHECKS = {"fixed_point": _root, "newton": _root, "secant": _root, "newton_system": _newton_system,
           "gaussian_elimination": _linear, "lu_decomposition": _linear, "cholesky": _linear,
           "normal_equations": _least_squares, "vandermonde": _interpolation, "lagrange": _interpolation,
           "trapezoidal": _integration, "simpson": _integration, "gauss_legendre": _integration,

@@ -12,8 +12,7 @@ from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, ODEProblem, RepresentationProblem, RootProblem,
-                                             SeriesProblem)
+                                             NonlinearSystemProblem, ODEProblem, RootProblem)
 
 @dataclass(frozen=True)
 class Equation:
@@ -23,12 +22,6 @@ class Equation:
 
 def problem_equations(case: Case) -> list[Equation]:
     problem = case.problem
-    if isinstance(problem, SeriesProblem):
-        return [Equation("taylor_series", rf"$e^x = \sum_{{k=0}}^{{{problem.terms - 1}}} \frac{{x^k}}{{k!}},\quad x = {problem.x:g}$",
-                         "The Taylor series of the exponential, cut after n terms.")]
-    if isinstance(problem, RepresentationProblem):
-        return [Equation("normalized", rf"$x = {problem.value} \;\to\; \pm 0.d_1 d_2 \ldots d_{{{problem.digits}}} \times {problem.base}^e$",
-                         "The number to write in base B with t digits.")]
     if isinstance(problem, LinearSystemProblem):
         return [Equation("linear_system", rf"$A\,x = b,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
                          "n linear equations in n unknowns, with a unique solution when det(A) is not zero.")]
@@ -77,10 +70,6 @@ CONDITION = Equation("condition_number", r"$\kappa(A) = \|A\|_\infty\,\|A^{-1}\|
                      "How much a relative change of the data can grow in the solution, whatever the method.")
 
 METHOD_EQUATIONS = {
-    "represent_in_base": [Equation("digits", r"$d_k = \lfloor B\,m_k \rfloor,\quad m_{k+1} = B\,m_k - d_k$",
-                                   "Each multiplication of the mantissa by B gives the next digit.")],
-    "exponential_series": [Equation("partial_sums", r"$S_k = S_{k-1} + \frac{x^k}{k!},\qquad \frac{x^k}{k!} = \frac{x^{k-1}}{(k-1)!}\cdot\frac{x}{k}$",
-                                    "Each term from the previous one; each partial sum in double.")],
     "fixed_point": [Equation("iteration", r"$x_{n+1} = \varphi(x_n)$", "Apply phi to the last iterate."),
                     Equation("contraction", r"$k = \max_I |\varphi'(x)| < 1$", "Theorem 3.1: phi must shrink distances on I.")],
     "newton": [Equation("newton", r"$x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}$", "The root of the tangent at x_n.")],
@@ -127,10 +116,6 @@ ORDER = Equation("observed_order", r"$p \approx \frac{\ln(e_{n+1}/e_n)}{\ln(e_n/
 CERTIFICATE = Equation("certificate", r"$f(\tilde{x} - \varepsilon)\,f(\tilde{x} + \varepsilon) < 0$",
                        "A sign change around x-tilde proves the error is below epsilon.")
 RESULT_EQUATIONS = {
-    "represent_in_base": [Equation("representation_error", r"$|x - fl(x)| \leq \frac{1}{2}B^{e-t}\ \mathrm{(round)},\ B^{e-t}\ \mathrm{(chop)}$",
-                                   "The representation error is at most half the spacing (a whole spacing when chopping).")],
-    "exponential_series": [Equation("cancellation", r"$|e^x - S_n| \approx u\,\max_k \frac{|x|^k}{k!}\quad (u = 2^{-53})$",
-                                    "The rounding of the largest term survives to the end of the sum.")],
     "fixed_point": [Equation("corollary", r"$|\bar{x} - x_n| \leq \frac{k}{1-k}\,|x_n - x_{n-1}|$",
                              "Corollary 3.1: the step size bounds the error when k < 1.")],
     "newton": [Equation("quadratic", r"$e_{n+1} \approx \frac{|f''(\bar{x})|}{2\,|f'(\bar{x})|}\,e_n^2$",

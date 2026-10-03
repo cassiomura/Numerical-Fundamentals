@@ -76,8 +76,7 @@ def window(qt_app, tmp_path):
 def test_opens_on_the_overview_of_the_first_chapter(window):
     from numerical_fundamentals.gui.main_window import PAGE_OVERVIEW
     assert window.chapter == 2 and window.stack.currentIndex() == PAGE_OVERVIEW
-    assert list(window.chapter_actions) == [2, 3, 4, 5, 6, 7, 1]               # floating point is the appendix, last
-    assert window.chapter_actions[1].text().startswith("Appendix")
+    assert list(window.chapter_actions) == [2, 3, 4, 5, 6, 7]
 
 def test_the_column_lists_overview_topics_and_compare(window):
     from numerical_fundamentals.gui.widgets import TopicList
@@ -133,9 +132,6 @@ def test_compare_views(window):
     robustness = window.compare_tabs.widget(2)
     assert window.compare_tabs.tabText(2) == "Robustness"
     assert robustness.findChildren(BookTable) and not robustness.findChildren(PlotCanvas)
-    window.select_chapter(1)
-    keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
-    assert TopicList.COMPARE not in keys                                       # the appendix has no Compare
 
 def test_theory_and_note(window):
     from numerical_fundamentals.gui.widgets import Illustration

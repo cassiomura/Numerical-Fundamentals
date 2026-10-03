@@ -9,8 +9,8 @@ and the mouse: gui/explorer_views.py). One Exploration per topic, built from the
 example open; a topic's variants share its view when they share its method.
 """
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.explorers import (floating_point, integration, interpolation, least_squares, linear_systems,
-                                               ode, roots)
+from numerical_fundamentals.explorers import (integration, interpolation, least_squares, linear_systems, ode,
+                                               roots)
 from numerical_fundamentals.explorers.base import Exploration
 
 EXPLORATIONS = {
@@ -32,8 +32,6 @@ EXPLORATIONS = {
     "hermite": interpolation.HermiteExploration,
     "euler": ode.MarchExploration,
     "runge_kutta": ode.MarchExploration,
-    "representation": floating_point.RepresentationExploration,
-    "cancellation": floating_point.CancellationExploration,
 }
 
 def exploration_for(topic: str, case: Case) -> Exploration | None:

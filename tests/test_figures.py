@@ -85,7 +85,3 @@ def test_views_depend_on_the_size_of_the_system():
 def test_matrix_view_shows_the_stored_multipliers():
     texts = [t.get_text() for t in draw("Gauss_partial_pivoting", 3, "Matrix").axes[0].texts]
     assert {"27", "0.8148", "0.03704"} <= set(texts)
-
-def test_the_series_view_shows_terms_far_above_the_sum():
-    ax = draw("Cancellation_exp_minus_20", 1, "Terms").axes[0]
-    assert ax.get_yscale() == "log" and ax.get_ylim()[1] > 1e7

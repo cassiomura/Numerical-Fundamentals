@@ -14,8 +14,7 @@ from numerical_fundamentals.cases import Case
 from numerical_fundamentals.convergence import method_order
 from numerical_fundamentals.library import CHECKS, describe, library_check, scipy_available
 from numerical_fundamentals.linear_systems import SingularMatrixError, condition_number
-from numerical_fundamentals.problems import InterpolationProblem, LinearSystemProblem, ODEProblem, SeriesProblem
-from numerical_fundamentals.records.floating_point import Representation
+from numerical_fundamentals.problems import InterpolationProblem, LinearSystemProblem, ODEProblem
 from numerical_fundamentals.results import MethodResult
 
 def _finite_decimal(value: Fraction) -> bool:
@@ -46,11 +45,7 @@ ITERATION_COUNTED = {"newton_system"}    # row 0 of their tables is x^(0)
 
 def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
     value = result.value
-    if isinstance(value, Representation):
-        text = f"{'-' if value.sign < 0 else ''}0.{''.join(str(d) for d in value.digits)} × {case.problem.base}^{value.exponent} " \
-               f"= {format_number(value.value)}" + (" (exact)" if value.exact else "")
-    else:
-        text = "none" if value is None else format_number(value)
+    text = "none" if value is None else format_number(value)
     stop = result.stop_reason.text.removeprefix("Stopped: ")       # the label already says it
     lines = [("Result", text), ("Stopped", stop[:1].upper() + stop[1:])]
     if result.steps and "det" in result.steps[-1]:
@@ -62,8 +57,6 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
                                    "data can be lost"))
         except SingularMatrixError:
             lines.append(("κ∞(A)", "∞ (A is singular)"))
-    if isinstance(case.problem, SeriesProblem) and result.steps:
-        lines.append(("Largest term", f"{result.steps[-1]['largest']:.3g}, against e^x = {case.problem.exact:.3g}"))
     if case.method == "vandermonde" and result.steps:
         coefficients = result.steps[-1]["coefficients"]
         lines.append(("p(x)", polynomial_text(coefficients)))
@@ -144,11 +137,7 @@ def digit_spans(text: str, correct: int) -> list[tuple[str, bool]]:
 
 def _reference(case: Case, result: MethodResult) -> tuple[object, str] | None:
     """The true answer of the case and where it comes from: the exact solution, or the library in double."""
-    problem, value = case.problem, result.value
-    if isinstance(problem, SeriesProblem):
-        return problem.exact, "e^x"
-    if isinstance(value, Representation):
-        return float(case.problem.value), "the decimal number"
+    problem = case.problem
     exact = getattr(problem, "exact", None)
     if exact is not None and not isinstance(problem, ODEProblem):
         return (tuple(exact) if isinstance(exact, (tuple, list)) else float(exact)), "the exact value"
@@ -170,8 +159,6 @@ def result_digits(case: Case, result: MethodResult, ok_color: str, wrong_color: 
         return None
     reference = _reference(case, result)
     value = result.value
-    if isinstance(value, Representation):
-        value = value.value
     if reference is None:
         return None
     truth, source = reference

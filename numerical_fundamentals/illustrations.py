@@ -21,7 +21,6 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyArrowPatch, Polygon
 
-from numerical_fundamentals.floating_point import exponential_series
 from numerical_fundamentals.integration import legendre, legendre_rule
 from numerical_fundamentals.interpolation import horner, lagrange, lagrange_basis, vandermonde
 from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
@@ -388,48 +387,6 @@ def _runge_kutta(ax) -> None:
     _label(ax, h / 2, 0.8, r"$t_l + h/2$", GREY, 12, ha="center")
     _label(ax, h, 0.8, r"$t_l + h$", GREY, 12, ha="center")
 
-# ------------------------------------------------------------------------------ appendix: floating point
-def _representation(ax) -> None:
-    _plane(ax, (-0.15, 4.4), (-1.1, 1.3), axes=False)
-    ax.plot([0, 4.3], [0, 0], color=GREY, lw=1.2)
-    numbers = sorted({m / 8 * 2.0 ** e for e in range(-2, 4) for m in range(4, 8)} | {4.0})
-    for x in numbers:
-        if x <= 4.0:
-            ax.plot([x, x], [-0.15, 0.15], color=TEAL, lw=1.8)
-    for power in (0.5, 1.0, 2.0, 4.0):
-        _label(ax, power, -0.5, f"{power:g}", WHITE, 12, ha="center")
-    for low, gap in ((1.0, 0.25), (2.0, 0.5)):
-        ax.annotate("", xy=(low, 0.45), xytext=(low + gap, 0.45),
-                    arrowprops=dict(arrowstyle="<->", color=GOLD, lw=1.4))
-        _label(ax, low + gap / 2, 0.58, f"{gap:g}", GOLD, 11, ha="center")
-    x = 1.2
-    _dot(ax, x, 0, YELLOW, 7)
-    _arrow(ax, (x, -0.05), (1.25, -0.05), RED, 1.2)
-    _label(ax, x - 0.05, 0.85, r"$x \mapsto fl(x)$", YELLOW, 12, ha="center")
-
-def _cancellation(ax) -> None:
-    sums = exponential_series(-20.0, 90)
-    terms = [20.0 ** k / math.factorial(k) for k in range(len(sums))]
-    ks = np.arange(len(terms))
-    ax.set_facecolor(BACKGROUND)
-    ax.set_yscale("log")
-    ax.set_xlim(-2, 92)
-    ax.set_ylim(1e-12, 1e10)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    ax.minorticks_off()
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    ax.plot(ks, terms, color=BLUE, lw=2.4)
-    ax.plot(ks, [abs(s) if s != 0 else np.nan for s in sums], color=YELLOW, lw=1.6)
-    exact = math.exp(-20)
-    ax.axhline(exact, color=TEAL, lw=1.6, ls=(0, (4, 3)))
-    ax.axhline(max(terms) * 2.0 ** -53, color=RED, lw=1.4, ls=(0, (2, 2)))
-    _label(ax, 28, 1e8, r"$|x^k / k!|$", BLUE, 12)
-    _label(ax, 0, 1e-11, r"$e^{-20} \approx 2 \times 10^{-9}$", TEAL, 12)
-    _label(ax, 0, 4e-8, r"$u \cdot \max_k |x^k/k!|$", RED, 12)
-    _label(ax, 88, 4e-8, r"$|S_k|$", YELLOW, 12, ha="right")
-
 ILLUSTRATIONS = {
     "fixed_point": Illustration("Converging is contracting", r"$x_{n+1} = \varphi(x_n),\quad |\varphi'| \leq k < 1$", _fixed_point),
     "newton": Illustration("Follow the tangent to zero", r"$x_{n+1} = x_n - \dfrac{f(x_n)}{f'(x_n)}$", _newton),
@@ -460,10 +417,6 @@ ILLUSTRATIONS = {
     "euler": Illustration("Follow the slope, step by step", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$", _euler),
     "runge_kutta": Illustration("Four slopes in one step", r"$y_{l+1} = y_l + \dfrac{h}{6}\,(K_1 + 2K_2 + 2K_3 + K_4)$",
                                 _runge_kutta),
-    "representation": Illustration("The gaps double with each power of 2",
-                                   r"$x = \pm\,(0.d_1 d_2 \ldots d_t)_2 \times 2^e,\qquad |x - fl(x)| \leq u\,|x|$",
-                                   _representation),
-    "cancellation": Illustration("Huge terms, tiny sum", r"$\sum_k \dfrac{(-20)^k}{k!} = e^{-20}$", _cancellation),
 }
 
 def draw_illustration(figure: Figure, topic: str, title_size: float = 13, caption_size: float = 13,

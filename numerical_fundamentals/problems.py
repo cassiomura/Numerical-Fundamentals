@@ -5,23 +5,8 @@
 # ==============================================================================
 """The data of each kind of problem, as read from a case (immutable, IEEE double)."""
 from dataclasses import dataclass
-from fractions import Fraction
 
 from numerical_fundamentals.expressions import Expression
-
-@dataclass(frozen=True)
-class RepresentationProblem:
-    """Appendix: a decimal number written in base B with t digits (Fraction: its exact value, 0.1 = 1/10)."""
-    value: Fraction
-    base: int
-    digits: int
-
-@dataclass(frozen=True)
-class SeriesProblem:
-    """Appendix: a function summed by its Taylor series in double, term by term."""
-    x: float
-    terms: int
-    exact: float
 
 @dataclass(frozen=True)
 class RootProblem:

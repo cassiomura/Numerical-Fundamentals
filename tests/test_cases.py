@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from numerical_fundamentals.cases import CHAPTERS, CaseError, load_cases, load_topics, number, read_case
-from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem, RootProblem, SeriesProblem
+from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem, RootProblem
 
 def test_every_case_of_the_built_chapters_loads():
     for chapter in CHAPTERS:
@@ -18,10 +18,16 @@ def test_every_case_of_the_built_chapters_loads():
         assert len({c.name for c in cases}) == len(cases)
 
 def test_problem_kinds():
-    assert all(isinstance(c.problem, SeriesProblem) for c in load_cases(1) if c.method == "exponential_series")
     assert all(isinstance(c.problem, (RootProblem, NonlinearSystemProblem)) for c in load_cases(2))
     assert all(isinstance(c.problem, LinearSystemProblem) for c in load_cases(3))
-    assert set(CHAPTERS) == {1, 2, 3, 4, 5, 6, 7}
+    assert set(CHAPTERS) == {2, 3, 4, 5, 6, 7}
+
+def test_floating_point_is_not_in_the_app():
+    """The user removed the floating point appendix (2026-10-03): no folder, no method, no problem kind."""
+    from numerical_fundamentals.cases import CASES_DIR, METHOD_PROBLEMS, PROBLEM_KEYS
+    assert not (CASES_DIR / "ch1_floating_point").exists()
+    assert not {"represent_in_base", "exponential_series"} & set(METHOD_PROBLEMS)
+    assert not {"representation", "series"} & set(PROBLEM_KEYS)
 
 def test_numbers_may_be_written_as_expressions():
     assert number("pi/4") == pytest.approx(0.7853981633974483)
@@ -56,7 +62,7 @@ def test_a_good_file(tmp_path):
 @pytest.mark.parametrize("change, message", [
     (("order = 1", "ordr = 1"), "ordr"),                                  # unknown key
     (('name = "newton"', 'name = "newtn"'), "newtn"),                     # unknown method
-    (('kind = "root"', 'kind = "series"'), "series"),                     # method / problem mismatch
+    (('kind = "root"', 'kind = "integration"'), "integration"),               # method / problem mismatch
     (("precision = 0.01", "precison = 0.01"), "precison"),                # unknown parameter
     (('kind = "verified"', 'kind = "ok"'), "ok"),                         # unknown note kind
     (('f = "x^2 - 5"', 'f = "x^0.5"'), "integer powers"),                 # bad expression

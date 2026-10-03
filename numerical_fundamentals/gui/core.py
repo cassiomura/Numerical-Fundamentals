@@ -30,25 +30,6 @@ class CoreCard:
     notes: tuple[tuple[str, tuple[str, ...]], ...] = ()   # extra asides before "In a finite element solver": (title, paragraphs)
 
 CORE_CARDS = {
-    1: CoreCard(1, "Appendix: floating point", (
-        CoreItem("representation", "Finitely many numbers",
-                 "Know how much error every number carries before any computation starts.",
-                 (r"$u = 2^{-t} \approx 1.1 \times 10^{-16}\quad (t = 53)$",),
-                 "A computer keeps a fixed number of binary digits, so only finitely many numbers exist, equally spaced "
-                 "inside each power of 2: the gaps double from one power to the next, as the picture shows. Every real "
-                 "number is rounded to its nearest neighbour, with a relative error of at most u; even 0.1 is stored rounded."),
-        CoreItem("cancellation", "Subtraction loses the shared digits",
-                 "Recognize the one operation that destroys accuracy, and rearrange a formula to avoid it.",
-                 (r"$fl(a \circ b) = (a \circ b)(1 + \epsilon),\quad |\epsilon| \leq u$",),
-                 "Each operation is nearly exact, but subtracting two nearly equal numbers keeps only the digits where "
-                 "they differ. The series of e^(-20) adds terms as large as 4e7 that cancel down to 2e-9: the rounding "
-                 "errors of the huge terms are larger than the answer itself."),
-    ), ("Results written in single precision (24 binary digits, u ≈ 6e-8) can agree with a double precision solution to "
-        "about 1e-7 at best: a comparison between solvers cannot ask for more.",
-        "Assembling [K] sums the contributions of every element at each node; a penalty that adds a huge C to a "
-        "diagonal entry loses every digit of K_ii below C · u."),
-        ("Quarteroni 4.5.2: the conditioning of the finite element stiffness matrix decides how much these rounding "
-         "errors are amplified.",)),
     2: CoreCard(2, "Roots of equations", (
         CoreItem("fixed_point", "Converging is contracting",
                  "Solve f(x) = 0 when no formula gives the root, by improving a guess step by step.",

@@ -26,14 +26,6 @@ def step(heading: str, *formulas: str) -> TheoryStep:
     return TheoryStep(heading, formulas)
 
 THEORIES = {
-    "normalized": Theory("Normalized floating point", "A number is kept as a signed mantissa of t digits and an exponent.",
-                         (step("Normalized form", r"$x = \pm 0.d_1 d_2 \ldots d_t \times B^e,\quad d_1 \neq 0,\quad m \leq e \leq M$"),
-                          step("Spacing", r"$\mathrm{inside\ } [B^{e-1},\,B^e):\ \Delta = B^{e-t}$")), "Humes 1.2a"),
-    "digits": Theory("Digits in base B", "Multiplying the mantissa by B moves the next digit before the point.",
-                     (step("Mantissa", r"$m_1 = |x| / B^e \in [B^{-1},\,1)$"),
-                      step("Digits", r"$d_k = \lfloor B\,m_k \rfloor,\quad m_{k+1} = B\,m_k - d_k$")), "Humes 1.2a"),
-    "representation_error": Theory("Representation error", "Rounding moves x to the nearest number of the system.",
-                                   (step("Bound", r"$|x - fl(x)| \leq \frac{1}{2}B^{e-t}$"),), "Humes 1.2a"),
     "root_problem": Theory("Roots of equations", "Two stages: isolate a root in an interval, then refine it by iteration.",
                            (step("Notation", r"$\bar{x}:\ \mathrm{root},\quad \tilde{x}:\ \mathrm{approximation},\quad "
                                              r"|\bar{x} - \tilde{x}| \leq \delta$"),), "Humes 2.1"),
@@ -197,18 +189,6 @@ THEORIES = {
                       (step("Forward and back", r"$n(n-1) + n^2 = 2n^2 - n$"),), "Standard result"),
     "newton_system_quadratic": Theory("Quadratic convergence in R^n", "Near x-bar with J(x-bar) invertible, as in one dimension.",
                                       (step("Error", r"$\|x^{(k+1)} - \bar{x}\| \leq C\,\|x^{(k)} - \bar{x}\|^2$"),), "Standard result"),
-    "taylor_series": Theory("Taylor series of the exponential", "It converges for every x, but for x < 0 its terms alternate in sign.",
-                            (step("Series", r"$e^x = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots$"),
-                             step("Largest term", r"$\frac{|x|^k}{k!}\ \mathrm{grows\ while}\ k < |x|:\ \frac{20^{20}}{20!} \approx 4.3 \times 10^7$")),
-                            "Standard result"),
-    "partial_sums": Theory("Partial sums in double", "Each addition is correct to a relative error u of its result.",
-                           (step("Model", r"$fl(a + b) = (a + b)(1 + \epsilon),\quad |\epsilon| \leq u = 2^{-53} \approx 1.1 \times 10^{-16}$"),),
-                           "Humes 1.2b"),
-    "cancellation": Theory("Cancellation", "Subtracting nearly equal numbers keeps their absolute errors and loses their shared digits.",
-                           (step("Absolute error", r"$|fl(S_k) - S_k| \lesssim u\,|S_k| \lesssim u\,\max_j \frac{|x|^j}{j!}$"),
-                            step("Relative error of the result", r"$\frac{u\,\max_k |x|^k/k!}{e^{x}} = \frac{1.1 \times 10^{-16} \cdot 4.3 \times 10^7}{2.1 \times 10^{-9}} \approx 2$"),
-                            step("Remedy", r"$e^{-20} = 1 / e^{20}:\ \mathrm{all\ terms\ positive,\ no\ cancellation}$")),
-                           "Standard result"),
     "condition_number": Theory("Condition number", "A property of the problem, not of the method: it bounds how errors in the data grow.",
                                (step("Perturbed system", r"$A\,(x + \delta x) = b + \delta b \;\Rightarrow\; \delta x = A^{-1}\,\delta b$"),
                                 step("Bound", r"$\frac{\|\delta x\|}{\|x\|} \leq \|A\|\,\|A^{-1}\|\,\frac{\|\delta b\|}{\|b\|} = \kappa(A)\,\frac{\|\delta b\|}{\|b\|}$"),

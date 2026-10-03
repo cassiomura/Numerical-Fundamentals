@@ -21,7 +21,6 @@ from numerical_fundamentals import integration, interpolation, linear_systems
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
 from numerical_fundamentals.convergence import STARTING_POINTS, errors, method_order
 from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.records import floating_point as floating_point_records
 from numerical_fundamentals.records import integration as integration_records
 from numerical_fundamentals.records import interpolation as interpolation_records
 from numerical_fundamentals.records import least_squares as least_squares_records
@@ -31,7 +30,6 @@ from numerical_fundamentals.records import roots as root_records
 from numerical_fundamentals.results import Column, IterationTable, MethodResult
 
 METHODS: dict[str, Callable] = {
-    "represent_in_base": floating_point_records.represent_in_base, "exponential_series": floating_point_records.exponential_series,
     "fixed_point": root_records.fixed_point, "newton": root_records.newton, "secant": root_records.secant,
     "newton_system": root_records.newton_system, "gaussian_elimination": linear_records.gaussian_elimination,
     "lu_decomposition": linear_records.lu_decomposition, "cholesky": linear_records.cholesky,
@@ -40,7 +38,6 @@ METHODS: dict[str, Callable] = {
     "gauss_legendre": integration_records.gauss_legendre, "normal_equations": least_squares_records.normal_equations,
     "euler": ode_records.euler, "heun": ode_records.heun, "runge_kutta4": ode_records.runge_kutta4}
 METHOD_TITLES = {
-    "represent_in_base": "Representation in base B", "exponential_series": "Taylor series term by term",
     "fixed_point": "Fixed-point iteration", "newton": "Newton's method", "secant": "Secant method",
     "newton_system": "Newton's method for systems", "gaussian_elimination": "Gaussian elimination",
     "lu_decomposition": "PA = LU", "cholesky": "Cholesky, A = LLᵀ", "vandermonde": "Vandermonde system",
@@ -55,8 +52,6 @@ def run_case(case: Case, **overrides) -> MethodResult:
 # Answer keys and notes
 # ------------------------------------------------------------------------------
 def final_value(result: MethodResult):
-    if isinstance(result.value, floating_point_records.Representation):
-        return result.value.value
     return result.value
 
 def _is_number(value) -> bool:

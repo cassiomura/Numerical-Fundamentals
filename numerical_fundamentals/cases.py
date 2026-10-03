@@ -14,13 +14,11 @@ validated when read; a mistake is refused with the file's path.
 """
 import tomllib
 from dataclasses import dataclass
-from fractions import Fraction
 from pathlib import Path
 
 from numerical_fundamentals.expressions import ExpressionError, parse
 from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, ODEProblem, RepresentationProblem, RootProblem,
-                                             SeriesProblem)
+                                             NonlinearSystemProblem, ODEProblem, RootProblem)
 
 CASES_DIR = Path(__file__).resolve().parents[1] / "cases"
 
@@ -29,7 +27,7 @@ class CaseError(ValueError):
 
 @dataclass(frozen=True)
 class Chapter:
-    number: int                 # the chapter of the book (1, floating point, is shown as the appendix)
+    number: int                 # the chapter of the book: the folder's number and the key of CORE_CARDS
     folder: str
     title: str
     label: str                  # what the chapter bar shows before the title
@@ -37,8 +35,7 @@ class Chapter:
 CHAPTERS = {c.number: c for c in (
     Chapter(2, "ch2_roots", "Roots of equations", "1"), Chapter(3, "ch3_linear_systems", "Linear systems", "2"),
     Chapter(4, "ch4_least_squares", "Least squares", "3"), Chapter(5, "ch5_interpolation", "Interpolation", "4"),
-    Chapter(6, "ch6_integration", "Numerical integration", "5"), Chapter(7, "ch7_ode", "Ordinary differential equations", "6"),
-    Chapter(1, "ch1_floating_point", "Floating point", "Appendix"))}
+    Chapter(6, "ch6_integration", "Numerical integration", "5"), Chapter(7, "ch7_ode", "Ordinary differential equations", "6"))}
 
 NOTE_KINDS = ("verified", "known_difference", "expected_failure")
 
@@ -79,15 +76,14 @@ class Topic:
     variants: tuple[str, ...]            # other cases that show something new about the topic
     planned: bool                        # announced (it is in the course syllabus) but not built yet
 
-METHOD_PROBLEMS = {"represent_in_base": "representation", "exponential_series": "series", "fixed_point": "root",
+METHOD_PROBLEMS = {"fixed_point": "root",
                    "newton": "root", "secant": "root", "newton_system": "nonlinear_system",
                    "gaussian_elimination": "linear_system", "lu_decomposition": "linear_system",
                    "cholesky": "linear_system",
                    "vandermonde": "interpolation", "lagrange": "interpolation",
                    "trapezoidal": "integration", "simpson": "integration", "gauss_legendre": "integration",
                    "normal_equations": "least_squares", "euler": "ode", "heun": "ode", "runge_kutta4": "ode"}
-METHOD_PARAMETERS = {"represent_in_base": set(), "exponential_series": set(),
-                     "fixed_point": {"precision", "max_iterations", "contraction"},
+METHOD_PARAMETERS = {"fixed_point": {"precision", "max_iterations", "contraction"},
                      "newton": {"precision", "max_iterations"}, "secant": {"precision", "max_iterations"},
                      "newton_system": {"precision", "max_iterations"}, "gaussian_elimination": {"pivoting"},
                      "lu_decomposition": set(), "cholesky": set(),
@@ -107,9 +103,7 @@ METHOD_REQUIRES = {"fixed_point": (("phi", "x0"), ("precision",)),
                    "runge_kutta4": (("F", "interval", "y0"), ("steps",))}
 PIVOTING = ("none", "partial")
 TOP_KEYS = {"order", "title", "source", "problem", "method", "answer_key", "note"}
-PROBLEM_KEYS = {"representation": {"kind", "value", "base", "digits"},
-                "series": {"kind", "x", "terms", "exact"},
-                "root": {"kind", "variable", "f", "df", "d2f", "phi", "dphi", "interval", "x0", "x1", "exact"},
+PROBLEM_KEYS = {"root": {"kind", "variable", "f", "df", "d2f", "phi", "dphi", "interval", "x0", "x1", "exact"},
                 "linear_system": {"kind", "A", "b", "exact", "x0"},
                 "nonlinear_system": {"kind", "variables", "F", "J", "x0", "exact"},
                 "interpolation": {"kind", "nodes", "values", "slopes", "point", "f", "max_derivative"},
@@ -159,10 +153,6 @@ def build_problem(table: dict):
     if kind not in PROBLEM_KEYS:
         raise ValueError(f"unknown problem kind {kind!r} (allowed: {', '.join(PROBLEM_KEYS)})")
     _unknown(table, PROBLEM_KEYS[kind], "[problem]")
-    if kind == "representation":
-        return RepresentationProblem(Fraction(str(table["value"])), int(table["base"]), int(table["digits"]))
-    if kind == "series":
-        return SeriesProblem(number(table["x"]), int(table["terms"]), number(table["exact"]))
     if kind == "linear_system":
         A = _matrix(table["A"], "A")
         b = _vector(table["b"], "b")

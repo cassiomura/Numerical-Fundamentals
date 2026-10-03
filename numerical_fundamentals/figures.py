@@ -23,7 +23,6 @@ from numerical_fundamentals.cases import Case
 from numerical_fundamentals.interpolation import lagrange, lagrange_basis
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, GRID, PURPLE, RED, TEAL, WHITE, YELLOW
 from numerical_fundamentals.problems import InterpolationProblem, ODEProblem
-from numerical_fundamentals.records.floating_point import Representation
 from numerical_fundamentals.records.interpolation import polynomial
 from numerical_fundamentals.results import MethodResult
 
@@ -38,7 +37,7 @@ def _heading_family(colors: dict) -> str:
     wanted = colors.get("heading_font")
     names = {f.name for f in font_manager.fontManager.ttflist}
     return wanted if wanted in names else "DejaVu Sans"
-VIEWS = {"represent_in_base": ("Number line",), "exponential_series": ("Terms",), "fixed_point": ("Cobweb", "Error"),
+VIEWS = {"fixed_point": ("Cobweb", "Error"),
          "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",), "cholesky": ("Matrix",),
          "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
@@ -146,30 +145,6 @@ def _draw_error(ax, case, result, step, colors) -> None:
         ax.semilogy([p[0] for p in pairs], [p[1] for p in pairs], "o-", color=colors["curve"], markersize=4)
     ax.set_xlabel("n", color=colors["muted"])
     ax.set_ylabel(r"$|\bar{x} - x_n|$", color=colors["muted"])
-
-def _draw_number_line(ax, case, result, step, colors) -> None:
-    ax.get_yaxis().set_visible(False)
-    if isinstance(result.value, Representation):
-        problem = case.problem
-        spacing = float(problem.base) ** (result.value.exponent - problem.digits)
-        center = float(result.value.value)
-        for k in range(-4, 5):
-            ax.axvline(center + k * spacing, color=colors["past"], linewidth=1)
-        ax.axvline(float(problem.value), color=colors["highlight"], linewidth=1.5, label="x")
-        ax.axvline(center, color=colors["accent"], linewidth=2, label="fl(x)")
-        ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
-
-def _draw_terms(ax, case, result, step, colors) -> None:
-    """|x^k / k!| and |S_k| against k on a log scale, with e^x: the terms dwarf the sum they cancel down to."""
-    rows = result.table.rows[: step + 1]
-    ks = [row[0] for row in rows]
-    ax.semilogy(ks, [abs(row[1]) or np.nan for row in rows], "o-", color=colors["curve"], markersize=3, linewidth=1,
-                label=r"$|x^k / k!|$")
-    ax.semilogy(ks, [abs(row[2]) or np.nan for row in rows], "s-", color=colors["highlight"], markersize=3, linewidth=1,
-                label=r"$|S_k|$")
-    ax.axhline(abs(case.problem.exact), color=colors["muted"], linestyle="--", linewidth=1, label=r"$e^x$")
-    ax.set_xlabel("k", color=colors["muted"])
-    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
 # ------------------------------------------------------------------------------
 # Chapter 3 (and Newton for systems): matrices, the 2 x 2 lines, errors, betas
@@ -521,7 +496,6 @@ def views(case: Case) -> tuple[str, ...]:
 
 DRAWERS = {"Cobweb": _draw_cobweb, "Tangents": _draw_tangents,
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
-           "Number line": _draw_number_line, "Terms": _draw_terms,
            "Matrix": _draw_matrix, "Lines": _draw_lines, "Curves": _draw_curves,
            "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule, "Fit": _draw_fit,
            "Residual": _draw_residual, "Solution": _draw_solution, "Phase": _draw_phase}
@@ -531,7 +505,7 @@ def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, 
     last = step_count(result) - 1
     step = last if step is None else max(0, min(step, last))
     ax = _axes(figure, colors, f"{view}, step {step + 1} of {last + 1}")     # the case's title is in the view bar
-    if not result.steps and view != "Number line":
+    if not result.steps:
         ax.text(0.5, 0.5, result.stop_reason.text, ha="center", va="center", transform=ax.transAxes, color=colors["muted"])
         return
     if view == "Error" and case.method in VECTOR_METHODS:

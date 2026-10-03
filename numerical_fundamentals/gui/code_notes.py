@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
-from numerical_fundamentals import floating_point, integration, interpolation, least_squares, linear_systems, ode, roots
+from numerical_fundamentals import integration, interpolation, least_squares, linear_systems, ode, roots
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,20 +50,6 @@ ELIMINATION = (
 MARCH = part("March in time", "Advance t and keep (t, y) of every step.", "solution.append((t, y))")
 
 METHOD_CODE = {
-    "represent_in_base": MethodCode((floating_point.represent_in_base,), (
-        part("Exact value", "0.1 is taken as 1/10, not as the double nearest to it.", "m = abs(Fraction(x))"),
-        part("Normalize", "Bring the mantissa into [1/B, 1), counting the exponent e.", "m, e = m / base, e + 1", "m, e = m * base, e - 1"),
-        part("Keep t digits", "The first t digits of the mantissa as an integer N; what is left is the rest.",
-             "scaled = m * base ** digits", "N = math.floor(scaled)"),
-        part("Round to nearest, ties to even", "IEEE 754 rounding: up when the rest exceeds one half, or equals it with N odd.",
-             "if rest > Fraction(1, 2)"),
-        part("fl(x)", "N units of the last place B^(e-t).", "return N * Fraction(base) ** (e - digits)"),
-    )),
-    "exponential_series": MethodCode((floating_point.exponential_series,), (
-        part("Next term", "x^k/k! from the previous term: one multiplication and one division.", "term = term * x / k"),
-        part("Partial sum", "Each sum is correct to a relative error u of itself, but the terms it adds are far larger.",
-             "total = total + term"),
-    )),
     "fixed_point": MethodCode((roots.fixed_point,), (
         part("Iteration", "Apply φ to the last iterate.", "x_new = phi(x)"),
         part("Corollary 3.1", "With k = max|φ′| < 1 the error is at most k/(1 − k) times the last step.",
