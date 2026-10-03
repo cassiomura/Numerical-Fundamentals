@@ -20,8 +20,9 @@ from pathlib import Path
 
 from numerical_fundamentals.arithmetic import Rounding
 from numerical_fundamentals.expressions import ExpressionError, parse
-from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, RepresentationProblem, RootProblem, SystemProblem)
+from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LeastSquaresProblem,
+                                             LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem, RootProblem,
+                                             SystemProblem)
 
 CASES_DIR = Path(__file__).resolve().parents[1] / "cases"
 
@@ -78,7 +79,7 @@ METHOD_PROBLEMS = {"evaluate_stepwise": "expression", "represent_in_base": "repr
                    "lu_decomposition": "linear_system", "iterative_refinement": "linear_system", "inverse": "linear_system",
                    "gauss_seidel": "linear_system", "jacobi": "linear_system", "sassenfeld": "linear_system",
                    "vandermonde": "interpolation", "lagrange": "interpolation", "trapezoidal": "integration",
-                   "simpson": "integration", "gauss_legendre": "integration"}
+                   "simpson": "integration", "gauss_legendre": "integration", "normal_equations": "least_squares"}
 METHOD_PARAMETERS = {"evaluate_stepwise": set(), "represent_in_base": set(), "enumerate_system": set(),
                      "isolate_by_table": set(), "bisection": {"precision", "max_iterations"},
                      "fixed_point": {"precision", "max_iterations", "contraction"},
@@ -88,7 +89,7 @@ METHOD_PARAMETERS = {"evaluate_stepwise": set(), "represent_in_base": set(), "en
                      "lu_decomposition": set(), "iterative_refinement": {"precision", "max_iterations"}, "inverse": set(),
                      "gauss_seidel": {"precision", "max_iterations"}, "jacobi": {"precision", "max_iterations"},
                      "sassenfeld": set(), "vandermonde": set(), "lagrange": set(), "trapezoidal": {"subintervals"},
-                     "simpson": {"subintervals"}, "gauss_legendre": {"points"}}
+                     "simpson": {"subintervals"}, "gauss_legendre": {"points"}, "normal_equations": set()}
 # what each method cannot run without: problem fields and [method] parameters
 METHOD_REQUIRES = {"isolate_by_table": (("points",), ()), "bisection": (("interval",), ("precision",)),
                    "fixed_point": (("phi", "x0"), ("precision",)), "fixed_point_prescribed_precision": (("phi", "x0"), ("delta",)),
@@ -99,7 +100,7 @@ METHOD_REQUIRES = {"isolate_by_table": (("points",), ()), "bisection": (("interv
                    "gauss_seidel": (("A", "b"), ("precision",)), "jacobi": (("A", "b"), ("precision",)),
                    "sassenfeld": (("A",), ()), "vandermonde": (("nodes", "point"), ()), "lagrange": (("nodes", "point"), ()),
                    "trapezoidal": (("f", "interval"), ("subintervals",)), "simpson": (("f", "interval"), ("subintervals",)),
-                   "gauss_legendre": (("f", "interval"), ("points",))}
+                   "gauss_legendre": (("f", "interval"), ("points",)), "normal_equations": (("basis",), ())}
 PIVOTING = ("none", "partial")
 TOP_KEYS = {"order", "title", "source", "problem", "method", "arithmetic", "answer_key", "note"}
 PROBLEM_KEYS = {"expression": {"kind", "expression", "variables", "values", "exact"},
@@ -109,7 +110,8 @@ PROBLEM_KEYS = {"expression": {"kind", "expression", "variables", "values", "exa
                 "linear_system": {"kind", "A", "b", "exact", "x0"},
                 "nonlinear_system": {"kind", "variables", "F", "J", "x0", "exact"},
                 "interpolation": {"kind", "nodes", "values", "slopes", "point", "f", "max_derivative"},
-                "integration": {"kind", "f", "interval", "exact", "max_derivative"}}
+                "integration": {"kind", "f", "interval", "exact", "max_derivative"},
+                "least_squares": {"kind", "basis", "x", "y", "f", "interval"}}
 ARITHMETIC_KEYS = {"base", "digits", "rounding", "min_exponent", "max_exponent"}     # or exact = true alone
 ANSWER_KEYS = {"columns", "rows", "value", "tolerance", "complete"}
 NOTE_KEYS = {"kind", "summary", "details"}
@@ -190,6 +192,19 @@ def build_problem(table: dict):
         return NonlinearSystemProblem(F, J, names, tuple(number(v) for v in table["x0"]), exact)
     if kind == "interpolation":
         return _interpolation(table)
+    if kind == "least_squares":
+        basis = tuple(parse(g, ("x",)) for g in table["basis"])
+        if not basis:
+            raise ValueError("basis needs at least one function g_k(x)")
+        if "x" in table or "y" in table:
+            x, y = _vector(table["x"], "x"), _vector(table["y"], "y")
+            if len(x) != len(y):
+                raise ValueError(f"x has {len(x)} entries and y {len(y)}")
+            return LeastSquaresProblem(basis, x=x, y=y)
+        a, b = (exact_number(v) for v in table["interval"])
+        if not a < b:
+            raise ValueError("the interval [a, b] needs a < b")
+        return LeastSquaresProblem(basis, f=parse(table["f"], ("x",)), interval=(a, b))
     if kind == "integration":
         a, b = (exact_number(v) for v in table["interval"])
         if not a < b:

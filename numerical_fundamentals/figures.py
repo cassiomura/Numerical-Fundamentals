@@ -31,7 +31,7 @@ VIEWS = {"evaluate_stepwise": ("Operations",), "represent_in_base": ("Number lin
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",),
          "iterative_refinement": ("Error",), "inverse": ("Matrix",), "gauss_seidel": ("Lines", "Error"), "jacobi": ("Lines", "Error"),
          "sassenfeld": ("Betas",), "vandermonde": ("Polynomial", "Error"), "lagrange": ("Polynomial", "Basis", "Error"),
-         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",)}
+         "trapezoidal": ("Rule",), "simpson": ("Rule",), "gauss_legendre": ("Rule",), "normal_equations": ("Fit", "Residual")}
 
 def step_count(result: MethodResult) -> int:
     return max(1, len(result.table.rows))
@@ -450,6 +450,52 @@ def _draw_rule(ax, case, result, step, colors) -> None:
     ax.set_xlim(a - pad, b + pad)
     ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
 
+# ------------------------------------------------------------------------------
+# Chapter 4: the fit and its residual
+# ------------------------------------------------------------------------------
+def _fit_range(problem) -> tuple[float, float]:
+    if problem.discrete:
+        low, high = min(float(x) for x in problem.x), max(float(x) for x in problem.x)
+        pad = 0.05 * (high - low or 1)
+        return low - pad, high + pad
+    return tuple(float(v) for v in problem.interval)
+
+def _fitted(problem, result):
+    coefficients = [float(a) for a in result.value]
+    return lambda x: sum(c * g.value_at(x) for c, g in zip(coefficients, problem.basis, strict=True))
+
+def _draw_fit(ax, case, result, step, colors) -> None:
+    problem = case.problem
+    low, high = _fit_range(problem)
+    xs = np.linspace(low, high, 400)
+    if problem.discrete:
+        ax.plot([float(x) for x in problem.x], [float(y) for y in problem.y], "o", color=colors["accent"], label="table")
+    else:
+        _, fs = _sample(problem.f, low, high)
+        ax.plot(xs, fs, color=colors["muted"], linestyle="--", linewidth=1.2, label="$f(x)$")
+    if result.value is not None:
+        g = _fitted(problem, result)
+        ax.plot(xs, [g(x) for x in xs], color=colors["curve"], linewidth=1.6, label=r"$g(x) = \sum_k a_k\,g_k(x)$")
+    ax.set_xlim(low, high)
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
+def _draw_residual(ax, case, result, step, colors) -> None:
+    """r = f - g: what is left is orthogonal to every g_k (the minimum of (r | r))."""
+    problem = case.problem
+    if result.value is None:
+        return
+    g = _fitted(problem, result)
+    if problem.discrete:
+        xs = [float(x) for x in problem.x]
+        ax.bar(xs, [float(y) - g(x) for x, y in zip(xs, problem.y, strict=True)], width=0.02 * (max(xs) - min(xs) or 1) * 4,
+               color=colors["accent"], label=r"$r_i = y_i - g(x_i)$")
+    else:
+        low, high = _fit_range(problem)
+        xs = np.linspace(low, high, 400)
+        ax.plot(xs, [problem.f.value_at(x) - g(x) for x in xs], color=colors["curve"], linewidth=1.4, label="$r(x) = f(x) - g(x)$")
+    _zero_line(ax, colors)
+    ax.legend(fontsize=8, frameon=False, labelcolor=colors["ink"])
+
 VECTOR_METHODS = {"gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse", "gauss_seidel", "jacobi",
                   "sassenfeld", "newton_system"}
 
@@ -462,7 +508,8 @@ DRAWERS = {"Intervals": _draw_intervals, "Cobweb": _draw_cobweb, "Tangents": _dr
            "Secants": lambda ax, c, r, s, col: _draw_tangents(ax, c, r, s, col, secant=True), "Error": _draw_error,
            "Function": _draw_isolation, "Operations": _draw_operations, "Number line": _draw_number_line,
            "Matrix": _draw_matrix, "Lines": _draw_lines, "Betas": _draw_betas, "Curves": _draw_curves,
-           "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule}
+           "Polynomial": _draw_polynomial, "Basis": _draw_basis, "Rule": _draw_rule, "Fit": _draw_fit,
+           "Residual": _draw_residual}
 
 def draw_case_view(figure: Figure, case: Case, result: MethodResult, view: str, step: int | None = None,
                    colors: dict = DEFAULT_COLORS) -> None:

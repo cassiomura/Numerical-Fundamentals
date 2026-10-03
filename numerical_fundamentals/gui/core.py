@@ -90,23 +90,40 @@ CORE_CARDS = {
         "diagonal D⁻¹."),
         ("Quarteroni 7.1 and 7.2: the stiffness matrices are large and sparse; elimination becomes LU or Cholesky with "
          "fill-in, and the iterative methods are written as x^(k+1) = B x^(k) + f, converging iff ρ(B) < 1.",)),
+    4: CoreCard(4, "Least squares", (
+        CoreItem("Minimize the squared residual", (r"$\min_a\,(f - g\,|\,f - g),\qquad g = \sum_k a_k\,g_k$",),
+                 "For a table the inner product is a sum, for a function an integral; the family only has to be linear in "
+                 "the coefficients, not in x.", ("Regression_line", "Oscilloscope_four_digits", "Continuous_line_exp")),
+        CoreItem("The residual is orthogonal to the family", (r"$(f - g\,|\,g_l) = 0\ \Leftrightarrow\ \sum_k (g_l\,|\,g_k)\,a_k = (g_l\,|\,f)$",),
+                 "The minimum is the orthogonal projection of f onto the span of the g_k; the normal system says it.",
+                 ("Regression_line",)),
+        CoreItem("Choose an orthogonal basis", (r"$(g_k\,|\,g_l) = 0\ (k \neq l)\ \Rightarrow\ a_k = \frac{(g_k\,|\,f)}{(g_k\,|\,g_k)}$",),
+                 "Monomials make the normal matrix ill-conditioned (Hilbert's on [0, 1]); orthogonal polynomials make it "
+                 "diagonal.", ("Legendre_sin",)),
+    ), ("The Galerkin method is this chapter with another inner product: the finite element solution u_h makes the error "
+        "orthogonal to every shape function, a(u − u_h, N_i) = 0, and [K]{u} = {F} is its normal system, with "
+        "K_ij = a(N_j, N_i).",
+        "Least squares fits are also how results are smoothed and transferred, for example values known at integration "
+        "points fitted by a field known at the nodes."),
+        ("Quarteroni 4.1: the Galerkin approximation as an orthogonal projection in the energy norm; 10.2.1: the Legendre "
+         "series and its coefficients.",)),
     5: CoreCard(5, "Interpolation", (
         CoreItem("One polynomial through the table", (r"$p \in P_n,\ p(x_i) = y_i\ \Rightarrow\ X\,a = y,\ \det X \neq 0$",),
                  "It exists and is unique (Proposition 1.1); every method finds the same p. The monomial basis makes X "
                  "ill-conditioned.", ("Vandermonde_e_x",)),
         CoreItem("Lagrange: a basis local to the nodes", (r"$p(x) = \sum_i y_i\,L_i(x),\qquad L_i(x_j) = \delta_{ij}$",),
                  "No system to solve: the values weight the basis. These L_i are the shape functions of an element.",
-                 ("Bar_shape_functions",)),
+                 ("Lagrange_e_x",)),
         CoreItem("The error goes like h^(n+1)", (r"$|E(x)| \leq \frac{|(x - x_0)\cdots(x - x_n)|}{(n+1)!}\,\max_I |f^{(n+1)}|$",),
                  "Small spacing, not high degree, makes interpolation accurate: a high degree on equally spaced nodes can "
                  "diverge (Runge).", ("Error_bound_four_digits", "Runge_eleven_nodes")),
         CoreItem("Hermite: values and slopes", (r"$p(x_i) = y_i,\quad p'(x_i) = y'_i$",),
-                 "Each slope adds a row to the system and a degree to p: two nodes with v and v' give the cubic of the "
-                 "beam element.", ("Hermite_cantilever",)),
-    ), ("Shape functions are interpolation: u(r) = Σ Nᵢ(r) uᵢ with Nᵢ = Lᵢ for the bar, triangle and tetrahedron "
-        "families (the quadrilaterals and hexahedra of 8 and 20 nodes are their serendipity variants).",
-        "BeamFlexural.assemble_A_matrix builds the Hermite system [A]{C} = {V} for v and v' and inverts [A]: the "
-        "Vandermonde system of this chapter with slope rows.",
+                 "Each slope adds a row to the system and a degree to p: two nodes with value and slope give a cubic "
+                 "that is continuously differentiable from one interval to the next.", ("Hermite_two_points",)),
+    ), ("Shape functions are interpolation: inside an element u(r) = Σ Nᵢ(r) uᵢ, with Nᵢ the Lagrange polynomials of "
+        "the element's nodes (Nᵢ(rⱼ) = δᵢⱼ: a nodal value is the displacement of that node).",
+        "Elements that carry slopes as unknowns (beams, plates) use Hermite interpolation: their shape functions solve a "
+        "Vandermonde system with derivative rows, as in this chapter.",
         "Refining the mesh is choosing small h with low degree, the piecewise interpolants of Compare; the error "
         "estimate ‖u − u_h‖ ≤ C h^(p+1) is the interpolation error (4.2) carried to the finite element solution."),
         ("Quarteroni 4.3.4: the interpolation operator Π_h and its error estimate, the core of the a priori error "

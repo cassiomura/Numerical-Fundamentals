@@ -70,6 +70,11 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
         lines.append(("p(x)", polynomial_text(coefficients)))
         kappa = result.steps[-1]["kappa"]
         lines.append(("κ∞(X)", "∞ (X is singular)" if kappa is None else f"{float(kappa):.3g} = ‖X‖∞ ‖X⁻¹‖∞ (beyond the book)"))
+    if case.method == "normal_equations" and result.steps:
+        state = result.steps[-1]
+        lines.append(("√(r | r)", f"{state['residual']:.6g} (the least squares distance from f to the family)"))
+        lines.append(("κ∞(G)", "∞ (singular)" if state["kappa"] is None else
+                      f"{float(state['kappa']):.3g} = ‖G‖∞ ‖G⁻¹‖∞ of the normal system (beyond the book)"))
     if case.method in ITERATION_COUNTED:
         lines.append(("Iterations", str(len(result.table.rows) - 1)))
     if result.iterates and getattr(case.problem, "exact", None) is not None:

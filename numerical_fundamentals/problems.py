@@ -92,3 +92,17 @@ class IntegrationProblem:
     interval: tuple[Fraction, Fraction]
     exact: float | None = None
     max_derivative: float | None = None
+
+@dataclass(frozen=True)
+class LeastSquaresProblem:
+    """Chapter 4: the best g = a_0 g_0 + ... + a_m g_m in the least squares sense, for a table (x_i, y_i) (discrete
+    inner product, sum over the points) or for a function f on [a, b] (continuous inner product, an integral)."""
+    basis: tuple[Expression, ...]
+    x: tuple[Fraction, ...] | None = None
+    y: tuple[Fraction, ...] | None = None
+    f: Expression | None = None
+    interval: tuple[Fraction, Fraction] | None = None
+
+    @property
+    def discrete(self) -> bool:
+        return self.x is not None

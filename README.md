@@ -43,16 +43,16 @@ Every "?" beside an equation opens its theory: the derivation in a few steps and
 | 3. Linear systems | Gaussian elimination with and without partial pivoting, PA = LU, the condition number, Gauss-Seidel on a positive definite matrix | available |
 | 5. Polynomial interpolation | the Vandermonde system (with slopes: Hermite), Lagrange's form, the error bound, piecewise interpolation against Runge | available |
 | 6. Numerical integration | repeated trapezoidal and Simpson rules with their error bounds; Gauss-Legendre with its points and weights computed for any n | available |
-| 4. Least squares | normal equations, the projection view | stage 5 |
+| 4. Least squares | the normal system for any basis, discrete or continuous inner product, orthogonal (Legendre) bases | available |
 | 7. Ordinary differential equations | Euler, Taylor, Runge-Kutta, systems | stage 6 |
 
 ## Validation
 
 Every case carries a note, shown in the window, and a test checks that the computation agrees with it:
 
-- **Verified** (24 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
+- **Verified** (27 cases): the answer key matches, the method stops normally and every error bound holds. In t-digit arithmetic the answer key is the book's result, digit by digit, even when the book's point is a bad result, like 3-digit elimination without pivoting.
 - **Expected failure** (1 case): the method fails where the theory says it may: Newton's method from a bad starting point.
-- **Known difference**: the result differs from the book's, and the note explains why (none among the current cases).
+- **Known difference** (1 case): the result differs from the book's, and the note explains why. In Example 3.1 of chapter 4 the book takes cos 4.5 as positive; with the right sign the fit is 1.004 x + 1.013 cos x, not 0.9861 x + 1.64 cos x.
 
 The cases live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the arithmetic, the answer key and the note.
 

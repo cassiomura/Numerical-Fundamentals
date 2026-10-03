@@ -1,0 +1,21 @@
+order = 2
+title = "A signal fitted by a x + b cos x, 4 digits"
+source = "Humes 4.3a, Example 3.1"
+[problem]
+kind = "least_squares"
+basis = ["x", "cos(x)"]
+x = [0, 1.5, 3, 4.5, 6]
+y = [1.00, 1.57, 2.00, 4.30, 7.00]
+[method]
+name = "normal_equations"
+[arithmetic]
+digits = 4
+[answer_key]
+columns = ["rhs"]
+rows = [[69.71], [6.76]]
+value = [0.9855, 1.64]
+tolerance = 0.001
+[note]
+kind = "known_difference"
+summary = "The book's (g₁ | f) = 6.76 takes cos 4.5 as +0.2108; cos 4.5 = −0.2108 (4.5 rad is in the third quadrant), so (g₁ | f) = 4.946 and g(x) = 1.004 x + 1.013 cos x, not the book's 0.9861 x + 1.64 cos x."
+details = ["The Gram matrix [[67.5, 1.948], [1.948, 2.951]] and (g₀ | f) = 69.71 agree with the book digit by digit. With the sign of cos 4.5 flipped the sum is 6.757, the book's 6.76.", "The Residual view settles it: with the correct sign every residual is below 0.013 (the data are x + cos x to three digits), while the book's g leaves 0.67 at x = 3.", "The basis need not be polynomial: any functions g_k give the same normal system, linear in the coefficients. The book also prints a₀ = 0.9855 and then uses 0.9861."]

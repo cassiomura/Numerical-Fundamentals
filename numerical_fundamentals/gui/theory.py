@@ -13,7 +13,8 @@ import inspect
 from dataclasses import dataclass
 from pathlib import Path
 
-from numerical_fundamentals import arithmetic, convergence, floating_point, integration, interpolation, linear_systems, roots
+from numerical_fundamentals import (arithmetic, convergence, floating_point, integration, interpolation, least_squares,
+                                    linear_systems, roots)
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -241,6 +242,24 @@ THEORIES = {
                             step("Orthogonality", r"$\int_{-1}^{1} q\,P_n = 0\ \mathrm{and}\ \sum_i w_i\,q(z_i)\,P_n(z_i) = 0$"),
                             step("Remainder", r"$\int_{-1}^{1} r = \sum_i w_i\,r(z_i)\ \mathrm{(n\ points\ integrate}\ P_{n-1}\mathrm{)}$")),
                            integration.legendre_rule, "Humes 6.2"),
+    "least_squares_problem": Theory("Least squares", "Minimize the sum (or integral) of the squared residuals.",
+                                    (step("Why squares", r"$\sum r_i = 0\ \mathrm{has\ many\ solutions};\ \sum |r_i|\ \mathrm{is\ not\ smooth};\ \sum r_i^2\ \mathrm{is\ both}$"),
+                                     step("Problem", r"$M(a_0, \ldots, a_m) = (f - \sum_k a_k g_k\,|\,f - \sum_k a_k g_k) \to \min$")),
+                                    None, "Humes 4.1"),
+    "inner_product": Theory("Inner product", "Symmetric, linear and positive: it measures lengths and angles of functions.",
+                            (step("Discrete", r"$(u\,|\,v) = \sum_{i=1}^{n} u(x_i)\,v(x_i)$"),
+                             step("Continuous (3.8)", r"$(u\,|\,v) = \int_a^b u(x)\,v(x)\,dx\ \mathrm{(here\ by\ Gauss\!-\!Legendre)}$")),
+                            least_squares.inner_product, "Humes 4.3"),
+    "normal_system": Theory("Normal system", "Set the gradient of M to zero: one equation per basis function.",
+                            (step("Gradient (3.7)", r"$\frac{\partial M}{\partial a_l} = -2\,(f - \sum_k a_k g_k\,|\,g_l) = 0$"),
+                             step("System (3.4)", r"$G\,a = c,\quad G_{lk} = (g_l\,|\,g_k),\ c_l = (g_l\,|\,f)$"),
+                             step("Orthogonal basis (5.2)", r"$G\ \mathrm{diagonal}:\ a_k = \frac{(g_k\,|\,f)}{(g_k\,|\,g_k)}$")),
+                            least_squares.normal_equations, "Humes 4.2, 4.3, 4.5"),
+    "orthogonal_residual": Theory("Orthogonal projection", "The best approximation leaves a residual perpendicular to the family.",
+                                  (step("Projection", r"$(f - g\,|\,g_k) = 0\ \forall k\ \Leftrightarrow\ g = \mathrm{projection\ of}\ f$"),
+                                   step("Pythagoras", r"$(f\,|\,f) = (g\,|\,g) + (r\,|\,r)$"),
+                                   step("Galerkin", r"$a(u - u_h,\,v_h) = 0\ \forall v_h \in V_h$")),
+                                  least_squares.normal_equations, "Standard result"),
     "sassenfeld": Theory("Sassenfeld's criterion", "beta_i bounds the error of x_i by the largest previous error (Lemma 8.1).",
                          (step("Lemma 8.1", r"$|\Delta x_i^{(k+1)}| \leq \beta_i\,\max_j |\Delta x_j^{(k)}|$"),
                           step("Prop. 8.2", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \max_i |\Delta x_i^{(k)}| \leq M^k \max_j |\Delta x_j^{(0)}| \to 0$"),

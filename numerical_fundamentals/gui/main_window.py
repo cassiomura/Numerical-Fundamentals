@@ -32,13 +32,14 @@ from numerical_fundamentals.gui.theory import THEORIES
 from numerical_fundamentals.gui.widgets import (BookTable, CaseBox, CoreView, EquationRow, NoteBadge, PlotCanvas, StepBlock,
                                                 Stepper, TheoryPanel, ViewTitleBar, clear_layout, formula_label, repolish)
 
-BUILT_CHAPTERS = (1, 2, 3, 5, 6)
+BUILT_CHAPTERS = (1, 2, 3, 4, 5, 6)
 STAGE_OF_CHAPTER = {5: 3, 6: 4, 4: 5, 7: 6}       # build order of the spec
 DOUBLE_INDEX, DIGITS_INDEX, EXACT_INDEX = 0, 1, 2       # items of the arithmetic box
 # Exact fractions only where their size stays bounded: a finite formula (chapter 1) or a fixed number of rational
 # operations (chapter 3). An iteration such as x = 2 - x^2 doubles the digits at every step and would hang the window.
 EXACT_METHODS = {"evaluate_stepwise", "gaussian_elimination", "lu_decomposition", "iterative_refinement", "inverse",
-                 "gauss_seidel", "jacobi", "vandermonde", "lagrange"}
+                 "gauss_seidel", "jacobi", "vandermonde", "lagrange",
+                 "normal_equations"}
 PAGE_CORE, PAGE_CASE, PAGE_COMPARE = 0, 1, 2
 CHOOSE = "Choose a case..."
 SIDE_PANEL_WIDTH = 400

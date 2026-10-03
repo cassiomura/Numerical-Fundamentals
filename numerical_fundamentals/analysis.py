@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from numerical_fundamentals import floating_point, integration, interpolation, linear_systems, roots
+from numerical_fundamentals import floating_point, integration, interpolation, least_squares, linear_systems, roots
 from numerical_fundamentals.arithmetic import (Arithmetic, DoubleArithmetic, ExactArithmetic, FloatingPointSystem, Real,
                                                Rounding)
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
@@ -36,7 +36,8 @@ METHODS: dict[str, Callable] = {
     "lu_decomposition": linear_systems.lu_decomposition, "iterative_refinement": linear_systems.iterative_refinement,
     "inverse": linear_systems.inverse, "gauss_seidel": linear_systems.gauss_seidel, "jacobi": linear_systems.jacobi,
     "sassenfeld": linear_systems.sassenfeld, "vandermonde": interpolation.vandermonde, "lagrange": interpolation.lagrange,
-    "trapezoidal": integration.trapezoidal, "simpson": integration.simpson, "gauss_legendre": integration.gauss_legendre}
+    "trapezoidal": integration.trapezoidal, "simpson": integration.simpson, "gauss_legendre": integration.gauss_legendre,
+    "normal_equations": least_squares.normal_equations}
 METHOD_TITLES = {
     "evaluate_stepwise": "Operations step by step", "represent_in_base": "Representation in base B",
     "enumerate_system": "Floating-point system", "isolate_by_table": "Isolation by a sign table", "bisection": "Bisection",
@@ -45,7 +46,8 @@ METHOD_TITLES = {
     "gaussian_elimination": "Gaussian elimination", "lu_decomposition": "PA = LU", "iterative_refinement": "Iterative refinement",
     "inverse": "Inverse by elimination", "gauss_seidel": "Gauss-Seidel", "jacobi": "Jacobi (beyond the book)",
     "sassenfeld": "Sassenfeld's criterion", "vandermonde": "Vandermonde system", "lagrange": "Lagrange's form",
-    "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule", "gauss_legendre": "Gauss-Legendre"}
+    "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule", "gauss_legendre": "Gauss-Legendre",
+    "normal_equations": "Normal equations"}
 NO_ARITHMETIC = {"represent_in_base", "enumerate_system", "sassenfeld"}
 
 def make_arithmetic(spec: dict | None) -> Arithmetic:
@@ -262,6 +264,8 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
         return (_rounding_floating_point(spec["rounding"]),)
     if chapter == 3:
         return _compare_linear(spec)
+    if chapter == 4:
+        return tuple(_least_squares_conditioning(spec["conditioning"]) for axis in spec["axes"] if axis == "conditioning")
     if chapter == 5:
         return tuple(_interpolation_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
     if chapter == 6:
@@ -430,3 +434,36 @@ def _integration_convergence(spec: dict) -> CompareView:
                        note=f"The integral of {spec['f']} over [{spec['interval'][0]}, {spec['interval'][1]}]. Trapezoids "
                        "lose a factor 4 when n doubles (h²), Simpson 16 (h⁴); Gauss-Legendre, exact to degree 2n − 1, "
                        "reaches the double precision with a handful of points.")
+
+# ------------------------------------------------------------------------------
+# Compare view of chapter 4
+# ------------------------------------------------------------------------------
+def _least_squares_conditioning(spec: dict) -> CompareView:
+    """The condition number of the normal system on [a, b] against the degree: the monomials 1, x, ..., x^m (on [0, 1]
+    their Gram matrix is Hilbert's) against the Legendre polynomials moved to [a, b] (a diagonal matrix)."""
+    from numerical_fundamentals.linear_systems import condition_number
+    from numerical_fundamentals.problems import LeastSquaresProblem
+    a, b = (number(v) for v in spec["interval"])
+    t = f"(2*(x - {a})/{b - a} - 1)"
+    legendre = ["1", t]
+    for k in range(2, int(max(spec["degrees"])) + 1):          # k P_k = (2k - 1) t P_(k-1) - (k - 1) P_(k-2)
+        legendre.append(f"((2*{k} - 1)*{t}*({legendre[-1]}) - ({k} - 1)*({legendre[-2]}))/{k}")
+    bases = {"Monomials 1, x, …, xᵐ": [f"x^{k}" for k in range(int(max(spec["degrees"])) + 1)],
+             "Legendre polynomials P₀, …, Pₘ": legendre}
+    series = []
+    for label, texts in bases.items():
+        xs, ys = [], []
+        for m in spec["degrees"]:
+            basis = tuple(parse(g, ("x",)) for g in texts[: int(m) + 1])
+            problem = LeastSquaresProblem(basis, f=parse("x", ("x",)), interval=(Fraction(a), Fraction(b)))
+            gram = [[Fraction(least_squares.inner_product(problem, u.value_at, v.value_at)) for v in basis] for u in basis]
+            kappa = condition_number(gram)
+            if kappa is not None:
+                xs.append(float(m))
+                ys.append(float(kappa))
+        series.append(Series(label, tuple(xs), tuple(ys)))
+    return CompareView("conditioning", "Condition number of the normal system against the degree", "lines", "degree m",
+                       r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
+                       note=f"Continuous inner product on [{spec['interval'][0]}, {spec['interval'][1]}]. The monomials look "
+                       "more and more alike as the degree grows: their Gram matrix (Hilbert's on [0, 1]) loses about one "
+                       "digit per degree. An orthogonal basis makes the system diagonal, κ = 2m + 1.")

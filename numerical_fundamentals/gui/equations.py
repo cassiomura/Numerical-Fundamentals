@@ -10,8 +10,9 @@ order. They must match what the code computes. Plain data: no Qt here.
 from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LinearSystemProblem,
-                                             NonlinearSystemProblem, RepresentationProblem, RootProblem, SystemProblem)
+from numerical_fundamentals.problems import (ExpressionProblem, IntegrationProblem, InterpolationProblem, LeastSquaresProblem,
+                                             LinearSystemProblem, NonlinearSystemProblem, RepresentationProblem, RootProblem,
+                                             SystemProblem)
 
 @dataclass(frozen=True)
 class Equation:
@@ -35,6 +36,13 @@ def problem_equations(case: Case) -> list[Equation]:
                              "Find the matrix whose product with A is the identity.")]
         return [Equation("linear_system", rf"$A\,x = b,\quad A \in \mathbb{{R}}^{{{problem.n} \times {problem.n}}}$",
                          "n linear equations in n unknowns, with a unique solution when det(A) is not zero.")]
+    if isinstance(problem, LeastSquaresProblem):
+        family = r",\ ".join(g.latex() for g in problem.basis)
+        product = (r"(u\,|\,v) = \sum_i u(x_i)\,v(x_i)" if problem.discrete else
+                   rf"(u\,|\,v) = \int_{{{float(problem.interval[0]):g}}}^{{{float(problem.interval[1]):.4g}}} u\,v\,dx")
+        return [Equation("least_squares_problem", rf"$\min_a\,(f - g\,|\,f - g),\quad g \in \mathrm{{span}}\{{{family}\}}$",
+                         "The g of the family closest to f, in the norm of the inner product."),
+                Equation("inner_product", f"${product}$", "Discrete for a table, continuous for a function.")]
     if isinstance(problem, IntegrationProblem):
         a, b = (f"{float(v):g}" for v in problem.interval)
         return [Equation("integral", rf"$I = \int_{{{a}}}^{{{b}}} {problem.f.latex()}\,dx$",
@@ -115,6 +123,8 @@ METHOD_EQUATIONS = {
                                 "The points are the roots of the Legendre polynomial, found by Newton's method."),
                        Equation("gauss_formula", r"$I \approx \frac{b-a}{2}\sum_{i=1}^{n} w_i\,f\left(\frac{(b-a)\,z_i + a + b}{2}\right)$",
                                 "The rule on [-1, 1], moved to [a, b].")],
+    "normal_equations": [Equation("normal_system", r"$\sum_{k=0}^{m} (g_l\,|\,g_k)\,a_k = (g_l\,|\,f),\quad l = 0, \ldots, m$",
+                                  "The normal system: symmetric, solved by Gaussian elimination.")],
     "sassenfeld": [Equation("sassenfeld", r"$\beta_i = \frac{1}{|a_{ii}|}\left[\sum_{j<i}|a_{ij}|\,\beta_j + \sum_{j>i}|a_{ij}|\right]$",
                             "How much of the previous error can reach x_i (8.6).")],
 }
@@ -165,6 +175,8 @@ RESULT_EQUATIONS = {
                          "Error of order h^4 (1.21): one order better than its degree.")],
     "gauss_legendre": [Equation("gauss_degree", r"$\mathrm{exact\ for\ every\ } p \in P_{2n-1}$",
                                 "n points and n weights: 2n conditions, so degree 2n - 1.")],
+    "normal_equations": [Equation("orthogonal_residual", r"$(f - g\,|\,g_k) = 0,\quad k = 0, \ldots, m$",
+                                  "At the minimum the residual is orthogonal to the whole family: g is the projection of f.")],
     "sassenfeld": [Equation("sassenfeld_m", r"$M = \max_i \beta_i < 1 \;\Rightarrow\; \mathrm{Gauss\!-\!Seidel\ converges}$",
                             "Prop. 8.2: a sufficient condition, for any starting vector.")],
 }

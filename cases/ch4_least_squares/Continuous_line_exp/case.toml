@@ -1,0 +1,17 @@
+order = 3
+title = "The best line for eˣ on [0, 1]"
+source = "Humes 4.3b, Example 3.2"
+[problem]
+kind = "least_squares"
+basis = ["1", "x"]
+f = "exp(x)"
+interval = [0, 1]
+[method]
+name = "normal_equations"
+[answer_key]
+value = [0.8731273138, 1.6903090292]
+tolerance = 1e-9
+[note]
+kind = "verified"
+summary = "With (u | v) = ∫₀¹ u v dx the normal system is [[1, 1/2], [1/2, 1/3]] a = [e − 1, 1]: g(x) = (4e − 10) + (18 − 6e) x."
+details = ["The integrals are computed by the Gauss-Legendre rule of chapter 6 (40 points), exact for the polynomial products and to double precision for eˣ.", "Minimizing ∫ r² instead of a sum over a few points avoids fitting only the sampled values (the book's Fig. 3.1)."]

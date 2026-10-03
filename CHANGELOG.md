@@ -36,8 +36,13 @@ All notable changes to this project are documented here. The format follows
   (1.21), digit by digit with the book's 8 digits; Gauss-Legendre with `legendre_rule(n)`, the points and weights for
   any n computed as the roots of the Legendre polynomial by Newton's method (the book's Table 2.1 to 8 decimals); a
   Compare view of the error against the evaluations of f.
+- Chapter 4, least squares: the normal system for any basis, with a discrete (table) or continuous (Gauss-Legendre)
+  inner product, the orthogonality of the residual, and a Compare view of the conditioning of monomials against
+  Legendre polynomials. Example 3.1 is a known difference: the book takes cos 4.5 as positive.
 
 ### Changed
+- Chapter 5: the two cases built on finite element examples became general ones (Lagrange's form of Example 2.1 and
+  a two-point Hermite cubic).
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
 ### Fixed

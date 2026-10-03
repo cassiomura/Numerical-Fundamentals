@@ -1,0 +1,7 @@
+title = "Least squares"
+[compare]
+axes = ["conditioning"]
+
+[compare.conditioning]
+interval = [0, 1]
+degrees = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]

@@ -1,0 +1,21 @@
+order = 2
+title = "The same table in Lagrange's form"
+source = "Humes 5.2, Example 2.1"
+[problem]
+kind = "interpolation"
+nodes = [1.3, 1.4, 1.5]
+values = [3.669, 4.055, 4.482]
+point = 1.32
+f = "exp(x)"
+[method]
+name = "lagrange"
+[arithmetic]
+exact = true
+[answer_key]
+columns = ["L"]
+rows = [[0.72], [0.36], [-0.08]]
+value = 3.74292
+[note]
+kind = "verified"
+summary = "L₀(1.32) = 0.72, L₁(1.32) = 0.36, L₂(1.32) = −0.08 weight the table's values: p(1.32) = 3.74292, the value of the Vandermonde system, because the interpolating polynomial is unique."
+details = ["No system is solved: each Lᵢ is 1 at its node and 0 at the others, so Σ yᵢ Lᵢ passes through the table. The Basis view draws L₀, L₁, L₂.", "Lᵢ(x̄) sum to 1 for any x̄ (they interpolate the constant 1 exactly). In a finite element the Lᵢ of the element's nodes are its shape functions, and this property is the partition of unity."]
