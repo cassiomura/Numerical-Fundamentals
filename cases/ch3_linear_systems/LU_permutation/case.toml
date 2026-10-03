@@ -1,0 +1,19 @@
+order = 8
+title = "PA = LU: the multipliers form L"
+[problem]
+kind = "linear_system"
+A = [[4, 2, 3], [4, 3, 1], [2, 5, 1]]
+b = [9, 8, 8]
+exact = [1, 1, 1]
+[method]
+name = "lu_decomposition"
+[arithmetic]
+exact = true
+[answer_key]
+columns = ["L", "U"]
+rows = [[[1, 0, 0], [4, 2, 3]], [[0.5, 1, 0], [0, 4, -0.5]], [[1, 0.25, 1], [0, 0, -1.875]]]
+value = [1, 1, 1]
+[note]
+kind = "verified"
+summary = "Partial pivoting exchanges rows 2 and 3 at stage 2; L holds the multipliers 0.5, 1 and 0.25, U the triangle, and Ly = Pb, Ux = y give (1, 1, 1)."
+details = ["PA = LU is Gaussian elimination written as a factorization: the same operations, but A is factored once and each new right-hand side costs only the two triangular solutions (n² operations)."]

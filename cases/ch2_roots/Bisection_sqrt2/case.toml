@@ -1,0 +1,16 @@
+order = 4
+title = "√2 by bisection to 1e−5 (17 halvings)"
+[problem]
+kind = "root"
+f = "x^2 - 2"
+interval = [1, 2]
+exact = "sqrt(2)"
+[method]
+name = "bisection"
+precision = 1e-5
+[answer_key]
+value = "1.41421356237"
+tolerance = 1e-5
+[note]
+kind = "verified"
+summary = "The number of halvings is known before computing: (b − a)/2^(n+1) ≤ 1e−5 gives 17 rows."

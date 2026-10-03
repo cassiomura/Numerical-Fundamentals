@@ -1,0 +1,21 @@
+order = 8
+title = "x² + x − 2 = 0 by x = 2/(x + 1)"
+[problem]
+kind = "root"
+f = "x^2 + x - 2"
+phi = "2/(x + 1)"
+dphi = "-2/(x + 1)^2"
+interval = [0.5, 3]
+x0 = 3
+exact = 1
+[method]
+name = "fixed_point"
+precision = 1e-6
+[answer_key]
+columns = ["x"]
+rows = [[3], [0.5], [1.33333333333], [0.857142857143]]
+tolerance = 1e-9
+complete = false
+[note]
+kind = "verified"
+summary = "k = 8/9 < 1 on [0.5, 3]: convergence is guaranteed but slow, and the cobweb spirals into x̄ = 1."

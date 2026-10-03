@@ -1,0 +1,20 @@
+order = 3
+title = "√5 by bisection with 2 digits"
+source = "Humes 2.3a, Table 3.2"
+[problem]
+kind = "root"
+f = "x^2 - 5"
+interval = [2, 3]
+exact = "sqrt(5)"
+[method]
+name = "bisection"
+precision = 0.01
+[arithmetic]
+digits = 2
+[answer_key]
+columns = ["i", "a", "b", "x"]
+rows = [[0, 2, 3, 2.5], [1, 2, 2.5, 2.3], [2, 2, 2.3, 2.2], [3, 2.2, 2.3, 2.3]]
+[note]
+kind = "expected_failure"
+summary = "With 2 digits the midpoint of [2.2, 2.3] rounds to 2.3: the interval stops shrinking and the stated bound no longer holds."
+details = ["The bisection bound assumes exact midpoints. (2.2 + 2.3)/2 = 2.25 rounds to 2.3 = b, so the method can never get closer than the spacing of the arithmetic: |√5 − 2.3| = 0.064 > ε = 0.05."]

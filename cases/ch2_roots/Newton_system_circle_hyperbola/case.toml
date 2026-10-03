@@ -1,0 +1,22 @@
+order = 18
+title = "x² + y² = 2, x² − y² = 1 by Newton's method for systems"
+source = "Humes 2.5, Example 5.1"
+[problem]
+kind = "nonlinear_system"
+variables = ["x", "y"]
+F = ["x^2 + y^2 - 2", "x^2 - y^2 - 1"]
+J = [["2*x", "2*y"], ["2*x", "-2*y"]]
+x0 = [1, 1]
+exact = ["sqrt(1.5)", "sqrt(0.5)"]
+[method]
+name = "newton_system"
+precision = 1e-10
+[answer_key]
+columns = ["x"]
+rows = [[[1, 1]], [[1.25, 0.75]], [[1.225, 0.7083]], [[1.2247, 0.7071]]]
+tolerance = 5e-05
+complete = false
+[note]
+kind = "verified"
+summary = "From (1, 1), x = 1.25, 1.225, 1.2247 and y = 0.75, 0.7083, 0.7071 approach (√1.5, √0.5) quadratically."
+details = ["Each step solves the linear system J(x⁽ᵏ⁾) Δ = −F(x⁽ᵏ⁾) by Gaussian elimination (chapter 3) instead of inverting J: the same linearization as the scalar Newton's method, with a matrix in place of f'."]

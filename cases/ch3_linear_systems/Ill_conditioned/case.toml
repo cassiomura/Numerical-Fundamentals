@@ -1,0 +1,18 @@
+order = 11
+title = "Ill-conditioned: x₁ + 0.98 x₂ = 4.95, x₁ + x₂ = 5"
+source = "Humes 3.6"
+[problem]
+kind = "linear_system"
+A = [[1, 0.98], [1, 1]]
+b = [4.95, 5]
+exact = [2.5, 2.5]
+[method]
+name = "gaussian_elimination"
+[arithmetic]
+exact = true
+[answer_key]
+value = [2.5, 2.5]
+[note]
+kind = "verified"
+summary = "The exact solution is (2.5, 2.5); the next case changes 0.98 to 0.99 (1% of the data) and the solution becomes (0, 5)."
+details = ["The two lines are almost parallel: their intersection moves a lot when one slope changes a little. Rounding errors act like such data changes, which is why ill-conditioned systems lose digits."]

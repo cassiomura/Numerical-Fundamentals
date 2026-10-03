@@ -1,0 +1,20 @@
+order = 22
+title = "An inconsistent system: Var → 0 anyway"
+source = "Humes 3.8b, Example 8.6 c)"
+[problem]
+kind = "linear_system"
+A = [[1, 1, 1], [2, 2, 2], [1, 1, 1]]
+b = [1, 2, 2]
+[method]
+name = "gauss_seidel"
+precision = 0.4
+max_iterations = 10
+[arithmetic]
+exact = true
+[answer_key]
+columns = ["k", "x", "var"]
+rows = [[0, [0, 0, 0], ""], [1, [1, 0, 1], 1], [2, [0, 0, 2], 1], [3, [-1, 0, 3], 1], [4, [-2, 0, 4], "1/2"], [5, [-3, 0, 5], "1/3"]]
+[note]
+kind = "verified"
+summary = "The system has no solution, but Var⁽ᵏ⁾ = 1/(k − 2) decreases: with ε = 0.4 the test 'converges' at k = 5 on (−3, 0, 5), which solves nothing."
+details = ["This reproduces the book's warning: a small relative variation does not prove that the iterates approach a solution. Look at the sequence, and check the residual."]

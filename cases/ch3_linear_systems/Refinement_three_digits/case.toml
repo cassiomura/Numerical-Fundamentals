@@ -1,0 +1,20 @@
+order = 9
+title = "Refining (1.0, 0.998, 1.0) to (1, 1, 1)"
+source = "Humes 3.5, Example 5.1"
+[problem]
+kind = "linear_system"
+A = [[1, 4, 52], [27, 110, -3], [22, 2, 14]]
+b = [57, 134, 38]
+exact = [1, 1, 1]
+[method]
+name = "iterative_refinement"
+precision = 0.01
+[arithmetic]
+digits = 3
+[answer_key]
+columns = ["k", "r", "c", "x"]
+rows = [[0, "", "", [1.0, 0.998, 1.0]], [1, [0.008, 0.22, 0.004], [0, 0.002, 0], [1, 1, 1]]]
+[note]
+kind = "verified"
+summary = "The residual of x⁽⁰⁾ computed with 6 digits is (0.008, 0.22, 0.004); the correction c⁽⁰⁾ = (0.0, 0.002, 0.0), solved with the stored multipliers, gives the exact solution."
+details = ["With 3 digits the residual would be (0, 0, 0): 1 + 3.99 + 52 rounds to 57. Refinement only works if r is computed with more digits than x."]

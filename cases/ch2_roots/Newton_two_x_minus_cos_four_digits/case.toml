@@ -1,0 +1,20 @@
+order = 11
+title = "2x − cos x = 0 by Newton's method, 4 digits"
+source = "Humes 2.3c, Example 3.6"
+[problem]
+kind = "root"
+f = "2*x - cos(x)"
+df = "2 + sin(x)"
+x0 = "pi/8"
+exact = 0.45018361129487355
+[method]
+name = "newton"
+precision = 0.0001
+[arithmetic]
+digits = 4
+[answer_key]
+columns = ["x"]
+rows = [[0.3927], [0.4508], [0.4502]]
+[note]
+kind = "verified"
+summary = "Two Newton steps from π/8 reach 0.4502, where f is exactly zero in 4-digit arithmetic."

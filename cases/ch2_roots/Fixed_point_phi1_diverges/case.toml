@@ -1,0 +1,23 @@
+order = 6
+title = "x = x² + 1.96x − 2.08 diverges"
+source = "Humes 2.3b, Example 3.3, Table 3.4"
+[problem]
+kind = "root"
+f = "x^2 + 0.96*x - 2.08"
+phi = "x^2 + 1.96*x - 2.08"
+dphi = "2*x + 1.96"
+interval = [1, 2]
+x0 = 1.2
+exact = 1.04
+[method]
+name = "fixed_point"
+precision = 1e-4
+[arithmetic]
+digits = 4
+[answer_key]
+columns = ["x"]
+rows = [[1.2], [1.712], [4.207], [23.87], [614.5]]
+complete = false
+[note]
+kind = "expected_failure"
+summary = "|φ'(x)| = |2x + 1.96| > 1 on [1, 2]: Theorem 3.1 b) fails and the iterates run away from x̄ = 1.04."

@@ -1,0 +1,20 @@
+order = 21
+title = "Planes through a line: Var → 1/2, no convergence"
+source = "Humes 3.8b, Example 8.6 b)"
+[problem]
+kind = "linear_system"
+A = [[1, 1, 1], [2, 2, 2], [2, 1, 1]]
+b = [1, 2, 0]
+[method]
+name = "gauss_seidel"
+precision = 0.4
+max_iterations = 5
+[arithmetic]
+exact = true
+[answer_key]
+columns = ["k", "x", "var"]
+rows = [[0, [0, 0, 0], ""], [1, [1, 0, -2], 1], [2, [3, 0, -6], "2/3"], [3, [7, 0, -14], "4/7"], [4, [15, 0, -30], "8/15"], [5, [31, 0, -62], "16/31"]]
+[note]
+kind = "expected_failure"
+summary = "The iterates (2ⁿ − 1, 0, 2 − 2ⁿ⁺¹) run away while Var⁽ᵏ⁾ = 2ᵏ⁻¹/(2ᵏ − 1) tends to 1/2: with ε > 1/2 the test would stop at a meaningless iterate."
+details = ["The relative variation is a stopping test, not a proof of convergence."]

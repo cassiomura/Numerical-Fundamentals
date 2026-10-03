@@ -1,0 +1,16 @@
+order = 3
+title = "(4210 − 4.99) − 0.02 with 3 digits"
+source = "Humes 1.2b"
+[problem]
+kind = "expression"
+expression = "(4210 - 4.99) - 0.02"
+[method]
+name = "evaluate_stepwise"
+[arithmetic]
+digits = 3
+[answer_key]
+value = "4210"
+[note]
+kind = "verified"
+summary = "4210 − 4.99 = 4205.01 rounds to 4210, so subtracting 0.02 changes nothing; adding the small numbers first gives 5.01 and 4204.99 rounds to 4200."
+details = ["The exact result is 4204.99. Each order loses a different part of it: the small terms are absorbed one at a time, or together."]

@@ -1,0 +1,19 @@
+order = 13
+title = "eˣ − 2 = 0 by Newton's method"
+[problem]
+kind = "root"
+f = "exp(x) - 2"
+df = "exp(x)"
+x0 = 0
+exact = "ln(2)"
+[method]
+name = "newton"
+precision = 1e-10
+[answer_key]
+columns = ["x"]
+rows = [[0], [1], [0.735758882343]]
+tolerance = 1e-9
+complete = false
+[note]
+kind = "verified"
+summary = "f'' > 0 and f(x₁) > 0: from x₁ on the iterates decrease monotonically to ln 2, with quadratic convergence."

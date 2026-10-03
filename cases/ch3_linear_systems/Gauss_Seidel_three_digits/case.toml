@@ -1,0 +1,21 @@
+order = 14
+title = "Gauss-Seidel with 3 digits (Table 8.1)"
+source = "Humes 3.8, Example 8.1, Table 8.1"
+[problem]
+kind = "linear_system"
+A = [[4, 1, 1], [-2, 5, 1], [3, 1, 6]]
+b = [5, 0, -6.5]
+exact = [1.5, 1, -2]
+[method]
+name = "gauss_seidel"
+precision = 0.01
+max_iterations = 5
+[arithmetic]
+digits = 3
+[answer_key]
+columns = ["k", "x", "var"]
+rows = [[0, [0, 0, 0], ""], [1, [1.25, 0.5, -1.8], 1], [2, [1.58, 0.992, -2.03], 0.496], [3, [1.51, 1.01, -2.0], 0.464], [4, [1.5, 1.0, -2.0], 0.01]]
+[note]
+kind = "known_difference"
+summary = "The iterates are the book's, (1.5, 1.0, −2.0) after 4 iterations; the book prints Var⁽³⁾ = 0.464, while |1.51 − 1.58| / 1.51 = 0.0464."
+details = ["The other variations, 1, 0.496 and 0.01, agree; Var⁽³⁾ is above ε either way, so the stop is the same. The printed 0.464 looks like a misprint, but the answer key keeps the book's number."]

@@ -1,0 +1,20 @@
+order = 10
+title = "Refinement with 2 digits (Table 5.1)"
+source = "Humes 3.5, Example 5.2, Table 5.1"
+[problem]
+kind = "linear_system"
+A = [[0.47, 0.27], [0.89, 0.52]]
+b = [0.2, 0.37]
+exact = [1, -1]
+[method]
+name = "iterative_refinement"
+precision = 0.01
+[arithmetic]
+digits = 2
+[answer_key]
+columns = ["k", "r", "c", "x", "var"]
+rows = [[0, "", "", [0.42, 0], ""], [1, [0.0026, -0.0038], [0.27, -0.46], [0.69, -0.46], 1.0], [2, [-0.0001, -0.0049], [0.15, -0.25], [0.84, -0.71], 0.35], [3, [-0.0031, -0.0084], [0.073, -0.14], [0.91, -0.85], 0.16], [4, [0.0018, 0.0021], [0.043, -0.07], [0.95, -0.92], 0.076], [5, [0.0019, 0.0029], [0.027, -0.04], [0.98, -0.96], 0.042], [6, [-0.0014, -0.003], [0.0079, -0.02], [0.99, -0.98], 0.02], [7, [-0.0007, -0.0015], [0.0042, -0.01], [0.99, -0.99], 0.01]]
+[note]
+kind = "verified"
+summary = "From x⁽⁰⁾ = (0.42, 0.0) seven corrections reach (0.99, −0.99) with Var⁽⁷⁾ = 0.01 ≤ ε; the residuals go up and down meanwhile, so they do not measure the accuracy."
+details = ["The residuals are computed with 4 digits and rounded to 2; the relative variation Var⁽ᵏ⁾, not the residual, is the stopping test."]

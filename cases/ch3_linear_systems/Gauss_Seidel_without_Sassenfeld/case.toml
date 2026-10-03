@@ -1,0 +1,19 @@
+order = 18
+title = "Sassenfeld fails, yet Gauss-Seidel converges"
+source = "Humes 3.8b, Example 8.4"
+[problem]
+kind = "linear_system"
+A = [[2, 4], [1, 5]]
+b = [14, 11]
+exact = ["13/3", "4/3"]
+[method]
+name = "gauss_seidel"
+precision = 1e-08
+max_iterations = 100
+[answer_key]
+value = ["13/3", "4/3"]
+tolerance = 1e-07
+[note]
+kind = "verified"
+summary = "β₁ = 4/2 = 2 > 1, but |a₁₂a₂₁ / (a₁₁a₂₂)| = 4/10 < 1, so the iteration converges to (13/3, 4/3)."
+details = ["Sassenfeld's criterion is only sufficient; for order 2 Prop. 8.1 is necessary and sufficient."]

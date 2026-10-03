@@ -1,0 +1,16 @@
+order = 15
+title = "0.1 in IEEE single precision (base 2, 24 digits)"
+[problem]
+kind = "representation"
+value = "0.1"
+base = 2
+digits = 24
+rounding = "half_even"
+[method]
+name = "represent_in_base"
+[answer_key]
+value = "0.100000001490116119384765625"
+[note]
+kind = "verified"
+summary = "In single precision 0.1 is stored as 0.100000001490116…: IEEE 754 is the book's system with B = 2, t = 24 and ties to even."
+details = ["The same number in double precision (t = 53) is 0.1000000000000000055511151231257827…"]

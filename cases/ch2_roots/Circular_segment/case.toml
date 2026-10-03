@@ -1,0 +1,18 @@
+order = 17
+title = "Angle of the circular segment with a quarter of the circle's area"
+[problem]
+kind = "root"
+variable = "theta"
+f = "theta - sin(theta)*cos(theta) - pi/4"
+df = "2*sin(theta)^2"
+x0 = 1
+exact = 1.1549407300050287
+[method]
+name = "newton"
+precision = 1e-10
+[answer_key]
+value = "1.1549407300050287"
+tolerance = 1e-10
+[note]
+kind = "verified"
+summary = "Sector r²θ minus triangle r² sin θ cos θ equals πr²/4: θ = 1.15494 rad (66.17°)."

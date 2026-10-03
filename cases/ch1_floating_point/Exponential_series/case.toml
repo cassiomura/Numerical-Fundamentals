@@ -1,0 +1,19 @@
+order = 11
+title = "e^0.5 by four terms of its series, 5 digits"
+source = "Humes ch. 1, exercise 1"
+[problem]
+kind = "expression"
+expression = "1 + x + x^2/2 + x^3/6"
+variables = ["x"]
+values = { x = 0.5 }
+exact = "exp(x)"
+[method]
+name = "evaluate_stepwise"
+[arithmetic]
+digits = 5
+[answer_key]
+value = "1.6458"
+[note]
+kind = "verified"
+summary = "Exact arithmetic gives 1.6458333…, so 0.0028879 is the truncation error of four terms; the 5-digit result 1.6458 adds a rounding error of 3.3e−5."
+details = ["e^0.5 = 1.6487212707…; four terms of the series give 1 + 0.5 + 0.125 + 0.0208333… = 1.6458333… exactly. The truncation error comes from the method (stopping the series); the rounding error from the 5-digit arithmetic."]

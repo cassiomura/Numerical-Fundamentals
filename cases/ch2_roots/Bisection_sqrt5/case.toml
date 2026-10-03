@@ -1,0 +1,18 @@
+order = 2
+title = "√5 by bisection"
+source = "Humes 2.3a, Example 3.1, Table 3.1"
+[problem]
+kind = "root"
+f = "x^2 - 5"
+interval = [2, 3]
+exact = "sqrt(5)"
+[method]
+name = "bisection"
+precision = 0.01
+[answer_key]
+columns = ["i", "a", "b", "x", "eps"]
+rows = [[0, 2, 3, 2.5, 0.5], [1, 2, 2.5, 2.25, 0.25], [2, 2, 2.25, 2.125, 0.125], [3, 2.125, 2.25, 2.1875, 0.0625],
+        [4, 2.1875, 2.25, 2.21875, 0.03125], [5, 2.21875, 2.25, 2.234375, 0.015625], [6, 2.234375, 2.25, 2.2421875, 0.0078125]]
+[note]
+kind = "verified"
+summary = "Seven halvings give √5 = 2.2421875 ± 0.0078125; the real error is 0.0061."

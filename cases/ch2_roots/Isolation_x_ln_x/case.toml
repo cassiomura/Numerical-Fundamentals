@@ -1,0 +1,16 @@
+order = 1
+title = "Isolating the root of x ln x − 3.2 by a sign table"
+source = "Humes 2.2, Example 2.1"
+[problem]
+kind = "root"
+f = "x*ln(x) - 3.2"
+points = [1, 2, 3, 4]
+exact = 2.954165523278883
+[method]
+name = "isolate_by_table"
+[answer_key]
+columns = ["sign"]
+rows = [["-"], ["-"], ["+"], ["+"]]
+[note]
+kind = "verified"
+summary = "f changes sign between 2 and 3, so by Bolzano's theorem a root lies in [2, 3]."

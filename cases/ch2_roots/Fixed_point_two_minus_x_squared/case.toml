@@ -1,0 +1,17 @@
+order = 9
+title = "x² + x − 2 = 0 by x = 2 − x²"
+[problem]
+kind = "root"
+f = "x^2 + x - 2"
+phi = "2 - x^2"
+dphi = "-2*x"
+interval = [0.5, 1.5]
+x0 = 0.5
+exact = 1
+[method]
+name = "fixed_point"
+precision = 1e-6
+max_iterations = 50
+[note]
+kind = "expected_failure"
+summary = "|φ'(1)| = 2 > 1: the root repels the iterates, whatever the starting point near it."

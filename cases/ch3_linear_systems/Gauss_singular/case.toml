@@ -1,0 +1,15 @@
+order = 3
+title = "A zero column below the pivot: det(A) = 0"
+source = "Humes 3.2b, Example 2.3"
+[problem]
+kind = "linear_system"
+A = [[3, -2, 5, 1], [-6, 4, -8, 1], [9, -6, 19, 1], [6, -4, -6, 15]]
+b = [7, -9, 23, 11]
+[method]
+name = "gaussian_elimination"
+[arithmetic]
+exact = true
+[note]
+kind = "expected_failure"
+summary = "After stage 1 the whole second column is zero on and below the diagonal: no exchange can give a pivot, so det(A) = 0 and the system has no unique solution."
+details = ["Gaussian elimination detects singularity on the way (Gauss-Seidel does not: see Example 8.6)."]

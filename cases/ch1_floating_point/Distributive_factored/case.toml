@@ -1,0 +1,16 @@
+order = 7
+title = "15.9 × (4.99 + 0.02) with 3 digits"
+source = "Humes 1.2b"
+[problem]
+kind = "expression"
+expression = "15.9*(4.99 + 0.02)"
+[method]
+name = "evaluate_stepwise"
+[arithmetic]
+digits = 3
+[answer_key]
+value = "79.7"
+[note]
+kind = "verified"
+summary = "15.9 × 5.01 = 79.659 → 79.7, while 79.341 → 79.3 plus 0.318 gives 79.618 → 79.6: the distributive law fails too."
+details = ["The exact value is 79.659. Factored: 4.99 + 0.02 = 5.01 exactly, then one rounding. Expanded: three roundings (79.3, 0.318, 79.6)."]

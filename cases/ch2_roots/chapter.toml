@@ -1,0 +1,56 @@
+title = "Roots of equations"
+[compare]
+axes = ["convergence", "cost", "robustness", "rounding"]
+[compare.problem]
+f = "2*x - cos(x)"
+df = "2 + sin(x)"
+phi = "cos(x)/2"
+dphi = "-sin(x)/2"
+interval = [0, "pi/4"]
+x0 = "pi/4"
+x1 = 0
+exact = 0.45018361129487355
+[compare.methods]
+bisection = { precision = 1e-12 }
+fixed_point = { precision = 1e-12 }
+newton = { precision = 1e-12 }
+secant = { precision = 1e-12 }
+[compare.rounding]
+digits = [2, 3, 4, 5, 6, 7, 8]
+[[compare.robustness]]
+title = "Double root: (x − 1)²"
+f = "(x - 1)^2"
+df = "2*(x - 1)"
+phi = "x - (x - 1)^2/2"
+dphi = "2 - x"
+interval = [0, 3]
+x0 = 2.5
+x1 = 2
+exact = 1
+[[compare.robustness]]
+title = "Bad start: cos x from 0.1"
+f = "cos(x)"
+df = "-sin(x)"
+phi = "x + cos(x)"
+dphi = "1 - sin(x)"
+interval = [0.1, 3]
+x0 = 0.1
+x1 = 0.2
+exact = "pi/2"
+[[compare.robustness]]
+title = "Sign change without a root: 1/x"
+f = "1/x"
+df = "-1/x^2"
+interval = [-1, 2]
+x0 = 2
+x1 = 1.5
+[[compare.robustness]]
+title = "Contraction lost: k > 1"
+f = "x^2 + 0.96*x - 2.08"
+df = "2*x + 0.96"
+phi = "x^2 + 1.96*x - 2.08"
+dphi = "2*x + 1.96"
+interval = [1, 2]
+x0 = 1.2
+x1 = 1.5
+exact = 1.04
