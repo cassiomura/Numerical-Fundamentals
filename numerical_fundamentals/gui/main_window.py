@@ -18,24 +18,27 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
-from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPlainTextEdit,
-                               QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QToolBar,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
+                               QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget,
+                               QToolBar, QToolButton, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import __version__
-from numerical_fundamentals.analysis import METHOD_TITLES, compare_chapter, run_case
+from numerical_fundamentals import i18n
+from numerical_fundamentals.analysis import compare_chapter, run_case
 from numerical_fundamentals.cases import CASES_DIR, CHAPTERS, Case, Topic, load_cases, load_topics, read_chapter
 from numerical_fundamentals.figures import draw_case_view, draw_compare_view, step_count, views
 from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.code_notes import TOPIC_CODE, code_for
+from numerical_fundamentals.gui.code_notes import TOPIC_CODE
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.gui.explorer_views import explorer_for
 from numerical_fundamentals.gui.equations import equation_numbers, method_equations, problem_equations, result_equations
 from numerical_fundamentals.gui.summaries import bound_lines, hypothesis_lines, result_digits, result_lines
-from numerical_fundamentals.gui.theory import THEORIES
+from numerical_fundamentals.gui.localize import (case_source, case_title, chapter_heading, chapter_title, code_of, core_card_of,
+                                                 core_item_of, equation_of, method_title, note_of, theory_of, topic_of)
 from numerical_fundamentals.gui.widgets import (TOPIC_PICTURE_SIZE, BookTable, CaseBox, CoreView, DetailsPanel, EquationRow,
                                                 Illustration, NoteBadge, PlotCanvas, PrincipleBlock, SectionHeading, Stepper,
                                                 TopicList, ViewTitleBar, clear_layout, formula_label, prose_label, repolish)
+from numerical_fundamentals.i18n import LANGUAGES, get_text
 from numerical_fundamentals.illustrations import ILLUSTRATIONS
 
 PAGE_OVERVIEW, PAGE_TOPIC, PAGE_COMPARE = 0, 1, 2
@@ -43,11 +46,10 @@ OUTPUT_PLACEHOLDER, OUTPUT_RESULT, OUTPUT_EXPLORER = 0, 1, 2
 TOPIC_LIST_WIDTH = 250
 TOPIC_WIDTH = 1180             # pixels: the topic page's centred column (the Overview's is OVERVIEW_WIDTH)
 TOPIC_SHARE = 0.45             # of the topic page's height, at most, for the idea above the output after Run
-NOTE_TEXT = {"verified": "Verified", "known_difference": "Known difference", "expected_failure": "Expected failure"}
+LANGUAGE_SETTING = "language"
 
-def chapter_heading(chapter: int) -> str:
-    info = CHAPTERS[chapter]
-    return f"Chapter {info.label}: {info.title}"
+def note_text(case: Case) -> str:
+    return get_text(f"note.{case.note.kind}")
 
 class MainWindow(QMainWindow):
     def __init__(self, settings: QSettings | None = None, cases_root: Path = CASES_DIR):
@@ -60,12 +62,15 @@ class MainWindow(QMainWindow):
         self.case: Case | None = None
         self.result, self.step = None, 0
         self.compare_cache: dict[int, tuple] = {}
+        saved = self.settings.value(LANGUAGE_SETTING, i18n.DEFAULT_LANGUAGE)
+        i18n.set_language(saved if saved in LANGUAGES else i18n.DEFAULT_LANGUAGE)       # English until the reader chooses
         self.setWindowTitle(f"Numerical Fundamentals {__version__}")
         self.setWindowIcon(style.window_icon())
         self.build_toolbar()
         self.build_layout()
         self.build_status_bar()
         self.apply_theme()
+        self.retranslate_static()
         self.select_chapter(self.chapter)
         self.resize(1500, 900)
 
@@ -75,14 +80,24 @@ class MainWindow(QMainWindow):
         self.addToolBar(bar)
         group = QActionGroup(self)
         self.chapter_actions: dict[int, QAction] = {}
-        for number, chapter in CHAPTERS.items():
-            action = QAction(f"{chapter.label}  {chapter.title}", self, checkable=True)
-            action.setToolTip(chapter_heading(number))
+        for number in CHAPTERS:
+            action = QAction("", self, checkable=True)
             action.triggered.connect(lambda _checked=False, n=number: self.select_chapter(n))
             group.addAction(action)
             bar.addAction(action)
             bar.widgetForAction(action).setObjectName("ChapterButton")
             self.chapter_actions[number] = action
+        spacer = QWidget()
+        spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        bar.addWidget(spacer)
+        self.language_label = QLabel("", objectName="Muted")
+        bar.addWidget(self.language_label)
+        self.language_box = QComboBox(objectName="LanguageBox")
+        for code, name in LANGUAGES.items():
+            self.language_box.addItem(name, code)
+        self.language_box.setCurrentIndex(self.language_box.findData(i18n.current_language()))
+        self.language_box.activated.connect(lambda index: self.change_language(self.language_box.itemData(index)))
+        bar.addWidget(self.language_box)
 
     def build_layout(self) -> None:
         self.topic_list = TopicList()
@@ -134,14 +149,12 @@ class MainWindow(QMainWindow):
         layout.addLayout(self.hero)
         self.topic_picture: Illustration | None = None
         layout.addSpacing(10)
-        self.planned_label = QLabel("Planned: this topic is in the MAP3121 syllabus and will be built next.",
-                                    objectName="Planned", wordWrap=True)
+        self.planned_label = QLabel("", objectName="Planned", wordWrap=True)
         layout.addWidget(self.planned_label)
 
-        self.method_heading = SectionHeading("Method")
-        self.code_button = QToolButton(objectName="CodeButton", text="</>  Python code")
+        self.method_heading = SectionHeading("")
+        self.code_button = QToolButton(objectName="CodeButton")
         self.code_button.setCursor(Qt.PointingHandCursor)
-        self.code_button.setToolTip("The code that runs, with a short description of its parts")
         self.code_button.clicked.connect(self.show_code)
         self.method_heading.extra.addWidget(self.code_button)
         layout.addWidget(self.method_heading)
@@ -149,10 +162,10 @@ class MainWindow(QMainWindow):
         self.method_equations.setSpacing(0)
         layout.addLayout(self.method_equations)
 
-        self.example_heading = SectionHeading("Example")
+        self.example_heading = SectionHeading("")
         self.example_box = CaseBox()
         self.example_box.activated.connect(lambda index: self.open_example(self.examples[index]))
-        self.run_button = QPushButton("Run", objectName="Accent")
+        self.run_button = QPushButton("", objectName="Accent")
         self.run_button.setMinimumWidth(110)
         self.run_button.clicked.connect(self.run)
         self.example_heading.extra.addWidget(self.example_box)
@@ -169,9 +182,8 @@ class MainWindow(QMainWindow):
         self.topic_scroll.setWidget(body)
 
         self.output = QStackedWidget()
-        placeholder = QLabel("Press Run to see the method at work on this example.", objectName="Placeholder",
-                             alignment=Qt.AlignCenter)
-        self.output.addWidget(placeholder)
+        self.placeholder = QLabel("", objectName="Placeholder", alignment=Qt.AlignCenter)
+        self.output.addWidget(self.placeholder)
         self.output.addWidget(self.build_output())
         self.explorer_slot = QWidget()                 # the interactive view of a method that has one (explorer_views)
         self.explorer_layout = QVBoxLayout(self.explorer_slot)
@@ -194,7 +206,8 @@ class MainWindow(QMainWindow):
         figure_layout.setSpacing(0)
         view_row = QHBoxLayout()
         view_row.setContentsMargins(10, 4, 10, 4)
-        view_row.addWidget(QLabel("Show", objectName="Muted"))
+        self.show_label = QLabel("", objectName="Muted")
+        view_row.addWidget(self.show_label)
         self.view_box = CaseBox()
         self.view_box.currentIndexChanged.connect(lambda _index: self.redraw())
         view_row.addWidget(self.view_box)
@@ -211,7 +224,8 @@ class MainWindow(QMainWindow):
         result_body = QWidget(objectName="ResultBody")
         result_layout = QVBoxLayout(result_body)
         result_layout.setContentsMargins(12, 6, 12, 12)
-        result_layout.addWidget(SectionHeading("Result"))
+        self.result_heading = SectionHeading("")
+        result_layout.addWidget(self.result_heading)
         note_row = QHBoxLayout()
         self.note_badge = NoteBadge()
         self.note_badge.clicked.connect(self.show_note)
@@ -240,16 +254,56 @@ class MainWindow(QMainWindow):
 
     def build_status_bar(self) -> None:
         bar = self.statusBar()
-        bar.addWidget(QLabel("Topics: Up/Down arrows · Steps: Left/Right arrows", objectName="Muted"))
-        log_toggle = QPushButton("Log", objectName="LogToggle", checkable=True, checked=False)
-        log_toggle.toggled.connect(self.log_view.setVisible)
-        bar.addPermanentWidget(log_toggle)
+        self.status_hint = QLabel("", objectName="Muted")
+        bar.addWidget(self.status_hint)
+        self.log_toggle = QPushButton("", objectName="LogToggle", checkable=True, checked=False)
+        self.log_toggle.toggled.connect(self.log_view.setVisible)
+        bar.addPermanentWidget(self.log_toggle)
+
+    # ---------------------------------------------------------------- language
+    def retranslate_static(self) -> None:
+        """The words of the widgets that live as long as the window, in the language chosen."""
+        for number, action in self.chapter_actions.items():
+            chapter = CHAPTERS[number]
+            action.setText(f"{chapter.label}  {chapter_title(chapter)}")
+            action.setToolTip(chapter_heading(number))
+        self.language_label.setText(get_text("app.language"))
+        self.language_box.setToolTip(get_text("app.language_tip"))
+        self.planned_label.setText(get_text("topic.planned_note"))
+        self.method_heading.label.setText(get_text("topic.method"))
+        self.code_button.setText(get_text("topic.code_button"))
+        self.code_button.setToolTip(get_text("topic.code_tip"))
+        self.example_heading.label.setText(get_text("topic.example"))
+        self.run_button.setText(get_text("topic.run"))
+        self.placeholder.setText(get_text("topic.placeholder"))
+        self.show_label.setText(get_text("output.show"))
+        self.result_heading.label.setText(get_text("output.result"))
+        self.status_hint.setText(get_text("status.hint"))
+        self.log_toggle.setText(get_text("status.log"))
+        self.stepper.retranslate()
+        self.details.retranslate()
+
+    def change_language(self, language: str) -> None:
+        """Another language, at once: the words of the window, and the page open (same topic, same example) shown again."""
+        if language == i18n.current_language():
+            return
+        i18n.set_language(language)
+        self.settings.setValue(LANGUAGE_SETTING, language)
+        self.compare_cache.clear()
+        self.retranslate_static()
+        entry = self.topic_list.key(self.topic_list.currentItem()) or TopicList.OVERVIEW
+        case = self.case
+        self.select_chapter(self.chapter, entry)
+        if case is not None and self.topic is not None:
+            same = next((c for c in self.examples if c.name == case.name), None)
+            if same is not None:
+                self.open_example(same)
 
     # -------------------------------------------------------------- navigation
     def log(self, message: str, level: str = "info") -> None:
         self.log_view.appendPlainText(f"[{level}] {message}")
 
-    def select_chapter(self, chapter: int) -> None:
+    def select_chapter(self, chapter: int, entry: str = TopicList.OVERVIEW) -> None:
         self.chapter = chapter
         self.chapter_actions[chapter].setChecked(True)
         errors: list = []
@@ -257,7 +311,7 @@ class MainWindow(QMainWindow):
         for _path, message in errors:
             self.log(message, "error")
         try:
-            self.topics = load_topics(chapter, self.cases_root, self.cases)
+            self.topics = [topic_of(chapter, topic) for topic in load_topics(chapter, self.cases_root, self.cases)]
         except Exception as error:                    # a mistake in chapter.toml must never close the window
             self.log(str(error), "error")
             self.topics = []
@@ -265,7 +319,7 @@ class MainWindow(QMainWindow):
         self.topic, self.case, self.result = None, None, None
         self.details.hide()
         self.topic_list.fill(chapter_heading(chapter), self.topics, has_compare)
-        self.topic_list.select(TopicList.OVERVIEW)
+        self.topic_list.select(entry)
 
     def on_entry(self, key: str | None) -> None:
         if key is None:
@@ -285,11 +339,11 @@ class MainWindow(QMainWindow):
         self.topic, self.case, self.result = None, None, None
         card = CORE_CARDS.get(self.chapter)
         if card is not None:
-            self.core_view.show_card(card, chapter_heading(self.chapter), {t.name: t.title for t in self.topics}, self.theme.text,
+            self.core_view.show_card(core_card_of(card), chapter_heading(self.chapter), {t.name: t.title for t in self.topics}, self.theme.text,
                                      tuple(t.name for t in self.topics if t.name in ILLUSTRATIONS),
                                      tuple(t.name for t in self.topics if t.planned))
         self.stack.setCurrentIndex(PAGE_OVERVIEW)
-        self.view_title.set_text(chapter_heading(self.chapter), "Overview: the principles to remember")
+        self.view_title.set_text(chapter_heading(self.chapter), get_text("page.overview_subtitle"))
 
     def open_topic(self, topic: Topic) -> None:
         self.topic = topic
@@ -300,7 +354,8 @@ class MainWindow(QMainWindow):
         cases = {case.name: case for case in self.cases}
         self.examples = [cases[name] for name in ((topic.example,) if topic.example else ()) + topic.variants]
         self.example_box.clear()
-        self.example_box.addItems([("Main example: " if i == 0 else "Variant: ") + case.title for i, case in enumerate(self.examples)])
+        self.example_box.addItems([get_text("topic.main_example" if i == 0 else "topic.variant", title=case_title(case))
+                                   for i, case in enumerate(self.examples)])
         self.stack.setCurrentIndex(PAGE_TOPIC)
         if topic.planned or not self.examples:
             self.case, self.result = None, None
@@ -308,7 +363,7 @@ class MainWindow(QMainWindow):
                 clear_layout(layout)
             self.output.setCurrentIndex(OUTPUT_PLACEHOLDER)
             self.output.setVisible(False)
-            self.view_title.set_text(topic.title, "planned")
+            self.view_title.set_text(topic.title, get_text("page.planned"))
             return
         self.open_example(self.examples[0])
 
@@ -324,8 +379,8 @@ class MainWindow(QMainWindow):
         self.run_button.setVisible(self.explorer is None)
         if self.explorer is None:
             return
-        self.note_badge.set_note(case.note)             # what the book says (or not) about this example, at once
-        self.note_text.setText(NOTE_TEXT[case.note.kind])
+        self.note_badge.set_note(note_of(case))         # what the book says (or not) about this example, at once
+        self.note_text.setText(note_text(case))
         self.explorer_layout.addWidget(self.explorer)
         self.output.setCurrentIndex(OUTPUT_EXPLORER)
         self.output.setVisible(True)
@@ -335,14 +390,14 @@ class MainWindow(QMainWindow):
         """The top of the topic page: the topic's block of the Overview (its why, its idea, its picture), larger."""
         clear_layout(self.hero)
         card = CORE_CARDS.get(self.chapter)
-        item = next((item for item in card.items if item.topic == topic.name), None) if card else None
+        item = next((core_item_of(self.chapter, item) for item in card.items if item.topic == topic.name), None) if card else None
         if item is None:                             # a topic without an Overview block: its principle alone
             self.topic_picture = None
             self.hero.addWidget(prose_label(topic.principle, "CoreText"))
             return
         number = [t.name for t in self.topics].index(topic.name) + 1
-        where = f"Chapter {CHAPTERS[self.chapter].label}"
-        overline = f"{where}  ·  topic {number} of {len(self.topics)}" + ("  ·  planned" if topic.planned else "")
+        overline = (get_text("topic.overline", label=CHAPTERS[self.chapter].label, number=number, total=len(self.topics))
+                    + (get_text("topic.overline_planned") if topic.planned else ""))
         block = PrincipleBlock(overline, item, self.theme.text, TOPIC_PICTURE_SIZE if topic.name in ILLUSTRATIONS else None,
                                formulas=False, link=False)
         self.topic_picture = block.picture
@@ -353,9 +408,9 @@ class MainWindow(QMainWindow):
         self.details.hide()
         self.mark_open_help()
         self.example_box.setCurrentIndex(self.examples.index(case))
-        self.method_heading.label.setText(f"Method: {METHOD_TITLES[case.method]}")
+        self.method_heading.label.setText(get_text("topic.method_named", title=method_title(case.method)))
         self.fill_equations()
-        self.example_source.setText(case.source or "")
+        self.example_source.setText(case_source(case) or "")
         self.view_box.blockSignals(True)
         self.view_box.clear()
         self.view_box.addItems(list(views(case)))
@@ -363,7 +418,7 @@ class MainWindow(QMainWindow):
         self.output.setCurrentIndex(OUTPUT_PLACEHOLDER)
         self.output.setVisible(False)              # the page belongs to the idea until Run asks for the output
         self.show_explorer(case)
-        self.view_title.set_text(self.topic.title, case.title)
+        self.view_title.set_text(self.topic.title, case_title(case))
 
     def fill_equations(self) -> None:
         numbers = equation_numbers(self.case)
@@ -371,7 +426,7 @@ class MainWindow(QMainWindow):
                                   (self.problem_equations, problem_equations(self.case))):
             clear_layout(layout)
             for equation in equations:
-                row = EquationRow(equation, numbers[equation.key], self.theme.text)
+                row = EquationRow(equation_of(equation), numbers[equation.key], self.theme.text)
                 row.help_requested.connect(self.show_theory)
                 layout.addWidget(row)
 
@@ -385,7 +440,8 @@ class MainWindow(QMainWindow):
                 self.compare_cache[self.chapter] = ()
         self.fill_compare_tabs()
         self.stack.setCurrentIndex(PAGE_COMPARE)
-        self.view_title.set_text(f"Compare: {CHAPTERS[self.chapter].title}", "the chapter's methods on the same problems")
+        self.view_title.set_text(get_text("page.compare_title", title=chapter_title(CHAPTERS[self.chapter])),
+                                 get_text("page.compare_subtitle"))
 
     def fill_compare_tabs(self) -> None:
         self.compare_tabs.clear()
@@ -402,7 +458,7 @@ class MainWindow(QMainWindow):
                 table.set_table(view.table, headers=[c.key for c in view.table.columns])
                 layout.addWidget(table, 2)
             layout.addWidget(QLabel(view.note, objectName="Muted", wordWrap=True))
-            self.compare_tabs.addTab(page, view.axis.capitalize())
+            self.compare_tabs.addTab(page, get_text(f"compare.axis.{view.axis}", view.axis.capitalize()))
 
     # --------------------------------------------------------------------- run
     def run(self) -> None:
@@ -412,14 +468,14 @@ class MainWindow(QMainWindow):
             result = run_case(self.case)
         except Exception as error:          # a mistake in a case file must never close the window
             self.log(f"{self.case.name}: {error}", "error")
-            QMessageBox.warning(self, "Run failed", str(error))
+            QMessageBox.warning(self, get_text("page.run_failed"), str(error))
             return
         self.result = result
         self.stepper.set_range(step_count(result))
         self.step = self.stepper.step
         self.table.set_table(result.table)
-        self.note_badge.set_note(self.case.note)
-        self.note_text.setText(NOTE_TEXT[self.case.note.kind])
+        self.note_badge.set_note(note_of(self.case))
+        self.note_text.setText(note_text(self.case))
         self.show_results()
         self.output.setCurrentIndex(OUTPUT_RESULT)
         if not self.output.isVisible():
@@ -449,7 +505,7 @@ class MainWindow(QMainWindow):
         draw_case_view(self.plot.figure, self.case, self.result, view, self.step, style.mpl_colors(self.theme))
         self.plot.redraw()
         self.table.highlight_row(self.step)
-        self.view_title.set_text(self.topic.title, f"{self.case.title} · {view.lower()}, step {self.step + 1} of "
+        self.view_title.set_text(self.topic.title, f"{case_title(self.case)} · {view.lower()}, step {self.step + 1} of "
                                                    f"{step_count(self.result)}")
 
     def show_results(self) -> None:
@@ -464,7 +520,7 @@ class MainWindow(QMainWindow):
                 value.setToolTip(digits[1])
                 self.results_grid.addWidget(value, row, 1)
                 row += 1
-                self.results_grid.addWidget(QLabel("Digits", objectName="Muted"), row, 0, Qt.AlignTop)
+                self.results_grid.addWidget(QLabel(get_text("output.digits"), objectName="Muted"), row, 0, Qt.AlignTop)
                 self.results_grid.addWidget(QLabel(digits[1], objectName="Value", wordWrap=True), row, 1)
             else:
                 self.results_grid.addWidget(QLabel(text, objectName="Value", wordWrap=True), row, 1)
@@ -486,20 +542,20 @@ class MainWindow(QMainWindow):
         if self.case is None:
             return
         # no picture in the panel: the topic's own stands beside the equations, and the same one twice is noise
-        self.details.show_theory(THEORIES[key], equation_numbers(self.case)[key], self.theme.text)
+        self.details.show_theory(theory_of(key), equation_numbers(self.case)[key], self.theme.text)
         self.mark_open_help(key)
 
     def show_code(self) -> None:
         if self.case is None:
             return
         topic = self.topic.name if self.topic is not None else None
-        title = self.topic.title if topic in TOPIC_CODE else METHOD_TITLES[self.case.method]
-        self.details.show_code(code_for(self.case.method, topic), title, style.CODE_COLORS["line"])
+        title = self.topic.title if topic in TOPIC_CODE else method_title(self.case.method)
+        self.details.show_code(code_of(self.case.method, topic), title, style.CODE_COLORS["line"])
         self.mark_open_help("code")
 
     def show_note(self) -> None:
         if self.case is not None:
-            self.details.show_note(self.case.note, self.case.title, self.case.source)
+            self.details.show_note(note_of(self.case), case_title(self.case), case_source(self.case))
             self.mark_open_help()
 
     def mark_open_help(self, key: str | None = None) -> None:

@@ -1,0 +1,6 @@
+{
+  "illustration.conditioning.correct": "dígitos corretos",
+  "illustration.conditioning.lost": "dígitos perdidos",
+
+  "illustration.conditioning.caption": "$\\mathrm{dígitos\\ perdidos} \\approx \\log_{10}\\kappa(A),\\qquad \\kappa = \\|A\\|\\,\\|A^{-1}\\|$"
+}

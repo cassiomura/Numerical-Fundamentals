@@ -21,6 +21,7 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyArrowPatch, Polygon
 
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.integration import legendre, legendre_rule
 from numerical_fundamentals.interpolation import horner, lagrange, lagrange_basis, vandermonde
 from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
@@ -30,7 +31,7 @@ from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GR
 from numerical_fundamentals.roots import fixed_point, newton_system
 
 matplotlib.rcParams.update({"mathtext.fontset": "cm"})
-TEXT_FONT = "cmr10"           # Computer Modern, shipped with matplotlib
+TEXT_FONT = ["cmr10", "DejaVu Serif"]     # Computer Modern, shipped with matplotlib; DejaVu for the letters it lacks (accents)
 
 @dataclass(frozen=True)
 class Illustration:
@@ -173,8 +174,8 @@ def _conditioning(ax) -> None:
         ax.bar(n, lost, width=0.62, bottom=16 - lost, color=RED, alpha=0.75)
     _label(ax, 2, -1.3, "$n = 2$", GREY, 11, ha="center", va="center")
     _label(ax, 12, -1.3, "$n = 12$", GREY, 11, ha="center", va="center")
-    _label(ax, 1.0, 17.4, "correct digits", TEAL, 11)
-    _label(ax, 13.4, 17.4, "digits lost", RED, 11, ha="right")
+    _label(ax, 1.0, 17.4, get_text("illustration.conditioning.correct"), TEAL, 11)
+    _label(ax, 13.4, 17.4, get_text("illustration.conditioning.lost"), RED, 11, ha="right")
 
 # ------------------------------------------------------------------------------ least squares
 def _discrete(ax) -> None:
@@ -400,6 +401,7 @@ def draw_illustration(figure: Figure, topic: str, title_size: float = 13, captio
     ax = figure.add_axes((0.04, 0.2, 0.92, 0.66 if titled else 0.76))
     illustration.draw(ax)
     if titled:
-        figure.text(0.5, 0.96, illustration.title, ha="center", va="top", color=WHITE, fontsize=title_size,
-                    fontfamily=TEXT_FONT)
-    figure.text(0.5, 0.04, illustration.caption, ha="center", va="bottom", color=WHITE, fontsize=caption_size)
+        figure.text(0.5, 0.96, get_text(f"illustration.{topic}.title", illustration.title), ha="center", va="top", color=WHITE,
+                    fontsize=title_size, fontfamily=TEXT_FONT)
+    figure.text(0.5, 0.04, get_text(f"illustration.{topic}.caption", illustration.caption), ha="center", va="bottom", color=WHITE,
+                fontsize=caption_size)

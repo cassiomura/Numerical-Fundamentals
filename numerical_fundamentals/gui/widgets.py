@@ -40,13 +40,13 @@ from numerical_fundamentals.gui.equations import Equation
 from numerical_fundamentals.gui.prose import prose_html
 from numerical_fundamentals.gui.summaries import format_number
 from numerical_fundamentals.gui.theory import Theory, TheoryStep
+from numerical_fundamentals.i18n import current_language, get_text
 from numerical_fundamentals.results import IterationTable
 
 EQUATION_FONT_SIZE = 14      # points
 EQUATION_MARGIN = 0.05       # inches of blank border (mathtext's tight crop alone cuts the end of square roots)
 THEORY_PANEL_WIDTH = 380
 CODE_PANEL_WIDTH = 520
-NOTE_TITLES = {"verified": "Verified", "known_difference": "Known difference", "expected_failure": "Expected failure"}
 ICON_SIZE = QSize(16, 16)
 TILE_SIZE = QSize(360, 270)          # an illustration on the Overview (4:3, as they are drawn)
 OVERVIEW_WIDTH = 1040                # the Overview's reading column: about 80 characters of text beside a picture
@@ -71,9 +71,13 @@ def render_equation(latex: str, color: str, pixel_ratio: float = 1.0) -> QPixmap
     pixmap.setDevicePixelRatio(pixel_ratio)
     return pixmap
 
-@cache
 def illustration_pixmap(topic: str, width: int, height: int, pixel_ratio: float = 1.0) -> QPixmap:
-    """The still picture of a topic (illustrations.py) without its title, drawn at this size, sharp for this screen's scaling."""
+    """The still picture of a topic (illustrations.py) without its title, drawn at this size, sharp for this screen's scaling,
+    with its words in the language chosen."""
+    return _illustration_pixmap(topic, width, height, pixel_ratio, current_language())
+
+@cache
+def _illustration_pixmap(topic: str, width: int, height: int, pixel_ratio: float, language: str) -> QPixmap:
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
@@ -178,7 +182,7 @@ class EquationRow(QWidget):
         self.formula.setToolTip(rich_tooltip(equation.explanation))
         self.help_button = QToolButton(objectName="HelpMark", text="?")
         self.help_button.setCursor(Qt.PointingHandCursor)
-        self.help_button.setToolTip(rich_tooltip(f"{equation.explanation} Click for the theory."))
+        self.help_button.setToolTip(rich_tooltip(get_text("panel.theory_tip", explanation=equation.explanation)))
         self.help_button.clicked.connect(lambda: self.help_requested.emit(self.equation.key))
         self.number = QLabel(f"({number})", objectName="EquationNumber")
 
@@ -219,15 +223,15 @@ class TopicList(QListWidget):
         self.blockSignals(True)
         self.clear()
         self.add_label(heading, "ChapterHeading")
-        self.add_entry("Overview", self.OVERVIEW, "The principles of the chapter")
-        self.add_label("Topics", "ListSection")
+        self.add_entry(get_text("list.overview"), self.OVERVIEW, get_text("list.overview_tip"))
+        self.add_label(get_text("list.topics"), "ListSection")
         for topic in topics:
-            entry = self.add_entry(topic.title + ("  (planned)" if topic.planned else ""), topic.name, topic.principle)
+            entry = self.add_entry(topic.title + (get_text("list.planned") if topic.planned else ""), topic.name, topic.principle)
             if topic.planned:
                 entry.setForeground(self.palette().placeholderText())
         if has_compare:
             self.add_label("", "ListSection")
-            self.add_entry("Compare the methods", self.COMPARE, "The chapter's methods side by side")
+            self.add_entry(get_text("list.compare"), self.COMPARE, get_text("list.compare_tip"))
         self.blockSignals(False)
 
     def add_label(self, text: str, kind: str) -> None:
@@ -307,14 +311,14 @@ class DetailsPanel(QFrame):
         header = QHBoxLayout()
         self.icon = QLabel(objectName="TheoryIcon")
         header.addWidget(self.icon)
-        self.chip = QLabel("Theory", objectName="TheoryChip")
+        self.chip = QLabel("", objectName="TheoryChip")
         header.addWidget(self.chip)
         self.title = QLabel("", objectName="TheoryTitle", wordWrap=True)
         header.addWidget(self.title, 1)
-        close_button = QToolButton(objectName="CloseTheory", text="✕")
-        close_button.setToolTip("Close")
-        close_button.clicked.connect(self.close_panel)
-        header.addWidget(close_button)
+        self.close_button = QToolButton(objectName="CloseTheory", text="✕")
+        self.close_button.setToolTip(get_text("panel.close"))
+        self.close_button.clicked.connect(self.close_panel)
+        header.addWidget(self.close_button)
 
         body = QWidget(objectName="TheoryBody")
         self.body_layout = QVBoxLayout(body)
@@ -335,7 +339,7 @@ class DetailsPanel(QFrame):
     def show_theory(self, theory: Theory, number: int, ink: str, topic: str | None = None) -> None:
         """topic: the topic whose picture heads the theory (the idea before its derivation)."""
         self.kind = "theory"
-        self.chip.setText("Theory")
+        self.chip.setText(get_text("panel.theory"))
         self.title.setText(f"{theory.title} ({number})")
         clear_layout(self.body_layout)
         if topic is not None:
@@ -353,7 +357,7 @@ class DetailsPanel(QFrame):
     def show_code(self, code: MethodCode, title: str, highlight: str) -> None:
         """The cores of a method as they run, and their parts: hovering or choosing a part marks its lines."""
         self.kind = "code"
-        self.chip.setText("Python")
+        self.chip.setText(get_text("panel.python"))
         self.title.setText(title)
         clear_layout(self.body_layout)
         self.source_text = readable_source(code)
@@ -364,7 +368,7 @@ class DetailsPanel(QFrame):
         lines = self.source_text.count("\n") + 1
         self.source.setFixedHeight(self.source.fontMetrics().lineSpacing() * (lines + 1) + 14)
         self.body_layout.addWidget(self.source)
-        self.body_layout.addWidget(QLabel("The parts of the code", objectName="StepHeading"))
+        self.body_layout.addWidget(QLabel(get_text("panel.parts"), objectName="StepHeading"))
         self.parts = []
         for code_part in code.parts:
             row = PartRow(code_part.name, code_part.text, code_part.anchors)
@@ -397,6 +401,10 @@ class DetailsPanel(QFrame):
             self.source.setTextCursor(QTextCursor(self.source.document().findBlockByNumber(first)))
             self.source.ensureCursorVisible()
 
+    def retranslate(self) -> None:
+        """The words that stay on screen when the language changes (the content is shown again by the window)."""
+        self.close_button.setToolTip(get_text("panel.close"))
+
     def set_icon(self, icon: QIcon) -> None:
         self.icon.setPixmap(icon.pixmap(ICON_SIZE, self.devicePixelRatioF()))
 
@@ -404,7 +412,7 @@ class DetailsPanel(QFrame):
         """The note of a case: why the result agrees with the book, why it differs, or why the method fails here."""
         self.kind = "note"
         self.chip.setText(case_title)
-        self.title.setText(NOTE_TITLES[note.kind])
+        self.title.setText(get_text(f"note.{note.kind}"))
         clear_layout(self.body_layout)
         for text in (note.summary, *note.details):
             self.body_layout.addWidget(prose_label(text))
@@ -481,7 +489,7 @@ class NoteBadge(QToolButton):
         self.setProperty("kind", note.kind)
         repolish(self)
         self.setIcon(style.icon(note.kind, "#ffffff"))
-        self.setToolTip(rich_tooltip(f"{note.summary} Click for the details."))
+        self.setToolTip(rich_tooltip(get_text("note.click_details", summary=note.summary)))
 
 class CaseBox(QComboBox):
     """
@@ -513,10 +521,8 @@ class Stepper(QWidget):
         layout.setContentsMargins(10, 4, 10, 4)
         self.buttons = {}
         # plain glyphs: Windows draws ⏮ ⏭ ⏯ as colour emoji, foreign to the lecture look
-        for name, text, tip in (("first", "|◀", "First step"), ("previous", "◀", "Previous step (Left arrow)"),
-                                ("next", "▶", "Next step (Right arrow)"), ("last", "▶|", "Last step"), ("play", "Play", "Play")):
+        for name, text in (("first", "|◀"), ("previous", "◀"), ("next", "▶"), ("last", "▶|"), ("play", "")):
             button = QToolButton(objectName="StepperButton", text=text)
-            button.setToolTip(tip)
             layout.addWidget(button)
             self.buttons[name] = button
         layout.addStretch(1)
@@ -530,6 +536,13 @@ class Stepper(QWidget):
         self.buttons["play"].toggled.connect(self.on_play)
         self.timer = QTimer(self, interval=700)
         self.timer.timeout.connect(self.advance)
+        self.retranslate()
+
+    def retranslate(self) -> None:
+        for name in ("first", "previous", "next", "last", "play"):
+            self.buttons[name].setToolTip(get_text(f"stepper.{name}"))
+        self.buttons["play"].setText(get_text("stepper.play"))
+        self.set_step(self.step, emit=False)
 
     def set_range(self, count: int) -> None:
         self.count = max(1, count)
@@ -537,7 +550,7 @@ class Stepper(QWidget):
 
     def set_step(self, step: int, emit: bool = True) -> None:
         self.step = max(0, min(step, self.count - 1))
-        self.position.setText(f"step {self.step + 1} of {self.count}")
+        self.position.setText(get_text("stepper.position", step=self.step + 1, count=self.count))
         for name in ("first", "previous"):
             self.buttons[name].setEnabled(self.step > 0)
         for name in ("next", "last"):
@@ -642,11 +655,11 @@ def _tagged_label(tag: str, text: str) -> QLabel:
 
 def goal_label(goal: str) -> QLabel:
     """Why a topic exists, in one sentence."""
-    return _tagged_label("Why", goal)
+    return _tagged_label(get_text("core.tag_why"), goal)
 
 def next_label(leads_to: str) -> QLabel:
     """What a topic leads to: the next step of the story."""
-    return _tagged_label("Next", leads_to)
+    return _tagged_label(get_text("core.tag_next"), leads_to)
 
 class PrincipleBlock(QWidget):
     """
@@ -674,7 +687,7 @@ class PrincipleBlock(QWidget):
         if item.leads_to:
             text.addWidget(next_label(item.leads_to))
         if link:
-            label = QLabel(f'<a href="{item.topic}">Open the topic &rarr;</a>', objectName="CaseLink")
+            label = QLabel(f'<a href="{item.topic}">{html.escape(get_text("core.open_topic"))} &rarr;</a>', objectName="CaseLink")
             label.setTextFormat(Qt.RichText)
             label.setTextInteractionFlags(Qt.TextBrowserInteraction)
             label.linkActivated.connect(self.topic_requested.emit)
@@ -687,7 +700,7 @@ class PrincipleBlock(QWidget):
             self.picture.show_topic(item.topic)
             if link:
                 self.picture.setCursor(Qt.PointingHandCursor)
-                self.picture.setToolTip("Open the topic")
+                self.picture.setToolTip(get_text("core.open_topic"))
                 self.picture.clicked.connect(self.topic_requested.emit)
             row.addWidget(self.picture, 0, Qt.AlignTop)
 
@@ -718,17 +731,16 @@ class CoreView(QScrollArea):
         """pictures: the topics that have a still picture (a click on it opens the topic); planned: topics not built yet."""
         clear_layout(self.layout_)
         self.layout_.addWidget(QLabel(heading, objectName="CoreTitle"))
-        self.layout_.addWidget(QLabel("The principles to remember, one per topic. A picture or a link opens the topic.",
-                                      objectName="Muted", wordWrap=True))
+        self.layout_.addWidget(QLabel(get_text("core.intro"), objectName="Muted", wordWrap=True))
         for number, item in enumerate(card.items, start=1):
             self.layout_.addWidget(QFrame(objectName="CoreRule", frameShape=QFrame.HLine))
             title = titles.get(item.topic, item.topic)
-            block = PrincipleBlock(f"{number}  ·  {title}" + ("  (planned)" if item.topic in planned else ""), item, ink,
+            block = PrincipleBlock(f"{number}  ·  {title}" + (get_text("core.planned") if item.topic in planned else ""), item, ink,
                                    TILE_SIZE if item.topic in pictures else None, formulas=True, link=True)
             block.topic_requested.connect(self.topic_requested.emit)
             self.layout_.addWidget(block)
         asides = [(title, texts, "note") for title, texts in card.notes]
-        asides += [("In a finite element solver", card.cae, "cae"), ("Next in Quarteroni", card.bridge, "bridge")]
+        asides += [(get_text("core.cae_title"), card.cae, "cae"), (get_text("core.bridge_title"), card.bridge, "bridge")]
         for title, texts, kind in asides:
             aside = QFrame(objectName="CoreAside")
             aside.setProperty("kind", kind)

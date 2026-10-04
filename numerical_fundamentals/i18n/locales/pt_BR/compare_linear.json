@@ -1,0 +1,22 @@
+{
+  "compare.linear.cramer": "Regra de Cramer (S_n)",
+  "compare.linear.elimination": "Eliminação de Gauss, G_n = (4n³ + 9n² − 7n)/6",
+  "compare.linear.lu": "PA = LU, só a fatoração",
+  "compare.linear.cholesky": "Cholesky A = LLᵀ, n(n + 1)(2n + 1)/6",
+  "compare.linear.cost_title": "Operações em função da ordem n",
+  "compare.linear.cost_x": "ordem n",
+  "compare.linear.cost_y": "operações",
+  "compare.linear.cost_note": "A regra de Cramer com expansão de Laplace cresce como (n + 1)!, a eliminação como 2n³/3. A fatoração PA = LU é a eliminação sem o termo independente, e para uma matriz simétrica definida positiva Cholesky precisa de cerca da metade dela, n³/3. A Tabela 1.1 do livro imprime M_8 = 62280 em vez de 69280 e carrega o erro para n = 9, 10 e 20.",
+  "compare.linear.run.none": "Sem pivoteamento",
+  "compare.linear.run.lu": "PA = LU",
+  "compare.linear.run.cholesky": "Cholesky",
+  "compare.linear.error": "erro {value}",
+  "compare.linear.robustness_title": "Sistemas difíceis",
+  "compare.linear.robustness_note": "erro: max |x-bar_i - x_i| da resposta, em dupla precisão IEEE. Um pivô minúsculo destrói a eliminação sem pivoteamento; Cholesky exige uma matriz simétrica definida positiva e nunca troca linhas; uma matriz mal condicionada perde cerca de log10 κ dígitos, qualquer que seja o método direto; uma matriz singular, como uma estrutura sem apoios, faz todos pararem em um pivô nulo.",
+
+  "compare.3.robustness.0.title": "Pivô minúsculo: 1e-17 x1 + x2 = 1, x1 + x2 = 2",
+  "compare.3.robustness.1.title": "Mal condicionado: Hilbert 4 x 4 (κ ≈ 2.8e4)",
+  "compare.3.robustness.2.title": "Mal condicionado: Hilbert 8 x 8 (κ ≈ 3.4e10)",
+  "compare.3.robustness.3.title": "Singular: Exemplo 2.3",
+  "compare.3.robustness.4.title": "Linhas que somam zero: uma matriz singular"
+}

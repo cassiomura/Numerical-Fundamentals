@@ -11,6 +11,7 @@ H_2 to H_14 solved by LU, Cholesky and numpy.linalg.solve, the error against κ 
 book's example of partial pivoting.
 """
 import math
+import re
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,6 +19,7 @@ from matplotlib.patches import FancyBboxPatch
 
 from numerical_fundamentals import library, linear_systems
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, new_axes, number, sci,
                                                    style_axes, term, vector)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GREY, PURPLE, RED, TEAL, WHITE, YELLOW
@@ -26,6 +28,14 @@ from numerical_fundamentals.records.linear_systems import (cholesky_factor_opera
 
 CELL = 1.0                                   # data units between two entries of a drawn matrix
 GAP = 1.2                                    # between two matrices (room for · or =)
+
+def failure_column(message: str) -> int:
+    """The column of a SingularMatrixError ("no pivot in column 3: det(A) = 0"), to write it in the language chosen."""
+    match = re.search(r"column (\d+)", message)
+    return int(match.group(1)) if match else 0
+
+def failure_note(message: str) -> str:
+    return get_text("explorer.linear.failure", column=failure_column(message))
 
 def entry_text(value: float) -> str:
     return "0" if value == 0 else f"{value:.3g}".replace("-", "−")
@@ -105,13 +115,14 @@ class EliminationExploration(Exploration):
         choices = ("partial", "none")
         super().__init__(
             formula="$a_{ij} \\leftarrow a_{ij} - m_{ik}\\,a_{kj},\\quad m_{ik} = \\frac{a_{ik}}{a_{kk}}$",
-            controls=(Control("stage", "Stage", tuple(range(n)), n - 1,
-                              lambda s: "the data [A | b]" if s == 0 else f"after stage {s} of {n - 1}"),
-                      Control("pivoting", "Pivot", choices, choices.index(book_pivoting),
-                              names=("Largest |a|", "First a ≠ 0"))),
-            hint="Move the mouse over an entry",
-            hint_detail="How it was made appears here: a multiplier m (gold, kept where the zero appears: the L of "
-                        "PA = LU) or an entry updated by the pivot row.",
+            controls=(Control("stage", get_text("explorer.linear.stage"), tuple(range(n)), n - 1,
+                              lambda s: get_text("explorer.linear.elimination.stage_data") if s == 0
+                              else get_text("explorer.linear.stage_after", stage=s, total=n - 1)),
+                      Control("pivoting", get_text("explorer.linear.elimination.pivot"), choices, choices.index(book_pivoting),
+                              names=(get_text("explorer.linear.elimination.pivot_largest"),
+                                     get_text("explorer.linear.elimination.pivot_first")))),
+            hint=get_text("explorer.linear.elimination.hint"),
+            hint_detail=get_text("explorer.linear.elimination.hint_detail"),
             detail=None)
 
     def state(self, settings: dict) -> EliminationState:
@@ -169,8 +180,8 @@ class EliminationExploration(Exploration):
             if p != k:
                 ax.annotate("", xy=(-0.75, -k), xytext=(-0.75, -p), arrowprops=dict(arrowstyle="<->", color=YELLOW,
                                                                                  linewidth=1.4))
-                ax.text(-0.95, -(k + p) / 2, f"rows {k + 1} ↔ {p + 1}", ha="right", va="center", color=YELLOW,
-                        fontsize=10)
+                ax.text(-0.95, -(k + p) / 2, get_text("explorer.linear.rows_exchange", k=k + 1, p=p + 1), ha="right",
+                        va="center", color=YELLOW, fontsize=10)
         if s.solution is not None:
             ax.text(width / 2 - 0.3, -n - 0.1, "x = " + vector(s.solution, 10), ha="center", va="center", color=TEAL,
                     fontsize=14, family="serif")
@@ -186,30 +197,27 @@ class EliminationExploration(Exploration):
         items = []
         if s.stage > 0:
             k = s.stage - 1
-            items.append(Readout(f"Pivot of stage {s.stage} (row {s.history[s.stage][0] + 1} before the exchange)",
-                                 number(s.matrix[k, k], 8), "chosen"))
+            items.append(Readout(get_text("explorer.linear.elimination.pivot_title", stage=s.stage,
+                                          row=s.history[s.stage][0] + 1), number(s.matrix[k, k], 8), "chosen"))
         multipliers = s.multipliers()
         if multipliers:
-            items.append(Readout("Largest |multiplier| so far", f"{max(abs(m) for m in multipliers):.6g}", "plain"))
+            items.append(Readout(get_text("explorer.linear.elimination.largest_multiplier"),
+                                 f"{max(abs(m) for m in multipliers):.6g}", "plain"))
         if s.solution is not None:
-            items.append(Readout("x by back substitution", vector(s.solution, 12), "rule"))
+            items.append(Readout(get_text("explorer.linear.elimination.x"), vector(s.solution, 12), "rule"))
             if self.exact is not None:
-                items.append(Readout("Error", f"max |x<sub>i</sub> − x̄<sub>i</sub>| = "
+                items.append(Readout(get_text("explorer.linear.elimination.error"), f"max |x<sub>i</sub> − x̄<sub>i</sub>| = "
                                               f"{sci(max(abs(a - b) for a, b in zip(s.solution, self.exact)))}", "error"))
         return items
 
     def note(self, s: EliminationState) -> str:
         if s.failure:
-            return f"Elimination stops: {s.failure}."
+            return failure_note(s.failure)
         multipliers = s.multipliers()
         largest = max((abs(m) for m in multipliers), default=0.0)
         if s.pivoting == "partial":
-            text = ("Partial pivoting takes the largest |a<sub>ik</sub>| of the column as pivot, so every "
-                    "|m| ≤ 1: no rounding error is multiplied.")
-        else:
-            text = (f"Without pivoting the first nonzero entry is the pivot; here the multipliers reach |m| = "
-                    f"{largest:.3g}, and each one multiplies the rounding errors of the pivot row.")
-        return text
+            return get_text("explorer.linear.elimination.note_partial")
+        return get_text("explorer.linear.elimination.note_none", largest=f"{largest:.3g}")
 
     def chosen(self, s: EliminationState, index: int) -> Chosen:
         width = s.n + 1
@@ -220,19 +228,21 @@ class EliminationExploration(Exploration):
         if role in ("multiplier", "old multiplier"):
             stage = j + 1
             B = s.before(stage)
-            return Chosen(f"m<sub>{i + 1}{j + 1}</sub>, the multiplier of stage {stage}", value,
+            return Chosen(get_text("explorer.linear.elimination.multiplier_title", i=i + 1, j=j + 1, stage=stage), value,
                           f"m = a<sub>{i + 1}{j + 1}</sub> / a<sub>{j + 1}{j + 1}</sub> = {term(B[i, j], 8)} / "
-                          f"{term(B[j, j], 8)}<br>kept where the zero appears: an entry of L")
+                          f"{term(B[j, j], 8)}<br>" + get_text("explorer.linear.elimination.multiplier_detail"))
         if role == "updated":
             B, k = s.before(s.stage), s.stage - 1
             m = s.matrix[i, k]
             pivot_name = f"b<sub>{k + 1}</sub>" if j == s.n else f"a<sub>{k + 1}{j + 1}</sub>"
-            return Chosen(f"{name}, updated at stage {s.stage}", value,
+            return Chosen(get_text("explorer.linear.elimination.updated_title", name=name, stage=s.stage), value,
                           f"{name} − m<sub>{i + 1}{k + 1}</sub> {pivot_name} = {term(B[i, j], 8)} − {term(m, 8)} × "
                           f"{term(B[k, j], 8)}")
         if role == "pivot":
-            return Chosen(f"The pivot of stage {s.stage}", value, "Each row below loses m times this row.")
-        return Chosen(name, value, "The data." if role == "data" else "Not changed by this stage.")
+            return Chosen(get_text("explorer.linear.elimination.pivot_chosen_title", stage=s.stage), value,
+                          get_text("explorer.linear.elimination.pivot_chosen_detail"))
+        return Chosen(name, value, get_text("explorer.linear.elimination.data" if role == "data"
+                                            else "explorer.linear.elimination.unchanged"))
 
 # ------------------------------------------------------------------------------
 # PA = LU: P, A, L and U side by side
@@ -287,19 +297,19 @@ class LUExploration(Exploration):
 
         def stage_text(s: int) -> str:
             if s == 0:
-                return "the data: P = I, L = I, U = A"
-            return "solve: Ly = Pb, then Ux = y" if s == n else f"after stage {s} of {n - 1}"
+                return get_text("explorer.linear.lu.stage_data")
+            return (get_text("explorer.linear.lu.stage_solve") if s == n
+                    else get_text("explorer.linear.stage_after", stage=s, total=n - 1))
         super().__init__(
             formula="$PA = LU,\\qquad Ly = Pb,\\qquad Ux = y$",
-            controls=(Control("stage", "Stage", tuple(range(n + 1)), n, stage_text),
-                      Control("loads", "Loads", LOADS, LOADS.index(10), lambda m: f"m = {m} right-hand sides"),
-                      Control("size", "Model", SIZES, SIZES.index(1000), lambda s: f"n = {s:,}")),
-            hint="Move the mouse over an entry of P, A, L or U",
-            hint_detail="P: which row of A comes to each place. L: the multipliers (gold; yellow the newest). U: what "
-                        "elimination has left so far, its pivot boxed.",
+            controls=(Control("stage", get_text("explorer.linear.stage"), tuple(range(n + 1)), n, stage_text),
+                      Control("loads", get_text("explorer.linear.lu.loads"), LOADS, LOADS.index(10),
+                              lambda m: get_text("explorer.linear.lu.loads_show", m=m)),
+                      Control("size", get_text("explorer.linear.lu.model"), SIZES, SIZES.index(1000), lambda s: f"n = {s:,}")),
+            hint=get_text("explorer.linear.lu.hint"),
+            hint_detail=get_text("explorer.linear.lu.hint_detail"),
             detail="always",
-            detail_caption="Operations against the number of right-hand sides m, for the model size n: elimination redone "
-                           "for each b (red) against one factorization plus two triangular solves per b (teal).")
+            detail_caption=get_text("explorer.linear.lu.detail_caption"))
 
     def state(self, settings: dict) -> LUState:
         last = len(self.history) - 1
@@ -338,8 +348,8 @@ class LUExploration(Exploration):
             ax.text(lefts[k] - 0.55 - GAP / 2, -(n - 1) / 2, sign, ha="center", va="center", color=WHITE, fontsize=16)
         if s.swap is not None:
             k, p = s.swap
-            ax.text(lefts[0] - 0.9, -(k + p) / 2, f"rows {k + 1} ↔ {p + 1}", ha="right", va="center", color=YELLOW,
-                    fontsize=10)
+            ax.text(lefts[0] - 0.9, -(k + p) / 2, get_text("explorer.linear.rows_exchange", k=k + 1, p=p + 1), ha="right",
+                    va="center", color=YELLOW, fontsize=10)
         if s.x is not None:
             ax.text(lefts[2], -n - 0.2, "y = " + vector(s.y, 6), ha="left", va="center", color=WHITE, fontsize=12,
                     family="serif")
@@ -350,63 +360,59 @@ class LUExploration(Exploration):
         return nearest(figure.axes[0], matrix_cells(self.n, 4), event, radius=30)
 
     def readouts(self, s: LUState) -> list[Readout]:
-        items = [Readout("max |PA − LU| at this stage", sci(float(np.max(np.abs(s.P @ self.A - s.L @ s.U)))), "plain")]
+        items = [Readout(get_text("explorer.linear.lu.residual"), sci(float(np.max(np.abs(s.P @ self.A - s.L @ s.U)))), "plain")]
         if s.swap is not None:
             k, p = s.swap
-            items.append(Readout(f"Stage {s.stage}: largest |a| of column {k + 1}", f"row {p + 1}: rows {k + 1} ↔ {p + 1}",
-                                 "chosen"))
+            items.append(Readout(get_text("explorer.linear.lu.swap_title", stage=s.stage, k=k + 1),
+                                 get_text("explorer.linear.lu.swap_value", p=p + 1, k=k + 1), "chosen"))
         if s.x is not None:
-            items.append(Readout("x from Ly = Pb, Ux = y", vector(s.x, 12), "rule"))
+            items.append(Readout(get_text("explorer.linear.x_from_ly_pb"), vector(s.x, 12), "rule"))
             reference = library.linear_solve(self.A, self.b)
+            error = sci(max(abs(a - b) for a, b in zip(s.x, reference)))
             items.append(Readout("numpy.linalg.solve (LAPACK getrf + getrs)",
-                                 f"ours − numpy = {sci(max(abs(a - b) for a, b in zip(s.x, reference)))}", "plain"))
+                                 get_text("explorer.linear.ours_minus_numpy", error=error), "plain"))
         again, once = lu_cost(s.size, s.loads)
-        items.append(Readout(f"m = {s.loads}, n = {s.size:,}: elimination for each b", f"{again:.3g} operations", "plain"))
-        items.append(Readout("PA = LU once, then two triangular solves per b",
-                             f"{once:.3g} operations, {again / once:.3g}× fewer", "rule"))
+        items.append(Readout(get_text("explorer.linear.lu.again_title", m=s.loads, n=f"{s.size:,}"),
+                             get_text("explorer.linear.operations", count=f"{again:.3g}"), "plain"))
+        items.append(Readout(get_text("explorer.linear.lu.once_title"),
+                             get_text("explorer.linear.lu.once_value", count=f"{once:.3g}", ratio=f"{again / once:.3g}"), "rule"))
         return items
 
     def note(self, s: LUState) -> str:
         if s.failure:
-            return f"Elimination stops: {s.failure}."
+            return failure_note(s.failure)
         if s.stage == 0:
-            return ("PA = LU starts as I·A = I·A. Each stage picks the pivot, the largest |a| of the column; if it is "
-                    "not on the diagonal its row is exchanged in U, in P and in the multipliers already in L. The "
-                    "multipliers go into L, and U becomes one column more triangular.")
+            return get_text("explorer.linear.lu.note_start")
         if s.stage < self.n:
-            exchange = (f"rows {s.swap[0] + 1} and {s.swap[1] + 1} change places, in P as well"
-                        if s.swap else "the pivot is already on the diagonal, no exchange")
-            return (f"Stage {s.stage}: {exchange}. The identity PA = LU holds after every stage, not only at the end: "
-                    "L collects what elimination subtracted, U what it left.")
+            exchange = (get_text("explorer.linear.lu.exchange_swap", k=s.swap[0] + 1, p=s.swap[1] + 1)
+                        if s.swap else get_text("explorer.linear.lu.exchange_none"))
+            return get_text("explorer.linear.lu.note_stage", stage=s.stage, exchange=exchange)
         again, once = lu_cost(s.size, s.loads)
-        return (f"Factored once, each new right-hand side costs only Ly = Pb and Ux = y, 2n² − n operations, instead of a "
-                f"whole elimination. For m = {s.loads} loads and n = {s.size:,}: {again / once:.3g} times fewer "
-                "operations. A finite element solver factors K once for all its load cases.")
+        return get_text("explorer.linear.lu.note_solve", m=s.loads, n=f"{s.size:,}", ratio=f"{again / once:.3g}")
 
     def chosen(self, s: LUState, index: int) -> Chosen:
         n = self.n
         block, rest = divmod(index, n * n)
         i, j = divmod(rest, n)
         if block == 0:
-            moved = s.order[i] != i
-            return Chosen(f"P, row {i + 1}", entry_text(s.P[i, j]),
-                          f"Row {i + 1} of PA is row {s.order[i] + 1} of A" + (": moved there by a pivot choice." if moved
-                                                                               else "."))
+            kind = "p_moved" if s.order[i] != i else "p_same"
+            return Chosen(get_text("explorer.linear.lu.p_title", i=i + 1), entry_text(s.P[i, j]),
+                          get_text(f"explorer.linear.lu.{kind}", i=i + 1, j=s.order[i] + 1))
         if block == 1:
-            return Chosen(f"a<sub>{i + 1}{j + 1}</sub>", f"{self.A[i, j]:.10g}", "The data: P only reorders its rows.")
+            return Chosen(f"a<sub>{i + 1}{j + 1}</sub>", f"{self.A[i, j]:.10g}", get_text("explorer.linear.lu.a_detail"))
         if block == 2:
             if i == j:
-                return Chosen(f"l<sub>{i + 1}{i + 1}</sub>", "1", "L has a unit diagonal.")
+                return Chosen(f"l<sub>{i + 1}{i + 1}</sub>", "1", get_text("explorer.linear.lu.l_diagonal"))
             if j < i and j < s.stage:
-                return Chosen(f"l<sub>{i + 1}{j + 1}</sub>, a multiplier of stage {j + 1}", f"{s.L[i, j]:.10g}",
-                              "u<sub>ik</sub> / u<sub>kk</sub> when column k was eliminated; it moves with its row when a "
-                              "later stage exchanges rows.")
-            return Chosen(f"l<sub>{i + 1}{j + 1}</sub>", "0", "Not used yet." if j < i else "L is lower triangular.")
+                return Chosen(get_text("explorer.linear.lu.l_multiplier_title", i=i + 1, j=j + 1, stage=j + 1),
+                              f"{s.L[i, j]:.10g}", get_text("explorer.linear.lu.l_multiplier_detail"))
+            return Chosen(f"l<sub>{i + 1}{j + 1}</sub>", "0",
+                          get_text("explorer.linear.lu.l_unused" if j < i else "explorer.linear.l_is_lower"))
         if j < i and j < s.stage:
-            return Chosen(f"u<sub>{i + 1}{j + 1}</sub>", "0", f"Eliminated at stage {j + 1}: the multiplier went into L.")
+            return Chosen(f"u<sub>{i + 1}{j + 1}</sub>", "0", get_text("explorer.linear.lu.u_eliminated", stage=j + 1))
         return Chosen(f"u<sub>{i + 1}{j + 1}</sub>", f"{s.U[i, j]:.10g}",
-                      "A pivot: the diagonal of U." if i == j else f"What elimination has left after {min(s.stage, n - 1)} "
-                                                                    "stages.")
+                      get_text("explorer.linear.lu.u_pivot") if i == j
+                      else get_text("explorer.linear.lu.u_left", stages=min(s.stage, n - 1)))
 
     def draw_detail(self, figure, s: LUState, chosen: int | None) -> None:
         figure.clear()
@@ -418,7 +424,7 @@ class LUExploration(Exploration):
         ax.loglog(loads, [lu_cost(s.size, int(m))[1] for m in loads], color=TEAL, linewidth=1.8)
         again, once = lu_cost(s.size, s.loads)
         ax.scatter([s.loads, s.loads], [again, once], s=40, color=YELLOW, zorder=5, linewidths=0)
-        ax.set_xlabel("right-hand sides m", color=GREY, fontsize=9, labelpad=1)
+        ax.set_xlabel(get_text("explorer.linear.lu.axis_loads"), color=GREY, fontsize=9, labelpad=1)
         ax.tick_params(labelsize=8)
 
 # ------------------------------------------------------------------------------
@@ -450,12 +456,12 @@ class CholeskyExploration(Exploration):
         super().__init__(
             formula="$l_{jj} = \\sqrt{a_{jj} - \\sum_{k<j} l_{jk}^2},\\quad "
                     "l_{ij} = \\frac{a_{ij} - \\sum_{k<j} l_{ik}\\,l_{jk}}{l_{jj}}$",
-            controls=(Control("columns", "Columns", tuple(range(n + 1)), n,
-                              lambda c: "A alone" if c == 0 else (f"columns 1 to {c} of L" if c < n
-                                                                  else "L complete: Ly = b, Lᵀx = y")),),
-            hint="Move the mouse over an entry of L",
-            hint_detail="Only the lower half of A is read (white); the upper half is its mirror (grey). The newest column "
-                        "of L is yellow.")
+            controls=(Control("columns", get_text("explorer.linear.cholesky.columns"), tuple(range(n + 1)), n,
+                              lambda c: get_text("explorer.linear.cholesky.show_alone") if c == 0
+                              else (get_text("explorer.linear.cholesky.show_columns", c=c) if c < n
+                                    else get_text("explorer.linear.cholesky.show_complete"))),),
+            hint=get_text("explorer.linear.cholesky.hint"),
+            hint_detail=get_text("explorer.linear.cholesky.hint_detail"))
 
     def state(self, settings: dict) -> CholeskyState:
         columns = settings["columns"]
@@ -504,29 +510,26 @@ class CholeskyExploration(Exploration):
         items = []
         if s.L is not None and s.columns:
             done = [s.L[j, j] for j in range(s.columns)]
-            items.append(Readout("Smallest diagonal entry of L so far", f"{min(done):.6g}",
+            items.append(Readout(get_text("explorer.linear.cholesky.smallest"), f"{min(done):.6g}",
                                  "error" if min(done) == 0 else "plain"))
         if s.x is not None:
             items.append(Readout("max |A − LLᵀ|", sci(float(np.max(np.abs(self.A - s.L @ s.L.T)))), "plain"))
-            items.append(Readout("x from Ly = b, Lᵀx = y", vector(s.x, 12), "rule"))
+            items.append(Readout(get_text("explorer.linear.x_from_ly_b"), vector(s.x, 12), "rule"))
             reference = library.linear_solve(self.A, self.b)
-            items.append(Readout("numpy.linalg.solve (LAPACK)", f"ours − numpy = "
-                                 f"{sci(max(abs(a - b) for a, b in zip(s.x, reference)))}", "plain"))
+            error = sci(max(abs(a - b) for a, b in zip(s.x, reference)))
+            items.append(Readout("numpy.linalg.solve (LAPACK)", get_text("explorer.linear.ours_minus_numpy", error=error), "plain"))
         n = 1000
-        items.append(Readout(f"For n = {n:,}: Cholesky against PA = LU",
-                             f"{cholesky_factor_operations(n):.3g} against {lu_factor_operations(n):.3g} operations", "plain"))
+        items.append(Readout(get_text("explorer.linear.cholesky.cost_title", n=f"{n:,}"),
+                             get_text("explorer.linear.cholesky.cost_value", cholesky=f"{cholesky_factor_operations(n):.3g}",
+                                      lu=f"{lu_factor_operations(n):.3g}"), "plain"))
         return items
 
     def note(self, s: CholeskyState) -> str:
         if s.failure == "negative":
-            return ("A negative number under a square root: A is not positive definite (a stiffness matrix with a wrong "
-                    "sign, or one so ill-conditioned that rounding made it indefinite). Cholesky cannot go on.")
+            return get_text("explorer.linear.cholesky.note_negative")
         if s.failure == "zero pivot" and s.columns == self.n:
-            return ("The last diagonal entry is √0 = 0: A is singular. Every row sums to zero, so A·(1, …, 1) = 0 "
-                    "and A x = b has no unique solution; in a finite element model a missing support gives the same zero pivot.")
-        return ("Column by column: each diagonal entry is the square root of what the earlier columns leave of a_jj, and "
-                "positive definiteness keeps it positive. No pivoting and no P, half the work of PA = LU, and only the "
-                "lower half of A is read; then Ly = b and Lᵀx = y.")
+            return get_text("explorer.linear.cholesky.note_zero")
+        return get_text("explorer.linear.cholesky.note_regular")
 
     def chosen(self, s: CholeskyState, index: int) -> Chosen:
         n = self.n
@@ -536,14 +539,15 @@ class CholeskyExploration(Exploration):
             i, j = j, i                                   # an entry of Lᵀ is an entry of L
         if block == 0:
             return Chosen(f"a<sub>{i + 1}{j + 1}</sub>", f"{self.A[i, j]:.10g}",
-                          "Read by Cholesky." if j <= i else f"Never read: it equals a<sub>{j + 1}{i + 1}</sub>.")
+                          get_text("explorer.linear.cholesky.a_read") if j <= i
+                          else get_text("explorer.linear.cholesky.a_mirror", i=i + 1, j=j + 1))
         if s.L is None or j > i:
-            return Chosen(f"l<sub>{i + 1}{j + 1}</sub>", "0", "L is lower triangular.")
+            return Chosen(f"l<sub>{i + 1}{j + 1}</sub>", "0", get_text("explorer.linear.l_is_lower"))
         if j >= s.columns:
-            return Chosen(f"l<sub>{i + 1}{j + 1}</sub>", "·", f"Computed with column {j + 1}.")
+            return Chosen(f"l<sub>{i + 1}{j + 1}</sub>", "·", get_text("explorer.linear.cholesky.l_later", c=j + 1))
         if i == j:
             used = sum(s.L[j, k] ** 2 for k in range(j))
-            return Chosen(f"l<sub>{j + 1}{j + 1}</sub>, a square root", f"{s.L[j, j]:.10g}",
+            return Chosen(get_text("explorer.linear.cholesky.l_root_title", j=j + 1), f"{s.L[j, j]:.10g}",
                           f"√(a<sub>{j + 1}{j + 1}</sub> − Σ l<sub>{j + 1}k</sub>²) = √({term(self.A[j, j], 8)} − "
                           f"{term(used, 8)})")
         used = sum(s.L[i, k] * s.L[j, k] for k in range(j))
@@ -596,10 +600,10 @@ class ConditioningExploration(Exploration):
         super().__init__(
             formula="$\\frac{\\|\\tilde{x} - \\bar{x}\\|}{\\|\\bar{x}\\|} \\lesssim \\kappa(A)\\,u,\\qquad "
                     "u = 2^{-53} \\approx 1.1 \\times 10^{-16}$",
-            controls=(Control("n", "Order", HILBERT_SIZES, HILBERT_SIZES.index(start), lambda n: f"H_{n}, {n} × {n}"),),
-            hint="Move the mouse over a point",
-            hint_detail="Each point is the error max |x̃ᵢ − 1| of one solver on H_n x = H_n (1, …, 1); the red dashed line "
-                        "is κ u, what rounding the data can cause.")
+            controls=(Control("n", get_text("explorer.linear.conditioning.order"), HILBERT_SIZES, HILBERT_SIZES.index(start),
+                              lambda n: f"H_{n}, {n} × {n}"),),
+            hint=get_text("explorer.linear.conditioning.hint"),
+            hint_detail=get_text("explorer.linear.conditioning.hint_detail"))
 
     def state(self, settings: dict) -> HilbertRun:
         return self.runs[settings["n"]]
@@ -621,9 +625,9 @@ class ConditioningExploration(Exploration):
                     ax.scatter([n], [max(e, 1e-17)], s=90, color=YELLOW, zorder=5, linewidths=0)
         ax.axvline(s.n, color=YELLOW, linewidth=1.0, alpha=0.6, zorder=1)
         ax.axhline(1.0, color=GREY, linewidth=0.8, linestyle=(0, (2, 3)))
-        ax.text(sizes[0], 1.6, "no correct digit left", color=GREY, fontsize=9)
+        ax.text(sizes[0], 1.6, get_text("explorer.linear.conditioning.no_digit"), color=GREY, fontsize=9)
         ax.set_ylim(1e-17, 1e4)
-        ax.set_xlabel("order n of the Hilbert matrix", color=GREY, fontsize=10)
+        ax.set_xlabel(get_text("explorer.linear.conditioning.axis_order"), color=GREY, fontsize=10)
         legend = ax.legend(loc="lower right", frameon=False, fontsize=9)
         for text in legend.get_texts():
             text.set_color(WHITE)
@@ -639,26 +643,24 @@ class ConditioningExploration(Exploration):
 
     def readouts(self, s: HilbertRun) -> list[Readout]:
         items = [Readout(f"κ∞(H_{s.n})", f"{s.kappa:.3g}", "plain"),
-                 Readout("Digits lost, about log₁₀ κ", f"{min(16.0, math.log10(s.kappa)):.1f} of 16", "error")]
+                 Readout(get_text("explorer.linear.conditioning.digits_lost"),
+                         get_text("explorer.linear.conditioning.digits_lost_value", lost=f"{min(16.0, math.log10(s.kappa)):.1f}"),
+                         "error")]
         for label, key, _ in SOLVERS:
             e = HilbertRun.error(getattr(s, key))
             if e is None:
-                items.append(Readout(label, "stopped: a negative number under a square root", "error"))
+                items.append(Readout(label, get_text("explorer.linear.conditioning.stopped_readout"), "error"))
             else:
                 digits = 16.0 if e == 0 else max(0.0, -math.log10(e))
-                items.append(Readout(label, f"error {sci(e)}, about {digits:.0f} correct digits", "rule"))
+                items.append(Readout(label, get_text("explorer.linear.conditioning.solver_value", error=sci(e),
+                                                     digits=f"{digits:.0f}"), "rule"))
         return items
 
     def note(self, s: HilbertRun) -> str:
         lost = min(16.0, math.log10(s.kappa))
         if s.cholesky is None:
-            return (f"H_{s.n} is positive definite in exact arithmetic, but rounding its entries made it indefinite: "
-                    "Cholesky meets a negative number under a square root and stops. LU and numpy.linalg.solve still "
-                    "return numbers, with no correct digit. The matrix, not the method, is the problem.")
-        return (f"H_{s.n} is symmetric positive definite, like a stiffness matrix, and all three solvers are backward "
-                f"stable: they lose about log₁₀ κ = {lost:.1f} of the 16 digits together, the method is not to blame. "
-                "A stiffness matrix gets here with a penalty far stiffer than the structure, with very stiff and very soft "
-                "parts side by side, or as the mesh is refined (κ grows like h⁻²).")
+            return get_text("explorer.linear.conditioning.note_indefinite", n=s.n)
+        return get_text("explorer.linear.conditioning.note_regular", n=s.n, lost=f"{lost:.1f}")
 
     def chosen(self, s: HilbertRun, index: int) -> Chosen:
         sizes = list(HILBERT_SIZES)
@@ -666,5 +668,6 @@ class ConditioningExploration(Exploration):
         run = self.runs[sizes[index % len(sizes)]]
         x = getattr(run, key)
         if x is None:
-            return Chosen(f"{label}, H_{run.n}", "stopped", "A negative number under a square root.")
+            return Chosen(f"{label}, H_{run.n}", get_text("explorer.linear.conditioning.stopped"),
+                          get_text("explorer.linear.conditioning.stopped_detail"))
         return Chosen(f"{label}, H_{run.n}", sci(HilbertRun.error(x)), "x̃ = " + vector(x[:4], 10) + (" …" if run.n > 4 else ""))

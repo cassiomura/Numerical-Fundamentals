@@ -25,6 +25,7 @@ from numerical_fundamentals.cases import Case
 from numerical_fundamentals.explorers import exploration_for
 from numerical_fundamentals.explorers.base import Exploration, minus
 from numerical_fundamentals.gui.widgets import PlotCanvas, formula_label, repolish
+from numerical_fundamentals.i18n import get_text
 
 SIDE_WIDTH = 390
 DETAIL_HEIGHT = 160
@@ -75,9 +76,9 @@ class ExplorerView(QWidget):
             controls.addWidget(shown)
         if not self.sliders:
             controls.addStretch(1)
-        book = QPushButton("Book's example", objectName="LogToggle")
+        book = QPushButton(get_text("explorer.book"), objectName="LogToggle")
         book.setCursor(Qt.PointingHandCursor)
-        book.setToolTip("Back to the book's choices and data")
+        book.setToolTip(get_text("explorer.book_tip"))
         book.clicked.connect(self.reset)
         controls.addWidget(book)
 
@@ -173,7 +174,7 @@ class ExplorerView(QWidget):
         try:
             self.state = self.exploration.state(self.settings)
         except (ArithmeticError, ValueError, OverflowError) as error:
-            self.note.setText(f"These choices cannot be computed: {error}")
+            self.note.setText(get_text("explorer.cannot", error=error))
             return
         self.hovered = None
         for key, label in self.shown.items():
@@ -240,7 +241,7 @@ class ExplorerView(QWidget):
         self.detail.setVisible(has_detail)
         self.detail_caption.setVisible(has_detail and bool(exploration.detail_caption))
         if i is None:
-            self.chosen_title.setText(exploration.hint)
+            self.chosen_title.setText(exploration.hint or get_text("explorer.hint_default"))
             self.chosen.setText("")
             self.chosen.setVisible(False)
             self.chosen_detail.setText(exploration.hint_detail)

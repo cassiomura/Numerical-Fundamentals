@@ -21,6 +21,7 @@ from numerical_fundamentals import integration, interpolation, linear_systems
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
 from numerical_fundamentals.convergence import STARTING_POINTS, errors, method_order
 from numerical_fundamentals.expressions import parse
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.records import integration as integration_records
 from numerical_fundamentals.records import interpolation as interpolation_records
 from numerical_fundamentals.records import least_squares as least_squares_records
@@ -242,41 +243,41 @@ def _cramer_operations(n: int) -> int:
 def _linear_cost(spec: dict) -> CompareView:
     sizes = [int(n) for n in spec["sizes"]]
     x = tuple(float(n) for n in sizes)
-    series = (Series("Cramer's rule (S_n)", x, tuple(float(_cramer_operations(n)) for n in sizes)),
-              Series("Gaussian elimination, G_n = (4n³ + 9n² − 7n)/6", x,
+    series = (Series(get_text("compare.linear.cramer"), x, tuple(float(_cramer_operations(n)) for n in sizes)),
+              Series(get_text("compare.linear.elimination"), x,
                      tuple(float(linear_records.elimination_operations(n)) for n in sizes)),
-              Series("PA = LU, the factorization alone", x, tuple(float(linear_records.lu_factor_operations(n)) for n in sizes)),
-              Series("Cholesky A = LLᵀ, n(n + 1)(2n + 1)/6", x,
+              Series(get_text("compare.linear.lu"), x, tuple(float(linear_records.lu_factor_operations(n)) for n in sizes)),
+              Series(get_text("compare.linear.cholesky"), x,
                      tuple(float(linear_records.cholesky_factor_operations(n)) for n in sizes)))
-    return CompareView("cost", "Operations against the order n", "lines", "order n", "operations", True, series,
-                       note="Cramer's rule with Laplace expansion grows like (n + 1)!, elimination like 2n³/3. The "
-                       "factorization PA = LU is elimination without the right-hand side, and for a symmetric positive "
-                       "definite matrix Cholesky needs about half of it, n³/3. The book's Table 1.1 prints M_8 = 62280 for "
-                       "69280 and carries the slip into n = 9, 10 and 20.")
+    return CompareView("cost", get_text("compare.linear.cost_title"), "lines", get_text("compare.linear.cost_x"),
+                       get_text("compare.linear.cost_y"), True, series, note=get_text("compare.linear.cost_note"))
+
+def _stop_text(result: MethodResult) -> str:
+    value = result.stop_reason.value
+    return get_text(f"stop.{value}", value.replace("_", " "))
 
 def _linear_outcome(result: MethodResult, exact) -> str:
     if result.stop_reason.failure or exact is None or result.value is None:
-        return result.stop_reason.value.replace("_", " ")
-    return f"error {_max_error(result.value, exact):.2g}"
+        return _stop_text(result)
+    return get_text("compare.linear.error", value=f"{_max_error(result.value, exact):.2g}")
 
-LINEAR_RUNS = {"No pivoting": ("gaussian_elimination", {"pivoting": "none"}),
-               "PA = LU": ("lu_decomposition", {}),
-               "Cholesky": ("cholesky", {})}
+LINEAR_RUNS = {"none": ("gaussian_elimination", {"pivoting": "none"}),
+               "lu": ("lu_decomposition", {}),
+               "cholesky": ("cholesky", {})}
 
 def _linear_robustness(items: list[dict]) -> CompareView:
-    columns = (Column("problem", "problem"),) + tuple(Column(label, label) for label in LINEAR_RUNS)
+    labels = {key: get_text(f"compare.linear.run.{key}") for key in LINEAR_RUNS}
+    problem_label = get_text("compare.column.problem")
+    columns = (Column(problem_label, problem_label),) + tuple(Column(label, label) for label in labels.values())
     rows = []
-    for item in items:
+    for index, item in enumerate(items):
         problem = _linear_problem(item)
-        cells = [item["title"]]
+        cells = [get_text(f"compare.3.robustness.{index}.title", item["title"])]
         for method, parameters in LINEAR_RUNS.values():
             cells.append(_linear_outcome(METHODS[method](problem, **parameters), problem.exact))
         rows.append(tuple(cells))
-    return CompareView("robustness", "Hard systems", "table", table=IterationTable("Robustness", columns, tuple(rows)),
-                       note="error: max |x-bar_i - x_i| of the answer, in IEEE double. A tiny pivot destroys elimination "
-                       "without pivoting; Cholesky needs a symmetric positive definite matrix and never pivots; an "
-                       "ill-conditioned matrix loses about log10 κ digits whatever the direct method; a singular matrix, "
-                       "such as a structure without supports, stops all of them at a zero pivot.")
+    return CompareView("robustness", get_text("compare.linear.robustness_title"), "table",
+                       table=IterationTable("Robustness", columns, tuple(rows)), note=get_text("compare.linear.robustness_note"))
 
 def _compare_linear(spec: dict) -> tuple[CompareView, ...]:
     builders = {"cost": lambda: _linear_cost(spec["cost"]),

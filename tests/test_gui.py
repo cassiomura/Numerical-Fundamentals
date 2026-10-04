@@ -221,3 +221,110 @@ def test_the_overview_of_linear_systems_has_the_direct_and_iterative_note(window
     assert "Direct and iterative solvers" in texts
     assert any("PCG" in text for text in texts)
 
+
+# ------------------------------------------------------------------------------ the language
+def _visible_texts(window) -> list[str]:
+    """Every text on the page and in the column, the tooltips of the equations included."""
+    from PySide6.QtWidgets import QLabel, QToolButton
+    texts = [label.text() for label in window.findChildren(QLabel) if label.isVisibleTo(window)]     # not the ones deleted later
+    texts += [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    texts += [button.toolTip() for button in window.findChildren(QToolButton)]
+    return texts
+
+def test_the_language_box_offers_both_and_starts_in_english(window):
+    from numerical_fundamentals import i18n
+    assert [window.language_box.itemText(i) for i in range(window.language_box.count())] == ["English", "Português (Brasil)"]
+    assert window.language_box.currentData() == "en" and i18n.current_language() == "en"
+
+def test_choosing_portuguese_changes_the_window_at_once(window):
+    window.change_language("pt_BR")
+    assert window.chapter_actions[3].text().startswith("1  Sistemas lineares")
+    assert window.chapter_actions[2].text().startswith("2  Raízes de equações")
+    assert window.run_button.text() == "Executar" and window.language_label.text() == "Idioma"
+    entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert "Visão geral" in entries and "Comparar os métodos" in entries and any("Cholesky" in e for e in entries)
+    assert "Capítulo 1: Sistemas lineares" in entries
+    window.change_language("en")
+    assert window.chapter_actions[3].text().startswith("1  Linear systems") and window.run_button.text() == "Run"
+
+def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
+    from PySide6.QtCore import QSettings
+    from numerical_fundamentals import i18n
+    from numerical_fundamentals.gui.main_window import MainWindow
+    path = str(tmp_path / "settings.ini")
+    first = MainWindow(settings=QSettings(path, QSettings.IniFormat))
+    assert i18n.current_language() == "en"
+    first.change_language("pt_BR")
+    first.close()
+    second = MainWindow(settings=QSettings(path, QSettings.IniFormat))
+    assert i18n.current_language() == "pt_BR" and second.language_box.currentData() == "pt_BR"
+    assert second.chapter_actions[3].text().startswith("1  Sistemas lineares")
+    second.close()
+    broken = QSettings(path, QSettings.IniFormat)
+    broken.setValue("language", "klingon")                 # a setting that names no language: English
+    assert MainWindow(settings=broken).language_box.currentData() == "en"
+
+def test_the_topic_and_the_variant_stay_when_the_language_changes(window):
+    window.topic_list.select("cholesky")
+    free = next(c for c in window.examples if c.name == "Cholesky_free_ends")
+    window.open_example(free)
+    window.change_language("pt_BR")
+    assert window.topic.name == "cholesky" and window.case.name == "Cholesky_free_ends"
+    assert window.example_box.currentText() == "Variante: Linhas que somam zero: uma matriz singular"
+    assert window.method_heading.label.text() == "Método: Cholesky, A = LLᵀ"
+    assert window.view_title.title.text() == "Cholesky: A = LLᵀ"
+    assert "Linhas que somam zero" in window.view_title.subtitle.text()
+    assert window.explorer is not None and "solução única" in window.explorer.note.text()      # the note of the explorer, in Portuguese
+
+def test_every_page_of_the_pilot_chapter_reads_in_portuguese(window):
+    """Every page, example, theory, code and note of the chapter: no key shown instead of a text, none of the English
+    sentences of the interface left."""
+    import re
+    from numerical_fundamentals.gui.widgets import EquationRow, TopicList
+    window.change_language("pt_BR")
+    left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
+    english = ("Overview", "Example", "Method:", "Run", "Open the topic", "Next in Quarteroni", "In a finite element solver",
+               "Click for the theory", "Move the mouse")
+    entries = [window.topic_list.key(window.topic_list.item(r)) for r in range(window.topic_list.count())]
+    for key in [k for k in entries if k]:
+        window.topic_list.select(key)
+        pages = [_visible_texts(window)]
+        for case in (window.examples if window.topic is not None else ()):
+            window.open_example(case)
+            pages.append(_visible_texts(window))
+            for layout in (window.method_equations, window.problem_equations):
+                for i in range(layout.count()):
+                    row = layout.itemAt(i).widget()
+                    assert isinstance(row, EquationRow)
+                    window.show_theory(row.equation.key)
+                    pages.append(_visible_texts(window) + [window.details.title.text()])
+            window.code_button.click()
+            pages.append(_visible_texts(window))
+            window.show_note()
+            pages.append(_visible_texts(window) + [window.details.title.text()])
+        for texts in pages:
+            for text in texts:
+                assert not left_over.search(text), (key, text)
+                assert not any(text.startswith(sentence) for sentence in english), (key, text)
+    assert key == TopicList.COMPARE
+    assert window.compare_tabs.tabText(0) == "Custo" and window.compare_tabs.tabText(1) == "Robustez"
+
+def test_the_explorers_of_the_pilot_chapter_speak_portuguese(window):
+    window.change_language("pt_BR")
+    for topic, word in (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos")):
+        window.topic_list.select(topic)
+        view = window.explorer
+        view.set_hovered(0)
+        spoken = " ".join([view.note.text(), view.chosen_title.text(), view.chosen_detail.text(), view.exploration.hint_detail,
+                           *(c.show(c.values[c.book]) for c in view.exploration.controls)]).lower()
+        assert word in spoken, (topic, spoken)
+        assert "[explorer" not in spoken
+
+def test_the_picture_follows_the_language(qt_app):
+    from numerical_fundamentals import i18n
+    from numerical_fundamentals.gui.widgets import _illustration_pixmap, illustration_pixmap
+    english = illustration_pixmap("conditioning", 360, 270)
+    i18n.set_language("pt_BR")
+    portuguese = illustration_pixmap("conditioning", 360, 270)
+    assert english.toImage() != portuguese.toImage()
+    assert _illustration_pixmap.cache_info().currsize >= 2

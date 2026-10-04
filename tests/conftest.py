@@ -16,3 +16,11 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.gui)
         if ON_CI and item.get_closest_marker("gui"):
             item.add_marker(pytest.mark.skip(reason="no display on CI"))
+
+@pytest.fixture(autouse=True)
+def english():
+    """The language is a global of the package: every test starts, and ends, in English."""
+    from numerical_fundamentals import i18n
+    i18n.set_language("en")
+    yield
+    i18n.set_language("en")

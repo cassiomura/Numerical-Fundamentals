@@ -1,0 +1,80 @@
+{
+  "app.language": "Idioma",
+  "app.language_tip": "Idioma da interface e das explicações",
+
+  "chapter.heading": "Capítulo {label}: {title}",
+
+  "list.overview": "Visão geral",
+  "list.overview_tip": "Os princípios do capítulo",
+  "list.topics": "Tópicos",
+  "list.planned": "  (planejado)",
+  "list.compare": "Comparar os métodos",
+  "list.compare_tip": "Os métodos do capítulo lado a lado",
+
+  "page.overview_subtitle": "Visão geral: os princípios a lembrar",
+  "page.planned": "planejado",
+  "page.compare_title": "Comparar: {title}",
+  "page.compare_subtitle": "os métodos do capítulo nos mesmos problemas",
+  "page.run_failed": "A execução falhou",
+
+  "topic.overline": "Capítulo {label}  ·  tópico {number} de {total}",
+  "topic.overline_planned": "  ·  planejado",
+  "topic.planned_note": "Planejado: este tópico está no programa da MAP3121 e será construído em seguida.",
+  "topic.method": "Método",
+  "topic.method_named": "Método: {title}",
+  "topic.example": "Exemplo",
+  "topic.main_example": "Exemplo principal: {title}",
+  "topic.variant": "Variante: {title}",
+  "topic.code_button": "</>  Código Python",
+  "topic.code_tip": "O código que executa, com uma breve descrição de suas partes",
+  "topic.placeholder": "Aperte Executar para ver o método em ação neste exemplo.",
+  "topic.run": "Executar",
+
+  "output.show": "Mostrar",
+  "output.result": "Resultado",
+  "output.digits": "Dígitos",
+
+  "note.verified": "Verificado",
+  "note.known_difference": "Diferença conhecida",
+  "note.expected_failure": "Falha esperada",
+  "note.click_details": "{summary} Clique para ver os detalhes.",
+
+  "status.hint": "Tópicos: setas Cima/Baixo · Passos: setas Esquerda/Direita",
+  "status.log": "Registro",
+
+  "compare.axis.cost": "Custo",
+  "compare.axis.robustness": "Robustez",
+  "compare.axis.convergence": "Convergência",
+  "compare.axis.conditioning": "Condicionamento",
+  "compare.table_below": "Veja a tabela abaixo",
+  "compare.column.problem": "problema",
+
+  "stop.singular": "singular",
+  "stop.not_positive_definite": "não definida positiva",
+
+  "stepper.first": "Primeiro passo",
+  "stepper.previous": "Passo anterior (seta Esquerda)",
+  "stepper.next": "Próximo passo (seta Direita)",
+  "stepper.last": "Último passo",
+  "stepper.play": "Reproduzir",
+  "stepper.position": "passo {step} de {count}",
+
+  "panel.theory": "Teoria",
+  "panel.python": "Python",
+  "panel.close": "Fechar",
+  "panel.parts": "As partes do código",
+  "panel.theory_tip": "{explanation} Clique para ver a teoria.",
+
+  "core.intro": "Os princípios a lembrar, um por tópico. Uma figura ou um link abre o tópico.",
+  "core.open_topic": "Abrir o tópico",
+  "core.planned": "  (planejado)",
+  "core.cae_title": "Em um solver de elementos finitos",
+  "core.bridge_title": "A seguir, em Quarteroni",
+  "core.tag_why": "Para quê",
+  "core.tag_next": "A seguir",
+
+  "explorer.book": "Exemplo do livro",
+  "explorer.book_tip": "Volta às escolhas e aos dados do livro",
+  "explorer.cannot": "Estas escolhas não podem ser calculadas: {error}",
+  "explorer.hint_default": "Mova o mouse sobre a figura"
+}

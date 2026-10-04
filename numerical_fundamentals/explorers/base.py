@@ -57,7 +57,7 @@ class Exploration:
     """The base of every view; subclasses fill the fields and override the methods they need."""
     formula: str = ""                               # LaTeX at the top of the side panel
     controls: tuple[Control, ...] = ()
-    hint: str = "Move the mouse over the figure"
+    hint: str = ""                                  # empty: the window's default ("Move the mouse over the figure")
     hint_detail: str = ""
     detail: str | None = None                       # None, "hover" (a small figure of the piece) or "always"
     detail_caption: str = ""

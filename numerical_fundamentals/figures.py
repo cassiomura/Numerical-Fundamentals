@@ -20,6 +20,7 @@ from matplotlib.ticker import MaxNLocator
 
 from numerical_fundamentals.analysis import CompareView
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.integration import legendre
 from numerical_fundamentals.interpolation import lagrange, lagrange_basis
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, GRID, PURPLE, RED, TEAL, WHITE, YELLOW
@@ -32,12 +33,13 @@ DEFAULT_COLORS = {"background": BACKGROUND, "ink": WHITE, "muted": GREY, "grid":
                   "heading_font": "cmr10"}             # gui.style.mpl_colors(): manim's colours on its screen
 matplotlib.rcParams.update({"mathtext.fontset": "cm", "axes.formatter.use_mathtext": True})   # formulas in Computer Modern
 
-def _heading_family(colors: dict) -> str:
-    """The heading font if matplotlib can find it, so a machine without it gets no warning."""
+def _heading_family(colors: dict) -> list[str]:
+    """The heading font if matplotlib can find it, so a machine without it gets no warning; DejaVu stands behind it for the
+    letters it lacks (the accents of Portuguese)."""
     from matplotlib import font_manager
     wanted = colors.get("heading_font")
     names = {f.name for f in font_manager.fontManager.ttflist}
-    return wanted if wanted in names else "DejaVu Sans"
+    return [wanted if wanted in names else "DejaVu Sans", "DejaVu Serif"]
 VIEWS = {"fixed_point": ("Cobweb", "Error"),
          "newton": ("Tangents", "Error"), "secant": ("Secants", "Error"),
          "newton_system": ("Curves", "Error"), "gaussian_elimination": ("Matrix", "Lines"), "lu_decomposition": ("Matrix",), "cholesky": ("Matrix",),
@@ -535,7 +537,7 @@ def draw_compare_view(figure: Figure, view: CompareView, colors: dict = DEFAULT_
     ax = _axes(figure, colors, view.title)
     if view.kind == "table":
         ax.set_axis_off()
-        ax.text(0.5, 0.5, "See the table below", ha="center", va="center", transform=ax.transAxes, color=colors["muted"])
+        ax.text(0.5, 0.5, get_text("compare.table_below"), ha="center", va="center", transform=ax.transAxes, color=colors["muted"])
         return
     palette = colors["series"]
     if view.kind == "bars":
