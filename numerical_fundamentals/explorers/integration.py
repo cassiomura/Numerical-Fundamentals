@@ -25,6 +25,7 @@ from matplotlib.patches import Polygon, Rectangle
 from numerical_fundamentals import integration, roots
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.expressions import OPERATORS, integer_exponent
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, new_axes, number,
                                                    padded, ratio_text, sci, signed, style_axes)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, RED, TEAL, WHITE, YELLOW
@@ -146,7 +147,7 @@ def draw_gap(figure, f, state: PanelState, j: int | None) -> None:
 class PanelExploration(Exploration):
     """The trapezoids or Simpson's parabolas: the number of subintervals on a slider, a panel under the mouse."""
 
-    NAMES = {1: ("trapezoid", "trapezoids"), 2: ("parabola", "parabolas")}
+    NAMES = {1: "trapezoid", 2: "parabola"}
 
     def __init__(self, case: Case, degree: int):
         f = case.problem.f
@@ -156,16 +157,16 @@ class PanelExploration(Exploration):
         self.order = 2 if degree == 1 else 4                   # the error goes like h^order
         book = int(case.parameters.get("subintervals", 8))
         counts = tuple(range(degree, MAX_SUBINTERVALS + 1, degree))
-        one, many = self.NAMES[degree]
+        self.name = self.NAMES[degree]
         super().__init__(
             formula=f"$I = \\int_{{{self.a:g}}}^{{{self.b:g}}} {f.latex()}\\,dx$",
-            controls=(Control("n", "Subintervals" if degree == 2 else "Trapezoids", counts, counts.index(book),
+            controls=(Control("n", get_text("explorer.int.panel.label_subintervals" if degree == 2
+                                            else "explorer.int.panel.label_trapezoids"), counts, counts.index(book),
                               lambda n: f"n = {n}    h = {(self.b - self.a) / n:.4g}"),),
-            hint=f"Move the mouse over a {one}",
-            hint_detail="Its area, the area under f on the same panel and the difference appear here.",
+            hint=get_text(f"explorer.int.panel.hint_{self.name}"),
+            hint_detail=get_text("explorer.int.panel.hint_detail"),
             detail="hover",
-            detail_caption=f"The red sliver: what this {one} misses under f (or adds above it), magnified.")
-        self.one, self.many = one, many
+            detail_caption=get_text(f"explorer.int.panel.caption_{self.name}"))
 
     def state(self, settings: dict) -> PanelState:
         return panel_state(self.f, self.a, self.b, settings["n"], self.degree)
@@ -179,21 +180,20 @@ class PanelExploration(Exploration):
         return panel_at(state, event.xdata, event.ydata)
 
     def readouts(self, s: PanelState) -> list[Readout]:
-        name = "trapezoid" if self.degree == 1 else "parabola"
         count = s.panels
-        return [Readout("The area under f", number(s.exact), "exact"),
-                Readout(f"The sum of the {count} {name}{'s' if count > 1 else ''}", number(s.total), "rule"),
-                Readout("Error of the rule", f"{'T' if self.degree == 1 else 'S'}<sub>{s.n}</sub> − I = {signed(s.error)}",
+        return [Readout(get_text("explorer.int.panel.area"), number(s.exact), "exact"),
+                Readout(get_text(f"explorer.int.panel.sum_{self.name}_{'many' if count > 1 else 'one'}", count=count),
+                        number(s.total), "rule"),
+                Readout(get_text("explorer.int.error_of_rule"), f"{'T' if self.degree == 1 else 'S'}<sub>{s.n}</sub> − I = {signed(s.error)}",
                         "error")]
 
     def note(self, s: PanelState) -> str:
         half = s.n // 2
         if half % self.degree or half == 0:
-            return f"Choose n divisible by {2 * self.degree} to compare with half as many subintervals."
+            return get_text("explorer.int.panel.note_choose", divisor=2 * self.degree)
         coarse = panel_state(self.f, self.a, self.b, half, self.degree)
-        return (f"With half as many subintervals (n = {half}) the error is {ratio_text(coarse.error / s.error)} times "
-                f"larger: halving h divides the error by about 2<sup>{self.order}</sup> = {2 ** self.order}, "
-                f"it goes like h<sup>{self.order}</sup>.")
+        return get_text("explorer.int.panel.note", half=half, ratio=ratio_text(coarse.error / s.error), order=self.order,
+                        factor=2 ** self.order)
 
     def chosen(self, s: PanelState, j: int) -> Chosen:
         first, last = s.span(j)
@@ -203,10 +203,11 @@ class PanelExploration(Exploration):
         else:
             how = (f"h/3 (f<sub>{first}</sub> + 4 f<sub>{first + 1}</sub> + f<sub>{last}</sub>) = {s.h / 3:.6g} × "
                    f"({f[0]:.6g} + 4 × {f[1]:.6g} + {f[2]:.6g})")
-        return Chosen(f"{self.one.capitalize()} {j + 1} of {s.panels}, on [{s.nodes[first]:.6g}, {s.nodes[last]:.6g}]",
+        return Chosen(get_text(f"explorer.int.panel.title_{self.name}", j=j + 1, panels=s.panels, a=f"{s.nodes[first]:.6g}",
+                               b=f"{s.nodes[last]:.6g}"),
                       f"{s.areas[j]:.8f}",
-                      f"{how}<br>under f: {s.exact_areas[j]:.8f}<br>"
-                      f"<span style='color:{RED}'>difference: {signed(s.areas[j] - s.exact_areas[j])}</span>")
+                      get_text("explorer.int.panel.detail", how=how, exact=f"{s.exact_areas[j]:.8f}", color=RED,
+                               difference=signed(s.areas[j] - s.exact_areas[j])))
 
     def draw_detail(self, figure, state: PanelState, chosen: int | None) -> None:
         draw_gap(figure, self.f, state, chosen)
@@ -284,13 +285,12 @@ class GaussExploration(Exploration):
         self.exact_from = None if degree is None else degree // 2 + 1         # the least n with 2n - 1 >= degree
         super().__init__(
             formula=f"$I = \\int_{{{self.a:g}}}^{{{self.b:g}}} {f.latex()}\\,dx \\approx \\frac{{b-a}}{{2}}\\sum w_i f(x_i)$",
-            controls=(Control("n", "Points", counts, counts.index(book), lambda n: f"n = {n}    exact to degree {2 * n - 1}"),),
-            hint="Move the mouse over a rectangle",
-            hint_detail="Each point x<sub>i</sub> carries its weight as the width of a rectangle of height "
-                        "f(x<sub>i</sub>): the widths fill [a, b], the areas add up to the rule.",
+            controls=(Control("n", get_text("explorer.int.gauss.points"), counts, counts.index(book),
+                              lambda n: get_text("explorer.int.gauss.show", n=n, degree=2 * n - 1)),),
+            hint=get_text("explorer.int.gauss.hint"),
+            hint_detail=get_text("explorer.int.gauss.hint_detail"),
             detail="always",
-            detail_caption="Where the points come from: the roots of the Legendre polynomial Pₙ on [−1, 1], "
-                           "found by Newton's method.")
+            detail_caption=get_text("explorer.int.gauss.caption"))
 
     def state(self, settings: dict) -> GaussState:
         return gauss_state(self.f, self.a, self.b, settings["n"], self.exact)
@@ -326,25 +326,24 @@ class GaussExploration(Exploration):
         return None
 
     def readouts(self, s: GaussState) -> list[Readout]:
-        return [Readout("The integral", number(s.exact), "exact"),
-                Readout(f"Gauss-Legendre with {s.n} point{'s' if s.n > 1 else ''}", number(s.total), "rule"),
-                Readout("Error of the rule", f"G<sub>{s.n}</sub> − I = {signed(s.error)}", "error")]
+        return [Readout(get_text("explorer.int.gauss.integral"), number(s.exact), "exact"),
+                Readout(get_text("explorer.int.gauss.rule_many" if s.n > 1 else "explorer.int.gauss.rule_one", n=s.n),
+                        number(s.total), "rule"),
+                Readout(get_text("explorer.int.error_of_rule"), f"G<sub>{s.n}</sub> − I = {signed(s.error)}", "error")]
 
     def note(self, s: GaussState) -> str:
-        law = (f"n points and n weights are 2n = {2 * s.n} conditions: the rule is exact for every polynomial of "
-               f"degree up to 2n − 1 = {2 * s.n - 1}. ")
+        law = get_text("explorer.int.gauss.law", conditions=2 * s.n, degree=2 * s.n - 1)
         if self.exact_from is not None:
-            return law + (f"f has degree {self.degree}: exact from n = {self.exact_from} on"
-                          + (" (the error left is rounding)." if s.n >= self.exact_from else
-                             f", and n = {s.n} reaches only degree {2 * s.n - 1}."))
-        return law + "f is not a polynomial: each point added shrinks the error by a large factor."
+            return law + get_text("explorer.int.gauss.note_exact", degree=self.degree, from_n=self.exact_from) + (
+                get_text("explorer.int.gauss.note_rounding") if s.n >= self.exact_from
+                else get_text("explorer.int.gauss.note_short", n=s.n, reach=2 * s.n - 1))
+        return law + get_text("explorer.int.gauss.note_not_polynomial")
 
     def chosen(self, s: GaussState, i: int) -> Chosen:
         left, right = s.cells[i]
-        return Chosen(f"Point {i + 1} of {s.n}: x = {s.xs[i]:.8g}", f"{s.contribution(i):.8f}",
-                      f"z<sub>{i + 1}</sub> = {s.points[i]:.10f} (a root of P<sub>{s.n}</sub>)<br>"
-                      f"w<sub>{i + 1}</sub> = {s.weights[i]:.10f}<br>"
-                      f"(b − a)/2 · w<sub>{i + 1}</sub> · f(x<sub>{i + 1}</sub>) = {right - left:.6g} × {s.values[i]:.8g}")
+        return Chosen(get_text("explorer.int.gauss.point_title", i=i + 1, n=s.n, x=f"{s.xs[i]:.8g}"), f"{s.contribution(i):.8f}",
+                      get_text("explorer.int.gauss.point_detail", i=i + 1, n=s.n, z=f"{s.points[i]:.10f}", w=f"{s.weights[i]:.10f}",
+                               width=f"{right - left:.6g}", value=f"{s.values[i]:.8g}"))
 
     def draw_detail(self, figure, s: GaussState, chosen: int | None) -> None:
         figure.clear()
@@ -393,12 +392,12 @@ class LegendreExploration(Exploration):
         degrees = tuple(range(2, MAX_GAUSS_POINTS + 1))
         super().__init__(
             formula=r"$P_n(z_i) = 0,\qquad z \leftarrow z - \frac{P_n(z)}{P_n'(z)}$",
-            controls=(Control("n", "Degree", degrees, degrees.index(case.problem.degree),
-                              lambda n: f"n = {n}    {n} roots in (−1, 1)"),),
-            hint="Move the mouse over a root",
-            hint_detail="The Newton steps from its starting guess, and its weight, appear here.",
+            controls=(Control("n", get_text("explorer.int.legendre.degree"), degrees, degrees.index(case.problem.degree),
+                              lambda n: get_text("explorer.int.legendre.show", n=n)),),
+            hint=get_text("explorer.int.legendre.hint"),
+            hint_detail=get_text("explorer.int.legendre.hint_detail"),
             detail="always",
-            detail_caption="The Newton steps to the chosen root: |z_(k+1) − z_k| falls quadratically, the correct digits double.")
+            detail_caption=get_text("explorer.int.legendre.caption"))
 
     def state(self, settings: dict) -> LegendreState:
         return legendre_state(settings["n"])
@@ -425,20 +424,19 @@ class LegendreExploration(Exploration):
 
     def readouts(self, s: LegendreState) -> list[Readout]:
         residual = max(abs(integration.legendre(s.n, z)[0]) for z in s.points)
-        return [Readout(f"Roots of P<sub>{s.n}</sub>", str(s.n), "exact"),
-                Readout("Newton steps, all roots", str(sum(len(p) - 1 for p in s.paths)), "rule"),
+        return [Readout(get_text("explorer.int.legendre.roots", n=s.n), str(s.n), "exact"),
+                Readout(get_text("explorer.int.legendre.steps"), str(sum(len(p) - 1 for p in s.paths)), "rule"),
                 Readout("Largest |Pₙ(zᵢ)|", sci(residual), "error")]
 
     def note(self, s: LegendreState) -> str:
         average = sum(len(p) - 1 for p in s.paths) / s.n
-        return (f"From cos(π(i + 3/4)/(n + 1/2)) each root needs about {average:.1f} Newton steps: the guess is close, "
-                f"and near a simple root Newton doubles the correct digits at every step (chapter 2). These are the "
-                f"points of the {s.n}-point Gauss rule; the weights add up to ∫₋₁¹ 1 dz = 2: {sum(s.weights):.15f}.")
+        return get_text("explorer.int.legendre.note", average=f"{average:.1f}", n=s.n, total=f"{sum(s.weights):.15f}")
 
     def chosen(self, s: LegendreState, i: int) -> Chosen:
         path = s.paths[i]
         steps = "<br>".join(f"z<sup>({k})</sup> = {z:.15f}" for k, z in enumerate(path))
-        return Chosen(f"Root {i + 1} of {s.n}", f"{s.points[i]:.12f}", f"{steps}<br>w<sub>{i + 1}</sub> = {s.weights[i]:.12f}")
+        return Chosen(get_text("explorer.int.legendre.root_title", i=i + 1, n=s.n), f"{s.points[i]:.12f}",
+                      f"{steps}<br>w<sub>{i + 1}</sub> = {s.weights[i]:.12f}")
 
     def draw_detail(self, figure, s: LegendreState, chosen: int | None) -> None:
         figure.clear()
@@ -449,4 +447,4 @@ class LegendreExploration(Exploration):
         moves = [abs(b - a) for a, b in zip(path, path[1:]) if b != a]
         if moves:
             ax.semilogy(range(1, len(moves) + 1), moves, "o-", color=GOLD, linewidth=1.4, markersize=4)
-        ax.set_xlabel("Newton step", color=GREY, fontsize=9)
+        ax.set_xlabel(get_text("explorer.int.legendre.axis_step"), color=GREY, fontsize=9)
