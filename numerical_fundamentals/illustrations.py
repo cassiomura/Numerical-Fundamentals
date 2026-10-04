@@ -286,8 +286,8 @@ def _newton_cotes(ax) -> None:
     ax.plot(local, values, color=TEAL, lw=1.4)
     for x in nodes:
         _dot(ax, x, _integrand(x), YELLOW, 6)
-    _label(ax, 1.0, 0.25, "lines", WHITE, 11, ha="center")
-    _label(ax, 3.0, 0.25, "a parabola", WHITE, 11, ha="center")
+    _label(ax, 1.0, 0.25, get_text("illustration.newton_cotes.lines"), WHITE, 11, ha="center")
+    _label(ax, 3.0, 0.25, get_text("illustration.newton_cotes.parabola"), WHITE, 11, ha="center")
 
 def _legendre(ax) -> None:
     _plane(ax, (-1.15, 1.15), (-1.15, 1.25))

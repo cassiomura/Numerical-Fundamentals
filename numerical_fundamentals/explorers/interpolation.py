@@ -21,6 +21,7 @@ import numpy as np
 from numerical_fundamentals import interpolation, linear_systems
 from numerical_fundamentals.analysis import piecewise_interpolant
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, padded, sci,
                                                    signed, style_axes, term, vector)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GREY, RED, TEAL, WHITE, YELLOW
@@ -74,10 +75,10 @@ class PolynomialExploration(Exploration):
             formula=("$Xa = y,\\quad p(x) = a_0 + a_1 x + \\dots + a_n x^n$" if self.vandermonde else
                      "$p(\\bar{x}) = \\sum_i y_i\\,L_i(\\bar{x}),\\quad L_i(x) = \\prod_{j \\neq i} "
                      "\\frac{x - x_j}{x_i - x_j}$"),
-            controls=(Control("point", "Point x̄", tuple(points), points.index(p.point), lambda x: f"x̄ = {x:.4g}"),),
-            hint="Move the mouse over a node",
-            hint_detail="Its basis polynomial L<sub>i</sub> lights up below: 1 at its own node, 0 at every other. "
-                        "Above, its share y<sub>i</sub> L<sub>i</sub> of p.")
+            controls=(Control("point", get_text("explorer.interp.point"), tuple(points), points.index(p.point),
+                              lambda x: f"x̄ = {x:.4g}"),),
+            hint=get_text("explorer.interp.polynomial.hint"),
+            hint_detail=get_text("explorer.interp.polynomial.hint_detail"))
 
     def state(self, settings: dict) -> PolynomialState:
         x = settings["point"]
@@ -119,33 +120,28 @@ class PolynomialExploration(Exploration):
         return nearest(figure.axes[0], list(zip(self.nodes, self.values)), event, radius=14)
 
     def readouts(self, s: PolynomialState) -> list[Readout]:
-        items = [Readout(f"p(x̄) at x̄ = {s.point:.4g}", f"{s.value:.10g}", "rule")]
+        items = [Readout(get_text("explorer.interp.p_at", x=f"{s.point:.4g}"), f"{s.value:.10g}", "rule")]
         if self.f is not None:
             exact = self.f(s.point)
             items += [Readout("f(x̄)", f"{exact:.10g}", "exact"),
-                      Readout("Error p(x̄) − f(x̄)", signed(s.value - exact), "error")]
-        items.append(Readout("L<sub>i</sub>(x̄), and their sum", ", ".join(f"{v:.6g}" for v in s.basis_values)
+                      Readout(get_text("explorer.interp.error"), signed(s.value - exact), "error")]
+        items.append(Readout(get_text("explorer.interp.polynomial.basis_sum"), ", ".join(f"{v:.6g}" for v in s.basis_values)
                              + f"   (Σ = {sum(s.basis_values):.12g})", "plain"))
         if s.coefficients is not None:
-            items.append(Readout("a from Xa = y", vector(s.coefficients, 6) + f"   κ∞(X) = {self.kappa:.3g}", "plain"))
+            items.append(Readout(get_text("explorer.interp.polynomial.coefficients"),
+                                 vector(s.coefficients, 6) + f"   κ∞(X) = {self.kappa:.3g}", "plain"))
         return items
 
     def note(self, s: PolynomialState) -> str:
-        if self.vandermonde:
-            return ("The same polynomial as Lagrange's form (it is unique), found by solving Xa = y. κ∞(X) is large: "
-                    "on nodes close together the columns 1, x, x², … are nearly parallel. Finite elements use the "
-                    "Lagrange basis instead.")
-        return ("No system to solve: the table's values weight the basis. The L<sub>i</sub>(x̄) always add up to 1 "
-                "(they interpolate the constant 1): in a finite element they are the shape functions, and this is "
-                "the partition of unity.")
+        return get_text("explorer.interp.polynomial.note_vandermonde" if self.vandermonde
+                        else "explorer.interp.polynomial.note_lagrange")
 
     def chosen(self, s: PolynomialState, i: int) -> Chosen:
         factors = " · ".join(f"({s.point:.4g} − {term(self.nodes[j], 4)})/({term(self.nodes[i], 4)} − "
                              f"{term(self.nodes[j], 4)})" for j in range(len(self.nodes)) if j != i)
-        return Chosen(f"Node {i}: x<sub>{i}</sub> = {self.nodes[i]:g}, y<sub>{i}</sub> = {self.values[i]:g}",
+        return Chosen(get_text("explorer.interp.polynomial.node_title", i=i, x=f"{self.nodes[i]:g}", y=f"{self.values[i]:g}"),
                       f"L<sub>{i}</sub>(x̄) = {s.basis_values[i]:.8g}",
-                      f"{factors}<br>its share y<sub>{i}</sub> L<sub>{i}</sub>(x̄) = "
-                      f"{self.values[i] * s.basis_values[i]:.8g}")
+                      factors + get_text("explorer.interp.polynomial.share", i=i, share=f"{self.values[i] * s.basis_values[i]:.8g}"))
 
 
 # ------------------------------------------------------------------------------
@@ -179,11 +175,13 @@ class InterpolationErrorExploration(Exploration):
         counts = tuple(range(2, self.MAX_NODES + 1))
         super().__init__(
             formula="$f(x) - p(x) = \\frac{f^{(n+1)}(\\xi)}{(n+1)!}\\,(x - x_0)\\cdots(x - x_n)$",
-            controls=(Control("count", "Nodes", counts, counts.index(len(p.nodes)), lambda n: f"{n} nodes"),
-                      Control("mode", "Interpolant", ("polynomial", "pieces"), 0,
-                              names=("One polynomial", "Linear pieces"))),
-            hint="Move the mouse along the curves",
-            hint_detail="f (blue), the interpolant (teal) and the error f − p (red, below) at the mouse.")
+            controls=(Control("count", get_text("explorer.interp.error.nodes"), counts, counts.index(len(p.nodes)),
+                              lambda n: get_text("explorer.interp.error.nodes_show", n=n)),
+                      Control("mode", get_text("explorer.interp.error.interpolant"), ("polynomial", "pieces"), 0,
+                              names=(get_text("explorer.interp.error.one_polynomial"),
+                                     get_text("explorer.interp.error.linear_pieces")))),
+            hint=get_text("explorer.interp.error.hint"),
+            hint_detail=get_text("explorer.interp.error.hint_detail"))
         self.formula_f = p.f.latex()
 
     def state(self, settings: dict) -> NodesState:
@@ -239,38 +237,37 @@ class InterpolationErrorExploration(Exploration):
         return int(round((event.xdata - self.low) / (self.high - self.low) * (SAMPLES - 1)))
 
     def readouts(self, s: NodesState) -> list[Readout]:
-        label = "one polynomial of degree " + str(s.count - 1) if s.mode == "polynomial" else f"{s.count - 1} linear pieces"
-        items = [Readout(f"Largest |f − p| on the interval ({label})", sci(s.largest), "error")]
+        label = (get_text("explorer.interp.error.label_polynomial", degree=s.count - 1) if s.mode == "polynomial"
+                 else get_text("explorer.interp.error.label_pieces", pieces=s.count - 1))
+        items = [Readout(get_text("explorer.interp.error.largest", label=label), sci(s.largest), "error")]
         index = int(np.argmin([abs(x - self.point) for x in s.xs]))
         x = s.xs[index]
-        items.append(Readout(f"At x̄ = {x:.4g}: p(x̄) and f(x̄)", f"{s.p[index]:.8g}  vs  {self.f(x):.8g}", "rule"))
+        items.append(Readout(get_text("explorer.interp.error.at_point", x=f"{x:.4g}"),
+                             get_text("explorer.interp.error.versus", p=f"{s.p[index]:.8g}", f=f"{self.f(x):.8g}"), "rule"))
         bound = self.bound(s, x)
         if bound is not None:
-            items.append(Readout("The bound (4.2) at x̄, |f − p| ≤", f"{sci(bound)}   (actual {sci(abs(s.error[index]))})",
+            items.append(Readout(get_text("explorer.interp.error.bound"),
+                                 get_text("explorer.interp.error.bound_value", bound=sci(bound), actual=sci(abs(s.error[index]))),
                                  "plain"))
         return items
 
     def note(self, s: NodesState) -> str:
         if s.count > 2:
             fewer = self.state({"count": s.count - 1, "mode": s.mode})
-            change = (f"With one node fewer the largest error was {sci(fewer.largest)}"
-                      + (": more nodes made it worse. " if fewer.largest < s.largest else ". "))
+            change = get_text("explorer.interp.error.fewer_worse" if fewer.largest < s.largest
+                              else "explorer.interp.error.fewer_better", error=sci(fewer.largest))
         else:
             change = ""
-        if s.mode == "pieces":
-            return change + ("Linear pieces between neighbouring nodes: the error is at most h² max |f″| / 8, so "
-                             "refining always converges. This is the finite element interpolant: small h, low degree.")
-        return change + ("One polynomial through every node: its error carries f<sup>(n+1)</sup>/(n+1)!. When the "
-                         "derivatives of f grow faster than (n + 1)! (Runge's function), the polynomial swings near "
-                         "the ends as n grows.")
+        return change + get_text("explorer.interp.error.note_pieces" if s.mode == "pieces"
+                                 else "explorer.interp.error.note_polynomial")
 
     def chosen(self, s: NodesState, index: int) -> Chosen:
         x = s.xs[index]
         detail = f"f(x) = {self.f(x):.8g}<br>p(x) = {s.p[index]:.8g}"
         bound = self.bound(s, x)
         if bound is not None:
-            detail += f"<br>bound: {sci(bound)}"
-        return Chosen(f"At x = {x:.4g}", f"f − p = {sci(s.error[index])}", detail)
+            detail += get_text("explorer.interp.error.chosen_bound", bound=sci(bound))
+        return Chosen(get_text("explorer.interp.error.at_x", x=f"{x:.4g}"), f"f − p = {sci(s.error[index])}", detail)
 
 # ------------------------------------------------------------------------------
 # Hermite: values and slopes
@@ -298,10 +295,10 @@ class HermiteExploration(Exploration):
                         | {p.point})
         super().__init__(
             formula="$p(x_i) = y_i,\\quad p'(x_i) = y'_i$",
-            controls=(Control("point", "Point x̄", tuple(points), points.index(p.point), lambda x: f"x̄ = {x:.4g}"),),
-            hint="Drag the end of a slope handle",
-            hint_detail="The cubic keeps its values at the nodes and turns to follow the new slope. The dashed line "
-                        "uses the values only.",
+            controls=(Control("point", get_text("explorer.interp.point"), tuple(points), points.index(p.point),
+                              lambda x: f"x̄ = {x:.4g}"),),
+            hint=get_text("explorer.interp.hermite.hint"),
+            hint_detail=get_text("explorer.interp.hermite.hint_detail"),
             data={"slopes": tuple(p.slopes)})
 
     def state(self, settings: dict) -> HermiteState:
@@ -355,23 +352,23 @@ class HermiteExploration(Exploration):
         return settings
 
     def readouts(self, s: HermiteState) -> list[Readout]:
-        items = [Readout(f"p(x̄) at x̄ = {s.point:.4g}", f"{s.value:.10g}", "rule")]
+        items = [Readout(get_text("explorer.interp.p_at", x=f"{s.point:.4g}"), f"{s.value:.10g}", "rule")]
         if self.f is not None:
             exact = self.f(s.point)
             items += [Readout("f(x̄)", f"{exact:.10g}", "exact"),
-                      Readout("Error p(x̄) − f(x̄)", signed(s.value - exact), "error")]
-        items.append(Readout("Slopes y′<sub>i</sub>", ", ".join(f"{m:.4g}" for m in s.slopes), "plain"))
+                      Readout(get_text("explorer.interp.error"), signed(s.value - exact), "error")]
+        items.append(Readout(get_text("explorer.interp.hermite.slopes"), ", ".join(f"{m:.4g}" for m in s.slopes), "plain"))
         return items
 
     def note(self, s: HermiteState) -> str:
-        return (f"{len(self.nodes)} values and {len(self.nodes)} slopes are {2 * len(self.nodes)} conditions: a "
-                f"polynomial of degree {2 * len(self.nodes) - 1}. Each slope adds the row p′(x<sub>i</sub>) = "
-                "a₁ + 2a₂x<sub>i</sub> + 3a₃x<sub>i</sub>² to the Vandermonde system. Matching slopes as well as "
-                "values makes neighbouring pieces join smoothly (beam elements use these cubics).")
+        return get_text("explorer.interp.hermite.note", n=len(self.nodes), conditions=2 * len(self.nodes),
+                        degree=2 * len(self.nodes) - 1)
 
     def chosen(self, s: HermiteState, i: int) -> Chosen:
-        return Chosen(f"The slope at x<sub>{i}</sub> = {self.nodes[i]:.4g}", f"y′ = {s.slopes[i]:.4g}",
-                      f"p({self.nodes[i]:.4g}) = {self.values[i]:g} and p′({self.nodes[i]:.4g}) = {s.slopes[i]:.4g}"
-                      + (f"<br>f′ there: {(self.f(self.nodes[i] + 1e-6) - self.f(self.nodes[i] - 1e-6)) / 2e-6:.4g}"
+        x = f"{self.nodes[i]:.4g}"
+        return Chosen(get_text("explorer.interp.hermite.slope_title", i=i, x=x), f"y′ = {s.slopes[i]:.4g}",
+                      get_text("explorer.interp.hermite.slope_detail", x=x, y=f"{self.values[i]:g}", slope=f"{s.slopes[i]:.4g}")
+                      + (get_text("explorer.interp.hermite.derivative",
+                                  value=f"{(self.f(self.nodes[i] + 1e-6) - self.f(self.nodes[i] - 1e-6)) / 2e-6:.4g}")
                          if self.f is not None else ""))
 

@@ -309,7 +309,7 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
         for texts in pages:
             for text in texts:
                 assert not left_over.search(text), (key, text)
-                assert not any(text.startswith(sentence) for sentence in english), (key, text)
+                assert not any(re.match(re.escape(sentence) + r"(?![A-Za-zÀ-ÿ])", text) for sentence in english), (key, text)
     assert key == TopicList.COMPARE
     tabs = [window.compare_tabs.tabText(i) for i in range(window.compare_tabs.count())]
     assert tabs and not set(tabs) & {"Cost", "Robustness", "Convergence", "Conditioning", "Accuracy", "Stability", "Error"}, tabs
@@ -317,7 +317,8 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
 @pytest.mark.parametrize("chapter, topics", [
     (3, (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos"))),
     (2, (("fixed_point", "passos"), ("newton", "início"), ("newton_system", "iterada"))),
-    (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre")))])
+    (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
+    (5, (("polynomial", "nó"), ("interpolation_error", "nós"), ("hermite", "inclinação")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
     window.change_language("pt_BR")
     window.select_chapter(chapter)

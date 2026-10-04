@@ -352,9 +352,9 @@ def _interpolation_convergence(spec: dict) -> CompareView:
     low, high = (number(v) for v in spec["interval"])
     grid = [low + (high - low) * k / 1000 for k in range(1001)]
     exact = [f.value_at(x) for x in grid]
-    builders = {"One polynomial (degree n − 1)": lambda xs, ys: (lambda x: interpolation.lagrange(xs, ys, x)),
-                "Piecewise linear, P1": lambda xs, ys: piecewise_interpolant(xs, ys, 1),
-                "Piecewise quadratic, P2": lambda xs, ys: piecewise_interpolant(xs, ys, 2)}
+    builders = {get_text("compare.interp.polynomial"): lambda xs, ys: (lambda x: interpolation.lagrange(xs, ys, x)),
+                get_text("compare.interp.p1"): lambda xs, ys: piecewise_interpolant(xs, ys, 1),
+                get_text("compare.interp.p2"): lambda xs, ys: piecewise_interpolant(xs, ys, 2)}
     series = []
     for label, build in builders.items():
         xs_plot, ys_plot = [], []
@@ -364,11 +364,9 @@ def _interpolation_convergence(spec: dict) -> CompareView:
             xs_plot.append(float(n))
             ys_plot.append(max(abs(e - p(x)) for x, e in zip(grid, exact, strict=True)))
         series.append(Series(label, tuple(xs_plot), tuple(ys_plot)))
-    return CompareView("convergence", "Maximum error against the number of nodes", "lines", "nodes",
+    return CompareView("convergence", get_text("compare.interp.title"), "lines", get_text("compare.interp.x"),
                        r"$\max_I |f(x) - p(x)|$", True, tuple(series),
-                       note=f"f(x) = {spec['f']} on [{spec['interval'][0]}, {spec['interval'][1]}], equally spaced nodes. "
-                       "The single polynomial diverges (Runge); the finite element interpolants converge like h² (P1) and "
-                       "h³ (P2): the error estimate of the method, ‖u − u_h‖ ≤ C h^(p+1).")
+                       note=get_text("compare.interp.note", f=spec["f"], a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------
 # Chapter 6
@@ -381,9 +379,9 @@ def _integration_convergence(spec: dict) -> CompareView:
     even) and Gauss-Legendre (n points)."""
     problem = build_problem({"kind": "integration", **{k: v for k, v in spec.items() if k != "evaluations"}})
     f, (a, b) = problem.f.value_at, problem.interval
-    runs = {"Repeated trapezoidal rule": (lambda m: integration.trapezoidal(f, a, b, m - 1), lambda m: m >= 2),
-            "Repeated Simpson rule": (lambda m: integration.simpson(f, a, b, m - 1), lambda m: m >= 3 and (m - 1) % 2 == 0),
-            "Gauss-Legendre": (lambda m: integration.gauss_legendre(f, a, b, m), lambda m: m >= 1)}
+    runs = {method_label("trapezoidal"): (lambda m: integration.trapezoidal(f, a, b, m - 1), lambda m: m >= 2),
+            method_label("simpson"): (lambda m: integration.simpson(f, a, b, m - 1), lambda m: m >= 3 and (m - 1) % 2 == 0),
+            method_label("gauss_legendre"): (lambda m: integration.gauss_legendre(f, a, b, m), lambda m: m >= 1)}
     series = []
     for label, (rule, allowed) in runs.items():
         xs, ys = [], []
@@ -395,11 +393,9 @@ def _integration_convergence(spec: dict) -> CompareView:
                 xs.append(float(m))
                 ys.append(error)
         series.append(Series(label, tuple(xs), tuple(ys)))
-    return CompareView("convergence", "Error against the evaluations of f", "lines", "evaluations of f",
+    return CompareView("convergence", get_text("compare.int.title"), "lines", get_text("compare.int.x"),
                        r"$\left|\int_a^b f - I\right|$", True, tuple(series),
-                       note=f"The integral of {spec['f']} over [{spec['interval'][0]}, {spec['interval'][1]}]. Trapezoids "
-                       "lose a factor 4 when n doubles (h²), Simpson 16 (h⁴); Gauss-Legendre, exact to degree 2n − 1, "
-                       "reaches the double precision with a handful of points.")
+                       note=get_text("compare.int.note", f=spec["f"], a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------
 # Chapter 7
@@ -418,10 +414,9 @@ def _ode_convergence(spec: dict) -> CompareView:
             if result.errors and result.errors[-1] > 0:
                 hs.append((problem.interval[1] - problem.interval[0]) / int(n))
                 errs.append(result.errors[-1])
-        series.append(Series(METHOD_TITLES[name], tuple(hs), tuple(errs)))
+        series.append(Series(method_label(name), tuple(hs), tuple(errs)))
         if len(errs) >= 2:
-            orders.append(f"{METHOD_TITLES[name]}: {math.log(errs[-2] / errs[-1]) / math.log(hs[-2] / hs[-1]):.2f}")
-    return CompareView("convergence", "Error at the end against the step h", "loglog", "step h",
+            orders.append(f"{method_label(name)}: {math.log(errs[-2] / errs[-1]) / math.log(hs[-2] / hs[-1]):.2f}")
+    return CompareView("convergence", get_text("compare.ode.title"), "loglog", get_text("compare.ode.x"),
                        r"$\max_i |y_i(t_F) - y_{n,i}|$", True, tuple(series),
-                       note="Observed order (slope of the last segment): " + ", ".join(orders) + ". Halving h divides the "
-                       "error by 2, 4 and 16: Runge-Kutta 4 costs four evaluations of F per step and still wins by far.")
+                       note=get_text("compare.ode.note", orders=", ".join(orders)))

@@ -11,6 +11,7 @@ problem. They must match what the code computes. Plain data: no Qt here.
 from dataclasses import dataclass
 
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
                                              LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
@@ -47,8 +48,9 @@ def problem_equations(case: Case) -> list[Equation]:
                          "The integral to approximate from values of f.")]
     if isinstance(problem, InterpolationProblem):
         slopes = r",\quad p'(x_i) = y'_i" if problem.slopes is not None else ""
+        find = get_text("equation.find", "find")
         return [Equation("interpolation_problem", rf"$p(x_i) = y_i,\ i = 0, \ldots, {len(problem.nodes) - 1}{slopes},"
-                                                  rf"\quad \mathrm{{find}}\ p(\bar{{x}}),\ \bar{{x}} = {float(problem.point):g}$",
+                                                  rf"\quad \mathrm{{{find}}}\ p(\bar{{x}}),\ \bar{{x}} = {float(problem.point):g}$",
                          "A polynomial of degree at most n through the table, evaluated at x-bar.")]
     if isinstance(problem, NonlinearSystemProblem):
         rows = r",\quad ".join(f"{f.latex()} = 0" for f in problem.F)
