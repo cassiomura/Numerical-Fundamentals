@@ -42,8 +42,8 @@ def test_compare_chapter_2():
     robustness = views[2].table
     keys = [c.key for c in robustness.columns]
     contraction_lost = next(row for row in robustness.rows if row[0].startswith("Contraction lost"))
-    assert contraction_lost[keys.index("fixed_point")] == "diverged"
-    assert contraction_lost[keys.index("newton")] == "converged in 5"
+    assert contraction_lost[keys.index("Fixed-point iteration")] == "diverged"
+    assert contraction_lost[keys.index("Newton's method")] == "converged in 5"
 
 def test_compare_cost_counts_evaluations():
     """n counts the iterates a method computed: x0 (and x1 for the secant) are given, not iterations."""

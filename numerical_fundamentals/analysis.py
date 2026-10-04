@@ -47,6 +47,10 @@ METHOD_TITLES = {
     "gauss_legendre": "Gauss-Legendre", "legendre_roots": "Roots of Pₙ by Newton's method", "normal_equations": "Normal equations", "euler": "Euler's method",
     "heun": "Heun's method (Runge-Kutta 2)", "runge_kutta4": "Runge-Kutta 4"}
 
+def method_label(name: str) -> str:
+    """The title of a method in the language chosen."""
+    return get_text(f"method.{name}", METHOD_TITLES[name])
+
 def run_case(case: Case, **overrides) -> MethodResult:
     return METHODS[case.method](case.problem, **{**case.parameters, **overrides})
 
@@ -174,48 +178,50 @@ def _convergence(runs: dict[str, MethodResult], exact: float) -> CompareView:
     for name, result in runs.items():
         errs = errors(result.iterates, exact)
         points = [(n, e) for n, e in enumerate(errs) if e > 0]
-        series.append(Series(METHOD_TITLES[name], tuple(p[0] for p in points), tuple(p[1] for p in points)))
+        series.append(Series(method_label(name), tuple(p[0] for p in points), tuple(p[1] for p in points)))
         order = method_order(name, result.iterates, exact)
-        orders.append(f"{METHOD_TITLES[name]}: {order:.2f}" if order is not None else f"{METHOD_TITLES[name]}: n/a")
-    return CompareView("convergence", "Error against iteration", "lines", "iteration n", r"$|\bar{x} - x_n|$", True,
-                       tuple(series), note="Observed order p: " + ", ".join(orders))
+        orders.append(f"{method_label(name)}: {order:.2f}" if order is not None else f"{method_label(name)}: n/a")
+    return CompareView("convergence", get_text("compare.roots.convergence_title"), "lines", get_text("compare.roots.convergence_x"),
+                       r"$|\bar{x} - x_n|$", True, tuple(series), note=get_text("compare.roots.convergence_note") + ", ".join(orders))
 
-COST_COLUMNS = (Column("method", "method"), Column("iterations", "n"), Column("evaluations", r"\mathrm{evaluations\ of}\ f,\ f'"),
-                Column("error", r"|\bar{x} - \tilde{x}|"))
+def _cost_columns() -> tuple[Column, ...]:
+    return (Column(get_text("compare.roots.col_method"), "method"), Column("iterations", "n"),
+            Column(get_text("compare.roots.col_evaluations"), get_text("compare.roots.col_evaluations_latex", r"\mathrm{evaluations\ of}\ f,\ f'")),
+            Column(get_text("compare.roots.col_error"), r"|\bar{x} - \tilde{x}|"))
 
 def _cost(runs: dict[str, MethodResult], exact: float) -> CompareView:
     rows = []
     for name, result in runs.items():
-        rows.append((METHOD_TITLES[name], len(result.iterates) - STARTING_POINTS.get(name, 0), result.function_evaluations,
+        rows.append((method_label(name), len(result.iterates) - STARTING_POINTS.get(name, 0), result.function_evaluations,
                      abs(exact - float(result.value)) if result.value is not None else ""))
     bars = tuple(Series(row[0], (0.0,), (float(row[2]),)) for row in rows)
-    return CompareView("cost", "Evaluations to reach the precision", "bars", "", "evaluations", False, bars,
-                       IterationTable("Cost", COST_COLUMNS, tuple(rows)),
-                       note="Newton evaluates f and f' at every step; the secant method only f, and pays with a lower order.")
+    return CompareView("cost", get_text("compare.roots.cost_title"), "bars", "", get_text("compare.roots.cost_y"), False, bars,
+                       IterationTable("Cost", _cost_columns(), tuple(rows)), note=get_text("compare.roots.cost_note"))
 
 NEEDS = {"fixed_point": ("phi", "x0"), "newton": ("df", "x0"), "secant": ("x0", "x1")}
 
 def _outcome(name: str, result: MethodResult, exact: float | None) -> str:
     if result.stop_reason.failure:
-        return result.stop_reason.value.replace("_", " ")
+        return _stop_text(result)
     if exact is not None and (result.value is None or abs(float(result.value) - exact) > 1e-6):
-        return "another root"
-    return f"converged in {len(result.iterates) - STARTING_POINTS.get(name, 0)}"
+        return get_text("compare.roots.another_root")
+    return get_text("compare.roots.converged_in", n=len(result.iterates) - STARTING_POINTS.get(name, 0))
 
 def _robustness(items: list[dict], methods: dict) -> CompareView:
-    columns = (Column("problem", "problem"),) + tuple(Column(name, METHOD_TITLES[name]) for name in methods)
+    problem_label = get_text("compare.column.problem")
+    columns = (Column(problem_label, problem_label),) + tuple(Column(method_label(name), method_label(name)) for name in methods)
     rows = []
-    for item in items:
+    for index, item in enumerate(items):
         problem = _root_problem(item)
-        cells = [item["title"]]
+        cells = [get_text(f"compare.2.robustness.{index}.title", item["title"])]
         for name, params in methods.items():
             if any(getattr(problem, field) is None for field in NEEDS[name]):
                 cells.append("n/a")
                 continue
             cells.append(_outcome(name, METHODS[name](problem, **params), problem.exact))
         rows.append(tuple(cells))
-    return CompareView("robustness", "Hard problems", "table", table=IterationTable("Robustness", columns, tuple(rows)),
-                       note="n/a: the problem gives no data for that method (e.g. no iteration function).")
+    return CompareView("robustness", get_text("compare.roots.robustness_title"), "table",
+                       table=IterationTable("Robustness", columns, tuple(rows)), note=get_text("compare.roots.robustness_note"))
 
 def _compare_roots(spec: dict) -> tuple[CompareView, ...]:
     problem = _root_problem(spec["problem"])

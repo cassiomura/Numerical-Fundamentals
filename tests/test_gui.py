@@ -12,6 +12,8 @@ from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.results import Column, IterationTable
 
+from conftest import TRANSLATED_CHAPTERS
+
 pytestmark = pytest.mark.gui
 
 @pytest.fixture(scope="session")
@@ -276,12 +278,14 @@ def test_the_topic_and_the_variant_stay_when_the_language_changes(window):
     assert "Linhas que somam zero" in window.view_title.subtitle.text()
     assert window.explorer is not None and "solução única" in window.explorer.note.text()      # the note of the explorer, in Portuguese
 
-def test_every_page_of_the_pilot_chapter_reads_in_portuguese(window):
+@pytest.mark.parametrize("chapter", TRANSLATED_CHAPTERS)
+def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter):
     """Every page, example, theory, code and note of the chapter: no key shown instead of a text, none of the English
     sentences of the interface left."""
     import re
     from numerical_fundamentals.gui.widgets import EquationRow, TopicList
     window.change_language("pt_BR")
+    window.select_chapter(chapter)
     left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
     english = ("Overview", "Example", "Method:", "Run", "Open the topic", "Next in Quarteroni", "In a finite element solver",
                "Click for the theory", "Move the mouse")
@@ -307,11 +311,15 @@ def test_every_page_of_the_pilot_chapter_reads_in_portuguese(window):
                 assert not left_over.search(text), (key, text)
                 assert not any(text.startswith(sentence) for sentence in english), (key, text)
     assert key == TopicList.COMPARE
-    assert window.compare_tabs.tabText(0) == "Custo" and window.compare_tabs.tabText(1) == "Robustez"
+    assert window.compare_tabs.tabText(window.compare_tabs.count() - 1) == "Robustez"
 
-def test_the_explorers_of_the_pilot_chapter_speak_portuguese(window):
+@pytest.mark.parametrize("chapter, topics", [
+    (3, (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos"))),
+    (2, (("fixed_point", "passos"), ("newton", "início"), ("newton_system", "iterada")))])
+def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
     window.change_language("pt_BR")
-    for topic, word in (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos")):
+    window.select_chapter(chapter)
+    for topic, word in topics:
         window.topic_list.select(topic)
         view = window.explorer
         view.set_hovered(0)

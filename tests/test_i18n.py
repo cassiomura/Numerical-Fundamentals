@@ -14,7 +14,7 @@ from numerical_fundamentals.cases import CHAPTERS
 from numerical_fundamentals.gui.localize import collect_keys
 from numerical_fundamentals.illustrations import ILLUSTRATIONS
 
-TRANSLATED_CHAPTERS = (3,)             # chapter 1 of the window, "Linear systems": the pilot of the Portuguese
+from conftest import TRANSLATED_CHAPTERS
 PACKAGE = Path(i18n.__file__).resolve().parents[1]
 
 def test_the_language_starts_in_english_and_falls_back():
@@ -26,7 +26,7 @@ def test_the_language_starts_in_english_and_falls_back():
     i18n.set_language("pt_BR")
     assert i18n.get_text("topic.run") == "Executar"
     assert i18n.get_text("core.3.cholesky.goal", "x").startswith("Resolver sistemas")      # a content key, translated
-    assert i18n.get_text("core.2.newton.goal", "the English default") == "the English default"   # untranslated: its default
+    assert i18n.get_text("core.4.discrete.goal", "the English default") == "the English default"   # untranslated: its default
     with pytest.raises(ValueError):
         i18n.set_language("fr")
 

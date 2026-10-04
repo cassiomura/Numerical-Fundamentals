@@ -21,6 +21,7 @@ import numpy as np
 
 from numerical_fundamentals import roots
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, new_axes, number,
                                                    padded, sci, signed, style_axes, term, vector)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, PURPLE, TEAL, WHITE, YELLOW
@@ -57,6 +58,12 @@ def draw_digits(figure, errors: list[float], chosen: int | None) -> None:
     ax.set_yticks([0, 4, 8, 12, 16])
     ax.set_xlabel("k", color=GREY, fontsize=9, labelpad=1)
     ax.set_xticks(range(0, len(digits), max(1, len(digits) // 10)))
+
+def after_text(symbol: str, k: int) -> str:
+    return get_text("explorer.roots.after_one" if k == 1 else "explorer.roots.after_many", symbol=symbol, k=k)
+
+def failure_note(failure: str) -> str:
+    return get_text("explorer.roots.from_this_start", failure=get_text(f"explorer.roots.failure.{failure}"))
 
 def digit_list(errors: list[float]) -> str:
     return ", ".join(f"{correct_digits(e):.1f}" for e in errors[1:])
@@ -96,20 +103,18 @@ class FixedPointExploration(Exploration):
         steps = tuple(range(0, MAX_STEPS["fixed_point"] + 1))
         super().__init__(
             formula=f"$x_{{k+1}} = \\varphi(x_k),\\quad \\varphi(x) = {p.phi.latex()}$",
-            controls=(Control("x0", "Start", values, book, lambda x: f"x₀ = {x:g}"),
-                      Control("steps", "Steps", steps, book_steps, lambda k: f"k = {k}")),
-            hint="Move the mouse over a corner of the staircase",
-            hint_detail="Each step goes up to φ (blue) and across to the line y = x: the next iterate. "
-                        "Drag the Start slider to begin elsewhere.",
+            controls=(Control("x0", get_text("explorer.roots.start"), values, book, lambda x: f"x₀ = {x:g}"),
+                      Control("steps", get_text("explorer.roots.steps"), steps, book_steps, lambda k: f"k = {k}")),
+            hint=get_text("explorer.roots.fixed.hint"),
+            hint_detail=get_text("explorer.roots.fixed.hint_detail"),
             detail="always",
-            detail_caption="Correct digits of x<sub>k</sub> at each step: a constant gain per step is linear "
-                           "convergence.")
+            detail_caption=get_text("explorer.roots.fixed.detail_caption"))
 
     def iterate(self, x0: float, steps: int, precision: float = -math.inf) -> IterationState:
         phi = Guarded(self.phi.value_at)
         iterates, _ = usable_prefix(roots.fixed_point(phi, x0, self.k if self.k and self.k < 1 else 0.5, precision,
                                                       steps))
-        failure = "" if len(iterates) == steps + 1 or precision != -math.inf else "the iterates leave the domain of φ"
+        failure = "" if len(iterates) == steps + 1 or precision != -math.inf else "leave_domain"
         errors = tuple(abs(x - self.exact) for x in iterates) if self.exact is not None else ()
         return IterationState(tuple(iterates), errors, failure)
 
@@ -153,35 +158,35 @@ class FixedPointExploration(Exploration):
         k = len(s.iterates) - 1
         items = []
         if self.exact is not None:
-            items.append(Readout("The root x̄", number(self.exact), "exact"))
-        items.append(Readout(f"x<sub>{k}</sub> after {k} step{'s' if k != 1 else ''}", number(s.last), "rule"))
+            items.append(Readout(get_text("explorer.roots.root"), number(self.exact), "exact"))
+        items.append(Readout(after_text(f"x<sub>{k}</sub>", k), number(s.last), "rule"))
         if s.errors:
-            items.append(Readout("Error", f"x<sub>{k}</sub> − x̄ = {signed(s.last - self.exact)}", "error"))
+            items.append(Readout(get_text("explorer.roots.error"), f"x<sub>{k}</sub> − x̄ = {signed(s.last - self.exact)}", "error"))
         return items
 
     def note(self, s: IterationState) -> str:
         if s.failure:
-            return f"From this start {s.failure}."
+            return failure_note(s.failure)
         if self.dphi is None or self.exact is None:
             return ""
         slope = self.dphi.value_at(self.exact)
-        text = (f"Near x̄ each step multiplies the error by about φ′(x̄) = {slope:.4g}: linear convergence, "
-                f"one more correct digit every {1 / -math.log10(abs(slope)):.1f} steps." if 0 < abs(slope) < 1 else
-                f"φ′(x̄) = {slope:.4g}: |φ′| ≥ 1 pushes the iterates away from x̄.")
+        if 0 < abs(slope) < 1:
+            text = get_text("explorer.roots.fixed.note_linear", slope=f"{slope:.4g}", steps=f"{1 / -math.log10(abs(slope)):.1f}")
+        else:
+            text = get_text("explorer.roots.fixed.note_repel", slope=f"{slope:.4g}")
         if self.k is not None:
-            text += f" On the interval k = max |φ′| = {self.k:.4g}" + (" < 1: a contraction." if self.k < 1 else ".")
+            text += get_text("explorer.roots.fixed.k_contraction" if self.k < 1 else "explorer.roots.fixed.k_plain", k=f"{self.k:.4g}")
         return text
 
     def chosen(self, s: IterationState, k: int) -> Chosen:
         x, x_new = s.iterates[k], s.iterates[k + 1]
         detail = f"φ(x<sub>{k}</sub>) = φ({x:.10g})"
         if s.errors and s.errors[k] != 0:
-            detail += (f"<br>error {sci(x_new - self.exact)}, "
-                       f"e<sub>{k + 1}</sub>/e<sub>{k}</sub> = {(x_new - self.exact) / (x - self.exact):.4f}")
+            detail += get_text("explorer.roots.fixed.error_ratio", error=sci(x_new - self.exact), k1=k + 1, k=k,
+                               ratio=f"{(x_new - self.exact) / (x - self.exact):.4f}")
         if self.k is not None and self.k < 1:
-            detail += (f"<br>bound k/(1 − k) |x<sub>{k + 1}</sub> − x<sub>{k}</sub>| = "
-                       f"{sci(self.k / (1 - self.k) * abs(x_new - x))}")
-        return Chosen(f"Step {k + 1}: x<sub>{k + 1}</sub> = φ(x<sub>{k}</sub>)", f"{x_new:.12g}", detail)
+            detail += get_text("explorer.roots.fixed.bound", k1=k + 1, k=k, bound=sci(self.k / (1 - self.k) * abs(x_new - x)))
+        return Chosen(get_text("explorer.roots.fixed.step_title", k1=k + 1, k=k), f"{x_new:.12g}", detail)
 
     def draw_detail(self, figure, s: IterationState, chosen: int | None) -> None:
         draw_digits(figure, list(s.errors), chosen)
@@ -208,16 +213,12 @@ class NewtonExploration(Exploration):
         super().__init__(
             formula=("$x_{k+1} = x_k - f(x_k)\\,\\frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})}$" if secant else
                      "$x_{k+1} = x_k - \\frac{f(x_k)}{f'(x_k)}$") + f",  $f(x) = {p.f.latex()}$",
-            controls=(Control("x0", "Start", values, book, lambda x: f"x₀ = {x:g}"),
-                      Control("steps", "Steps", steps, book_steps, lambda k: f"k = {k}")),
-            hint="Move the mouse over a point of f",
-            hint_detail=("The secant through the last two points meets the axis at the next iterate." if secant else
-                         "The tangent at (x<sub>k</sub>, f(x<sub>k</sub>)) meets the axis at the next iterate. "
-                         "Try other starts: Newton's method is only local."),
+            controls=(Control("x0", get_text("explorer.roots.start"), values, book, lambda x: f"x₀ = {x:g}"),
+                      Control("steps", get_text("explorer.roots.steps"), steps, book_steps, lambda k: f"k = {k}")),
+            hint=get_text("explorer.roots.newton.hint"),
+            hint_detail=get_text("explorer.roots.newton.hint_secant" if secant else "explorer.roots.newton.hint_tangent"),
             detail="always",
-            detail_caption=("Correct digits of x<sub>k</sub>: they grow about 1.6 times per step (order 1.618)." if secant
-                            else "Correct digits of x<sub>k</sub>: near the root they double at every step "
-                                 "(quadratic convergence)."))
+            detail_caption=get_text("explorer.roots.newton.caption_secant" if secant else "explorer.roots.newton.caption_tangent"))
 
     def iterate(self, x0: float, steps: int, precision: float = -math.inf) -> IterationState:
         f = Guarded(self.f.value_at)
@@ -234,9 +235,9 @@ class NewtonExploration(Exploration):
         iterates, cut = usable_prefix(result)
         failure = ""
         if error is not None:
-            failure = "a horizontal " + ("secant" if self.method == "secant" else "tangent") + " never meets the axis"
+            failure = "flat_secant" if self.method == "secant" else "flat_tangent"
         elif cut:
-            failure = "the iterates run away"
+            failure = "run_away"
         errors = tuple(abs(x - self.exact) for x in iterates) if self.exact is not None else ()
         return IterationState(tuple(iterates), errors, failure)
 
@@ -287,31 +288,27 @@ class NewtonExploration(Exploration):
         k = len(s.iterates) - 1
         items = []
         if self.exact is not None:
-            items.append(Readout("The root x̄", number(self.exact), "exact"))
-        items.append(Readout(f"x<sub>{k}</sub> after {k} step{'s' if k != 1 else ''}", number(s.last), "rule"))
+            items.append(Readout(get_text("explorer.roots.root"), number(self.exact), "exact"))
+        items.append(Readout(after_text(f"x<sub>{k}</sub>", k), number(s.last), "rule"))
         if s.errors:
-            items.append(Readout("Error", f"x<sub>{k}</sub> − x̄ = {signed(s.last - self.exact)}", "error"))
+            items.append(Readout(get_text("explorer.roots.error"), f"x<sub>{k}</sub> − x̄ = {signed(s.last - self.exact)}", "error"))
         return items
 
     def note(self, s: IterationState) -> str:
         if s.failure:
-            return f"From this start {s.failure}."
+            return failure_note(s.failure)
         if self.exact is not None and len(s.iterates) > 2 and abs(s.last - self.exact) > 1e-6 and \
                 abs(self.value(s.last)) < 1e-9:
-            return (f"From this start the iterates converge to x = {s.last:.10g}, another root of f, not to "
-                    f"x̄ = {self.exact:.10g}: the method is only local.")
-        law = ("The secant replaces f′ by the slope through the last two points: one evaluation of f per step, "
-               "order (1 + √5)/2 ≈ 1.618." if self.method == "secant" else
-               "Near a simple root e<sub>k+1</sub> ≈ (f″/2f′) e<sub>k</sub><sup>2</sup>: each step squares the error, "
-               "the correct digits double.")
-        return f"{law} Correct digits here: {digit_list(list(s.errors))}." if s.errors else law
+            return get_text("explorer.roots.newton.other_root", x=f"{s.last:.10g}", exact=f"{self.exact:.10g}")
+        law = get_text("explorer.roots.newton.law_secant" if self.method == "secant" else "explorer.roots.newton.law_tangent")
+        return get_text("explorer.roots.newton.law_with_digits", law=law, digits=digit_list(list(s.errors))) if s.errors else law
 
     def chosen(self, s: IterationState, k: int) -> Chosen:
         x, x_new = s.iterates[k], s.iterates[k + 1]
         if self.method == "secant":
             old = s.iterates[k - 1]
             slope = (self.value(x) - self.value(old)) / (x - old)
-            detail = (f"slope through x<sub>{k - 1}</sub> and x<sub>{k}</sub>: {slope:.8g}<br>"
+            detail = (get_text("explorer.roots.newton.secant_slope", old=k - 1, k=k, slope=f"{slope:.8g}") + "<br>"
                       f"x<sub>{k + 1}</sub> = {x:.10g} − {term(self.value(x))} / {term(slope)}")
         else:
             derivative = self.df.value_at(x)
@@ -319,10 +316,11 @@ class NewtonExploration(Exploration):
                       f"x<sub>{k + 1}</sub> = {x:.10g} − {term(self.value(x))} / {term(derivative)}")
         if s.errors:
             e, e_new = x - self.exact, x_new - self.exact
-            detail += f"<br>error {sci(e_new)}  ({correct_digits(e_new):.1f} correct digits)"
+            detail += get_text("explorer.roots.newton.error_digits", error=sci(e_new), digits=f"{correct_digits(e_new):.1f}")
             if self.method == "newton" and e != 0 and e_new != 0 and abs(e) < 0.5:
                 detail += f"<br>e<sub>{k + 1}</sub>/e<sub>{k}</sub><sup>2</sup> = {e_new / e ** 2:.4g}"
-        return Chosen(f"Step {k + 1}: from x<sub>{k}</sub> to x<sub>{k + 1}</sub>", f"{x_new:.14g}", detail)
+        return Chosen(get_text("explorer.roots.step_from_to", step=k + 1, a=f"x<sub>{k}</sub>", b=f"x<sub>{k + 1}</sub>"),
+                      f"{x_new:.14g}", detail)
 
     def draw_detail(self, figure, s: IterationState, chosen: int | None) -> None:
         draw_digits(figure, list(s.errors), chosen)
@@ -352,12 +350,12 @@ class NewtonSystemExploration(Exploration):
         steps = tuple(range(0, limit + 1))
         super().__init__(
             formula="$J(x^{(k)})\\,\\Delta = -F(x^{(k)}),\\quad x^{(k+1)} = x^{(k)} + \\Delta$",
-            controls=(Control("steps", "Steps", steps, min(len(full.iterates) - 1, limit), lambda k: f"k = {k}"),),
-            hint="Move the mouse over an iterate",
-            hint_detail="Click anywhere on the plane to start from there. The dashed lines are the tangent lines of "
-                        "the two curves at the iterate; the next iterate is where they cross.",
+            controls=(Control("steps", get_text("explorer.roots.steps"), steps, min(len(full.iterates) - 1, limit),
+                              lambda k: f"k = {k}"),),
+            hint=get_text("explorer.roots.system.hint"),
+            hint_detail=get_text("explorer.roots.system.hint_detail"),
             detail="always",
-            detail_caption="Correct digits of x<sup>(k)</sup>: they double at every step near the root.",
+            detail_caption=get_text("explorer.roots.system.detail_caption"),
             data={"x0": tuple(p.x0)})
         self.labels = [f"{f.latex()} = 0" for f in p.F]
 
@@ -377,8 +375,7 @@ class NewtonSystemExploration(Exploration):
         if error is not None:
             result = [np.array(arguments[0]) for arguments in F.arguments]
         iterates, cut = usable_prefix(result)
-        failure = "the Jacobian matrix is singular: the tangent lines are parallel" if error is not None else (
-            "the iterates run away" if cut else "")
+        failure = "jacobian" if error is not None else ("run_away" if cut else "")
         errors = tuple(float(max(abs(x - np.array(self.exact)))) for x in iterates) if self.exact is not None else ()
         return IterationState(tuple(tuple(float(v) for v in x) for x in iterates), errors, failure)
 
@@ -436,24 +433,24 @@ class NewtonSystemExploration(Exploration):
         k = len(s.iterates) - 1
         items = []
         if self.exact is not None:
-            items.append(Readout("The solution x̄", vector(self.exact, 10), "exact"))
-        items.append(Readout(f"x<sup>({k})</sup> after {k} step{'s' if k != 1 else ''}", vector(s.last, 10), "rule"))
+            items.append(Readout(get_text("explorer.roots.solution"), vector(self.exact, 10), "exact"))
+        items.append(Readout(after_text(f"x<sup>({k})</sup>", k), vector(s.last, 10), "rule"))
         if s.errors:
-            items.append(Readout("Error", f"max |x<sub>i</sub> − x̄<sub>i</sub>| = {sci(s.errors[-1])}", "error"))
+            items.append(Readout(get_text("explorer.roots.error"), f"max |x<sub>i</sub> − x̄<sub>i</sub>| = {sci(s.errors[-1])}", "error"))
         return items
 
     def note(self, s: IterationState) -> str:
         if s.failure:
-            return f"From this start {s.failure}."
-        text = ("The Jacobian matrix takes the place of f′: each curve is replaced by its tangent line, and the "
-                "linear system J Δ = −F (Gaussian elimination) finds where the lines cross.")
-        return text + (f" Correct digits: {digit_list(list(s.errors))}." if s.errors else "")
+            return failure_note(s.failure)
+        text = get_text("explorer.roots.system.note")
+        return text + (get_text("explorer.roots.digits_list", digits=digit_list(list(s.errors))) if s.errors else "")
 
     def chosen(self, s: IterationState, k: int) -> Chosen:
         x, x_new = np.array(s.iterates[k]), np.array(s.iterates[k + 1])
         values, jacobian = self.F(x), self.J(x)
         rows = "; ".join(" ".join(f"{v:.5g}" for v in row) for row in jacobian)
-        return Chosen(f"Step {k + 1}: from x<sup>({k})</sup> to x<sup>({k + 1})</sup>", vector(x_new, 10),
+        return Chosen(get_text("explorer.roots.step_from_to", step=k + 1, a=f"x<sup>({k})</sup>", b=f"x<sup>({k + 1})</sup>"),
+                      vector(x_new, 10),
                       f"F(x<sup>({k})</sup>) = {vector(values, 6)}<br>J = [{rows}]<br>Δ = {vector(x_new - x, 6)}")
 
     def draw_detail(self, figure, s: IterationState, chosen: int | None) -> None:

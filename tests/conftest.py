@@ -8,6 +8,7 @@ import os
 import pytest
 
 ON_CI = bool(os.environ.get("CI"))
+TRANSLATED_CHAPTERS = (3, 2)          # the chapters whose Portuguese is complete (the keys of the window's bar), in the order of the story
 
 def pytest_collection_modifyitems(config, items):
     """Tests that open the window use the `qt_app` fixture: mark them `gui` and skip them on CI (no display)."""
