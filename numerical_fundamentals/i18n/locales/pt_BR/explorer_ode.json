@@ -1,0 +1,20 @@
+{
+  "explorer.ode.steps": "Passos",
+  "explorer.ode.method": "Método",
+  "explorer.ode.hint": "Mova o mouse sobre um ponto da solução",
+  "explorer.ode.hint_detail": "As inclinações que o método amostrou dentro daquele passo aparecem em dourado, o passo que ele deu em amarelo.",
+  "explorer.ode.caption": "O erro max |y(t<sub>l</sub>) − y<sub>l</sub>| ao longo do caminho, em escala logarítmica.",
+  "explorer.ode.solution_at": "A solução em t = {t}",
+  "explorer.ode.after_one": "{method}, {n} passo",
+  "explorer.ode.after_many": "{method}, {n} passos",
+  "explorer.ode.error_end": "Erro no final",
+  "explorer.ode.amplitude": "Amplitude √(u² + v²) no final (exata 1)",
+  "explorer.ode.note_spiral": "Cada passo multiplica a oscilação por |R(hλ)| = {worst} > 1: a órbita espirala para fora, qualquer que seja h (Euler nunca é estável aqui). ",
+  "explorer.ode.note_closed": "Cada passo multiplica a oscilação por |R(hλ)| = {worst} ≤ 1: a órbita continua fechada. ",
+  "explorer.ode.note_half": "Com metade dos passos o erro é {ratio} vezes maior: ordem {order}, dividir h por 2 o divide por 2<sup>{order}</sup> = {factor}. ",
+  "explorer.ode.note_even": "Escolha um N par para comparar com metade dos passos (ordem {order}). ",
+  "explorer.ode.evaluations_one": "{count} avaliação de F por passo.",
+  "explorer.ode.evaluations_many": "{count} avaliações de F por passo.",
+  "explorer.ode.step_title": "Passo {l}: t = {a} → {b}",
+  "explorer.ode.error_at": "<br>erro {error} em t = {t}"
+}

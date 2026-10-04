@@ -1,0 +1,20 @@
+{
+  "explorer.ode.steps": "Steps",
+  "explorer.ode.method": "Method",
+  "explorer.ode.hint": "Move the mouse over a point of the solution",
+  "explorer.ode.hint_detail": "The slopes the method sampled inside that step appear in gold, the step it took in yellow.",
+  "explorer.ode.caption": "The error max |y(t<sub>l</sub>) − y<sub>l</sub>| along the way, on a log scale.",
+  "explorer.ode.solution_at": "The solution at t = {t}",
+  "explorer.ode.after_one": "{method}, {n} step",
+  "explorer.ode.after_many": "{method}, {n} steps",
+  "explorer.ode.error_end": "Error at the end",
+  "explorer.ode.amplitude": "Amplitude √(u² + v²) at the end (exact 1)",
+  "explorer.ode.note_spiral": "Each step multiplies the oscillation by |R(hλ)| = {worst} > 1: the orbit spirals out, whatever h (Euler is never stable here). ",
+  "explorer.ode.note_closed": "Each step multiplies the oscillation by |R(hλ)| = {worst} ≤ 1: the orbit stays closed. ",
+  "explorer.ode.note_half": "With half as many steps the error is {ratio} times larger: order {order}, halving h divides it by 2<sup>{order}</sup> = {factor}. ",
+  "explorer.ode.note_even": "Choose an even N to compare with half as many steps (order {order}). ",
+  "explorer.ode.evaluations_one": "{count} evaluation of F per step.",
+  "explorer.ode.evaluations_many": "{count} evaluations of F per step.",
+  "explorer.ode.step_title": "Step {l}: t = {a} → {b}",
+  "explorer.ode.error_at": "<br>error {error} at t = {t}"
+}

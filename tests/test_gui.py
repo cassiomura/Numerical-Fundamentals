@@ -319,7 +319,8 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
     (2, (("fixed_point", "passos"), ("newton", "início"), ("newton_system", "iterada"))),
     (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
     (5, (("polynomial", "nó"), ("interpolation_error", "nós"), ("hermite", "inclinação"))),
-    (6, (("newton_cotes", "subintervalos"), ("legendre", "raiz"), ("gauss_legendre", "pontos")))])
+    (6, (("newton_cotes", "subintervalos"), ("legendre", "raiz"), ("gauss_legendre", "pontos"))),
+    (7, (("euler", "passos"), ("runge_kutta", "passos")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
     window.change_language("pt_BR")
     window.select_chapter(chapter)

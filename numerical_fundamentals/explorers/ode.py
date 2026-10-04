@@ -19,6 +19,7 @@ import numpy as np
 
 from numerical_fundamentals import ode
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, new_axes, padded,
                                                    ratio_text, sci, style_axes, vector)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GOLD, GREY, RED, TEAL, WHITE, YELLOW
@@ -59,13 +60,13 @@ class MarchExploration(Exploration):
         equation = ", ".join(f"{n}' = {f.latex()}" for n, f in zip(p.names, p.F))
         super().__init__(
             formula=f"${equation}$",
-            controls=(Control("steps", "Steps", counts, counts.index(book_steps),
+            controls=(Control("steps", get_text("explorer.ode.steps"), counts, counts.index(book_steps),
                               lambda n: f"N = {n}    h = {(self.tf - self.t0) / n:.4g}"),
-                      Control("method", "Method", METHODS, METHODS.index(case.method), names=NAMES)),
-            hint="Move the mouse over a point of the solution",
-            hint_detail="The slopes the method sampled inside that step appear in gold, the step it took in yellow.",
+                      Control("method", get_text("explorer.ode.method"), METHODS, METHODS.index(case.method), names=NAMES)),
+            hint=get_text("explorer.ode.hint"),
+            hint_detail=get_text("explorer.ode.hint_detail"),
             detail="always",
-            detail_caption="The error max |y(t<sub>l</sub>) − y<sub>l</sub>| along the way, on a log scale.")
+            detail_caption=get_text("explorer.ode.caption"))
 
     def state(self, settings: dict) -> MarchState:
         n, method = settings["steps"], settings["method"]
@@ -146,14 +147,14 @@ class MarchExploration(Exploration):
         show = (lambda y: vector(y, 10)) if self.phase else (lambda y: f"{y[0]:.10f}")
         items = []
         if s.exact is not None:
-            items.append(Readout(f"The solution at t = {s.times[-1]:.4g}", show(s.exact[-1]), "exact"))
-        items.append(Readout(f"{NAMES[METHODS.index(s.method)]}, {n} step{'s' if n > 1 else ''}", show(s.values[-1]),
-                             "rule"))
+            items.append(Readout(get_text("explorer.ode.solution_at", t=f"{s.times[-1]:.4g}"), show(s.exact[-1]), "exact"))
+        items.append(Readout(get_text("explorer.ode.after_many" if n > 1 else "explorer.ode.after_one",
+                                      method=NAMES[METHODS.index(s.method)], n=n), show(s.values[-1]), "rule"))
         if s.errors:
-            items.append(Readout("Error at the end", sci(s.errors[-1]), "error"))
+            items.append(Readout(get_text("explorer.ode.error_end"), sci(s.errors[-1]), "error"))
         if self.phase:
             radius = math.hypot(*s.values[-1])
-            items.append(Readout("Amplitude √(u² + v²) at the end (exact 1)", f"{radius:.6g}", "plain"))
+            items.append(Readout(get_text("explorer.ode.amplitude"), f"{radius:.6g}", "plain"))
         return items
 
     def note(self, s: MarchState) -> str:
@@ -161,18 +162,17 @@ class MarchExploration(Exploration):
         n = len(s.values) - 1
         if self.problem.eigenvalues:
             worst = max(abs(AMPLIFICATION[s.method](s.h * complex(lam))) for lam in self.problem.eigenvalues)
-            text = (f"Each step multiplies the oscillation by |R(hλ)| = {worst:.6f} "
-                    + ("> 1: the orbit spirals out, whatever h (Euler is never stable here). " if worst > 1 + 1e-12
-                       else "≤ 1: the orbit stays closed. "))
+            text = get_text("explorer.ode.note_spiral" if worst > 1 + 1e-12 else "explorer.ode.note_closed", worst=f"{worst:.6f}")
         else:
             text = ""
         if s.errors and n % 2 == 0 and s.errors[-1] > 1e-15:
             coarse = self.state({"steps": n // 2, "method": s.method})
-            text += (f"With half as many steps the error is {ratio_text(coarse.errors[-1] / s.errors[-1])} times larger: "
-                     f"order {order}, halving h divides it by 2<sup>{order}</sup> = {2 ** order}. ")
+            text += get_text("explorer.ode.note_half", ratio=ratio_text(coarse.errors[-1] / s.errors[-1]), order=order,
+                             factor=2 ** order)
         elif s.errors:
-            text += f"Choose an even N to compare with half as many steps (order {order}). "
-        return text + f"{len(self.stages(s, 0))} evaluation{'s' if order > 1 else ''} of F per step."
+            text += get_text("explorer.ode.note_even", order=order)
+        return text + get_text("explorer.ode.evaluations_many" if order > 1 else "explorer.ode.evaluations_one",
+                               count=len(self.stages(s, 0)))
 
     def chosen(self, s: MarchState, l: int) -> Chosen:
         stages = self.stages(s, l)
@@ -182,8 +182,8 @@ class MarchExploration(Exploration):
         value = vector(s.values[l + 1], 8) if self.phase else f"{s.values[l + 1][0]:.10f}"
         detail = f"{slopes}<br>y<sub>{l + 1}</sub> = {rule[s.method]}"
         if s.errors:
-            detail += f"<br>error {sci(s.errors[l + 1])} at t = {s.times[l + 1]:.4g}"
-        return Chosen(f"Step {l + 1}: t = {s.times[l]:.4g} → {s.times[l + 1]:.4g}", value, detail)
+            detail += get_text("explorer.ode.error_at", error=sci(s.errors[l + 1]), t=f"{s.times[l + 1]:.4g}")
+        return Chosen(get_text("explorer.ode.step_title", l=l + 1, a=f"{s.times[l]:.4g}", b=f"{s.times[l + 1]:.4g}"), value, detail)
 
     def draw_detail(self, figure, s: MarchState, chosen: int | None) -> None:
         figure.clear()

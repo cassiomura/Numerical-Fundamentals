@@ -8,9 +8,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - Two languages, English and Português (Brasil): a box at the right end of the chapter bar changes the interface and the
   explanations at once (the page, the topic and the example open stay), English until the reader chooses, the choice
-  remembered. The texts are asked for by key (`i18n.get_text`) from JSON catalogs, and the code stays in English. Chapter 1,
-  Linear systems, is translated (interface, Overview, theories, equations, the parts of the code, notes, the interactive
-  views, the Compare views and the pictures); the other chapters follow, showing their English meanwhile.
+  remembered. The texts are asked for by key (`i18n.get_text`) from JSON catalogs, and the code stays in English. All six
+  chapters are translated (interface, Overview, theories, equations, the parts of the code, notes, the interactive views,
+  the Compare views and the pictures), following the vocabulary of Humes.
 - The topic "Legendre polynomials and their roots" in numerical integration (Humes, Table 2.1 of chapter 6): the
   polynomials, orthogonal on [-1, 1], and their roots found by Newton's method, with an interactive view.
 - Project skeleton: package, tests, lint and CI.
