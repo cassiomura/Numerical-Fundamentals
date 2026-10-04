@@ -522,9 +522,8 @@ class CholeskyExploration(Exploration):
             return ("A negative number under a square root: A is not positive definite (a stiffness matrix with a wrong "
                     "sign, or one so ill-conditioned that rounding made it indefinite). Cholesky cannot go on.")
         if s.failure == "zero pivot" and s.columns == self.n:
-            return ("The last diagonal entry is √0 = 0: A is singular. Without supports the chain moves as a rigid body, "
-                    "so A x = b has no unique solution; a finite element solver stops here with a zero pivot, a singular "
-                    "matrix or rigid body motion.")
+            return ("The last diagonal entry is √0 = 0: A is singular. Every row sums to zero, so A·(1, …, 1) = 0 "
+                    "and A x = b has no unique solution; in a finite element model a missing support gives the same zero pivot.")
         return ("Column by column: each diagonal entry is the square root of what the earlier columns leave of a_jj, and "
                 "positive definiteness keeps it positive. No pivoting and no P, half the work of PA = LU, and only the "
                 "lower half of A is read; then Ly = b and Lᵀx = y.")

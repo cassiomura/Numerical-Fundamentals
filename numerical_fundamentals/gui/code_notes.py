@@ -125,13 +125,13 @@ METHOD_CODE = {
         part("Rule", "h/3 times the weighted sum.", "return h / 3 * total"),
     )),
     "legendre_roots": MethodCode((integration.legendre, integration.legendre_guess, roots.newton, integration.legendre_rule), (
-        part("Legendre recurrence", "k P_k = (2k - 1) z P_(k-1) - (k - 1) P_(k-2): P_n and P_n' without coefficients.",
+        part("Legendre recurrence", "k P_k = (2k − 1) z P_(k−1) − (k − 1) P_(k−2): P_n and P_n′ without coefficients.",
              "previous, current = current, ((2 * k - 1)"),
         part("Starting guess", "cos(π(i + 3/4)/(n + 1/2)) lies close to the i-th root.", "math.cos(math.pi * (i + 0.75) / (n + 0.5))"),
         part("Newton's step (chapter 2)", "The root of the tangent: the method of chapter 2, unchanged.", "x_new = x - f(x) / df(x)"),
         part("One root per guess", "Newton on P_n from each guess finds the n roots.",
              "z = newton(P, dP, legendre_guess(n, i), precision, max_iterations)[-1]"),
-        part("Weight", "w_i = 2 / ((1 - z_i²) P_n'(z_i)²).", "weights.append(2 / ((1 - z * z) * dP(z) ** 2))"),
+        part("Weight", "w_i = 2 / ((1 − z_i²) P_n′(z_i)²).", "weights.append(2 / ((1 - z * z) * dP(z) ** 2))"),
     )),
     "gauss_legendre": MethodCode((integration.legendre, integration.legendre_guess, integration.legendre_rule,
                                   integration.gauss_legendre), (

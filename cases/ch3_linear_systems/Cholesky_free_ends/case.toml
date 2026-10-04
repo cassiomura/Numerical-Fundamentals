@@ -1,5 +1,5 @@
 order = 4
-title = "No supports: the same chain with free ends"
+title = "Rows that sum to zero: a singular matrix"
 
 [problem]
 kind = "linear_system"
@@ -11,5 +11,5 @@ name = "cholesky"
 
 [note]
 kind = "expected_failure"
-summary = "Without supports the last diagonal entry of L is √(1 − 1) = 0: the matrix is singular and Cholesky stops at a zero pivot."
-details = ["Every row sums to zero, so A (1, 1, 1, 1) = 0: a rigid translation that costs no energy, xᵀAx > 0 fails and A x = b has no unique solution. A finite element solver meets the same zero (after rounding, sometimes slightly negative) pivot when a support is missing, and reports a singular matrix or rigid body motion."]
+summary = "With every row summing to zero the last diagonal entry of L is √(1 − 1) = 0: the matrix is singular and Cholesky stops at a zero pivot."
+details = ["Every row sums to zero, so A (1, 1, 1, 1) = 0: xᵀAx > 0 fails and A x = b has no unique solution. In a finite element model the same zero pivot (after rounding, sometimes slightly negative) appears when a support is missing."]

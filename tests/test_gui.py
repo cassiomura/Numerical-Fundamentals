@@ -117,9 +117,12 @@ def test_the_code_button_shows_the_core_that_runs(window):
 
 def test_the_topic_page_shows_where_the_topic_leads(window):
     from PySide6.QtWidgets import QLabel
+    from numerical_fundamentals.gui.widgets import PrincipleBlock
     window.select_chapter(2)
     window.topic_list.select("newton")
-    texts = [label.text() for label in window.findChildren(QLabel) if label.objectName() == "CoreGoal"]
+    blocks = [window.hero.itemAt(i).widget() for i in range(window.hero.count())]
+    block = next(b for b in blocks if isinstance(b, PrincipleBlock))
+    texts = [label.text() for label in block.findChildren(QLabel) if label.objectName() == "CoreGoal"]
     assert any("Next" in text and "Legendre" in text for text in texts)
 
 def test_overview_links_and_pictures_open_topics(window):

@@ -71,11 +71,11 @@ CORE_CARDS = {
                  "part is done once; each new right-hand side costs only two triangular solves.",
                  leads_to="Factor once, solve many: every step of Newton's method for systems (chapter 2) is one more linear system."),
         CoreItem("cholesky", "Half the work, no pivoting",
-                 "Solve the symmetric positive definite systems of structures at half the cost of LU.",
+                 "Solve symmetric positive definite systems at half the cost of LU.",
                  (r"$K = LL^T,\qquad \frac{n(n+1)(2n+1)}{6} \approx \frac{n^3}{3}\ \mathrm{operations}$",),
                  "When K is symmetric positive definite one triangle is enough: K = LLᵀ, column by column, each diagonal "
                  "entry the square root of what the earlier columns leave of k_jj. Positive definiteness keeps those "
-                 "numbers positive, so no pivoting is needed; a zero one means a structure that is not held, a "
+                 "numbers positive, so no pivoting is needed; a zero one means a singular matrix, a "
                  "negative one a matrix that is not what it should be.",
                  leads_to="The normal matrices of least squares (chapter 3) are symmetric positive definite: Cholesky solves them."),
         CoreItem("conditioning", "The matrix, not the method, loses the digits",
@@ -190,7 +190,7 @@ CORE_CARDS = {
                  "Orthogonalize 1, z, z², … on [−1, 1] with the inner product of least squares and you get the Legendre "
                  "polynomials: Pₙ is orthogonal to every polynomial of lower degree. Pₙ has n real roots inside (−1, 1), "
                  "and Newton's method of chapter 2, started from a close guess, finds each one in a few steps, as the "
-                 "picture shows.",
+                 "interactive view shows.",
                  leads_to="Their roots are the points of the Gauss-Legendre rule."),
         CoreItem("gauss_legendre", "Choose where to sample",
                  "Integrate with the fewest evaluations of f: what a finite element solver does inside every element.",

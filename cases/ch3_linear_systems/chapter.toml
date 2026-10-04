@@ -57,6 +57,6 @@ A = [[3, -2, 5, 1], [-6, 4, -8, 1], [9, -6, 19, 1], [6, -4, -6, 15]]
 b = [7, -9, 23, 11]
 
 [[compare.robustness]]
-title = "No supports: a chain of springs with free ends"
+title = "Rows that sum to zero: a singular matrix"
 A = [[1, -1, 0, 0], [-1, 2, -1, 0], [0, -1, 2, -1], [0, 0, -1, 1]]
 b = [-1, 0, 0, 1]

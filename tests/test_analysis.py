@@ -83,7 +83,7 @@ def test_chapter_3_compares_the_direct_solvers():
     views = {v.axis: v for v in compare_chapter(3)}
     assert set(views) == {"cost", "robustness"}
     rows = {row[0]: row[1:] for row in views["robustness"].table.rows}
-    assert next(c for t, c in rows.items() if t.startswith("No supports")) == ("singular", "singular", "singular")
+    assert next(c for t, c in rows.items() if t.startswith("Rows that sum")) == ("singular", "singular", "singular")
     assert next(c for t, c in rows.items() if t.startswith("Tiny pivot"))[2] == "not positive definite"
     hilbert = next(c for t, c in rows.items() if "8 x 8" in t)
     assert all(cell.startswith("error") and 1e-9 < float(cell.split()[1]) < 1e-4 for cell in hilbert)

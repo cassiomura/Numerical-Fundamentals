@@ -108,7 +108,7 @@ def test_the_cholesky_view_reveals_a_missing_support():
     assert good.state(good.settings()).x == pytest.approx((1, 1, 1, 1), abs=1e-15)
     free = CholeskyExploration(cases["Cholesky_free_ends"])
     state = free.state(free.settings())
-    assert state.x is None and state.failure == "zero pivot" and "rigid body" in free.note(state)
+    assert state.x is None and state.failure == "zero pivot" and "sums to zero" in free.note(state)
 
 def test_hilbert_runs_lose_the_digits_together_and_cholesky_stops_at_13():
     from numerical_fundamentals.explorers.linear_systems import hilbert_run

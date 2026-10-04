@@ -16,4 +16,4 @@ value = [1, 1, 1, 1]
 [note]
 kind = "verified"
 summary = "Symmetric positive definite: l_jj = √((j + 1)/j) and l_(j+1)j = −√(j/(j + 1)), no pivoting, and Ly = b, Lᵀx = y give (1, 1, 1, 1)."
-details = ["The second-difference matrix is the stiffness matrix of a chain of equal springs, or of a bar cut into equal elements, held at both ends: symmetric, positive definite and banded, like the K of a finite element model. Its factor keeps the band: here Cholesky creates no fill-in.", "Cholesky costs n(n + 1)(2n + 1)/6 operations, about n³/3, half of PA = LU, and reads only the lower half of A."]
+details = ["The second-difference matrix is symmetric, positive definite and banded. Its factor keeps the band: here Cholesky creates no fill-in. In a finite element model this is the K of equal linear elements held at both ends.", "Cholesky costs n(n + 1)(2n + 1)/6 operations, about n³/3, half of PA = LU, and reads only the lower half of A."]
