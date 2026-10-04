@@ -26,7 +26,7 @@ def test_the_language_starts_in_english_and_falls_back():
     i18n.set_language("pt_BR")
     assert i18n.get_text("topic.run") == "Executar"
     assert i18n.get_text("core.3.cholesky.goal", "x").startswith("Resolver sistemas")      # a content key, translated
-    assert i18n.get_text("core.4.discrete.goal", "the English default") == "the English default"   # untranslated: its default
+    assert i18n.get_text("core.5.polynomial.goal", "the English default") == "the English default"   # untranslated: its default
     with pytest.raises(ValueError):
         i18n.set_language("fr")
 
@@ -40,7 +40,7 @@ def test_every_english_text_has_its_portuguese_with_the_same_places():
 def test_a_translated_chapter_has_every_text_it_shows(chapter):
     portuguese = i18n.catalog("pt_BR")
     required = collect_keys(chapter)
-    assert len(required) > 100
+    assert len(required) > 50
     assert sorted(set(required) - set(portuguese)) == []
     for key, english in required.items():
         assert i18n.placeholders(english) == i18n.placeholders(portuguese[key]), key

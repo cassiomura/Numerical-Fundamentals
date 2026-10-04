@@ -19,6 +19,7 @@ import numpy as np
 
 from numerical_fundamentals import least_squares, linear_systems
 from numerical_fundamentals.cases import Case
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.explorers.base import (Chosen, Control, Exploration, Readout, nearest, new_axes, padded,
                                                    sci, style_axes, term)
 from numerical_fundamentals.palette import BACKGROUND, BLUE, GREY, RED, TEAL, WHITE, YELLOW
@@ -63,9 +64,8 @@ class DiscreteExploration(Exploration):
         self.x = tuple(p.x)
         super().__init__(
             formula="$\\sum_k (g_l\\,|\\,g_k)\\,a_k = (g_l\\,|\\,f),\\quad (u\\,|\\,v) = \\sum_i u(x_i)\\,v(x_i)$",
-            hint="Drag a point up or down",
-            hint_detail="g follows at once: the residual r = f − g stays orthogonal to every function of the basis, "
-                        "which is what the normal equations say.",
+            hint=get_text("explorer.ls.discrete.hint"),
+            hint_detail=get_text("explorer.ls.discrete.hint_detail"),
             data={"y": tuple(p.y)})
 
     def g(self, coefficients, x: float) -> float:
@@ -111,21 +111,19 @@ class DiscreteExploration(Exploration):
         return settings
 
     def readouts(self, s: FitState) -> list[Readout]:
-        return [Readout("The best g", f"g(x) = {g_text(s.coefficients, self.names)}", "rule"),
-                Readout("Sum of the squared residuals, Σ r<sub>i</sub><sup>2</sup>", f"{s.squares:.6g}", "error"),
-                Readout("(r | g<sub>k</sub>) for every k", ", ".join(sci(v, 1) for v in s.orthogonality), "plain")]
+        return [Readout(get_text("explorer.ls.best_g"), f"g(x) = {g_text(s.coefficients, self.names)}", "rule"),
+                Readout(get_text("explorer.ls.discrete.squares"), f"{s.squares:.6g}", "error"),
+                Readout(get_text("explorer.ls.discrete.orthogonality"), ", ".join(sci(v, 1) for v in s.orthogonality), "plain")]
 
     def note(self, s: FitState) -> str:
-        return ("No other choice of the coefficients gives a smaller sum of squares: at the minimum the residual is "
-                "orthogonal to every g<sub>k</sub>, (r | g<sub>k</sub>) = 0 up to rounding, and these equations are "
-                "the normal system. g is the orthogonal projection of the data onto the span of the basis.")
+        return get_text("explorer.ls.discrete.note")
 
     def chosen(self, s: FitState, i: int) -> Chosen:
         r = s.residuals[i]
-        return Chosen(f"Point {i + 1}: ({s.x[i]:g}, {s.y[i]:g})", f"r = {r:.6g}",
+        return Chosen(get_text("explorer.ls.discrete.point_title", i=i + 1, x=f"{s.x[i]:g}", y=f"{s.y[i]:g}"), f"r = {r:.6g}",
                       f"g(x<sub>{i + 1}</sub>) = {self.g(s.coefficients, s.x[i]):.6g}<br>"
                       f"r<sub>{i + 1}</sub> = y<sub>{i + 1}</sub> − g(x<sub>{i + 1}</sub>), r<sup>2</sup> = {r * r:.6g}"
-                      "<br>Drag it: the whole g moves.")
+                      + get_text("explorer.ls.discrete.point_tail"))
 
 # ------------------------------------------------------------------------------
 # Continuous: a function on [a, b], polynomials of degree m
@@ -165,16 +163,16 @@ class ContinuousExploration(Exploration):
         self.inner = least_squares.continuous_inner_product(self.a, self.b)
         degrees = tuple(range(0, self.MAX_DEGREE + 1))
         book = len(p.basis) - 1
-        what = "Legendre terms P₀ … Pₘ" if orthogonal else "monomials 1, x, …, xᵐ"
+        what = get_text("explorer.ls.continuous.what_legendre" if orthogonal else "explorer.ls.continuous.what_monomials")
         super().__init__(
             formula=f"$\\min \\int_{{{self.a:.4g}}}^{{{self.b:.4g}}} (f - g)^2\\,dx,\\quad f(x) = {p.f.latex()}$",
-            controls=(Control("m", "Degree", degrees, book, lambda m: f"m = {m}   ({what})"),),
-            hint=("Move the mouse over a bar" if orthogonal else "Move the mouse along the curves"),
-            hint_detail=("Each bar is one coefficient a<sub>k</sub>; the mouse draws its term a<sub>k</sub> P<sub>k</sub>."
-                         if orthogonal else "f (blue), g (teal) and the residual f − g at the mouse appear here."),
+            controls=(Control("m", get_text("explorer.ls.continuous.degree"), degrees, book,
+                              lambda m: get_text("explorer.ls.continuous.show", m=m, what=what)),),
+            hint=get_text("explorer.ls.continuous.hint_bars" if orthogonal else "explorer.ls.continuous.hint_curves"),
+            hint_detail=get_text("explorer.ls.continuous.hint_detail_bars" if orthogonal
+                                 else "explorer.ls.continuous.hint_detail_curves"),
             detail="always",
-            detail_caption="The residual f − g, magnified: it changes sign m + 1 times, orthogonal to every "
-                           "polynomial of degree m.")
+            detail_caption=get_text("explorer.ls.continuous.detail_caption"))
 
     def basis(self, m: int):
         return [legendre_on(k, self.a, self.b) if self.orthogonal else monomial(k) for k in range(m + 1)]
@@ -244,35 +242,29 @@ class ContinuousExploration(Exploration):
                          for k in range(1, s.m + 1)]
         if self.orthogonal:
             names[0] = "P₀"
-        items = [Readout("The best g", f"g = {g_text(s.coefficients, names)}", "rule"),
+        items = [Readout(get_text("explorer.ls.best_g"), f"g = {g_text(s.coefficients, names)}", "rule"),
                  Readout("‖f − g‖ = √(r | r)", sci(s.norm), "error")]
         try:
             kappa = linear_systems.condition_number(s.gram)
         except (linear_systems.SingularMatrixError, ZeroDivisionError):
             kappa = math.inf
-        items.append(Readout("κ∞ of the normal matrix", f"{kappa:.4g}", "plain"))
+        items.append(Readout(get_text("explorer.ls.continuous.kappa"), f"{kappa:.4g}", "plain"))
         return items
 
     def note(self, s: ApproximationState) -> str:
-        if self.orthogonal:
-            return ("The Legendre polynomials are orthogonal: the normal matrix is diagonal, (P<sub>k</sub> | "
-                    "P<sub>k</sub>) = (b − a)/(2k + 1), and each a<sub>k</sub> = (f | P<sub>k</sub>) / "
-                    "(P<sub>k</sub> | P<sub>k</sub>) alone. Add a term: the coefficients already there do not change.")
-        return ("Each degree more makes the residual smaller. With the monomials the normal matrix is Hilbert's: "
-                "1, x, x², … look more and more alike, and κ grows about 30 times per degree; an orthogonal basis "
-                "(next topic) keeps it small.")
+        return get_text("explorer.ls.continuous.note_orthogonal" if self.orthogonal else "explorer.ls.continuous.note_monomials")
 
     def chosen(self, s: ApproximationState, index: int) -> Chosen:
         if self.orthogonal:
             P = legendre_on(index, self.a, self.b)
             numerator, denominator = self.inner(self.f, P), self.inner(P, P)
-            return Chosen(f"Term {index}: a<sub>{index}</sub> P<sub>{index}</sub>", f"a<sub>{index}</sub> = "
+            return Chosen(get_text("explorer.ls.continuous.term_title", index=index), f"a<sub>{index}</sub> = "
                           f"{s.coefficients[index]:.10g}",
                           f"(f | P<sub>{index}</sub>) / (P<sub>{index}</sub> | P<sub>{index}</sub>) = "
                           f"{term(numerator, 8)} / {term(denominator, 8)}")
         x = self.a + (self.b - self.a) * index / (SAMPLES - 1)
         f, g = self.f(x), self.g(s, x)
-        return Chosen(f"At x = {x:.4g}", f"r = {f - g:.4g}", f"f(x) = {f:.8g}<br>g(x) = {g:.8g}")
+        return Chosen(get_text("explorer.ls.continuous.at_x", x=f"{x:.4g}"), f"r = {f - g:.4g}", f"f(x) = {f:.8g}<br>g(x) = {g:.8g}")
 
     def draw_detail(self, figure, s: ApproximationState, chosen: int | None) -> None:
         figure.clear()

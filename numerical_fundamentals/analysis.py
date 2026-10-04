@@ -305,8 +305,8 @@ def _least_squares_conditioning(spec: dict) -> CompareView:
     legendre = ["1", t]
     for k in range(2, int(max(spec["degrees"])) + 1):          # k P_k = (2k - 1) t P_(k-1) - (k - 1) P_(k-2)
         legendre.append(f"((2*{k} - 1)*{t}*({legendre[-1]}) - ({k} - 1)*({legendre[-2]}))/{k}")
-    bases = {"Monomials 1, x, …, xᵐ": [f"x^{k}" for k in range(int(max(spec["degrees"])) + 1)],
-             "Legendre polynomials P₀, …, Pₘ": legendre}
+    bases = {get_text("compare.ls.monomials"): [f"x^{k}" for k in range(int(max(spec["degrees"])) + 1)],
+             get_text("compare.ls.legendre"): legendre}
     inner = continuous_inner_product(a, b)
     series = []
     for label, texts in bases.items():
@@ -321,11 +321,9 @@ def _least_squares_conditioning(spec: dict) -> CompareView:
             xs.append(float(m))
             ys.append(float(kappa))
         series.append(Series(label, tuple(xs), tuple(ys)))
-    return CompareView("conditioning", "Condition number of the normal system against the degree", "lines", "degree m",
+    return CompareView("conditioning", get_text("compare.ls.title"), "lines", get_text("compare.ls.degree"),
                        r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
-                       note=f"Continuous inner product on [{spec['interval'][0]}, {spec['interval'][1]}]. The monomials look "
-                       "more and more alike as the degree grows: their Gram matrix (Hilbert's on [0, 1]) loses about one "
-                       "digit per degree. An orthogonal basis makes the system diagonal, κ = 2m + 1.")
+                       note=get_text("compare.ls.note", a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------
 # Chapter 5
