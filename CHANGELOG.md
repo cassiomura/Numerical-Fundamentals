@@ -7,10 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Chapter 5, Numerical integration, redesigned after the master directive and its design guide: an Overview with one
-  quadrature laboratory, three panels side by side (stacked in a narrow window) at the same number m = 3, 5, …, 15 of
-  evaluations of f per method: composite trapezoids and Simpson on N = m − 1 subintervals, Gauss-Legendre with n = m
+  quadrature laboratory, one plot of the rule chosen (trapezoids, Simpson or Gauss-Legendre) against the exact integral
+  written on it, at m = 3, 5, 9 or 15 points: composite rules on N = m − 1 subintervals, Gauss-Legendre with n = m
   points; four integrands (eˣ on [0, 1] first, Runge's function, √x, sin 5x), the evaluations counted while each core
-  runs, Q and |Q − I| per rule with a computed zero and a difference at rounding level said as such, the weights and
+  runs, the three errors |Q − I| with two digits (scientific notation) and Q beneath, with a computed zero and a difference at rounding level said as such, the weights and
   contributions under the pointer, the error against m on demand. Two fundamentals pages: trapezoids and Simpson (the
   pieces, the gap f − p whose integral is the error, the observed ratio when h is halved), and Gauss-Legendre (the rule
   used step by step with its table, exactness on the monomials, Legendre's polynomials with their roots and checks,

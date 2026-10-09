@@ -33,11 +33,11 @@ def quadrature(**changes):
     return lab, settings, lab.state(settings)
 
 # ------------------------------------------------------------------------------ the Overview's laboratory
-def test_the_quadrature_lab_opens_on_e_to_the_x_with_one_shared_control():
+def test_the_quadrature_lab_opens_on_e_to_the_x_with_one_plot_and_four_choices_of_m():
     lab, _settings, s = quadrature()
-    assert (s.item.key, s.m, s.view) == ("exp", 5, "rules")
-    assert [c.key for c in lab.controls] == ["integrand", "m"] and lab.controls[1].values == (3, 5, 7, 9, 11, 13, 15)
-    assert lab.controls[1].label == "Function evaluations per method"
+    assert (s.item.key, s.method, s.m, s.view) == ("exp", "trapezoidal", 5, "rules")
+    assert [c.key for c in lab.controls] == ["integrand", "method", "m"] and lab.controls[2].values == (3, 5, 9, 15)
+    assert lab.controls[1].values == ("trapezoidal", "simpson", "gauss_legendre") and lab.controls[2].label == "Points m"
     assert [(a.key, a.toggle) for a in lab.actions] == [("errors", True)]
     assert s.item.exact == math.e - 1 and (s.item.a, s.item.b) == (0.0, 1.0)
 
@@ -69,9 +69,9 @@ def test_errors_at_rounding_are_said_and_a_computed_zero_is_a_zero():
     lab, _settings, s = quadrature(m=15)
     gauss = s.runs[2]
     assert gauss.error == 0 and gauss.at_rounding
-    metric = next(m for m in lab.metrics(s) if m.title == "Gauss-Legendre")
-    assert metric.detail == "|Q − I| = 0, computed" and metric.detail_kind == "plain"
-    lab, _settings, s = quadrature(m=7)
+    metric = next(m for m in lab.metrics(s) if m.title == "Error · Gauss-Legendre")
+    assert metric.value == "0" and "computed zero" in metric.detail and metric.kind == "plain"
+    lab, _settings, s = quadrature(m=9)
     gauss = s.runs[2]
     assert 0 < gauss.error <= gauss.rounding and "rounding level" in lab.metrics(s)[2].detail
     assert "rounding" in lab.note(s)
@@ -89,21 +89,34 @@ def test_the_notes_say_what_the_numbers_show():
     _lab, _settings, s = quadrature(integrand="sin", m=3)
     assert s.runs[0].value < 0 < s.item.exact                                         # the integral is signed
 
-def test_gauss_draws_points_never_regions_and_the_panels_share_one_scale():
-    lab, _settings, s = quadrature()
-    fig = figure(14, 4.5)
-    lab.draw(fig, s, None)
-    trapezoids, simpson, gauss = fig.axes
-    assert not [c for c in gauss.collections if isinstance(c, PolyCollection)] and not gauss.patches
-    assert [c for c in trapezoids.collections if isinstance(c, PolyCollection)]
-    assert [c for c in simpson.collections if isinstance(c, PolyCollection)]
-    assert trapezoids.get_ylim() == simpson.get_ylim() == gauss.get_ylim()
-    lab.draw(fig, s, ("node", 2, 1))
-    assert "W₂ f(x₂)" in fig.axes[2].texts[-1].get_text()
-    narrow = figure(6, 6)
-    lab.draw(narrow, s, None)
-    boxes = [ax.get_position() for ax in narrow.axes]
-    assert boxes[0].y0 > boxes[1].y0 > boxes[2].y0                                    # stacked on a narrow figure
+def test_one_plot_draws_the_rule_chosen_gauss_points_never_regions_and_the_exact_value_is_written():
+    lab = lab_for("integration.overview")
+    scales = []
+    for method in ("trapezoidal", "simpson", "gauss_legendre"):
+        s = lab.state(lab.settings() | {"method": method})
+        fig = figure(9, 4)
+        lab.draw(fig, s, None)
+        (ax,) = fig.axes
+        scales.append(ax.get_ylim())
+        regions = [c for c in ax.collections if isinstance(c, PolyCollection)]
+        assert len(regions) >= 1                                                       # the exact region under f
+        if method == "gauss_legendre":
+            assert len(regions) == 2 and not ax.patches                                # only the exact region (above, below the axis)
+        else:
+            assert len(regions) > 2
+        assert any("1.7182818" in t.get_text() and "e − 1" in t.get_text() for t in ax.texts)    # the reference, plainly
+    assert scales[0] == scales[1] == scales[2]
+    s = lab.state(lab.settings() | {"method": "gauss_legendre"})
+    fig = figure(9, 4)
+    lab.draw(fig, s, ("node", 1))
+    assert "W₂ f(x₂)" in fig.axes[0].texts[-1].get_text()
+    assert lab.hit(fig, s, None) is None
+
+def test_the_errors_in_the_strip_have_two_digits():
+    lab, _settings, s = quadrature(m=3)
+    values = [m.value for m in lab.metrics(s)[:3]]
+    assert values == ["3.6 × 10<sup>−2</sup>", "5.8 × 10<sup>−4</sup>", "8.2 × 10<sup>−7</sup>"]
+    assert lab.metrics(s)[3].title.startswith("Exact integral") and lab.metrics(s)[3].value == "1.7182818"
 
 def test_one_scale_per_function_holds_every_curve_drawn():
     lab = lab_for("integration.overview")
@@ -232,6 +245,6 @@ def test_the_element_lab_reads_and_draws():
 def test_the_integration_labs_speak_portuguese():
     i18n.set_language("pt_BR")
     lab, _settings, s = quadrature()
-    assert lab.controls[1].label == "Avaliações da função por método"
-    assert lab.note(s).startswith("Mesmas avaliações")
+    assert lab.controls[2].label == "Pontos m"
+    assert lab.note(s).startswith("Mesmos pontos") and lab.metrics(s)[0].title == "Erro · Trapézios"
     assert lab_for("integration.element").controls[0].label == "Pontos de Gauss"
