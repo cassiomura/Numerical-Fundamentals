@@ -128,10 +128,6 @@ def configuration_name(strategy: str, distribution: str) -> str:
 def fit_action() -> Action:
     return Action("fit", get_text("lab.scale.fit"), get_text("lab.scale.fit_tip"), toggle=True)
 
-def scale_label(ax) -> None:
-    """Says on the plot that its scale follows the curve (a scale change is never silent)."""
-    ax.text(0.995, 0.02, get_text("lab.scale.fitted"), transform=ax.transAxes, ha="right", va="bottom", color=GREY, fontsize=9)
-
 @dataclass(frozen=True)
 class OverviewState:
     n: int
@@ -189,8 +185,6 @@ class InterpolationLab(Lab):
         node_style(top, s.active.nodes, s.active.values,
                    get_text("lab.interp.legend.nodes", n=s.n))
         mark_clipping(top, s.marks, *s.window, color)
-        if s.custom:
-            scale_label(top)
         self.draw_hover(top, s, hovered)
         top.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=3, frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
                    handlelength=2.6, borderaxespad=0.2, columnspacing=1.8)
@@ -264,6 +258,9 @@ class InterpolationLab(Lab):
         far = max(s.marks, key=lambda mark: abs(mark[1]))[1]
         return get_text("lab.scale.outside", value=number_text(far, 3))
 
+    def notice(self, s: OverviewState) -> str:
+        return get_text("lab.scale.fitted") if s.custom else ""        # a scale change is never silent
+
 # ------------------------------------------------------------------------------
 # Fundamentals 1: the Lagrange basis
 # ------------------------------------------------------------------------------
@@ -303,6 +300,7 @@ class BasisLab(Lab):
                                  names=tuple(f"L{chr(0x2080 + i)}" for i in range(n)), tip=get_text("lab.basis.chosen_tip")),)
         self.actions = (Action("align", get_text("lab.basis.align"), get_text("lab.basis.align_tip")),)
         self.data = {"values": BASIS_VALUES}
+        self.grip = 0.0
         self.height = 360
         self.xs = tuple(-0.3 + 3.6 * k / (BASIS_SAMPLES - 1) for k in range(BASIS_SAMPLES))
 
@@ -348,13 +346,16 @@ class BasisLab(Lab):
         return nearest(figure.axes[0], list(zip(self.nodes, s.values)), event, radius=14) if figure.axes else None
 
     def grab(self, figure, s: BasisState, event):
-        return self.hit(figure, s, event)
+        handle = self.hit(figure, s, event)
+        if handle is not None:
+            self.grip = s.values[handle] - event.ydata                 # the point keeps its distance from the pointer
+        return handle
 
     def drag(self, figure, s: BasisState, handle, event, settings: dict) -> dict | None:
         if event.inaxes is not figure.axes[0] or event.ydata is None:
             return None
         values = list(settings["values"])
-        values[handle] = round(min(max(event.ydata, BASIS_WINDOW[0]), BASIS_WINDOW[1]), 2)
+        values[handle] = round(min(max(event.ydata + self.grip, BASIS_WINDOW[0]), BASIS_WINDOW[1]), 2)
         return settings | {"values": tuple(values), "chosen": handle}
 
     def press(self, key: str, s: BasisState, settings: dict) -> dict | None:
@@ -549,8 +550,6 @@ class ReliabilityLab(Lab):
                     transform=ax.transAxes, color=GREY, fontsize=8.5, va="bottom")
             if k:
                 ax.tick_params(labelleft=False)
-        if s.custom:
-            scale_label(axes[-1])
 
     def draw_convergence(self, figure, s: ReliabilityState) -> None:
         (ax,) = lab_axes(figure, (box(figure, top=34, bottom=44, left=64),), CARD)
@@ -611,6 +610,9 @@ class ReliabilityLab(Lab):
         far = max((mark for marks in s.marks for mark in marks), key=lambda mark: abs(mark[1]))[1]
         return get_text("lab.scale.outside", value=number_text(far, 3))
 
+    def notice(self, s: ReliabilityState) -> str:
+        return get_text("lab.scale.fitted") if s.custom and s.view == "curves" else ""
+
 # ------------------------------------------------------------------------------
 # Fundamentals 3: Hermite, values and slopes
 # ------------------------------------------------------------------------------
@@ -669,6 +671,7 @@ class HermiteLab(Lab):
                     visible=lambda s: s["mode"] == "one", tip=get_text("lab.hermite.parts_tip")))
         self.data = {"one_values": ONE_VALUES, "one_slopes": ONE_SLOPES, "two_values": TWO_VALUES, "two_slopes": TWO_SLOPES,
                      "two_right": TWO_SLOPES[1]}
+        self.grip = (0.0, 0.0)
         self.height = 390
 
     def state(self, settings: dict) -> HermiteState:
@@ -776,21 +779,26 @@ class HermiteLab(Lab):
         return None if k is None else handles[k][0]
 
     def grab(self, figure, s: HermiteState, event):
-        return self.hit(figure, s, event)
+        handle = self.hit(figure, s, event)
+        if handle is not None:                                          # the handle keeps its distance from the pointer
+            hx, hy = dict(self.handles(figure.axes[0], s))[handle]
+            self.grip = (hx - event.xdata, hy - event.ydata)
+        return handle
 
     def drag(self, figure, s: HermiteState, handle, event, settings: dict) -> dict | None:
         if event.inaxes is not figure.axes[0] or event.xdata is None:
             return None
         kind, i, side = handle
         prefix = s.mode
+        x, y = event.xdata + self.grip[0], event.ydata + self.grip[1]
         if kind == "value":
             values = list(settings[f"{prefix}_values"])
-            values[i] = round(min(max(event.ydata, HERMITE_WINDOW[0]), HERMITE_WINDOW[1]), 2)
+            values[i] = round(min(max(y, HERMITE_WINDOW[0]), HERMITE_WINDOW[1]), 2)
             return settings | {f"{prefix}_values": tuple(values)}
-        dx = event.xdata - s.nodes[i]
+        dx = x - s.nodes[i]
         if abs(dx) < 1e-3 or dx * side < 0:
             return None
-        slope = round((event.ydata - s.values[i]) / dx, 2)
+        slope = round((y - s.values[i]) / dx, 2)
         if s.right is not None and i == 1 and side > 0:
             return settings | {"two_right": slope}
         slopes = list(settings[f"{prefix}_slopes"])

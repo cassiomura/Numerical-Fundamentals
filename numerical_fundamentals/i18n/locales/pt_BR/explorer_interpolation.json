@@ -144,5 +144,5 @@
   "lab.beam.caption": "Engastada em x = 0, livre em x = L; carga q(x) = −2x (para baixo, crescendo até a ponta); EI = L = 1. θ = dv/dx, positiva no sentido anti-horário.",
   "lab.interp.nodes_kind.uniform": "nós uniformes",
   "lab.interp.nodes_kind.chebyshev": "nós de Chebyshev",
-  "lab.scale.fitted": "escala ajustada à curva"
+  "lab.scale.fitted": "Escala ajustada à curva"
 }

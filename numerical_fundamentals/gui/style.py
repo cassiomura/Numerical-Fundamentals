@@ -13,6 +13,7 @@ borders, generous spacing. Interface text and headings use the system face (Sego
 UI); long explanations a reading serif (Cambria); equations stay in Computer
 Modern, the textbook face. Icons are SVG files in assets/, recolored by icon().
 """
+import sys
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -209,15 +210,15 @@ def redesign_sheet(t: Theme) -> str:
     return f"""
 QScrollArea#PageScroll, QWidget#PageBody {{ background: {t.surface}; border: none; }}
 QLabel#PageOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 9pt; font-weight: 600; }}
-QLabel#PageTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 22pt; font-weight: 600; }}
-QLabel#PageLead {{ color: {t.prose}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; }}
+QLabel#PageTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 26pt; font-weight: 700; }}
+QLabel#PageLead {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 12pt; }}
 QLabel#PageProse {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
-QLabel#SectionLabel {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
+QLabel#SectionLabel {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 13pt; font-weight: 700; }}
 QLabel#SectionStep {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 8.5pt; font-weight: 600; }}
-QLabel#SectionHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 15pt; font-weight: 600; }}
-QFrame#LabCard {{ background: {t.card}; border: 1px solid {t.border}; border-radius: 10px; }}
+QLabel#SectionHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 16pt; font-weight: 700; }}
+QFrame#LabCard {{ background: {t.card}; border: none; border-radius: 16px; }}
 QFrame#LabCard QWidget#LabView, QFrame#LabCard QWidget#LabControl, QFrame#LabCard QLabel {{ background: transparent; border: none; }}
-QLabel#LabTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 13pt; font-weight: 600; }}
+QLabel#LabTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 14pt; font-weight: 700; }}
 QLabel#LabQuestion {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10.5pt; }}
 QLabel#LabControlLabel {{ color: {t.muted}; font-size: 9.5pt; }}
 QLabel#LabValue {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 11pt; min-width: 48px; }}
@@ -234,62 +235,66 @@ QSlider#LabSliderQuiet::add-page:horizontal {{ height: 2px; background: {t.borde
 QSlider#LabSliderQuiet::handle:horizontal {{ background: {t.muted}; width: 9px; height: 9px; margin: -4px 0px; border-radius: 4px; }}
 QSlider#LabSliderQuiet::handle:horizontal:hover {{ background: {t.accent}; }}
 QLabel#LabValueQuiet {{ color: {t.muted}; font-family: "{NUMBER_FONT}"; font-size: 9.5pt; min-width: 44px; }}
-QPushButton#Segment {{ padding: 5px 12px; color: {t.muted}; background: transparent; border: 1px solid {t.border}; border-radius: 0px;
+QWidget#Segmented {{ background: transparent; }}
+QPushButton#Segment {{ padding: 4px 13px; color: {t.prose}; background: transparent; border: none; border-radius: 7px;
                        font-size: 9.5pt; }}
-QPushButton#Segment[position="first"] {{ border-top-left-radius: 6px; border-bottom-left-radius: 6px; }}
-QPushButton#Segment[position="last"] {{ border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-left: none; }}
-QPushButton#Segment[position="middle"] {{ border-left: none; }}
-QPushButton#Segment[position="only"] {{ border-radius: 6px; }}
-QPushButton#Segment:hover {{ color: {t.text}; background: {t.highlight}; }}
-QPushButton#Segment:checked {{ color: {t.on_accent}; background: {t.accent}; border-color: {t.accent}; font-weight: 600; }}
-QPushButton#Segment:focus, QPushButton#Quiet:focus, QPushButton#PlotAction:focus {{ border-color: {t.accent}; }}
+QPushButton#Segment:hover {{ color: {t.heading}; }}
+QPushButton#Segment:pressed {{ background: {manim.PRESSED}; }}
+QPushButton#Segment:checked {{ color: {t.heading}; }}
+QPushButton#Segment:focus {{ color: {t.accent}; }}
+QPushButton#Quiet:focus, QPushButton#PlotAction:focus {{ border: 1px solid {t.accent}; }}
 QCheckBox#LabCheck {{ color: {t.text}; spacing: 7px; }}
 QCheckBox#LabCheck::indicator {{ width: 14px; height: 14px; border: 1px solid {t.muted}; border-radius: 3px; background: transparent; }}
 QCheckBox#LabCheck::indicator:checked {{ background: {t.accent}; border-color: {t.accent}; }}
 QCheckBox#LabCheck:focus {{ color: {t.accent}; }}
-QPushButton#Quiet {{ color: {t.muted}; background: transparent; border: 1px solid transparent; padding: 4px 8px; }}
-QPushButton#Quiet:hover {{ color: {t.text}; background: {t.highlight}; }}
+QPushButton#Quiet {{ color: {t.muted}; background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 5px 10px; }}
+QPushButton#Quiet:hover {{ color: {t.text}; background: {manim.HOVER}; }}
+QPushButton#Quiet:pressed {{ background: {manim.PRESSED}; }}
 QPushButton#Quiet:checked {{ color: {t.accent}; }}
-QLabel#LabAlert {{ color: {t.warning}; background: #2C2416; border: 1px solid #5A4421; border-radius: 5px; padding: 3px 9px; font-size: 9pt; }}
+QLabel#LabAlert {{ color: {t.warning}; background: {manim.ALERT_TINT}; border: none; border-radius: 11px; padding: 4px 12px; font-size: 9pt; }}
+QLabel#LabAlert[kind="info"] {{ color: {t.prose}; background: {manim.TRACK}; }}
 QLabel#LabTitle, QLabel#LabQuestion {{ padding: 0px; }}
-QPushButton#PlotAction {{ color: {t.text}; background: transparent; border: 1px solid {t.border}; border-radius: 5px; padding: 3px 10px;
-                          font-size: 9pt; }}
-QPushButton#PlotAction:hover {{ border-color: {t.accent}; color: {t.accent}; }}
-QPushButton#PlotAction:checked {{ color: {t.accent}; border-color: {t.accent}; background: {t.highlight}; }}
-QPushButton#PlotAction:disabled {{ color: {t.disabled}; border-color: {t.border}; }}
-QFrame#LabStrip {{ border: none; border-top: 1px solid {t.border}; }}
-QFrame#StripRule {{ color: {t.border}; background: {t.border}; max-width: 1px; border: none; }}
-QLabel#MetricTitle {{ color: {t.muted}; font-size: 8.5pt; font-weight: 600; }}
-QLabel#MetricValue {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 13pt; }}
-QLabel#MetricValue[kind="accent"] {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 11pt; font-weight: 600; }}
-QLabel#MetricValue[kind="error"] {{ color: {t.error}; font-size: 17pt; font-weight: 600; }}
+QPushButton#PlotAction {{ color: {t.prose}; background: {manim.TRACK}; border: 1px solid {manim.TRACK}; border-radius: 12px;
+                          padding: 4px 14px; font-size: 9.5pt; }}
+QPushButton#PlotAction:hover {{ color: {t.heading}; background: {manim.HOVER}; }}
+QPushButton#PlotAction:pressed {{ background: {manim.PRESSED}; }}
+QPushButton#PlotAction:checked {{ color: {t.on_accent}; background: {t.accent}; border-color: {t.accent}; font-weight: 600; }}
+QPushButton#PlotAction:disabled {{ color: {t.disabled}; background: transparent; }}
+QFrame#LabStrip {{ border: none; border-top: 1px solid {manim.TRACK}; }}
+QFrame#StripRule {{ color: transparent; background: transparent; max-width: 1px; border: none; }}
+QLabel#MetricTitle {{ color: {t.muted}; font-size: 9pt; }}
+QLabel#MetricValue {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 14pt; font-weight: 600; }}
+QLabel#MetricValue[kind="accent"] {{ color: {t.heading}; }}
+QLabel#MetricValue[kind="error"] {{ color: {t.error}; font-size: 18pt; font-weight: 700; }}
 QLabel#MetricValue[kind="ok"] {{ color: {t.ok}; }}
-QLabel#LabNote {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 11.5pt; font-style: italic; }}
-QLabel#LabCaption {{ color: {t.muted}; font-size: 8.5pt; }}
-QFrame#FundamentalCard {{ background: {t.card}; border: 1px solid {t.border}; border-radius: 10px; }}
-QFrame#FundamentalCard:hover, QFrame#FundamentalCard:focus {{ border-color: {t.accent}; }}
+QLabel#LabNote {{ color: {t.prose}; font-family: "{HEADING_FONT}"; font-size: 11pt; }}
+QLabel#LabCaption {{ color: {t.disabled}; font-size: 8.5pt; }}
+QFrame#FundamentalCard {{ background: {t.card}; border: 2px solid {t.card}; border-radius: 14px; }}
+QFrame#FundamentalCard:hover {{ background: {manim.LIFT}; border-color: {manim.LIFT}; }}
+QFrame#FundamentalCard:focus {{ border-color: {t.accent}; }}
 QFrame#FundamentalCard QLabel {{ background: transparent; border: none; }}
-QLabel#CardNumber {{ color: {t.muted}; font-family: "{NUMBER_FONT}"; font-size: 11pt; }}
+QLabel#CardNumber {{ color: {t.disabled}; font-family: "{NUMBER_FONT}"; font-size: 11pt; }}
 QLabel#CardTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
 QLabel#CardText {{ color: {t.muted}; font-size: 9.5pt; }}
-QLabel#CardArrow {{ color: {t.accent}; font-size: 14pt; }}
+QLabel#CardArrow {{ color: {t.muted}; font-size: 14pt; }}
 QPushButton#FeaLink, QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
                                                                        padding: 4px 2px; text-align: left; font-size: 10pt; }}
 QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.primary_hover}; }}
+QPushButton#FeaLink:pressed, QPushButton#PageNavigation:pressed, QPushButton#CodeLink:pressed {{ color: {t.muted}; }}
 QPushButton#FeaLink:focus, QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
 QPushButton#CodeLink {{ font-family: Consolas; }}
 QFrame#PageFooter {{ border: none; border-top: 1px solid {t.border}; }}
-QToolButton#Expander {{ color: {t.text}; background: transparent; border: none; padding: 4px 0px; font-family: "{HEADING_FONT}";
+QToolButton#Expander {{ color: {t.accent}; background: transparent; border: none; padding: 4px 0px; font-family: "{HEADING_FONT}";
                         font-size: 11pt; font-weight: 600; }}
-QToolButton#Expander:hover, QToolButton#Expander:focus {{ color: {t.accent}; }}
-QWidget#ExpandBody {{ border-left: 2px solid {t.border}; }}
-QFrame#Aside {{ background: {t.card}; border: 1px solid {t.border}; border-left: 3px solid {t.accent}; border-radius: 6px; }}
-QFrame#Aside[kind="caution"] {{ border-left-color: {t.warning}; }}
-QFrame#Aside[kind="bridge"] {{ border-left-color: {manim.PURPLE}; }}
+QToolButton#Expander:hover, QToolButton#Expander:focus {{ color: {t.primary_hover}; }}
+QWidget#ExpandBody {{ border-left: none; }}
+QFrame#Aside {{ background: {manim.FEA_TINT}; border: none; border-radius: 12px; }}
+QFrame#Aside[kind="caution"] {{ background: {manim.CAUTION_TINT}; }}
+QFrame#Aside[kind="bridge"] {{ background: {manim.BRIDGE_TINT}; }}
 QFrame#Aside QLabel {{ background: transparent; border: none; }}
 QLabel#AsideTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
 QLabel#Bullet {{ color: {t.accent}; font-size: 12pt; }}
-QLabel#ChainStep {{ color: {t.text}; background: {t.card}; border: 1px solid {t.border}; border-radius: 8px; padding: 8px 10px;
+QLabel#ChainStep {{ color: {t.text}; background: {manim.TRACK}; border: none; border-radius: 12px; padding: 10px 12px;
                     font-family: "{HEADING_FONT}"; font-size: 9.5pt; }}
 QLabel#ChainArrow {{ color: {t.accent}; font-size: 13pt; }}
 """
@@ -309,6 +314,19 @@ def palette(t: Theme) -> QPalette:
     for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
         result.setColor(QPalette.Disabled, role, QColor(t.disabled))
     return result
+
+@cache
+def motion_allowed() -> bool:
+    """False when the reader turned animations off ("Show animations in Windows"): the controls then change at once."""
+    if sys.platform != "win32":
+        return True
+    try:
+        import ctypes
+        enabled = ctypes.c_int(1)
+        ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0)   # SPI_GETCLIENTAREAANIMATION
+        return bool(enabled.value)
+    except (AttributeError, OSError):
+        return True
 
 def apply_style(app: QApplication, theme: Theme = THEME) -> None:
     app.setStyle("Fusion")

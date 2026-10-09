@@ -126,7 +126,8 @@ def test_the_scale_is_stable_until_the_reader_fits_it_to_the_curve():
         assert fit.window[0] < min(fit.active.curve) and fit.window[1] > max(fit.active.curve)
     fig = figure()
     lab.draw(fig, fit, None)
-    assert any("fitted" in text.get_text() for text in fig.axes[0].texts)      # the scale change is said on the plot
+    assert lab.notice(fit) == "Scale fitted to the curve"                       # said on the figure's corner, never silent
+    assert not any("fitted" in text.get_text() for text in fig.axes[0].texts)  # and never over the curve
     back = lab.state(lab.act("fit", fit, fitted))
     assert back.window == REFERENCE_WINDOW and not back.custom
     lab, _settings, s = overview()
@@ -231,6 +232,34 @@ def test_the_basis_lab():
     moved = lab.press("up", s, settings)
     assert moved["values"][1] == pytest.approx(2.3) and lab.state(moved).p != s.p
     assert lab.press("right", s, settings)["chosen"] == 2
+
+class Pointer:
+    """A matplotlib mouse event reduced to what the labs read."""
+    def __init__(self, ax, x: float, y: float):
+        self.inaxes, self.xdata, self.ydata = ax, x, y
+        self.x, self.y = ax.transData.transform((x, y))
+
+def test_a_dragged_point_keeps_its_distance_from_the_pointer():
+    lab = lab_for("interpolation.basis")
+    settings = lab.settings()
+    s = lab.state(settings)
+    fig = figure()
+    lab.draw(fig, s, None)
+    ax = fig.axes[0]
+    x, y = lab.nodes[2], s.values[2]
+    handle = lab.grab(fig, s, Pointer(ax, x, y + 0.08))                    # grabbed a little above the point
+    assert handle == 2
+    moved = lab.drag(fig, s, handle, Pointer(ax, x, y + 0.08 + 0.5), settings)
+    assert moved["values"][2] == pytest.approx(round(y + 0.5, 2))                 # it moved by 0.5, no jump to the pointer
+    lab = lab_for("interpolation.hermite")
+    settings = lab.settings()
+    s = lab.state(settings)
+    lab.draw(fig, s, None)
+    ax = fig.axes[0]
+    handle = lab.grab(fig, s, Pointer(ax, 0.0, s.values[0] + 0.05))
+    assert handle == ("value", 0, 0)
+    moved = lab.drag(fig, s, handle, Pointer(ax, 0.0, s.values[0] + 0.05 + 0.3), settings)
+    assert moved["one_values"][0] == pytest.approx(round(s.values[0] + 0.3, 2))
 
 def test_the_shape_lab_is_local_and_a_partition_of_unity():
     lab = lab_for("interpolation.shape")

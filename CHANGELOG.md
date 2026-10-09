@@ -82,6 +82,10 @@ All notable changes to this project are documented here. The format follows
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
 
 ### Changed
+- The redesigned pages in an Apple-style pass: choices on one dark track with a lighter pill that slides to the chosen
+  one (interruptible, no overshoot, instant when Windows animations are off), pressed states shown on the press, cards
+  and asides told apart by tone instead of borders, stronger titles, a calmer results strip, the scale notice in the
+  figure's corner instead of over the curve, and dragged points that keep their distance from the pointer.
 - The theme: charcoal tones with a cool tint, cyan accent, Segoe UI for the interface and headings (all chapters).
 - Interpolation: the texts that confused the maximum degree with the exact one, generalized error orders without their
   hypotheses or presented every shape function as a Lagrange polynomial were rewritten; n is the number of nodes.

@@ -14,8 +14,8 @@ window shows every Lab with one widget (gui/lab_views.LabView):
 
 A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
 only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
-mouse, and says what to read: compact metrics, a short note tied to the mode, a caption that defines the measures, and
-an alert when part of the result is outside the window. Settings are a plain dict, so the window can keep them while
+mouse, and says what to read: compact metrics, a short note tied to the mode, a caption that defines the measures, an
+alert when part of the result is outside the window, and a notice when the scale follows the curve. Settings are a plain dict, so the window can keep them while
 the reader visits other pages (state preservation) and give them back.
 """
 from dataclasses import dataclass
@@ -103,6 +103,10 @@ class Lab:
         return ""
 
     def alert(self, state) -> str:
+        return ""
+
+    def notice(self, state) -> str:
+        """A neutral remark on the figure's corner when there is no alert (the scale follows the curve, for example)."""
         return ""
 
 # ------------------------------------------------------------------------------

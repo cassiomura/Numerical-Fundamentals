@@ -26,3 +26,14 @@ RED = "#FC6255"
 GOLD = "#F0AC5F"
 PURPLE = "#9A72AC"
 MAROON = "#C55F73"
+
+# Materials of the redesigned pages: surfaces told apart by tone, not by borders
+TRACK = "#262C31"          # the track of a segmented control, a quiet button
+HOVER = "#2C3338"          # a control under the pointer
+PRESSED = "#343C43"        # a control while it is pressed: shown on the press, not on the release
+PILL = "#3A434B"           # the chosen segment, a lighter material sliding on the track
+LIFT = "#232830"           # a card under the pointer
+FEA_TINT = "#1B2A30"       # an aside on finite elements (cyan tint)
+CAUTION_TINT = "#2B2618"   # a caution (amber tint)
+BRIDGE_TINT = "#251F2B"    # a bridge to another chapter (purple tint)
+ALERT_TINT = "#3A2E17"     # the clipping alert over a plot

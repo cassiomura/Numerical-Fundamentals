@@ -114,7 +114,12 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
   - The window: `MainWindow.show_design_page`, `PAGE_DESIGN`; `lab_states` and `scroll_states` keep each page's labs
     and scroll between pages, chapters and languages. A chapter not in `CHAPTER_DESIGNS` keeps its old pages.
   - Theme: `palette.BACKGROUND` (page), `palette.CARD` (lab cards and their figures), `palette.SLATE` (a reference
-    curve drawn discreetly); `style.redesign_sheet` styles the new widgets; `style.HEADING_FONT` is Segoe UI.
+    curve, light and wide under the method's colour); surfaces told apart by tone, not borders (`palette.TRACK`, `HOVER`,
+    `PRESSED`, `PILL`, `LIFT`, the aside tints); `style.redesign_sheet` styles the new widgets; `style.HEADING_FONT` is
+    Segoe UI. Apple-style pass (skill apple-design, approved 2026-10-08): `lab_views.Segmented` (a track, the chosen
+    segment a pill that slides from where it is, `style.motion_allowed()` honours Windows' "Show animations"), pressed
+    states on the press, `Lab.notice` for a neutral remark in the figure's corner, drags keep the grab offset (`grip`).
+    No animation of computed curves: intermediate frames would be curves nobody computed (directive §11).
 
 ## Rules
 - No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference: directive §10). NumPy/SciPy routines appear only in `tests/` and in `library.py`, the industrial comparison: each case solved again by the NumPy/SciPy routine doing the same job (SAME: must agree to rounding; REFERENCE: the difference is our method's own error), tested for every case; SciPy is optional at run time. Never form an explicit inverse to solve a system.

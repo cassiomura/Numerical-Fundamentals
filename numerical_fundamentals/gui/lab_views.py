@@ -6,19 +6,26 @@
 """
 The window's side of a laboratory (explorers/lab.py): one widget for every Lab of every redesigned chapter.
 
-    [Nodes (5)(11)(21) ─● n = 5]  [Global | Lines | Hermite]  [Uniform | Chebyshev]      [Fit to the curve]  ↺ Restore
-    figure: hover, click, drag; arrow keys when it has the focus      [▲ part of the curve is outside the window]
+    Nodes (5 11 21) ─● n = 5   (Global  Lines  Hermite)   (Uniform  Chebyshev)        (Fit to the curve)  ↺ Restore
+    figure: hover, click, drag; arrow keys when it has the focus       [▲ part of the curve is outside the window]
     ─────────────────────────────────────────────────────────────────────────────────────────────────────
-    NODES      │ STRATEGY        │ DATA        │ LARGEST SAMPLED ERROR │  (i) the note of the mode
-    n = 5      │ Global …        │ 5 values    │ 0.438                 │
+    Nodes        Strategy          Data          Largest sampled error      (i) the note of the mode
+    n = 5        Global …          5 values      0.438
     caption: what the measures are
+
+Choices sit on one dark track; the chosen one is a lighter pill that slides to it (Segmented). Every control shows its
+pressed state on the press. The corner of the figure says when part of a curve is outside the window (a warning) or
+when the scale follows the curve (a notice).
 
 The Lab computes and draws; this view only adds the controls, the mouse, the keyboard and the strip. Its state is a
 snapshot (the settings), which the window keeps while the reader visits other pages.
 """
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import QEasingCurve, QRectF, QSize, Qt, QTimer, QVariantAnimation
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
+
+from numerical_fundamentals import palette
 
 from numerical_fundamentals.explorers.base import Control, minus
 from numerical_fundamentals.explorers.lab import Lab
@@ -27,12 +34,75 @@ from numerical_fundamentals.gui.widgets import PlotCanvas, clear_layout, repolis
 from numerical_fundamentals.i18n import get_text
 
 KEYS = {Qt.Key_Left: "left", Qt.Key_Right: "right", Qt.Key_Up: "up", Qt.Key_Down: "down"}
+SLIDE_MS = 240                         # the pill reaches its segment without overshoot (a critically damped feel)
+
+class Segmented(QWidget):
+    """Buttons on one track; the chosen one is a lighter pill under its text. The pill slides to a new choice from where
+    it is on screen, so a second click during the slide simply redirects it; with animations turned off it jumps.
+    exclusive=False: shortcut values, where no button is chosen while the value is another one."""
+
+    def __init__(self, names: list[str], exclusive: bool = True, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("Segmented")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(3, 3, 3, 3)
+        row.setSpacing(0)
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(exclusive)
+        self.buttons: list[QPushButton] = []
+        for i, name in enumerate(names):
+            button = QPushButton(name, objectName="Segment", checkable=True)
+            button.setCursor(Qt.PointingHandCursor)
+            self.group.addButton(button, i)
+            row.addWidget(button)
+            self.buttons.append(button)
+        self.pill = QRectF()
+        self.slide = QVariantAnimation(self, duration=SLIDE_MS, easingCurve=QEasingCurve.OutCubic)
+        self.slide.valueChanged.connect(self.set_pill)
+        self.group.buttonToggled.connect(self.follow)
+
+    def target(self) -> QRectF:
+        chosen = self.group.checkedButton() or next((b for b in self.buttons if b.isChecked()), None)
+        return QRectF(chosen.geometry()) if chosen is not None else QRectF()
+
+    def follow(self, _button=None, _checked=None) -> None:
+        target = self.target()
+        self.slide.stop()
+        if self.pill.isNull() or target.isNull() or not self.isVisible() or not style.motion_allowed():
+            self.set_pill(target)
+            return
+        self.slide.setStartValue(QRectF(self.pill))
+        self.slide.setEndValue(target)
+        self.slide.start()
+
+    def set_pill(self, rect) -> None:
+        self.pill = QRectF(rect)
+        self.update()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self.slide.stop()
+        self.set_pill(self.target())
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.set_pill(self.target())
+
+    def paintEvent(self, _event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor(palette.TRACK))
+        painter.drawRoundedRect(QRectF(self.rect()), 10, 10)
+        if not self.pill.isNull():
+            painter.setBrush(QColor(palette.PILL))
+            painter.drawRoundedRect(self.pill, 7, 7)
 
 class LabView(QWidget):
     """One laboratory at work: its few controls, its figure under the mouse, and the strip of results below it."""
 
     def __init__(self, lab: Lab, snapshot: dict | None = None, tools_inside: bool = True, parent: QWidget | None = None):
-        """tools_inside: the plot commands, Details and Restore on a row of their own, above the controls, at the right;
+        """tools_inside: the plot commands and Restore on a row of their own, above the controls, at the right;
         False when the page puts `tools` elsewhere (beside the lab's title)."""
         super().__init__(parent)
         self.setObjectName("LabView")
@@ -146,34 +216,22 @@ class LabView(QWidget):
         elif control.buttons:
             if control.label:
                 row.addWidget(QLabel(control.label, objectName="LabControlLabel"))
-            segments = QHBoxLayout()
-            segments.setSpacing(0)
-            choice = QButtonGroup(self)
-            for i, name in enumerate(control.names):
-                button = QPushButton(name, objectName="Segment", checkable=True)
-                button.setCursor(Qt.PointingHandCursor)
-                button.setProperty("position", "only" if len(control.names) == 1 else
-                                   "first" if i == 0 else "last" if i == len(control.names) - 1 else "middle")
-                choice.addButton(button, i)
-                segments.addWidget(button)
+            segments = Segmented(list(control.names))
+            choice = segments.group
             choice.button(control.values.index(value)).setChecked(True)
             choice.idClicked.connect(lambda i, key=control.key: self.choose(key, self.control(key).values[i]))
-            row.addLayout(segments)
+            row.addWidget(segments)
             self.choices[control.key] = choice
         else:
             row.addWidget(QLabel(control.label, objectName="LabControlLabel"))
             buttons = []
-            segments = QHBoxLayout()
-            segments.setSpacing(0)
-            for i, shortcut in enumerate(control.shortcuts):       # the values offered first
-                button = QPushButton(str(shortcut), objectName="Segment", checkable=True)
-                button.setCursor(Qt.PointingHandCursor)
-                button.setToolTip(get_text("lab.shortcut_tip", value=shortcut))
-                button.setProperty("position", "first" if i == 0 else "last" if i == len(control.shortcuts) - 1 else "middle")
-                button.clicked.connect(lambda _checked=False, key=control.key, v=shortcut: self.set_value(key, v))
-                segments.addWidget(button)
-                buttons.append(button)
-            row.addLayout(segments)
+            if control.shortcuts:                                   # the values offered first
+                segments = Segmented([str(v) for v in control.shortcuts], exclusive=False)
+                for button, shortcut in zip(segments.buttons, control.shortcuts, strict=True):
+                    button.setToolTip(get_text("lab.shortcut_tip", value=shortcut))
+                    button.clicked.connect(lambda _checked=False, key=control.key, v=shortcut: self.set_value(key, v))
+                    buttons.append(button)
+                row.addWidget(segments)
             self.shortcuts[control.key] = buttons
             slider = QSlider(Qt.Horizontal, objectName="LabSliderQuiet" if buttons else "LabSlider")
             slider.setRange(0, len(control.values) - 1)
@@ -277,8 +335,11 @@ class LabView(QWidget):
         self.caption.setText(minus(caption))
         self.caption.setVisible(bool(caption))
         alert = self.lab.alert(self.state)
-        self.alert.setText(("▲  " + minus(alert)) if alert else "")
-        self.alert.setVisible(bool(alert))
+        notice = "" if alert else self.lab.notice(self.state)
+        self.alert.setText(("▲  " + minus(alert)) if alert else minus(notice))
+        self.alert.setProperty("kind", "warning" if alert else "info")
+        repolish(self.alert)
+        self.alert.setVisible(bool(alert or notice))
         self.place_alert()
         for key, button in self.action_buttons.items():
             button.setEnabled(self.lab.enabled(key, self.state))

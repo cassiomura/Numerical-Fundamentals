@@ -144,5 +144,5 @@
   "lab.beam.caption": "Clamped at x = 0, free at x = L; load q(x) = −2x (downwards, growing to the tip); EI = L = 1. θ = dv/dx, counterclockwise positive.",
   "lab.interp.nodes_kind.uniform": "equally spaced nodes",
   "lab.interp.nodes_kind.chebyshev": "Chebyshev nodes",
-  "lab.scale.fitted": "scale fitted to the curve"
+  "lab.scale.fitted": "Scale fitted to the curve"
 }

@@ -387,6 +387,22 @@ def test_the_lab_opens_with_few_controls(window):
     view.choices["strategy"].button(1).click()                             # lines in pieces: no distribution to choose
     assert view.groups["distribution"].isHidden() and view.state.strategy == "linear"
 
+def test_the_chosen_segment_is_a_pill_under_its_button(window):
+    from numerical_fundamentals.gui.lab_views import Segmented
+    window.select_chapter(5)
+    view = window.page_view.labs["interpolation.overview"]
+    strategy = view.choices["strategy"].button(2).parentWidget()
+    assert isinstance(strategy, Segmented)
+    view.choices["strategy"].button(2).click()
+    strategy.slide.stop()
+    strategy.set_pill(strategy.target())
+    assert strategy.pill == strategy.buttons[2].geometry().toRectF()
+    view.shortcuts["n"][1].click()                                         # 11: its shortcut is chosen
+    shortcuts = view.shortcuts["n"][0].parentWidget()
+    view.sliders["n"].setValue(view.sliders["n"].value() + 1)             # 12: no shortcut, no pill
+    shortcuts.slide.stop()
+    assert shortcuts.target().isNull() and not any(b.isChecked() for b in view.shortcuts["n"])
+
 def test_the_shortcuts_the_keyboard_and_the_scale(window):
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QKeyEvent
@@ -397,7 +413,8 @@ def test_the_shortcuts_the_keyboard_and_the_scale(window):
     assert view.state.n == 21 and view.shortcuts["n"][2].isChecked() and not view.shortcuts["n"][0].isChecked()
     assert not view.alert.isHidden() and "outside the window" in view.alert.text()
     view.action_buttons["fit"].click()
-    assert view.state.custom and view.action_buttons["fit"].isChecked() and view.alert.isHidden()
+    assert view.state.custom and view.action_buttons["fit"].isChecked()
+    assert view.alert.property("kind") == "info" and view.alert.text() == "Scale fitted to the curve"
     QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
     assert view.state.n == 20 and view.state.custom                       # the scale chosen stays
     view.reset()
