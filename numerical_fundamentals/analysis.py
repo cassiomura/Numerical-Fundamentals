@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from numerical_fundamentals import integration, linear_systems
+from numerical_fundamentals import linear_systems
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
 from numerical_fundamentals.convergence import STARTING_POINTS, errors, method_order
 from numerical_fundamentals.expressions import parse
@@ -164,7 +164,7 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
     if not spec:
         return ()
     builders = {2: _compare_roots, 3: _compare_linear, 4: _compare_least_squares,
-                6: _compare_integration, 7: _compare_ode}
+                7: _compare_ode}
     return builders[chapter](spec)
 
 # ------------------------------------------------------------------------------
@@ -324,35 +324,6 @@ def _least_squares_conditioning(spec: dict) -> CompareView:
     return CompareView("conditioning", get_text("compare.ls.title"), "lines", get_text("compare.ls.degree"),
                        r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
                        note=get_text("compare.ls.note", a=spec["interval"][0], b=spec["interval"][1]))
-
-# ------------------------------------------------------------------------------
-# Chapter 6
-# ------------------------------------------------------------------------------
-def _compare_integration(spec: dict) -> tuple[CompareView, ...]:
-    return tuple(_integration_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
-
-def _integration_convergence(spec: dict) -> CompareView:
-    """Error against the number of evaluations of f, the cost of every rule: trapezoids (n + 1), Simpson (n + 1, n
-    even) and Gauss-Legendre (n points)."""
-    problem = build_problem({"kind": "integration", **{k: v for k, v in spec.items() if k != "evaluations"}})
-    f, (a, b) = problem.f.value_at, problem.interval
-    runs = {method_label("trapezoidal"): (lambda m: integration.trapezoidal(f, a, b, m - 1), lambda m: m >= 2),
-            method_label("simpson"): (lambda m: integration.simpson(f, a, b, m - 1), lambda m: m >= 3 and (m - 1) % 2 == 0),
-            method_label("gauss_legendre"): (lambda m: integration.gauss_legendre(f, a, b, m), lambda m: m >= 1)}
-    series = []
-    for label, (rule, allowed) in runs.items():
-        xs, ys = [], []
-        for m in (int(v) for v in spec["evaluations"]):
-            if not allowed(m):
-                continue
-            error = abs(rule(m) - problem.exact)
-            if error > 0:
-                xs.append(float(m))
-                ys.append(error)
-        series.append(Series(label, tuple(xs), tuple(ys)))
-    return CompareView("convergence", get_text("compare.int.title"), "lines", get_text("compare.int.x"),
-                       r"$\left|\int_a^b f - I\right|$", True, tuple(series),
-                       note=get_text("compare.int.note", f=spec["f"], a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------
 # Chapter 7

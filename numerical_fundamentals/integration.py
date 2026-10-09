@@ -67,15 +67,23 @@ def legendre_rule(n, precision=1e-15, max_iterations=100):
         weights.append(2 / ((1 - z * z) * dP(z) ** 2))
     return points[::-1], weights[::-1]
 
-def gauss_legendre(f, a, b, n):
+def gauss_points(a, b, n):
     """
-    Gauss-Legendre with n points (Humes 6.2, (2.9)): the rule on [-1, 1] moved to [a, b] by
-    x = ((b - a) z + a + b) / 2. Choosing the points as well as the weights doubles the degree: n evaluations of f,
-    exact up to degree 2n - 1.
+    The n-point Gauss-Legendre rule moved from [-1, 1] to [a, b] (Humes 6.2, (2.9)): x_i = (a + b)/2 + (b - a)/2 z_i,
+    and since dx = (b - a)/2 dz, the weights become W_i = (b - a)/2 w_i.
     """
     points, weights = legendre_rule(n)
+    xs = [(a + b) / 2 + (b - a) / 2 * z for z in points]
+    Ws = [(b - a) / 2 * w for w in weights]
+    return xs, Ws
+
+def gauss_legendre(f, a, b, n):
+    """
+    Gauss-Legendre with n points (Humes 6.2, (2.9)): the sum of W_i f(x_i) over the points and weights moved to [a, b].
+    Choosing the points as well as the weights doubles the degree: n evaluations of f, exact up to degree 2n - 1.
+    """
+    xs, Ws = gauss_points(a, b, n)
     total = 0.0
-    for z, w in zip(points, weights):
-        x = ((b - a) * z + a + b) / 2
-        total = total + w * f(x)
-    return (b - a) / 2 * total
+    for x, W in zip(xs, Ws):
+        total = total + W * f(x)
+    return total

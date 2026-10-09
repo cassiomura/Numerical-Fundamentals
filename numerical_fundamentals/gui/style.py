@@ -267,6 +267,10 @@ QLabel#MetricValue {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-si
 QLabel#MetricValue[kind="accent"] {{ color: {t.heading}; }}
 QLabel#MetricValue[kind="error"] {{ color: {t.error}; font-size: 18pt; font-weight: 700; }}
 QLabel#MetricValue[kind="ok"] {{ color: {t.ok}; }}
+QLabel#MetricDetail {{ color: {t.muted}; font-size: 10pt; }}
+QLabel#MetricDetail[kind="error"] {{ color: {t.error}; font-size: 11pt; font-weight: 600; }}
+QLabel#MetricDetail[kind="ok"] {{ color: {t.ok}; font-size: 11pt; font-weight: 600; }}
+QLabel#LabTable {{ color: {t.text}; font-family: "Consolas"; font-size: 9.5pt; padding: 6px 0px 0px 0px; }}
 QLabel#LabNote {{ color: {t.prose}; font-family: "{HEADING_FONT}"; font-size: 11pt; }}
 QLabel#LabCaption {{ color: {t.disabled}; font-size: 8.5pt; }}
 QFrame#FundamentalCard {{ background: {t.card}; border: 2px solid {t.card}; border-radius: 14px; }}

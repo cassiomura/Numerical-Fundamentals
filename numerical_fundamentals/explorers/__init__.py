@@ -12,7 +12,7 @@ The interactive views, without Qt (the window adds the controls and the mouse). 
   "<chapter folder's subject>.<name>": the Overview's lab and the experiments of its fundamentals and FEA pages.
 """
 from numerical_fundamentals.cases import Case
-from numerical_fundamentals.explorers import (integration, interpolation, interpolation_fea, least_squares,
+from numerical_fundamentals.explorers import (integration, integration_fea, interpolation, interpolation_fea, least_squares,
                                                linear_systems, ode, roots)
 from numerical_fundamentals.explorers.base import Exploration
 from numerical_fundamentals.explorers.lab import Lab
@@ -21,9 +21,6 @@ EXPLORATIONS = {
     "fixed_point": roots.FixedPointExploration,
     "newton": roots.NewtonExploration,
     "newton_system": roots.NewtonSystemExploration,
-    "newton_cotes": lambda case: integration.PanelExploration(case, degree=1 if case.method == "trapezoidal" else 2),
-    "legendre": integration.LegendreExploration,
-    "gauss_legendre": integration.GaussExploration,
     "lu_factorization": lambda case: (linear_systems.EliminationExploration(case) if case.method == "gaussian_elimination"
                                       else linear_systems.LUExploration(case)),
     "cholesky": linear_systems.CholeskyExploration,
@@ -43,6 +40,12 @@ LABS = {
     "interpolation.hermite": interpolation.HermiteLab,
     "interpolation.bar": interpolation_fea.BarLab,
     "interpolation.beam": interpolation_fea.BeamLab,
+    "integration.overview": integration.QuadratureLab,
+    "integration.composite": integration.CompositeLab,
+    "integration.gauss_rule": integration.GaussRuleLab,
+    "integration.exactness": integration.ExactnessLab,
+    "integration.legendre": integration.LegendreLab,
+    "integration.element": integration_fea.ElementLab,
 }
 
 def lab_for(key: str) -> Lab:

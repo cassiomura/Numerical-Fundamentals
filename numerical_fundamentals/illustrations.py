@@ -19,11 +19,9 @@ from dataclasses import dataclass
 import matplotlib
 import numpy as np
 from matplotlib.figure import Figure
-from matplotlib.patches import FancyArrowPatch, Polygon
+from matplotlib.patches import FancyArrowPatch
 
 from numerical_fundamentals.i18n import get_text
-from numerical_fundamentals.integration import legendre, legendre_rule
-from numerical_fundamentals.interpolation import lagrange
 from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
 from numerical_fundamentals.linear_systems import condition_number
 from numerical_fundamentals.ode import euler
@@ -223,60 +221,6 @@ def _orthogonal_basis(ax) -> None:
     p1 = (f @ g1) * g1
     _label(ax, p1[0] + 0.05, p1[1] - 0.3, r"$a_1 g_1$", GOLD, 12)
 
-def _integrand(x):
-    return 1.2 + 0.6 * math.sin(1.4 * x) + 0.25 * x
-
-def _rule_axes(ax):
-    _plane(ax, (-0.3, 4.3), (-0.3, 2.6))
-    xs = np.linspace(-0.1, 4.2, 300)
-    ax.plot(xs, [_integrand(x) for x in xs], color=BLUE, lw=2.6, zorder=3)
-
-def _newton_cotes(ax) -> None:
-    _rule_axes(ax)
-    nodes = np.linspace(0, 4, 5)
-    for left, right in zip(nodes[:2], nodes[1:3], strict=True):
-        corners = [(left, 0), (left, _integrand(left)), (right, _integrand(right)), (right, 0)]
-        ax.add_patch(Polygon(corners, closed=True, facecolor=TEAL, alpha=0.25, edgecolor=TEAL, lw=1.2))
-    three = nodes[2:]
-    local = np.linspace(three[0], three[-1], 60)
-    values = [lagrange(list(three), [_integrand(x) for x in three], t) for t in local]
-    ax.fill_between(local, values, color=TEAL, alpha=0.25, lw=0)
-    ax.plot(local, values, color=TEAL, lw=1.4)
-    for x in nodes:
-        _dot(ax, x, _integrand(x), YELLOW, 6)
-    _label(ax, 1.0, 0.25, get_text("illustration.newton_cotes.lines"), WHITE, 11, ha="center")
-    _label(ax, 3.0, 0.25, get_text("illustration.newton_cotes.parabola"), WHITE, 11, ha="center")
-
-def _legendre(ax) -> None:
-    _plane(ax, (-1.15, 1.15), (-1.15, 1.25))
-    zs = np.linspace(-0.999, 0.999, 300)           # (legendre also returns P_n', undefined at z = ±1)
-    for k in (1, 2, 3):
-        ax.plot(zs, [legendre(k, float(z))[0] for z in zs], color=GREY, lw=1.2, ls=(0, (4, 3)))
-    ax.plot(zs, [legendre(4, float(z))[0] for z in zs], color=BLUE, lw=2.6)
-    for z in legendre_rule(4)[0]:
-        _dot(ax, z, 0, YELLOW, 7)
-    _label(ax, 1.1, 1.05, r"$P_4(z)$", BLUE, 12, ha="right")
-    _label(ax, -1.1, -1.0, r"$P_1,\ P_2,\ P_3$", GREY, 11)
-
-def _gauss_legendre(ax) -> None:
-    n = 4
-    points, weights = legendre_rule(n)
-    def f(z):
-        return 1.1 + 0.5 * math.cos(2.2 * z) + 0.3 * z
-    _plane(ax, (-1.15, 1.15), (-1.15, 2.0))
-    zs = np.linspace(-0.999, 0.999, 300)           # (legendre also returns P_n', undefined at z = ±1)
-    ax.plot(zs, [legendre(n, float(z))[0] for z in zs], color=PURPLE, lw=1.4, ls=(0, (4, 2)))
-    ax.plot(zs, [f(z) for z in zs], color=BLUE, lw=2.6)
-    left = -1.0
-    for z, w in zip(points, weights, strict=True):
-        ax.add_patch(Polygon([(left, 0), (left, f(z)), (left + w, f(z)), (left + w, 0)], closed=True, facecolor=TEAL,
-                             alpha=0.22, edgecolor=TEAL, lw=1))
-        ax.plot([z, z], [0, f(z)], color=GREY, lw=1, ls=(0, (3, 3)))
-        _dot(ax, z, 0, YELLOW, 7)
-        left += w
-    _label(ax, 1.1, -0.95, r"$P_4(z)$", PURPLE, 12, ha="right")
-    _label(ax, -1.1, 1.75, r"$f(z)$", BLUE, 12)
-
 # ------------------------------------------------------------------------------ ordinary differential equations
 def _euler(ax) -> None:
     solution = euler(lambda t, y: y, 0.0, [1.0], 0.5, 4)
@@ -332,12 +276,6 @@ ILLUSTRATIONS = {
     "discrete": Illustration("Minimize the squared residuals", r"$\min_a\ \sum_i\, \left(y_i - g(x_i)\right)^2$", _discrete),
     "continuous": Illustration("Minimize the squared gap", r"$\min_a\ \int_a^b \left(f(x) - g(x)\right)^2\,dx$", _continuous),
     "orthogonal_basis": Illustration("Project on each direction", r"$a_k = \dfrac{(f, g_k)}{(g_k, g_k)}$", _orthogonal_basis),
-    "newton_cotes": Illustration("Integrate the interpolant",
-                                 r"$\int_a^b f \approx \sum_i w_i\,f(x_i),\qquad w_i = \int_a^b L_i(x)\,dx$", _newton_cotes),
-    "legendre": Illustration("Orthogonal polynomials and their roots",
-                             r"$\int_{-1}^{1} P_m\,P_n\,dz = 0\ \ (m \neq n),\qquad P_n(z_i) = 0$", _legendre),
-    "gauss_legendre": Illustration("Points at the roots of $P_n$",
-                                   r"$\int_{-1}^{1} f \approx \sum_i w_i\, f(z_i),\qquad P_n(z_i) = 0$", _gauss_legendre),
     "euler": Illustration("Follow the slope, step by step", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$", _euler),
     "runge_kutta": Illustration("Four slopes in one step", r"$y_{l+1} = y_l + \dfrac{h}{6}\,(K_1 + 2K_2 + 2K_3 + K_4)$",
                                 _runge_kutta),

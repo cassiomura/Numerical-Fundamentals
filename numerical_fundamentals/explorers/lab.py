@@ -11,6 +11,7 @@ window shows every Lab with one widget (gui/lab_views.LabView):
     controls (few)                         [Fit to the curve]  [Restore]
     figure (mouse, drag, keyboard)                                  [alert]
     results strip: metric | metric | metric        note
+    table (optional): the numbers behind the figure, the row under the mouse highlighted
 
 A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
 only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
@@ -28,11 +29,25 @@ from numerical_fundamentals.palette import BACKGROUND
 
 @dataclass(frozen=True)
 class Metric:
-    """One item of the results strip: a small title over a value (rich text). kind: plain, accent, error, ok, warning."""
+    """One item of the results strip: a small title over a value (rich text). kind: plain, accent, error, ok, warning.
+    color: a dot before the title, the colour of the curve or panel the value belongs to; detail: a second, smaller
+    line under the value (rich text; detail_kind as kind)."""
     title: str
     value: str
     kind: str = "plain"
     tip: str = ""
+    color: str = ""
+    detail: str = ""
+    detail_kind: str = "plain"
+
+@dataclass(frozen=True)
+class Table:
+    """A small table under the results strip: column headings, rows of formatted numbers, an optional total row, and
+    the row to highlight (the item under the mouse). Texts may hold rich text (subscripts)."""
+    columns: tuple[str, ...]
+    rows: tuple[tuple[str, ...], ...]
+    total: tuple[str, ...] = ()
+    chosen: int | None = None
 
 @dataclass(frozen=True)
 class Action:
@@ -50,6 +65,10 @@ class Lab:
     height: int = 380                      # pixels: the least height of the figure
     tools_row: bool = False                # the plot commands and Restore on a row of their own (wide controls)
     data: dict = {}                        # settings that are not controls (dragged values, the scale, ...)
+
+    def height_for(self, width: int) -> int:
+        """The least height of the figure, in pixels, for a figure `width` pixels wide (panels stacked when narrow)."""
+        return self.height
 
     def settings(self) -> dict:
         """The initial state: every control at its initial value, and the initial data."""
@@ -108,6 +127,10 @@ class Lab:
     def notice(self, state) -> str:
         """A neutral remark on the figure's corner when there is no alert (the scale follows the curve, for example)."""
         return ""
+
+    def table(self, state, hovered) -> Table | None:
+        """The numbers behind the figure, row by row (the item under the mouse highlighted), or None."""
+        return None
 
 # ------------------------------------------------------------------------------
 # Drawing helpers shared by the labs

@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Chapter 5, Numerical integration, redesigned after the master directive and its design guide: an Overview with one
+  quadrature laboratory, three panels side by side (stacked in a narrow window) at the same number m = 3, 5, …, 15 of
+  evaluations of f per method: composite trapezoids and Simpson on N = m − 1 subintervals, Gauss-Legendre with n = m
+  points; four integrands (eˣ on [0, 1] first, Runge's function, √x, sin 5x), the evaluations counted while each core
+  runs, Q and |Q − I| per rule with a computed zero and a difference at rounding level said as such, the weights and
+  contributions under the pointer, the error against m on demand. Two fundamentals pages: trapezoids and Simpson (the
+  pieces, the gap f − p whose integral is the error, the observed ratio when h is halved), and Gauss-Legendre (the rule
+  used step by step with its table, exactness on the monomials, Legendre's polynomials with their roots and checks,
+  Newton's iterations on demand, the weights, the map to [a, b] and the proof of the degree 2n − 1). An "FEA application"
+  page: the reference element and the Jacobian, points per direction, and a four-node quadrilateral whose stiffness is
+  integrated with 1 × 1, 2 × 2 or 3 × 3 points (exactness on a rectangle, not on a distorted element; the zero-energy
+  hourglass mode of reduced integration; the excess stiffness of 2 × 2 in bending).
+- `integration.gauss_points(a, b, n)`: the Gauss-Legendre points and weights moved to [a, b], reused by the rule and the
+  laboratories.
+- Shared laboratory pieces: a table under the results strip (`explorers.lab.Table`), metrics with the colour of their
+  panel and a second line, controls and results that wrap in a narrow window (`gui/lab_views.FlowLayout`), and a figure
+  height that can grow when its panels are stacked (`Lab.height_for`).
+
+### Removed
+- Numerical integration: the topic "Legendre polynomials and their roots" (its content moved into Gauss-Legendre; its
+  book case is now a variant of that topic), the Compare page (the comparison is the Overview's laboratory), the old
+  Overview card, still pictures and interactive views of the chapter.
 - Chapter 4, Interpolation, redesigned after the master directive and its design guide: an Overview with one unified
   laboratory (Runge's function through n = 3 to 21 nodes by a global Lagrange polynomial on equally spaced or Chebyshev
   nodes, lines in pieces, or cubic Hermite pieces with the analytic slopes; the largest error sampled on 2001 checking

@@ -185,7 +185,8 @@ class OverviewView(PageScroll):
         margins = self.body.layout().contentsMargins()
         others = self.column.height() - self.lab_card.height()
         target = self.viewport().height() - margins.top() - margins.bottom() - others
-        self.lab_card.setMaximumHeight(max(target, self.lab_card.minimumSizeHint().height()))
+        least = max(self.lab_card.minimumSizeHint().height(), self.lab_card.heightForWidth(self.lab_card.width()))
+        self.lab_card.setMaximumHeight(max(target, least))      # wrapped controls (a narrow window) count
 
 # ------------------------------------------------------------------------------
 # A fundamentals page, or the FEA application page

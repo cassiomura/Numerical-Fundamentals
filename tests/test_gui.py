@@ -196,28 +196,23 @@ def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
     assert w.log_view.toPlainText().count("error") >= 3 and w.topics == []
     w.close()
 
-def test_the_trapezoid_view_answers_the_slider_and_the_mouse(window):
+def test_the_composite_lab_answers_the_shortcuts_the_mouse_and_the_keys(window):
     from matplotlib.backend_bases import MouseEvent
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
     window.select_chapter(6)
     window.topic_list.select("newton_cotes")
-    explorer = window.explorer
-    slider = explorer.sliders["n"]
-    assert explorer.settings["n"] == 8 and explorer.state.n == 8                   # the book's example first
-    assert f"{explorer.state.total:.10f}" in explorer.readout_labels[1][1].text()
-    slider.setValue(2)                                                             # n = 3 (the slider's index)
-    assert explorer.state.n == 3 and "3 trapezoids" in explorer.readout_labels[1][0].text()
-    ax = explorer.plot.figure.axes[0]
-    x, y = ax.transData.transform((8.0, 0.4))                                      # inside the second of three
-    explorer.on_move(MouseEvent("motion_notify_event", explorer.plot.canvas, x, y))
-    assert explorer.hovered == 1 and explorer.chosen.text() == f"{explorer.state.areas[1]:.8f}"
-    explorer.set_hovered(None)
-    assert explorer.detail.isHidden()
-    window.keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier))   # the arrows move the slider
-    assert explorer.state.n == 4
-    window.topic_list.select(window.topic_list.OVERVIEW)
-    assert window.explorer is None
+    view = window.page_view.labs["integration.composite"]
+    assert view.state.run.subintervals == 4 and [b.text() for b in view.shortcuts["n"]] == ["2", "4", "8", "16"]
+    view.shortcuts["n"][0].click()                                                  # N = 2
+    assert view.state.run.subintervals == 2 and view.state.run.evaluations == 3
+    ax = view.plot.figure.axes[0]
+    x, y = ax.transData.transform((0.75, 1.0))                                      # over the second trapezoid
+    view.on_move(MouseEvent("motion_notify_event", view.plot.canvas, x, y))
+    assert view.hovered == 1
+    QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier))
+    assert view.state.run.subintervals == 4                                         # the arrows move N, even values only
 
 def test_the_overview_of_linear_systems_has_the_direct_and_iterative_note(window):
     from PySide6.QtWidgets import QLabel
@@ -322,7 +317,6 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
     (3, (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos"))),
     (2, (("fixed_point", "passos"), ("newton", "início"), ("newton_system", "iterada"))),
     (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
-    (6, (("newton_cotes", "subintervalos"), ("legendre", "raiz"), ("gauss_legendre", "pontos"))),
     (7, (("euler", "passos"), ("runge_kutta", "passos")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
     window.change_language("pt_BR")
@@ -454,14 +448,16 @@ def test_a_fundamentals_page_shows_its_code_and_its_details(window):
     window.topic_list.select("polynomial")
     assert window.details.isHidden()                                       # another page closes the Details panel
 
-def test_every_redesigned_page_reads_in_portuguese(window):
+@pytest.mark.parametrize("chapter", [5, 6])
+def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     import re
     from PySide6.QtWidgets import QAbstractButton, QLabel
     window.change_language("pt_BR")
-    window.select_chapter(5)
+    window.select_chapter(chapter)
     left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
     english = ("Overview", "Fundamentals", "FEA application", "Restore", "Fit to the curve", "Largest sampled error",
-               "Observe", "Explain", "Python code", "Nodes")
+               "Observe", "Explain", "Python code", "Nodes", "Function evaluations", "Error against", "Trapezoids", "Gauss points",
+               "Evaluations of f", "Reference")
     for key in [k for k in _design_entries(window) if k]:
         window.topic_list.select(key)
         page = window.page_view
@@ -473,3 +469,59 @@ def test_every_redesigned_page_reads_in_portuguese(window):
         for text in texts:
             assert not left_over.search(text), (key, text)
             assert not any(re.match(re.escape(word) + r"(?![A-Za-zÀ-ÿ])", text) for word in english), (key, text)
+
+# ------------------------------------------------------------------------------ a redesigned chapter (Numerical integration)
+def test_the_integration_chapter_has_two_fundamentals_and_its_fea_page(window):
+    from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+    from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(6)
+    assert [k for k in _design_entries(window) if k] == [TopicList.OVERVIEW, "newton_cotes", "gauss_legendre", TopicList.FEA]
+    texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert "01   Trapezoids and Simpson" in texts and "02   Gauss-Legendre" in texts
+    assert not any("Legendre polynomials" in t or "Compare" in t for t in texts)        # Legendre lives inside Gauss
+    assert isinstance(window.page_view, OverviewView) and set(window.page_view.labs) == {"integration.overview"}
+    cards = window.page_view.cards
+    assert [card.page for card in cards] == ["newton_cotes", "gauss_legendre"]
+    cards[1].clicked.emit(cards[1].page)
+    assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == "gauss_legendre"
+    assert set(window.page_view.labs) == {"integration.gauss_rule", "integration.exactness", "integration.legendre"}
+    window.topic_list.select("overview")
+    window.page_view.fea_link.click()
+    assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"integration.element"}
+
+def test_the_quadrature_lab_keeps_its_state_between_pages_and_languages(window):
+    window.select_chapter(6)
+    view = window.page_view.labs["integration.overview"]
+    assert set(view.groups) == {"integrand", "m"} and not view.sliders
+    view.choices["integrand"].button(1).click()                                      # 1/(1 + 25x^2)
+    view.choices["m"].button(4).click()                                              # m = 11
+    view.action_buttons["errors"].click()
+    assert (view.state.item.key, view.state.m, view.state.view) == ("runge", 11, "errors")
+    window.topic_list.select("gauss_legendre")
+    window.page_view.labs["integration.legendre"].choices["n"].button(5).click()      # n = 6
+    window.topic_list.select("overview")
+    view = window.page_view.labs["integration.overview"]
+    assert (view.state.item.key, view.state.m, view.state.view) == ("runge", 11, "errors")
+    window.change_language("pt_BR")
+    view = window.page_view.labs["integration.overview"]
+    assert (view.state.item.key, view.state.m) == ("runge", 11) and view.note.text().startswith("Nenhuma regra vence")
+    window.topic_list.select("gauss_legendre")
+    assert window.page_view.labs["integration.legendre"].state.n == 6                 # its own lab, its own state
+    window.select_chapter(2)
+    window.select_chapter(6)
+    assert window.page_view.labs["integration.overview"].state.m == 11
+    view = window.page_view.labs["integration.overview"]
+    view.reset()
+    assert (view.state.item.key, view.state.m, view.state.view) == ("exp", 5, "rules")
+
+def test_the_gauss_rule_table_follows_the_pointer(window):
+    window.select_chapter(6)
+    window.topic_list.select("gauss_legendre")
+    view = window.page_view.labs["integration.gauss_rule"]
+    assert not view.table.isHidden() and view.table.text().count("<tr") == 5      # heading, three points, the sum
+    view.set_hovered(1)
+    assert "bgcolor" in view.table.text()
+    page = window.page_view
+    page.code_requested.emit("gauss_legendre", page.title)
+    assert "def gauss_points" in window.details.source.toPlainText()
+

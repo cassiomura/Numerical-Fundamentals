@@ -52,7 +52,7 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 | 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | fixed point; Newton and the secant; Newton for systems |
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
-| 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | trapezoids and Simpson; Legendre polynomials and roots; Gauss-Legendre |
+| 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (3 rules, same m) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
 | 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | Euler; Runge-Kutta |
 
 Chapter 6: before deciding its content, remind the user to consult `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf`
@@ -107,6 +107,11 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     there), `alert` (part of a curve outside the window); helpers `box` (axes margins in pixels), `segment` (a tangent
     along a slope, its length in pixels), `outside`/`mark_clipping` (clipping shown, never silent), `fitted`. Register it
     in `explorers.LABS` ("<subject>.<name>"). `gui/lab_views.LabView` shows any Lab; `snapshot()` is its state.
+    Added by chapter 5 (Integration): `Lab.table(state, hovered)` -> `lab.Table` (columns, rows, total, the row under the
+    mouse; rendered under the strip); `Metric.color` (a dot tying a value to its panel) and `Metric.detail`/`detail_kind`
+    (a second line, e.g. the error under a value); `Lab.height_for(width)` (more figure height when panels stack in a
+    narrow window); `lab_views.FlowLayout` wraps the controls row and the metrics in a narrow window (all chapters).
+    Text drawn on a figure must not use `base.sci` (rich text `<sup>`): use a plain formatter (`integration.drawn`).
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).

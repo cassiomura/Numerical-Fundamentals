@@ -1,11 +1,6 @@
 {
-  "compare.int.title": "Erro em função das avaliações de f",
-  "compare.int.x": "avaliações de f",
-  "compare.int.note": "A integral de {f} em [{a}, {b}]. Os trapézios perdem um fator 4 quando n dobra (h²), Simpson 16 (h⁴); Gauss-Legendre, exata até o grau 2n − 1, atinge a dupla precisão com um punhado de pontos.",
   "compare.ode.title": "Erro no final em função do passo h",
   "compare.ode.x": "passo h",
   "compare.ode.note": "Ordem observada (inclinação do último segmento): {orders}. Dividir h por 2 divide o erro por 2, 4 e 16: Runge-Kutta 4 custa quatro avaliações de F por passo e ainda assim vence com folga.",
-  "equation.find": "calcular",
-  "illustration.newton_cotes.lines": "retas",
-  "illustration.newton_cotes.parabola": "uma parábola"
+  "equation.find": "calcular"
 }

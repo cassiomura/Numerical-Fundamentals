@@ -2,29 +2,14 @@ title = "Numerical integration"
 
 [[topics]]
 name = "newton_cotes"
-title = "Trapezoids and Simpson: integrate the interpolant"
-principle = "Interpolate f at equally spaced points, then integrate the polynomial: every rule is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. Straight lines (the trapezoids) err like h²; a parabola through each three points (Simpson) errs like h⁴ and is exact for cubics by symmetry. The points are fixed in advance."
+title = "Trapezoids and Simpson"
+principle = "Interpolate f at equally spaced points and integrate the interpolant, piece by piece: Q = Σ Wᵢ f(xᵢ), with Wᵢ the integral of the Lagrange basis. The composite trapezoidal rule integrates exactly every polynomial of degree 1 and errs like h²; Simpson's, with N even, integrates exactly up to degree 3 and errs like h⁴ for smooth f."
 example = "Trapezoids_log10"
 variants = ["Simpson_log10"]
 
 [[topics]]
-name = "legendre"
-title = "Legendre polynomials and their roots"
-principle = "Gram-Schmidt on 1, z, z², … with the inner product (u, v) = ∫₋₁¹ u v dz of least squares gives the Legendre polynomials: Pₙ is orthogonal to every polynomial of degree less than n. A three-term recurrence evaluates Pₙ and Pₙ′, and Newton's method of chapter 2 finds its n real roots in (−1, 1) (Theorem 2.1)."
-example = "Legendre_roots_P4"
-
-[[topics]]
 name = "gauss_legendre"
 title = "Gauss-Legendre"
-principle = "Choose the points as well as the weights: n points at the roots of the Legendre polynomial Pₙ. Divide a polynomial p of degree 2n − 1 by Pₙ, p = q Pₙ + r: ∫ q Pₙ = 0 by orthogonality, and ∫ r is exact because the rule integrates the interpolant of r at n points. So n points integrate every polynomial of degree 2n − 1 exactly. These are the Gauss points where a finite element solver evaluates its element integrals."
+principle = "Choose the points as well as the weights: the n roots of the Legendre polynomial Pₙ, orthogonal on [−1, 1] to every polynomial of lower degree, with wᵢ = 2/((1 − zᵢ²) Pₙ′(zᵢ)²). The n points integrate exactly every polynomial of degree up to 2n − 1; moved to [a, b] by x = (a + b)/2 + (b − a)/2 z, the weights scale by (b − a)/2."
 example = "Gauss_four_points_exp"
-variants = ["Gauss_degree_limit"]
-
-[compare]
-axes = ["convergence"]
-
-[compare.convergence]
-f = "sin(x)"
-interval = [0, "pi"]
-exact = 2
-evaluations = [2, 3, 4, 5, 6, 7, 9, 11, 13, 17, 21, 33, 65, 129]
+variants = ["Gauss_degree_limit", "Legendre_roots_P4"]

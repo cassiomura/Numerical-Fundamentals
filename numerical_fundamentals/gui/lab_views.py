@@ -20,20 +20,111 @@ when the scale follows the curve (a notice).
 The Lab computes and draws; this view only adds the controls, the mouse, the keyboard and the strip. Its state is a
 snapshot (the settings), which the window keeps while the reader visits other pages.
 """
-from PySide6.QtCore import QEasingCurve, QRectF, QSize, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy,
+                               QSlider, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import palette
 
 from numerical_fundamentals.explorers.base import Control, minus
-from numerical_fundamentals.explorers.lab import Lab
+from numerical_fundamentals.explorers.lab import Lab, Table
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.widgets import PlotCanvas, clear_layout, repolish, rich_tooltip
 from numerical_fundamentals.i18n import get_text
 
 KEYS = {Qt.Key_Left: "left", Qt.Key_Right: "right", Qt.Key_Up: "up", Qt.Key_Down: "down"}
+
+class FlowLayout(QLayout):
+    """Items in a row that wraps to the next line when the width runs out (a narrow window), each line centred
+    vertically: the controls of a lab and the items of its results strip. Hidden items take no room."""
+
+    def __init__(self, spacing: int = 16, line_spacing: int = 8, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.items = []
+        self.gap, self.line_gap = spacing, line_spacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item) -> None:
+        self.items.append(item)
+
+    def count(self) -> int:
+        return len(self.items)
+
+    def itemAt(self, index: int):
+        return self.items[index] if 0 <= index < len(self.items) else None
+
+    def takeAt(self, index: int):
+        return self.items.pop(index) if 0 <= index < len(self.items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self.arrange(QRect(0, 0, width, 0), apply=False)
+
+    def setGeometry(self, rect) -> None:
+        super().setGeometry(rect)
+        self.arrange(rect, apply=True)
+
+    def shown(self) -> list:
+        return [item for item in self.items if not item.isEmpty()]
+
+    def sizeHint(self) -> QSize:
+        """One line: the width the items ask for side by side."""
+        hints = [item.sizeHint() for item in self.shown()]
+        if not hints:
+            return QSize(0, 0)
+        return QSize(sum(h.width() for h in hints) + self.gap * (len(hints) - 1), max(h.height() for h in hints))
+
+    def minimumSize(self) -> QSize:
+        size = QSize(0, 0)
+        for item in self.shown():
+            size = size.expandedTo(item.minimumSize())
+        return size
+
+    def arrange(self, rect, apply: bool) -> int:
+        lines, line, used = [], [], 0
+        for item in self.shown():
+            width = item.sizeHint().width()
+            if line and used + self.gap + width > rect.width():
+                lines.append(line)
+                line, used = [], 0
+            used += (self.gap if line else 0) + width
+            line.append(item)
+        if line:
+            lines.append(line)
+        y = rect.y()
+        for line in lines:
+            height = max(item.sizeHint().height() for item in line)
+            x = rect.x()
+            for item in line:
+                hint = item.sizeHint()
+                if apply:
+                    item.setGeometry(QRect(QPoint(x, y + (height - hint.height()) // 2), QSize(min(hint.width(), rect.width()),
+                                                                                            hint.height())))
+                x += hint.width() + self.gap
+            y += height + self.line_gap
+        return max(y - rect.y() - self.line_gap, 0)
+
+def table_html(table: Table) -> str:
+    """A lab's table as rich text: right-aligned numbers, quiet headings, the chosen row on a lighter band, the total
+    row under a rule."""
+    def row(cells, color: str, band: str = "", bold: bool = False, rule: bool = False) -> str:
+        style = f' style="border-top: 1px solid {palette.DARK_GREY};"' if rule else ""
+        weight = "font-weight:600;" if bold else ""
+        background = f' bgcolor="{band}"' if band else ""
+        return (f"<tr{background}>" + "".join(f'<td align="right"{style}><span style="color:{color};{weight}">{cell}</span></td>'
+                                              for cell in cells) + "</tr>")
+    lines = [row(table.columns, palette.GREY)]
+    for i, cells in enumerate(table.rows):
+        lines.append(row(cells, palette.WHITE, palette.PILL if i == table.chosen else ""))
+    if table.total:
+        lines.append(row(table.total, palette.WHITE, bold=True, rule=True))
+    return '<table cellspacing="0" cellpadding="4" width="100%">' + "".join(lines) + "</table>"
 SLIDE_MS = 240                         # the pill reaches its segment without overshoot (a critically damped feel)
 
 class Segmented(QWidget):
@@ -120,12 +211,9 @@ class LabView(QWidget):
         self.checks: dict[str, QCheckBox] = {}
         self.action_buttons: dict[str, QPushButton] = {}
 
-        controls = QHBoxLayout()
-        controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(16)
+        controls = FlowLayout(16, 8)                                # wraps in a narrow window
         for control in lab.controls:
             controls.addWidget(self.control_widget(control))
-        controls.addStretch(1)
         self.tools = QWidget(objectName="LabTools")
         tools = QHBoxLayout(self.tools)
         tools.setContentsMargins(0, 0, 0, 0)
@@ -166,8 +254,7 @@ class LabView(QWidget):
         strip = QHBoxLayout(self.strip)
         strip.setContentsMargins(0, 10, 0, 0)
         strip.setSpacing(0)
-        self.metrics_layout = QHBoxLayout()
-        self.metrics_layout.setSpacing(0)
+        self.metrics_layout = FlowLayout(0, 10)
         strip.addLayout(self.metrics_layout)
         self.note_icon = QLabel(objectName="LabNoteIcon")
         self.note_icon.setPixmap(style.icon("idea", style.THEME.accent).pixmap(QSize(18, 18), self.devicePixelRatioF()))
@@ -180,6 +267,10 @@ class LabView(QWidget):
         strip.addWidget(self.note, 1)
         self.caption = QLabel("", objectName="LabCaption", wordWrap=True)
         self.caption.setTextFormat(Qt.RichText)
+        self.table = QLabel("", objectName="LabTable")
+        self.table.setTextFormat(Qt.RichText)
+        self.table.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.table.hide()
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -194,6 +285,7 @@ class LabView(QWidget):
         layout.addLayout(controls)
         layout.addWidget(self.plot, 1)
         layout.addWidget(self.strip)
+        layout.addWidget(self.table)
         layout.addWidget(self.caption)
         self.refresh()
 
@@ -345,7 +437,15 @@ class LabView(QWidget):
             button.setEnabled(self.lab.enabled(key, self.state))
             if button.isCheckable():
                 button.setChecked(bool(self.settings.get(key)))
+        self.show_table()
         self.redraw()
+
+    def show_table(self) -> None:
+        """The lab's table, if it has one, with the row of the item under the mouse highlighted."""
+        table = self.lab.table(self.state, self.hovered) if self.state is not None else None
+        self.table.setVisible(table is not None)
+        if table is not None:
+            self.table.setText(minus(table_html(table)))
 
     def place_alert(self) -> None:
         """The alert sits on the figure's top-right corner, above the axes."""
@@ -359,12 +459,21 @@ class LabView(QWidget):
         column.setContentsMargins(14, 0, 18, 0)
         column.setSpacing(2)
         title = QLabel(minus(metric.title), objectName="MetricTitle")      # no capitals: they would turn σ into Σ
+        if metric.color:                                                    # the colour of the panel it belongs to
+            title.setTextFormat(Qt.RichText)
+            title.setText(f'<span style="color:{metric.color}">●</span>&nbsp;&nbsp;{minus(metric.title)}')
         value = QLabel(minus(metric.value), objectName="MetricValue")
         value.setTextFormat(Qt.RichText)
         value.setProperty("kind", metric.kind)
         repolish(value)
         column.addWidget(title)
         column.addWidget(value)
+        if metric.detail:
+            detail = QLabel(minus(metric.detail), objectName="MetricDetail")
+            detail.setTextFormat(Qt.RichText)
+            detail.setProperty("kind", metric.detail_kind)
+            repolish(detail)
+            column.addWidget(detail)
         if metric.tip:
             widget.setToolTip(rich_tooltip(minus(metric.tip)))
         return widget
@@ -399,6 +508,7 @@ class LabView(QWidget):
     def set_hovered(self, hovered) -> None:
         if hovered != self.hovered:
             self.hovered = hovered
+            self.show_table()
             self.redraw()
 
     def eventFilter(self, watched, event) -> bool:
@@ -415,6 +525,9 @@ class LabView(QWidget):
             self.resize_timer.start()
         if watched is self.plot and event.type() == event.Type.Resize:
             self.place_alert()
+            least = self.lab.height_for(self.plot.width())
+            if least != self.plot.minimumHeight():
+                self.plot.setMinimumHeight(least)
         return super().eventFilter(watched, event)
 
     def redraw(self) -> None:

@@ -145,38 +145,6 @@ CORE_CARDS = {
         "points fitted by a field known at the nodes."),
         ("Quarteroni 4.1: the Galerkin approximation as an orthogonal projection in the energy norm; 10.2.1: the Legendre "
          "series and its coefficients.",)),
-    6: CoreCard(6, "Numerical integration", (
-        CoreItem("newton_cotes", "Integrate the interpolant",
-                 "Compute an integral when f has no antiderivative, or is known only at points.",
-                 (r"$E_T \sim h^2,\qquad E_S \sim h^4$",),
-                 "Join the values of f at equally spaced points by straight lines (the trapezoids) or by a parabola "
-                 "through each three (Simpson), and integrate those polynomials, as the picture shows: every such rule "
-                 "is a weighted sum Σ wᵢ f(xᵢ), with wᵢ the integral of the Lagrange basis. Halving h divides the error "
-                 "by about 4 for the lines and 16 for the parabolas. The points were fixed in advance; the next topics "
-                 "ask where they should be.",
-                 leads_to="Equally spaced points reach degree n or n + 1. What if the points are chosen too?"),
-        CoreItem("legendre", "Orthogonal polynomials, roots by Newton",
-                 "Find the best places to sample f before integrating it.",
-                 (r"$k\,P_k = (2k-1)\,z\,P_{k-1} - (k-1)\,P_{k-2}$",),
-                 "Orthogonalize 1, z, z², … on [−1, 1] with the inner product of least squares and you get the Legendre "
-                 "polynomials: Pₙ is orthogonal to every polynomial of lower degree. Pₙ has n real roots inside (−1, 1), "
-                 "and Newton's method of chapter 2, started from a close guess, finds each one in a few steps, as the "
-                 "interactive view shows.",
-                 leads_to="Their roots are the points of the Gauss-Legendre rule."),
-        CoreItem("gauss_legendre", "Choose where to sample",
-                 "Integrate with the fewest evaluations of f: what a finite element solver does inside every element.",
-                 (r"$n\ \mathrm{points} \;\Rightarrow\; \mathrm{exact\ on}\ P_{2n-1}$",),
-                 "Instead of equally spaced points, sample f at the roots of Pₙ found in the previous topic. Divide a "
-                 "polynomial of degree 2n − 1 by Pₙ: the quotient integrates to zero against Pₙ by orthogonality, the "
-                 "remainder is integrated exactly by interpolation, so n points integrate every polynomial of degree "
-                 "2n − 1 exactly. These are the Gauss points of an element.",
-                 leads_to="These weighted sums evaluate every integral of a finite element; the matrices they fill are solved by chapter 1."),
-    ), ("Element matrices and load vectors are integrals over the reference element [−1, 1]ᵈ, evaluated as weighted sums "
-        "at Gauss points: legendre_rule(n) gives the points and weights a solver tabulates, for any n.",
-        "Choosing n per element is the degree rule of this chapter: an integrand of degree p + q needs 2n − 1 ≥ p + q; "
-        "fewer points (reduced integration) is a deliberate choice, not an accident."),
-        ("Quarteroni 8.2: the numerical computation of the integrals of the finite element method; 10.2.2 and 10.2.3: "
-         "Gaussian integration and the Gauss-Legendre-Lobatto points of spectral methods.",)),
     7: CoreCard(7, "Ordinary differential equations", (
         CoreItem("euler", "Follow the slope, step by step",
                  "Follow a system in time when its differential equation cannot be solved by hand.",

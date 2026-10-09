@@ -12,4 +12,4 @@ rows = [[-0.86113631, 0.34785485], [-0.33998104, 0.65214515], [0.33998104, 0.652
 [note]
 kind = "verified"
 summary = "Newton's method of chapter 2, started from cos(π(i + 3/4)/(n + 1/2)), finds the four roots of P₄ in a few steps each; points and weights agree with the book's Table 2.1 in every printed digit."
-details = ["The roots are real, distinct and inside (−1, 1) (Theorem 2.1), and symmetric because P₄ is even.", "They are the points of the 4-point Gauss-Legendre rule (next topic); each weight follows from P₄′ at its root: wᵢ = 2/((1 − zᵢ²) P₄′(zᵢ)²)."]
+details = ["The roots are real, distinct and inside (−1, 1) (Theorem 2.1), and symmetric because P₄ is even.", "They are the points of the 4-point Gauss-Legendre rule; each weight follows from P₄′ at its root: wᵢ = 2/((1 − zᵢ²) P₄′(zᵢ)²)."]
