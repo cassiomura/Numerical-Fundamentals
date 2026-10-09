@@ -6,9 +6,10 @@
 """
 Chapter 6 (the app's chapter 5), Numerical integration: its laboratories, without Qt (explorers/lab.py).
 
-- QuadratureLab, the Overview: one integrand and the same number m of evaluations of f for the three rules, side by
-  side: the composite trapezoidal rule (N = m - 1 subintervals), Simpson's (N = m - 1, even) and Gauss-Legendre (n = m
-  points on the whole interval); Q, |Q - I| and the evaluations counted; the error against m on demand.
+- QuadratureLab, the Overview: one integrand, one plot of the rule chosen (the composite trapezoidal rule with N = m - 1
+  subintervals, Simpson's with N = m - 1 even, or Gauss-Legendre with n = m points) against the exact integral, and
+  the errors |Q - I| of the three rules at the same m in the strip; the evaluations are counted; the error against m
+  on demand.
 - CompositeLab, fundamentals 1: the trapezoids or Simpson's parabolas on N subintervals, the gap f - p whose integral
   is the error, and the ratio of the errors when h is halved.
 - GaussRuleLab, fundamentals 2: the rule used: z_i and w_i on [-1, 1], moved to [a, b], the table of W_i f(x_i).
@@ -36,10 +37,10 @@ from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, G
 EPS = sys.float_info.epsilon
 METHODS = ("trapezoidal", "simpson", "gauss_legendre")
 COLORS = {"trapezoidal": GOLD, "simpson": GREEN, "gauss_legendre": BLUE}
-EVALUATIONS = tuple(range(3, 16, 2))         # m: the same number of evaluations of f for every rule
+EVALUATIONS = tuple(range(3, 16, 2))         # m: the same number of evaluations of f for every rule (the error view)
+CHOICES = (3, 5, 9, 15)                      # the m offered on the Overview (N = m - 1 is even for Simpson)
 CURVE_SAMPLES = 401
 FLOOR = 1e-17                                # where a difference computed as zero is drawn on a logarithmic axis
-STACK_WIDTH = 720                            # pixels: narrower, the three panels are stacked
 SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 PIECE_REFERENCE_POINTS = 10                  # Gauss points for the integral of f - p on one piece (exact for these polynomials)
 HOVER_BOX = {"facecolor": CARD, "edgecolor": "none", "alpha": 0.88, "boxstyle": "round,pad=0.35"}
@@ -236,15 +237,28 @@ def fill_signed(ax, xs, ys, color: str, alpha: float = 0.2, zorder: int = 2) -> 
 class QuadratureState:
     item: Integrand
     m: int
-    runs: tuple[RuleRun, ...]
+    method: str                         # the rule drawn
+    runs: tuple[RuleRun, ...]           # the three rules at this m, in METHODS order
     xs: tuple[float, ...]               # drawing samples (not evaluations of the rules)
     fx: tuple[float, ...]
     window: tuple[float, float]
     view: str                           # "rules" or "errors"
     errors: dict | None                 # method -> runs for every m of EVALUATIONS (the error view)
 
+    @property
+    def run(self) -> RuleRun:
+        return self.runs[METHODS.index(self.method)]
+
+def error_value(run: RuleRun) -> tuple[str, str]:
+    """The error for the strip: two digits in scientific notation (the size matters, not the long number); a computed
+    zero and a difference at the size of rounding are said."""
+    if run.error == 0:
+        return "0", "plain"
+    mantissa, exponent = f"{run.error:.1e}".split("e")
+    return f"{mantissa} × 10<sup>{str(int(exponent)).replace('-', '−')}</sup>", "plain" if run.at_rounding else "error"
+
 class QuadratureLab(Lab):
-    """With the same number of evaluations, do the three rules give the same result? And when the evaluations grow?"""
+    """One function, one rule at a time, the same number m of points: how far is each rule from the exact integral?"""
 
     def __init__(self):
         self.cache = RunCache()
@@ -253,14 +267,13 @@ class QuadratureLab(Lab):
         self.controls = (
             Control("integrand", get_text("lab.int.integrand"), OVERVIEW_INTEGRANDS, 0,
                     names=tuple(integrand_name(k) for k in OVERVIEW_INTEGRANDS), tip=get_text("lab.quad.integrand_tip")),
-            Control("m", get_text("lab.quad.evaluations"), EVALUATIONS, EVALUATIONS.index(5),
-                    names=tuple(str(m) for m in EVALUATIONS), tip=get_text("lab.quad.evaluations_tip")))
+            Control("method", get_text("lab.quad.rule"), METHODS, 0, names=tuple(method_name(k) for k in METHODS),
+                    tip=get_text("lab.quad.rule_tip")),
+            Control("m", get_text("lab.quad.points"), CHOICES, CHOICES.index(5), names=tuple(str(m) for m in CHOICES),
+                    tip=get_text("lab.quad.points_tip")))
         self.actions = (Action("errors", get_text("lab.quad.errors"), get_text("lab.quad.errors_tip"), toggle=True),)
         self.data = {"errors": False}
-        self.height = 250
-
-    def height_for(self, width: int) -> int:
-        return self.height if width >= STACK_WIDTH else 3 * 170          # three stacked panels keep their height
+        self.height = 330
 
     def curve(self, key: str) -> tuple[tuple[float, ...], tuple[float, ...]]:
         if key not in self.curves:
@@ -289,57 +302,42 @@ class QuadratureLab(Lab):
         errors = None
         if view == "errors":
             errors = {method: tuple(self.cache.get(method, key, k) for k in EVALUATIONS) for method in METHODS}
-        return QuadratureState(INTEGRANDS[key], m, runs, xs, fx, self.window(key), view, errors)
+        return QuadratureState(INTEGRANDS[key], m, settings["method"], runs, xs, fx, self.window(key), view, errors)
 
     # ------------------------------------------------------------------ drawing
-    def panel_boxes(self, figure) -> list[tuple[float, float, float, float]]:
-        width = figure.get_figwidth() * figure.dpi
-        if width >= STACK_WIDTH:
-            left, bottom, total, height = box(figure, top=50, bottom=30, left=44, right=12)
-            gap = 34 / width
-            third = (total - 2 * gap) / 3
-            return [(left + k * (third + gap), bottom, third, height) for k in range(3)]
-        rows = []
-        for k in range(3):                                   # stacked: one row per rule, the first on top
-            left, bottom, total, height = box(figure, top=40, bottom=24, left=44, right=12)
-            gap = 52 / (figure.get_figheight() * figure.dpi)
-            share = (height - 2 * gap) / 3
-            rows.append((left, bottom + (2 - k) * (share + gap), total, share))
-        return rows
-
     def draw(self, figure, s: QuadratureState, hovered) -> None:
         if s.view == "errors":
             self.draw_errors(figure, s)
             return
-        axes = lab_axes(figure, self.panel_boxes(figure), CARD)
+        (ax,) = lab_axes(figure, (box(figure, top=44, bottom=30, left=48, right=14),), CARD)
+        run = s.run
+        color = COLORS[run.method]
         a, b = s.item.a, s.item.b
-        for k, (ax, run) in enumerate(zip(axes, s.runs)):
-            color = COLORS[run.method]
-            ax.axhline(0, color=DARK_GREY, linewidth=0.8, zorder=1)
-            ax.plot(s.xs, s.fx, color=SLATE, linewidth=2.8, zorder=3, solid_capstyle="round")
-            if run.method == "gauss_legendre":
-                for x, y in zip(run.nodes, run.values):
-                    ax.plot([x, x], [0, y], color=color, linewidth=1.0, linestyle=(0, (3, 3)), zorder=4)
-                ax.scatter(run.nodes, [0] * len(run.nodes), s=14, color=color, zorder=5, linewidths=0, clip_on=False)
-                ax.scatter(run.nodes, run.values, s=44, color=color, edgecolors=CARD, linewidths=1.0, zorder=7)
-            else:
-                for piece in pieces_of(run):
-                    px, py = piece_samples(run, piece)
-                    fill_signed(ax, px, py, color)
-                    ax.plot(px, py, color=color, linewidth=2.0, zorder=4)
-                for x, y in zip(run.nodes, run.values):
-                    ax.plot([x, x], [0, y], color=color, linewidth=0.8, alpha=0.6, zorder=3)
-                ax.scatter(run.nodes, run.values, s=36, color=WHITE, edgecolors=CARD, linewidths=1.0, zorder=7)
-            ax.set_xlim(a - 0.03 * (b - a), b + 0.03 * (b - a))
-            ax.set_ylim(*s.window)
-            ax.set_title(method_name(run.method), color=color, fontsize=11.5, loc="left", pad=17, fontweight="bold")
-            ax.text(0.0, 1.012, self.subtitle(run), transform=ax.transAxes, color=GREY, fontsize=8.5, va="bottom")
-            if figure.get_figwidth() * figure.dpi >= STACK_WIDTH:
-                if k:
-                    ax.tick_params(labelleft=False)
-            elif k < 2:
-                ax.tick_params(labelbottom=False)                     # stacked: one x axis, at the bottom
-            self.draw_hover(ax, run, hovered, k)
+        ax.axhline(0, color=DARK_GREY, linewidth=0.8, zorder=1)
+        fill_signed(ax, s.xs, s.fx, SLATE, alpha=0.13, zorder=1)                      # the exact integral: the region under f
+        ax.plot(s.xs, s.fx, color=SLATE, linewidth=3.6, zorder=3, solid_capstyle="round")
+        if run.method == "gauss_legendre":
+            for x, y in zip(run.nodes, run.values):
+                ax.plot([x, x], [0, y], color=color, linewidth=1.0, linestyle=(0, (3, 3)), zorder=4)
+            ax.scatter(run.nodes, [0] * len(run.nodes), s=14, color=color, zorder=5, linewidths=0, clip_on=False)
+            ax.scatter(run.nodes, run.values, s=52, color=color, edgecolors=CARD, linewidths=1.0, zorder=7)
+        else:
+            for piece in pieces_of(run):
+                px, py = piece_samples(run, piece)
+                fill_signed(ax, px, py, color, alpha=0.24)
+                ax.plot(px, py, color=color, linewidth=2.2, zorder=4)
+            for x, y in zip(run.nodes, run.values):
+                ax.plot([x, x], [0, y], color=color, linewidth=0.8, alpha=0.6, zorder=3)
+            ax.scatter(run.nodes, run.values, s=42, color=WHITE, edgecolors=CARD, linewidths=1.0, zorder=7)
+        ax.set_xlim(a - 0.03 * (b - a), b + 0.03 * (b - a))
+        ax.set_ylim(*s.window)
+        ax.set_title(method_name(run.method), color=color, fontsize=12, loc="left", pad=19, fontweight="bold")
+        ax.text(0.0, 1.014, self.subtitle(run), transform=ax.transAxes, color=GREY, fontsize=9, va="bottom")
+        narrow = figure.get_figwidth() * figure.dpi < 640            # the formula would run into the subtitle
+        reference = f"I = {short(s.item.exact, 8)}" if narrow else get_text("lab.quad.exact_on_plot", exact=short(s.item.exact, 8),
+                                                                           text=s.item.exact_text)
+        ax.text(1.0, 1.0, reference, transform=ax.transAxes, ha="right", va="bottom", color=WHITE, fontsize=12, fontweight="bold")
+        self.draw_hover(ax, run, hovered)
 
     @staticmethod
     def subtitle(run: RuleRun) -> str:
@@ -351,13 +349,13 @@ class QuadratureLab(Lab):
                             pairs=pairs, m=run.m)
         return get_text("lab.quad.subtitle.trapezoidal", n=run.subintervals, m=run.m)
 
-    def draw_hover(self, ax, run: RuleRun, hovered, panel: int) -> None:
-        if hovered is None or hovered[1] != panel:
+    def draw_hover(self, ax, run: RuleRun, hovered) -> None:
+        if hovered is None:
             return
-        kind, _panel, i = hovered
+        kind, i = hovered
         if kind == "node":
             x, y, w = run.nodes[i], run.values[i], run.weights[i]
-            ax.scatter([x], [y], s=150, facecolors="none", edgecolors=YELLOW, linewidths=1.6, zorder=8)
+            ax.scatter([x], [y], s=170, facecolors="none", edgecolors=YELLOW, linewidths=1.6, zorder=8)
             text = get_text("lab.quad.hover.node", i=sub(i + 1), x=short(x, 5), w=short(w, 5), y=short(y, 5), wy=short(w * y, 5))
         else:
             piece = pieces_of(run)[i]
@@ -399,40 +397,37 @@ class QuadratureLab(Lab):
     def hit(self, figure, s: QuadratureState, event):
         if s.view != "rules" or event is None or event.inaxes is None or event.xdata is None or event.inaxes not in figure.axes:
             return None
-        panel = figure.axes.index(event.inaxes)
-        if panel > 2:
-            return None
-        run = s.runs[panel]
+        run = s.run
         i = nearest(event.inaxes, list(zip(run.nodes, run.values)), event, radius=12)
         if i is not None:
-            return ("node", panel, i)
+            return ("node", i)
         if run.method == "gauss_legendre" or not s.item.a <= event.xdata <= s.item.b:
             return None
         for k, (first, last) in enumerate(pieces_of(run)):
             if run.nodes[first] <= event.xdata <= run.nodes[last]:
-                return ("piece", panel, k)
+                return ("piece", k)
         return None
 
     # ------------------------------------------------------------------ reading
     def metrics(self, s: QuadratureState) -> list[Metric]:
         items = []
         for run in s.runs:
-            detail, kind = error_text(run)
-            items.append(Metric(method_name(run.method), number(run.value, 10), "accent",
-                                get_text("lab.quad.metric.rule_tip", evaluations=run.evaluations), COLORS[run.method], detail, kind))
-        counted = {run.evaluations for run in s.runs}
-        same = counted.pop() if len(counted) == 1 else None
-        items.append(Metric(get_text("lab.quad.metric.evaluations"),
-                            get_text("lab.quad.metric.evaluations_value", m=same) if same else "—", "plain",
-                            get_text("lab.quad.metric.evaluations_tip")))
-        items.append(Metric(get_text("lab.quad.metric.reference", interval=interval_text(s.item)), number(s.item.exact, 10),
-                            "plain", get_text("lab.quad.metric.reference_tip"), detail=f"I = {s.item.exact_text}"))
+            value, kind = error_value(run)
+            detail = get_text("lab.quad.metric.value", q=number(run.value, 6))
+            if run.error == 0:
+                detail += " · " + get_text("lab.quad.metric.computed_zero")
+            elif run.at_rounding:
+                detail += " · " + get_text("lab.quad.metric.rounding")
+            items.append(Metric(get_text("lab.quad.metric.error", method=method_name(run.method)), value, kind,
+                                get_text("lab.quad.metric.rule_tip", evaluations=run.evaluations), COLORS[run.method], detail))
+        items.append(Metric(get_text("lab.quad.metric.reference", interval=interval_text(s.item)), number(s.item.exact, 7),
+                            "accent", get_text("lab.quad.metric.reference_tip"), SLATE, f"I = {s.item.exact_text}"))
         return items
 
     def note(self, s: QuadratureState) -> str:
-        text = get_text(f"lab.quad.note.{s.item.key}")
+        text = get_text(f"lab.quad.note.{s.item.key}") if s.item.key != "sin" else ""
         if any(run.at_rounding for run in s.runs):
-            text += " " + get_text("lab.quad.note_rounding")
+            text = (text + " " + get_text("lab.quad.note_rounding")).strip()
         return text
 
     def caption(self, s: QuadratureState) -> str:

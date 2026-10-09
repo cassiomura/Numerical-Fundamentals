@@ -17,11 +17,10 @@ from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card,
 
 OVERVIEW = Overview(
     lead="How do we compute an integral from values of the function? Each rule combines values of f with weights, "
-         "I ≈ Σ W_i f(x_i). Compare three rules and watch how the accuracy changes with the number of evaluations.",
+         "I ≈ Σ W_i f(x_i). Compare three rules and watch how the accuracy changes with the number of points.",
     lab="integration.overview",
     lab_title="Quadrature laboratory",
-    lab_question="With the same number of evaluations, do the three rules give the same result? And when the evaluations "
-                 "grow?",
+    lab_question="How far is each rule from the exact integral with the same number of points? And as the points grow?",
     cards=(Card("newton_cotes", "panels", "Trapezoids and Simpson",
                 "Use equally spaced points. Integrate line segments or parabolas to approximate the integral."),
            Card("gauss_legendre", "gauss", "Gauss-Legendre",

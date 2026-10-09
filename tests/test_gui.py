@@ -456,8 +456,8 @@ def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
     english = ("Overview", "Fundamentals", "FEA application", "Restore", "Fit to the curve", "Largest sampled error",
                "Observe", "Explain", "Python code", "Nodes", "Function evaluations", "Error against", "Trapezoids", "Gauss points",
-               "Evaluations of f", "Reference", "Next iteration", "To the end", "Stopping test", "Iterations", "Tangent",
-               "Load increments")
+               "Evaluations of f", "Reference", "Points m", "Exact integral", "Next iteration", "To the end", "Stopping test",
+               "Iterations", "Tangent", "Load increments")
     for key in [k for k in _design_entries(window) if k]:
         window.topic_list.select(key)
         page = window.page_view
@@ -492,27 +492,28 @@ def test_the_integration_chapter_has_two_fundamentals_and_its_fea_page(window):
 def test_the_quadrature_lab_keeps_its_state_between_pages_and_languages(window):
     window.select_chapter(6)
     view = window.page_view.labs["integration.overview"]
-    assert set(view.groups) == {"integrand", "m"} and not view.sliders
+    assert set(view.groups) == {"integrand", "method", "m"} and not view.sliders
     view.choices["integrand"].button(1).click()                                      # 1/(1 + 25x^2)
-    view.choices["m"].button(4).click()                                              # m = 11
+    view.choices["method"].button(2).click()                                         # Gauss-Legendre
+    view.choices["m"].button(2).click()                                              # m = 9
     view.action_buttons["errors"].click()
-    assert (view.state.item.key, view.state.m, view.state.view) == ("runge", 11, "errors")
+    assert (view.state.item.key, view.state.m, view.state.view) == ("runge", 9, "errors")
     window.topic_list.select("gauss_legendre")
     window.page_view.labs["integration.legendre"].choices["n"].button(5).click()      # n = 6
     window.topic_list.select("overview")
     view = window.page_view.labs["integration.overview"]
-    assert (view.state.item.key, view.state.m, view.state.view) == ("runge", 11, "errors")
+    assert (view.state.item.key, view.state.m, view.state.view) == ("runge", 9, "errors")
     window.change_language("pt_BR")
     view = window.page_view.labs["integration.overview"]
-    assert (view.state.item.key, view.state.m) == ("runge", 11) and view.note.text().startswith("Nenhuma regra vence")
+    assert (view.state.item.key, view.state.m) == ("runge", 9) and view.note.text().startswith("Nenhuma regra vence")
     window.topic_list.select("gauss_legendre")
     assert window.page_view.labs["integration.legendre"].state.n == 6                 # its own lab, its own state
     window.select_chapter(2)
     window.select_chapter(6)
-    assert window.page_view.labs["integration.overview"].state.m == 11
+    assert window.page_view.labs["integration.overview"].state.m == 9
     view = window.page_view.labs["integration.overview"]
     view.reset()
-    assert (view.state.item.key, view.state.m, view.state.view) == ("exp", 5, "rules")
+    assert (view.state.item.key, view.state.method, view.state.m, view.state.view) == ("exp", "trapezoidal", 5, "rules")
 
 def test_the_gauss_rule_table_follows_the_pointer(window):
     window.select_chapter(6)

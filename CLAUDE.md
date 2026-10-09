@@ -52,7 +52,7 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 | 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branch `chapter-2-roots`): root lab (fixed point φ₁ and Newton stepped side by side, same test) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
-| 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (3 rules, same m) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
+| 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (one plot, the rule chosen; the 3 errors at the same m in the strip) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
 | 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | Euler; Runge-Kutta |
 
 Chapter 6: before deciding its content, remind the user to consult `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf`
