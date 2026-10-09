@@ -18,6 +18,8 @@ Keys (the language catalogs repeat them):
     equation.<key>.explanation | latex
     method.<method>                                                    code.<method | topic.<topic>>.<i>.name | text
     compare.<n>.robustness.<i>.title    (read by analysis.py, which builds the Compare views)
+    page.<n>.overview.<field> | card.<page>.title | text       page.<n>.<page>.title | question | <section>.<...>
+                                        (the pages of a redesigned chapter, gui/chapter_pages.py)
 
 collect_keys(chapter) runs every function below on the data of a chapter and returns the required keys with their
 English text: what a translation of that chapter has to have (tests/test_i18n.py).
@@ -26,6 +28,7 @@ from dataclasses import replace
 
 from numerical_fundamentals.analysis import METHOD_TITLES
 from numerical_fundamentals.cases import CHAPTERS, Case, CaseNote, Chapter, Topic, load_cases, load_topics, read_chapter
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
 from numerical_fundamentals.gui.code_notes import METHOD_CODE, TOPIC_CODE, CodePart, MethodCode
 from numerical_fundamentals.gui.core import CORE_CARDS, CoreCard, CoreItem
 from numerical_fundamentals.gui.equations import Equation, method_equations, problem_equations, result_equations
@@ -93,6 +96,10 @@ def equation_of(equation: Equation) -> Equation:
     return replace(equation, latex=_t(f"{key}.latex", equation.latex, required=False),
                    explanation=_t(f"{key}.explanation", equation.explanation))
 
+def page_text(key: str, default: str) -> str:
+    """A text of the pages of a redesigned chapter (gui/chapter_pages.py) in the language chosen."""
+    return get_text(key, default)
+
 def code_of(method: str, topic: str | None = None) -> MethodCode:
     """The code of a topic (when the topic has its own) or of a method, with the parts described in the language."""
     scope, code = (f"topic.{topic}", TOPIC_CODE[topic]) if topic in TOPIC_CODE else (method, METHOD_CODE[method])
@@ -124,6 +131,8 @@ def collect_keys(chapter: int, required: bool = True) -> dict[str, str]:
                 code_of(cases[0].method, topic.name)
         if chapter in CORE_CARDS:
             core_card_of(CORE_CARDS[chapter])
+        if chapter in CHAPTER_DESIGNS:
+            _recorded.update(page_texts(CHAPTER_DESIGNS[chapter]))
         for index, item in enumerate(read_chapter(chapter).get("compare", {}).get("robustness", ())):
             _recorded[f"compare.{chapter}.robustness.{index}.title"] = (item["title"], True)
         return {key: text for key, (text, needed) in _recorded.items() if needed == required}

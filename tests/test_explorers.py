@@ -47,7 +47,10 @@ def test_every_topic_has_an_interactive_view_that_computes_for_all_its_choices()
     from matplotlib.figure import Figure
     from numerical_fundamentals.cases import CHAPTERS, load_cases, load_topics
     from numerical_fundamentals.explorers import exploration_for
+    from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
     for chapter in CHAPTERS:
+        if chapter in CHAPTER_DESIGNS:                     # a redesigned chapter's topics are pages with labs (test_labs.py)
+            continue
         cases = {c.name: c for c in load_cases(chapter)}
         for topic in load_topics(chapter, cases=list(cases.values())):
             if topic.planned:

@@ -1,0 +1,190 @@
+# ==============================================================================
+#                     CASSIO MURAKAMI - NUMERICAL METHODS
+#                      Project: Numerical Fundamentals
+#                              Title: lab.py
+# ==============================================================================
+"""
+The laboratory of a redesigned chapter (master directive, sections 4 and 5), without Qt: the dominant interactive
+experiment of a chapter's Overview, and the smaller experiments of its fundamentals and "FEA application" pages. The
+window shows every Lab with one widget (gui/lab_views.LabView):
+
+    controls (few)                         [Fit to the curve]  [Restore]
+    figure (mouse, drag, keyboard)                                  [alert]
+    results strip: metric | metric | metric        note
+
+A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
+only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
+mouse, and says what to read: compact metrics, a short note tied to the mode, a caption that defines the measures, and
+an alert when part of the result is outside the window. Settings are a plain dict, so the window can keep them while
+the reader visits other pages (state preservation) and give them back.
+"""
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from numerical_fundamentals.explorers.base import Control, style_axes
+from numerical_fundamentals.palette import BACKGROUND
+
+@dataclass(frozen=True)
+class Metric:
+    """One item of the results strip: a small title over a value (rich text). kind: plain, accent, error, ok, warning."""
+    title: str
+    value: str
+    kind: str = "plain"
+    tip: str = ""
+
+@dataclass(frozen=True)
+class Action:
+    """A command above the figure: it changes the settings, never the data. toggle: an on/off command whose state is
+    settings[key] (Fit to the curve: on, the window follows the curve; off, the lab's stable scale)."""
+    key: str
+    label: str
+    tip: str = ""
+    toggle: bool = False
+
+class Lab:
+    """The base of every laboratory; subclasses set the fields and override the methods they need."""
+    controls: tuple[Control, ...] = ()
+    actions: tuple[Action, ...] = ()
+    height: int = 380                      # pixels: the least height of the figure
+    tools_row: bool = False                # the plot commands and Restore on a row of their own (wide controls)
+    data: dict = {}                        # settings that are not controls (dragged values, the scale, ...)
+
+    def settings(self) -> dict:
+        """The initial state: every control at its initial value, and the initial data."""
+        return {c.key: c.values[c.book] for c in self.controls} | {k: v for k, v in self.data.items()}
+
+    def adjust(self, settings: dict, key: str, old: Any) -> dict:
+        """The settings after the control `key` changed from `old` (a lab may keep track of what was shown before)."""
+        return settings
+
+    def shown(self, control: Control, settings: dict) -> bool:
+        return control.visible is None or control.visible(settings)
+
+    def state(self, settings: dict) -> Any:
+        raise NotImplementedError
+
+    def draw(self, figure, state, hovered: Any) -> None:
+        raise NotImplementedError
+
+    def hit(self, figure, state, event) -> Any:
+        """What the mouse is over (an index, a piece), or None."""
+        return None
+
+    def grab(self, figure, state, event) -> Any:
+        """What a mouse press takes hold of (a point or a handle to drag), or None."""
+        return None
+
+    def drag(self, figure, state, handle, event, settings: dict) -> dict | None:
+        """The settings after moving what was grabbed to the mouse, or None to keep them."""
+        return None
+
+    def press(self, key: str, state, settings: dict) -> dict | None:
+        """The settings after a key ("left", "right", "up", "down") pressed on the figure, or None."""
+        return None
+
+    def act(self, key: str, state, settings: dict) -> dict:
+        """The settings after the command `key`; a toggle flips settings[key]."""
+        if any(action.key == key and action.toggle for action in self.actions):
+            return settings | {key: not settings[key]}
+        return settings
+
+    def enabled(self, key: str, state) -> bool:
+        return True
+
+    def metrics(self, state) -> list[Metric]:
+        return []
+
+    def note(self, state) -> str:
+        return ""
+
+    def caption(self, state) -> str:
+        return ""
+
+    def alert(self, state) -> str:
+        return ""
+
+# ------------------------------------------------------------------------------
+# Drawing helpers shared by the labs
+# ------------------------------------------------------------------------------
+def lab_axes(figure, boxes, background: str = BACKGROUND) -> list:
+    """Clear the figure and add one styled axes per box (left, bottom, width, height in figure fractions)."""
+    figure.clear()
+    figure.set_facecolor(background)
+    axes = []
+    for box in boxes:
+        ax = figure.add_axes(box)
+        style_axes(ax)
+        ax.set_facecolor(background)
+        axes.append(ax)
+    return axes
+
+def box(figure, top: float = 16, bottom: float = 30, left: float = 56, right: float = 14, gap: float = 0, share: float = 1.0,
+        lower: bool = False) -> tuple[float, float, float, float]:
+    """An axes box in figure fractions from margins in pixels, so that a legend above the axes and the tick labels keep
+    their room at any height. With gap and share < 1: the upper (or, lower=True, the lower) of two stacked boxes, the
+    upper one taking `share` of the height left."""
+    width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
+    usable = max(height - top - bottom - gap, 40.0)
+    upper = usable * share
+    x, w = left / width, max(width - left - right, 40.0) / width
+    if lower:
+        return (x, bottom / height, w, (usable - upper) / height)
+    return (x, (bottom + gap + usable - upper) / height, w, upper / height)
+
+LEGEND_SIZE = 11                           # points: the legend reads as well as the controls
+LEGEND_INK = "#C3CBD3"
+
+def legend(ax, location: str = "upper left", columns: int = 1) -> None:
+    """The legend of the curves on the plot, quiet: no frame, grey text, the line styles beside the names."""
+    handles, labels = ax.get_legend_handles_labels()
+    if not handles:
+        return
+    ax.legend(handles, labels, loc=location, ncol=columns, frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
+              handlelength=2.6, borderaxespad=0.3, columnspacing=1.4)
+
+def segment(ax, x: float, y: float, slope: float, pixels: float, both: bool = True) -> tuple[tuple[float, float], ...]:
+    """
+    The ends, in data coordinates, of a segment through (x, y) along the slope dy/dx = slope, `pixels` long on the
+    screen. The segment follows the slope in data coordinates, so its angle on screen is the true one at any aspect
+    ratio; only its length is set in pixels. both: centred on the point, or starting at it towards +x.
+    """
+    span = ax.get_xlim()[1] - ax.get_xlim()[0]
+    dx = 1e-3 * span
+    (px, py), (qx, qy) = ax.transData.transform([(x, y), (x + dx, y + slope * dx)])
+    length = np.hypot(qx - px, qy - py)
+    if length == 0 or not np.isfinite(length):
+        return ((x, y), (x, y))
+    scale = pixels / length * dx
+    if both:
+        return ((x - scale / 2, y - slope * scale / 2), (x + scale / 2, y + slope * scale / 2))
+    return ((x, y), (x + scale, y + slope * scale))
+
+def outside(xs, ys, low: float, high: float) -> list[tuple[float, float]]:
+    """The points (x, y) where a sampled curve reaches farthest outside [low, high], one per run of samples outside."""
+    marks, run = [], []
+    for x, y in zip(xs, ys):
+        if y > high or y < low:
+            run.append((x, y))
+            continue
+        if run:
+            marks.append(max(run, key=lambda point: abs(point[1] - (high if point[1] > high else low))))
+            run = []
+    if run:
+        marks.append(max(run, key=lambda point: abs(point[1] - (high if point[1] > high else low))))
+    return marks
+
+def mark_clipping(ax, marks, low: float, high: float, color: str) -> None:
+    """A small triangle on the edge of the window where the curve leaves it: up at the top, down at the bottom."""
+    for x, y in marks:
+        above = y > high
+        edge = high if above else low
+        ax.scatter([x], [edge], marker="^" if above else "v", s=70, color=color, zorder=9, clip_on=False, linewidths=0)
+
+def fitted(values, share: float = 0.08) -> tuple[float, float]:
+    """A window that holds every finite value, with a margin."""
+    finite = [v for v in values if np.isfinite(v)]
+    low, high = (min(finite), max(finite)) if finite else (-1.0, 1.0)
+    span = high - low or abs(high) or 1.0
+    return low - share * span, high + share * span

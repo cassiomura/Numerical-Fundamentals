@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Chapter 4, Interpolation, redesigned after the master directive and its design guide: an Overview with one unified
+  laboratory (Runge's function through n = 3 to 21 nodes by a global Lagrange polynomial on equally spaced or Chebyshev
+  nodes, lines in pieces, or cubic Hermite pieces with the analytic slopes; the largest error sampled on 2001 checking
+  points; a stable scale, a "Fit to the curve" toggle and a visible alert when the curve leaves the window; the
+  original function drawn light and wide, a legend as large as the controls; 5, 11 and 21 nodes offered first, a small
+  slider for the other values), three short fundamentals pages (polynomial interpolation, reliability, Hermite) read as
+  observe, experiment, explain, each with its own experiment, and an "FEA application" page that holds every
+  application: shape functions, a tapered bar (linear elements) and a cantilever (cubic Hermite elements) assembled and
+  solved by the app, element size and order, cautions for reading results.
+- New readable cores in `interpolation.py`: equally spaced and Chebyshev-Lobatto nodes, barycentric weights and
+  evaluation, divided differences, lines in pieces, the cubic Hermite basis with its slope and curvature, cubic Hermite
+  pieces. Checked against SciPy in the tests.
+- Shared pieces for every chapter that is redesigned next: the charcoal and cyan theme, the page model
+  (`gui/chapter_pages.py`), the laboratory (`explorers/lab.py` and `gui/lab_views.py`: few controls, shortcut values
+  before a small slider, controls shown when they apply, plot commands and toggles, a strip of results with a note), the
+  Overview and
+  document pages (`gui/page_views.py`), the column with a numbered "Fundamentals" group and an "FEA application" entry,
+  and the state of every laboratory kept between pages and languages.
 - Two languages, English and Português (Brasil): a box at the right end of the chapter bar changes the interface and the
   explanations at once (the page, the topic and the example open stay), English until the reader chooses, the choice
   remembered. The texts are asked for by key (`i18n.get_text`) from JSON catalogs, and the code stays in English. All six
@@ -64,6 +82,9 @@ All notable changes to this project are documented here. The format follows
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
 
 ### Changed
+- The theme: charcoal tones with a cool tint, cyan accent, Segoe UI for the interface and headings (all chapters).
+- Interpolation: the texts that confused the maximum degree with the exact one, generalized error orders without their
+  hypotheses or presented every shape function as a Lagrange polynomial were rewritten; n is the number of nodes.
 - The chapters follow the story of the mathematics: 1 linear systems, 2 roots of equations, 3 least squares,
   4 interpolation, 5 numerical integration, 6 ordinary differential equations; the window opens on linear systems.
 - Trapezoids and Simpson are one topic, the first strategy of integration: integrate the interpolant.
@@ -113,6 +134,9 @@ All notable changes to this project are documented here. The format follows
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
 ### Removed
+- Interpolation: its Compare page (the comparison against n moved into the Reliability laboratory), its old Overview
+  card, its three still pictures and its three topic explorers, replaced by the new pages. The book's cases are no
+  longer shown on its pages; they remain as the validation of the cores against the book (tests).
 - The floating point appendix, the planned splines topic, and the case "x⁴ + 1 by Gauss-Legendre with 3 points".
 - Gauss-Seidel (core, cases, view), the planned conjugate gradients topic and the 2 × 2 sensitivity example of chapter 3.
 - The t-digit and exact arithmetics (`arithmetic.py`), the operation counts, the "rounding" axis of Compare, and the

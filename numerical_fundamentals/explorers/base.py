@@ -26,13 +26,19 @@ HIT_RADIUS = 11              # pixels: how close the mouse must come to a point 
 
 @dataclass(frozen=True)
 class Control:
-    """One value the reader chooses: a slider over `values`, or buttons when `names` are given."""
+    """One value the reader chooses: a slider over `values`, buttons when `names` are given, or a check box (values
+    (False, True)) when `check`. A lab (explorers/lab.py) may also offer shortcut values before a small slider, or show
+    a control only for some settings (`visible`)."""
     key: str
     label: str
     values: tuple
-    book: int                                       # index of the book's choice
+    book: int                                       # index of the book's choice (a lab: of the initial state)
     show: Callable[[Any], str] = str                # the text beside the slider for a value
     names: tuple[str, ...] | None = None            # buttons, one per value
+    shortcuts: tuple = ()                           # the values offered first, as buttons; the slider is then small
+    visible: Callable[[dict], bool] | None = None   # None: always shown
+    check: bool = False
+    tip: str = ""
 
     @property
     def buttons(self) -> bool:

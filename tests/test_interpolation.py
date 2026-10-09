@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from numerical_fundamentals import interpolation
-from numerical_fundamentals.analysis import _matches, piecewise_interpolant
+from numerical_fundamentals.analysis import _matches
 from numerical_fundamentals.expressions import parse
 from numerical_fundamentals.problems import InterpolationProblem
 from numerical_fundamentals.records.interpolation import lagrange, vandermonde
@@ -65,17 +65,143 @@ def test_the_cores_agree_with_numpy():
         assert interpolation.lagrange(xs, ys, x) == pytest.approx(np.polyval(coefficients, x))
         assert interpolation.horner(a, x) == pytest.approx(np.polyval(coefficients, x))
 
-def test_runge_global_interpolation_diverges_where_piecewise_converges():
+def test_runge_global_interpolation_diverges_where_the_lines_converge():
     f = lambda x: 1 / (1 + 25 * x * x)                                         # noqa: E731
-    grid = [-1 + 2 * k / 1000 for k in range(1001)]
+    grid = interpolation.equally_spaced_nodes(1001)
     def error(p):
         return max(abs(f(x) - p(x)) for x in grid)
-    nodes = lambda n: [-1 + 2 * k / n for k in range(n + 1)]                  # noqa: E731
     def global_p(n):
-        xs = nodes(n)
-        return lambda x: interpolation.lagrange(xs, [f(v) for v in xs], x)
-    assert error(global_p(20)) > error(global_p(10)) > 1
-    p1, p1_fine = (piecewise_interpolant(nodes(n), [f(x) for x in nodes(n)], 1) for n in (40, 80))
-    assert error(p1_fine) < error(p1) / 3                                      # O(h^2)
-    p2 = piecewise_interpolant(nodes(80), [f(x) for x in nodes(80)], 2)
-    assert error(p2) < error(p1_fine)
+        xs = interpolation.equally_spaced_nodes(n)
+        w = interpolation.barycentric_weights(xs)
+        return lambda x: interpolation.barycentric(xs, w, [f(v) for v in xs], x)
+    def lines(n):
+        xs = interpolation.equally_spaced_nodes(n)
+        return lambda x: interpolation.piecewise_linear(xs, [f(v) for v in xs], x)
+    assert error(global_p(21)) > error(global_p(11)) > 1
+    assert error(lines(81)) < error(lines(41)) / 3                             # O(h^2): about 4 when h halves
+
+# ------------------------------------------------------------------------------ the cores of the redesigned pages
+def runge(x):
+    return 1 / (1 + 25 * x * x)
+
+@pytest.mark.parametrize("n", [3, 4, 5, 8, 11, 21])
+def test_node_distributions(n):
+    uniform, chebyshev = interpolation.equally_spaced_nodes(n), interpolation.chebyshev_lobatto_nodes(n)
+    for nodes in (uniform, chebyshev):
+        assert len(nodes) == n and nodes[0] == -1.0 and nodes[-1] == 1.0
+        assert all(a < b for a, b in zip(nodes, nodes[1:], strict=False))                    # listed from -1 to 1, distinct
+        assert all(nodes[i] == -nodes[n - 1 - i] for i in range(n))            # exactly symmetric
+    assert chebyshev == pytest.approx(sorted(np.cos(np.arange(n) * np.pi / (n - 1))), abs=1e-15)
+    assert uniform == pytest.approx(list(np.linspace(-1, 1, n)), abs=1e-15)
+    if n % 2:
+        assert uniform[n // 2] == 0.0 and chebyshev[n // 2] == 0.0
+
+def test_barycentric_passes_through_the_nodes_without_dividing_by_zero():
+    nodes = interpolation.chebyshev_lobatto_nodes(9)
+    values = [runge(x) for x in nodes]
+    weights = interpolation.barycentric_weights(nodes)
+    for x, y in zip(nodes, values, strict=True):
+        assert interpolation.barycentric(nodes, weights, values, x) == y      # exactly, returned as given
+    for x in (-0.93, -0.1, 0.37, 0.999):
+        assert interpolation.barycentric(nodes, weights, values, x) == pytest.approx(interpolation.lagrange(nodes, values, x), abs=1e-13)
+
+@pytest.mark.parametrize("degree", [0, 1, 2, 4, 6])
+def test_lagrange_reproduces_polynomials_of_degree_below_n(degree):
+    """n = 7 nodes: every polynomial of degree at most 6 is its own interpolant, in both evaluations."""
+    def q(x):
+        return sum((-0.7) ** k * x ** k for k in range(degree + 1))
+    nodes = [-1.0, -0.6, -0.15, 0.2, 0.5, 0.8, 1.3]
+    values = [q(x) for x in nodes]
+    weights = interpolation.barycentric_weights(nodes)
+    for x in interpolation.equally_spaced_nodes(41, -1.2, 1.4):
+        assert interpolation.barycentric(nodes, weights, values, x) == pytest.approx(q(x), abs=1e-12)
+        assert interpolation.lagrange(nodes, values, x) == pytest.approx(q(x), abs=1e-12)
+
+def test_divided_differences_are_newtons_form_of_the_book():
+    """Humes 5.3, Example 3.1: x = 0, 1, 3, 4; y = -5, 1, 25, 55 -> f[x0] = -5, f[x0,x1] = 6, f[x0,x1,x2] = 2, f[...] = 1."""
+    assert interpolation.divided_differences([0, 1, 3, 4], [-5, 1, 25, 55]) == [-5, 6, 2, 1]
+
+def test_piecewise_linear_reproduces_affine_functions_and_is_local():
+    nodes = [-1.0, -0.4, 0.1, 0.25, 1.0]                                       # uneven pieces
+    values = [3 - 2 * x for x in nodes]
+    for x in interpolation.equally_spaced_nodes(57):
+        assert interpolation.piecewise_linear(nodes, values, x) == pytest.approx(3 - 2 * x, abs=1e-14)
+    changed = list(values)
+    changed[2] += 1.0
+    assert interpolation.piecewise_linear(nodes, changed, 0.6) == interpolation.piecewise_linear(nodes, values, 0.6)
+    assert interpolation.interval_of(nodes, -1.0) == 0 and interpolation.interval_of(nodes, 1.0) == 3
+    assert interpolation.interval_of(nodes, 0.1) == 1                         # a node belongs to the piece on its left
+
+def test_hermite_basis_matches_one_condition_each():
+    value = [interpolation.hermite_basis(t) for t in (0.0, 1.0)]
+    slope = [interpolation.hermite_basis_slopes(t) for t in (0.0, 1.0)]
+    assert [list(v) for v in value] == [[1, 0, 0, 0], [0, 0, 1, 0]]
+    assert [list(v) for v in slope] == [[0, 1, 0, 0], [0, 0, 0, 1]]
+
+@pytest.mark.parametrize("x0, x1", [(0.0, 1.0), (0.0, 2.0), (-1.3, 0.45), (2.0, 2.25)])
+def test_the_four_hermite_conditions_on_intervals_of_any_length(x0, x1):
+    y0, y1, m0, m1 = 0.4, -1.1, 2.5, -0.7
+    assert interpolation.cubic_hermite(x0, x1, y0, y1, m0, m1, x0) == pytest.approx(y0, abs=1e-14)
+    assert interpolation.cubic_hermite(x0, x1, y0, y1, m0, m1, x1) == pytest.approx(y1, abs=1e-14)
+    assert interpolation.cubic_hermite_slope(x0, x1, y0, y1, m0, m1, x0) == pytest.approx(m0, abs=1e-13)
+    assert interpolation.cubic_hermite_slope(x0, x1, y0, y1, m0, m1, x1) == pytest.approx(m1, abs=1e-13)
+    h, x = 1e-6, x0 + 0.37 * (x1 - x0)                                         # the slope is the derivative of the value
+    numeric = (interpolation.cubic_hermite(x0, x1, y0, y1, m0, m1, x + h)
+               - interpolation.cubic_hermite(x0, x1, y0, y1, m0, m1, x - h)) / (2 * h)
+    assert interpolation.cubic_hermite_slope(x0, x1, y0, y1, m0, m1, x) == pytest.approx(numeric, rel=1e-6)
+
+def test_hermite_reproduces_cubics_with_exact_slopes():
+    def c(x):
+        return 1.5 - x + 0.75 * x ** 2 - 0.4 * x ** 3
+    def dc(x):
+        return -1 + 1.5 * x - 1.2 * x ** 2
+    def d2c(x):
+        return 1.5 - 2.4 * x
+    nodes = [-1.0, -0.2, 0.5, 2.0]
+    values, slopes = [c(x) for x in nodes], [dc(x) for x in nodes]
+    for x in interpolation.equally_spaced_nodes(61, -1.0, 2.0):
+        assert interpolation.piecewise_hermite(nodes, values, slopes, x) == pytest.approx(c(x), abs=1e-13)
+    k = interpolation.interval_of(nodes, 0.9)
+    assert interpolation.cubic_hermite_curvature(nodes[k], nodes[k + 1], values[k], values[k + 1], slopes[k], slopes[k + 1],
+                                                 0.9) == pytest.approx(d2c(0.9), abs=1e-12)
+
+def test_piecewise_hermite_is_c1_but_not_c2_at_the_junctions():
+    nodes = interpolation.equally_spaced_nodes(6)
+    values = [runge(x) for x in nodes]
+    slopes = [-50 * x / (1 + 25 * x * x) ** 2 for x in nodes]
+    for k in range(1, len(nodes) - 1):
+        left = (nodes[k - 1], nodes[k], values[k - 1], values[k], slopes[k - 1], slopes[k])
+        right = (nodes[k], nodes[k + 1], values[k], values[k + 1], slopes[k], slopes[k + 1])
+        x = nodes[k]
+        assert interpolation.cubic_hermite(*left, x) == pytest.approx(interpolation.cubic_hermite(*right, x), abs=1e-15)
+        assert interpolation.cubic_hermite_slope(*left, x) == pytest.approx(interpolation.cubic_hermite_slope(*right, x), abs=1e-12)
+        assert abs(interpolation.cubic_hermite_curvature(*left, x) - interpolation.cubic_hermite_curvature(*right, x)) > 1e-3
+
+def test_the_hermite_case_is_the_cubic_of_the_hermite_basis():
+    """Hermite_two_points (sin x, values and slopes at 0 and pi/2) by the Vandermonde system and by the basis: one cubic."""
+    import math
+    result = vandermonde(table([0, math.pi / 2], [0, 1], math.pi / 4, slopes=[1, 0]))
+    assert interpolation.cubic_hermite(0, math.pi / 2, 0, 1, 1, 0, math.pi / 4) == pytest.approx(result.value, abs=1e-14)
+    assert f"{result.value:.5f}" == "0.69635"
+
+def test_chebyshev_nodes_beat_equally_spaced_ones_on_runge_beyond_a_few_nodes():
+    grid = interpolation.equally_spaced_nodes(2001)
+    def error(nodes):
+        weights, values = interpolation.barycentric_weights(nodes), [runge(x) for x in nodes]
+        return max(abs(runge(x) - interpolation.barycentric(nodes, weights, values, x)) for x in grid)
+    for n in (11, 15, 21):
+        assert error(interpolation.chebyshev_lobatto_nodes(n)) < error(interpolation.equally_spaced_nodes(n)) / 10
+    assert error(interpolation.chebyshev_lobatto_nodes(5)) > error(interpolation.equally_spaced_nodes(5))   # not with 5 nodes
+
+def test_the_new_cores_agree_with_scipy():
+    interpolate = pytest.importorskip("scipy.interpolate")
+    nodes = interpolation.chebyshev_lobatto_nodes(13)
+    values = [runge(x) for x in nodes]
+    slopes = [-50 * x / (1 + 25 * x * x) ** 2 for x in nodes]
+    weights = interpolation.barycentric_weights(nodes)
+    reference = interpolate.BarycentricInterpolator(nodes, values)
+    hermite = interpolate.CubicHermiteSpline(nodes, values, slopes)
+    for x in interpolation.equally_spaced_nodes(37):
+        assert interpolation.barycentric(nodes, weights, values, x) == pytest.approx(float(reference(x)), abs=1e-13)
+        assert interpolation.piecewise_hermite(nodes, values, slopes, x) == pytest.approx(float(hermite(x)), abs=1e-13)
+        assert interpolation.piecewise_linear(nodes, values, x) == pytest.approx(float(np.interp(x, nodes, values)), abs=1e-14)

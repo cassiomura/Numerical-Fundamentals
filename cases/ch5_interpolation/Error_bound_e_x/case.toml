@@ -15,4 +15,4 @@ value = 2.857
 [note]
 kind = "verified"
 summary = "p₂(1.05) = 2.85725, the book's 2.857, and the bound (4.2) |E| ≤ |(x − 1)(x − 1.1)(x − 1.2)| / 3! · e^1.2 = 0.0002075, as the book (which uses the Newton form: the same polynomial)."
-details = ["The bound covers the truncation error only, f − p with f exact at the nodes (about 0.00018). The total error measured with the table, whose values are eˣ rounded to 4 digits, is about 0.0006: the error of the data adds to the truncation error.", "The factor (x − x₀)…(x − xₙ) is of order hⁿ⁺¹: halving the spacing divides the error by 2ⁿ⁺¹. This is the a priori error estimate of finite elements, ‖u − u_h‖ ≤ C hᵖ⁺¹ for elements of degree p."]
+details = ["The bound covers the truncation error only, f − p with f exact at the nodes (about 0.00018). The total error measured with the table, whose values are eˣ rounded to 4 digits, is about 0.0006: the error of the data adds to the truncation error.", "With three nodes the factor (x − x₀)(x − x₁)(x − x₂) shrinks like h³ when the spacing h shrinks: for the same function, halving h divides the bound by about 8."]

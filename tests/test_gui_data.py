@@ -11,6 +11,7 @@ from matplotlib.mathtext import MathTextParser
 from numerical_fundamentals.analysis import METHODS, run_case
 from numerical_fundamentals.cases import CHAPTERS, load_cases, load_topics
 from numerical_fundamentals.gui.code_notes import METHOD_CODE, TOPIC_CODE, anchor_lines, readable_source
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.gui.equations import equation_numbers, method_equations, problem_equations, result_equations
 from numerical_fundamentals.gui.summaries import bound_lines, format_number, hypothesis_lines, result_lines
@@ -42,7 +43,8 @@ def test_every_theory_renders():
         assert theory.summary and theory.source, key
 
 def test_overview_cards_have_one_principle_per_topic():
-    assert set(CORE_CARDS) == set(CHAPTERS)
+    """A chapter has its old Overview card or, once redesigned, its pages (tests/test_labs.py checks those)."""
+    assert set(CORE_CARDS) | set(CHAPTER_DESIGNS) == set(CHAPTERS) and not set(CORE_CARDS) & set(CHAPTER_DESIGNS)
     for chapter, card in CORE_CARDS.items():
         assert card.bridge and card.cae
         assert [item.topic for item in card.items] == [t.name for t in load_topics(chapter)], chapter   # one per topic, in order
@@ -52,8 +54,12 @@ def test_overview_cards_have_one_principle_per_topic():
 
 def test_every_topic_says_what_it_leads_to():
     """The story of the mathematics: each topic leads to the next step; only the very last topic may end the story."""
-    items = [item for chapter in CHAPTERS for item in CORE_CARDS[chapter].items]      # CHAPTERS is in window order
+    items = [item for chapter in CHAPTERS if chapter in CORE_CARDS for item in CORE_CARDS[chapter].items]   # window order
     assert all(item.leads_to for item in items[:-1]), [item.topic for item in items[:-1] if not item.leads_to]
+    for design in CHAPTER_DESIGNS.values():                 # a redesigned chapter says it in a "bridge" aside of a page
+        bridges = [block for page in design.pages for section in page.sections for block in section.blocks
+                   if getattr(block, "kind", "") == "bridge"]
+        assert bridges, design.chapter
 
 def test_every_method_has_its_code_and_every_part_its_lines():
     """The Code tab: every method shows its cores, and each part's anchors are in that code (they follow the code)."""

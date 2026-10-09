@@ -16,4 +16,4 @@ value = 3.74292
 [note]
 kind = "verified"
 summary = "L₀(1.32) = 0.72, L₁(1.32) = 0.36, L₂(1.32) = −0.08 weight the table's values: p(1.32) = 3.74292, the value of the Vandermonde system, because the interpolating polynomial is unique."
-details = ["No system is solved: each Lᵢ is 1 at its node and 0 at the others, so Σ yᵢ Lᵢ passes through the table. The Basis view draws L₀, L₁, L₂.", "Lᵢ(x̄) sum to 1 for any x̄ (they interpolate the constant 1 exactly). In a finite element the Lᵢ of the element's nodes are its shape functions, and this property is the partition of unity."]
+details = ["No system is solved: each Lᵢ is 1 at its node and 0 at the others, so Σ yᵢ Lᵢ passes through the table.", "Lᵢ(x̄) sum to 1 for any x̄ (they interpolate the constant 1 exactly). The shape functions of nodal Lagrange elements are polynomials of this kind, and this property is their partition of unity."]

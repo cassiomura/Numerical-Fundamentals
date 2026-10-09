@@ -6,7 +6,8 @@
 """
 Building blocks of the main window:
 
-- TopicList:      the left column: the chapter's Overview, its topics and Compare;
+- TopicList:      the left column: the chapter's Overview, its topics and Compare; for a redesigned chapter, the
+                  Overview, the "Fundamentals" group (numbered) and, after a rule, "FEA application";
 - SectionHeading: a numbered-free heading over a rule, inside the topic page;
 - EquationRow:    one numbered equation, typeset in Computer Modern by matplotlib's
                   mathtext, with a "?" button that opens its theory;
@@ -29,8 +30,8 @@ from functools import cache
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor, QTextFormat
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget,
-                               QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy, QTableWidget, QTableWidgetItem, QTextEdit,
-                               QToolButton, QVBoxLayout, QWidget)
+                               QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy, QStyledItemDelegate, QTableWidget,
+                               QTableWidgetItem, QTextEdit, QToolButton, QVBoxLayout, QWidget)
 
 from numerical_fundamentals.cases import CaseNote, Topic
 from numerical_fundamentals.gui import style
@@ -206,18 +207,54 @@ class EquationRow(QWidget):
         self.help_button.setProperty("open", is_open)
         repolish(self.help_button)
 
+class ListDelegate(QStyledItemDelegate):
+    """The column's items as Qt draws them, but a separator is a thin rule."""
+
+    def paint(self, painter, option, index) -> None:
+        if index.data(Qt.UserRole + 1) == "Separator":
+            painter.save()
+            painter.setPen(QColor(style.THEME.border))
+            y = option.rect.center().y()
+            painter.drawLine(option.rect.left() + 14, y, option.rect.right() - 14, y)
+            painter.restore()
+            return
+        super().paint(painter, option, index)
+
 class TopicList(QListWidget):
     """
     The left column: the chapter's Overview, a heading, its topics (a planned one,
-    announced by the syllabus but not built yet, in grey), and Compare.
+    announced by the syllabus but not built yet, in grey), and Compare. A redesigned
+    chapter (gui/chapter_pages.py) has the Overview, a "Fundamentals" group with its
+    numbered pages, a rule and its "FEA application" page.
     """
-    OVERVIEW, COMPARE = "overview", "compare"
+    OVERVIEW, COMPARE, FEA = "overview", "compare", "fea"
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.setObjectName("TopicList")
         self.setWordWrap(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setItemDelegate(ListDelegate(self))
+        self.setIconSize(QSize(16, 16))
+
+    def fill_design(self, heading: str, pages: list[tuple[str, str, str]], fea_title: str) -> None:
+        """A redesigned chapter: pages are (key, title, tooltip) of its fundamentals, in order."""
+        self.blockSignals(True)
+        self.clear()
+        self.add_label(heading, "ChapterHeading")
+        overview = self.add_entry(get_text("list.overview"), self.OVERVIEW, get_text("list.overview_tip_lab"))
+        overview.setIcon(style.icon("overview", style.THEME.muted, style.THEME.accent))
+        self.add_label(get_text("list.fundamentals").upper(), "ListSection")
+        for number, (key, title, tip) in enumerate(pages, start=1):
+            self.add_entry(f"{number:02d}   {title}", key, tip)
+        separator = QListWidgetItem("")
+        separator.setFlags(Qt.NoItemFlags)
+        separator.setData(Qt.UserRole + 1, "Separator")
+        separator.setSizeHint(QSize(10, 18))
+        self.addItem(separator)
+        fea = self.add_entry(fea_title, self.FEA, get_text("list.fea_tip"))
+        fea.setIcon(style.icon("fea", style.THEME.muted))
+        self.blockSignals(False)
 
     def fill(self, heading: str, topics: list[Topic], has_compare: bool) -> None:
         self.blockSignals(True)

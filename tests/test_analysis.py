@@ -74,10 +74,15 @@ def test_cramer_counts_agree_with_table_1_1(n, s_n):
     from numerical_fundamentals.analysis import _cramer_operations
     assert _cramer_operations(n) == s_n
 
-@pytest.mark.parametrize("chapter", [4, 5, 6, 7])
+@pytest.mark.parametrize("chapter", [4, 6, 7])
 def test_the_other_compare_views(chapter):
     (view,) = compare_chapter(chapter)
     assert all(len(s.x) == len(s.y) > 3 for s in view.series)
+
+def test_interpolation_compares_inside_its_laboratories():
+    """The redesigned Interpolation chapter (5) has no Compare page: its comparison of the global polynomial and the
+    pieces against n lives in the Reliability laboratory (tests/test_labs.py)."""
+    assert compare_chapter(5) == ()
 
 def test_chapter_3_compares_the_direct_solvers():
     views = {v.axis: v for v in compare_chapter(3)}

@@ -7,12 +7,11 @@
 Look of the main window: Qt "Fusion" style, a palette and a style sheet built
 from the Theme. Every colour is defined here once, including the colours of the
 matplotlib figures (mpl_colors, from palette.py) and the Python code
-(CODE_COLORS). One dark look only, after 3Blue1Brown's videos and the colours of
-manim, its animation library: a near-black screen, blue for the function or the
-main object, yellow for what is being computed now, teal for the solution, red
-for an error, gold for a step. Headings use Bahnschrift; equations stay in
-Computer Modern, the textbook face. Sections are marked by a heading over a
-rule, not by filled bars. Icons are SVG files in assets/, recolored by icon().
+(CODE_COLORS). One dark look (master directive, section 4): charcoal tones with a
+cool tint, cyan the main accent, the hues of manim as discreet extra colours, thin
+borders, generous spacing. Interface text and headings use the system face (Segoe
+UI); long explanations a reading serif (Cambria); equations stay in Computer
+Modern, the textbook face. Icons are SVG files in assets/, recolored by icon().
 """
 from dataclasses import dataclass
 from functools import cache
@@ -29,7 +28,7 @@ ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 APP_ICON_PATH = ASSETS_DIR / "app_icon.svg"         # a curve crossing the axis at its root
 ICON_DIR = ASSETS_DIR / "icons"                     # 16x16 line icons drawn with currentColor (+ badge.svg, a dot)
 ICON_NAMES = ("model", "solution", "results", "benchmark", "experimental", "verified", "known_difference", "expected_failure",
-              "theory", "solve", "image", "core")
+              "theory", "solve", "image", "core", "overview", "fea", "reset", "idea", "values", "reliability", "slopes")
 ICON_SIZES = (16, 32)                               # 32 px keeps them sharp on scaled screens (150%, 200%)
 
 @dataclass(frozen=True)
@@ -68,22 +67,23 @@ class Theme:
     toolbar: str             # background of the mode toolbar
     radius: int              # blocks and panels
     button_radius: int
+    card: str = manim.CARD   # a raised card: the laboratories, the fundamentals cards
 
-THEME = Theme(                                         # the 3Blue1Brown screen
-    name="manim", window="#161616", surface=manim.BACKGROUND, raised="#262626", border="#333333",
-    text=manim.WHITE, prose="#dcdcdc", muted="#9a9a9a", disabled="#5e5e5e", heading="#ffffff",
-    accent=manim.BLUE, on_accent="#111111", highlight="#21343a",
-    bar_current="#3a3a3a", bar_done="#2e2e2e", bar_locked="#1a1a1a", bar_text=manim.WHITE, bar_locked_text="#717171",
-    primary=manim.BLUE, primary_hover="#7fd3e6", primary_text="#111111", primary_disabled="#333333",
-    primary_disabled_text="#7a7a7a", progress=manim.BLUE, tooltip="#2a2a2a", tooltip_text=manim.WHITE,
-    ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, brand=manim.GOLD, toolbar="#161616", radius=6,
+THEME = Theme(                                         # charcoal and cyan
+    name="charcoal", window="#14171A", surface=manim.BACKGROUND, raised="#24292E", border="#2D343A",
+    text=manim.WHITE, prose="#D5DADE", muted="#949DA6", disabled="#5A6168", heading="#F5F7F9",
+    accent=manim.BLUE, on_accent="#0E1418", highlight="#17323B",
+    bar_current="#353C43", bar_done="#2A3036", bar_locked="#16191C", bar_text=manim.WHITE, bar_locked_text="#6E767E",
+    primary=manim.BLUE, primary_hover="#7fd3e6", primary_text="#0E1418", primary_disabled="#2D343A",
+    primary_disabled_text="#78808A", progress=manim.BLUE, tooltip="#262B30", tooltip_text=manim.WHITE,
+    ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, brand=manim.GOLD, toolbar="#14171A", radius=8,
     button_radius=6, failure=manim.MAROON)
 
 CODE_COLORS = {"background": "#1E1E1E", "default": "#D4D4D4", "keyword": "#569CD6", "control": "#C586C0",
                "function": "#DCDCAA", "class": "#4EC9B0", "variable": "#9CDCFE", "number": "#B5CEA8",
                "string": "#CE9178", "comment": "#6A9955", "line": "#2a3a40"}   # VS Code's Dark+ (Pylance's semantic colours)
 
-HEADING_FONT = "Bahnschrift"          # DIN 1451 technical lettering (Windows 10 and later); Qt falls back if missing
+HEADING_FONT = "Segoe UI"             # the system face of Windows: headings by weight and size, not by another face
 NUMBER_FONT = "Cambria"               # the digits of results and book tables
 PROSE_FONT = "Cambria"                # the explanations: a serif made for reading on screen, beside Computer Modern
 
@@ -167,7 +167,7 @@ QToolButton#StepperButton {{ color: {t.text}; background: {t.raised}; border: 1p
 QToolButton#StepperButton:disabled {{ color: {t.disabled}; }}
 QLabel#StepperPosition {{ color: {t.muted}; }}
 QWidget#CoreView, QWidget#CoreBody {{ background: {t.surface}; }}
-QLabel#CoreTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 20pt; font-weight: 300; }}
+QLabel#CoreTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 20pt; font-weight: 600; }}
 QLabel#CoreItemTitle {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
 QLabel#CoreOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 10pt; }}
 QLabel#CoreGoal {{ color: {t.heading}; font-family: "{PROSE_FONT}"; font-size: 12pt; font-style: italic; }}
@@ -202,6 +202,96 @@ QTabWidget::pane {{ border: none; border-top: 1px solid {t.border}; }}
 QTabBar::tab {{ color: {t.muted}; background: transparent; padding: 4px 12px; border: none; border-bottom: 2px solid transparent;
                 font-family: "{HEADING_FONT}"; font-size: 10pt; }}
 QTabBar::tab:selected {{ color: {t.accent}; border-bottom-color: {t.accent}; font-weight: 600; }}
+""" + redesign_sheet(t)
+
+def redesign_sheet(t: Theme) -> str:
+    """The pages of a redesigned chapter (gui/page_views.py) and their laboratories (gui/lab_views.py)."""
+    return f"""
+QScrollArea#PageScroll, QWidget#PageBody {{ background: {t.surface}; border: none; }}
+QLabel#PageOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 9pt; font-weight: 600; }}
+QLabel#PageTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 22pt; font-weight: 600; }}
+QLabel#PageLead {{ color: {t.prose}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; }}
+QLabel#PageProse {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
+QLabel#SectionLabel {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
+QLabel#SectionStep {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 8.5pt; font-weight: 600; }}
+QLabel#SectionHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 15pt; font-weight: 600; }}
+QFrame#LabCard {{ background: {t.card}; border: 1px solid {t.border}; border-radius: 10px; }}
+QFrame#LabCard QWidget#LabView, QFrame#LabCard QWidget#LabControl, QFrame#LabCard QLabel {{ background: transparent; border: none; }}
+QLabel#LabTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 13pt; font-weight: 600; }}
+QLabel#LabQuestion {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10.5pt; }}
+QLabel#LabControlLabel {{ color: {t.muted}; font-size: 9.5pt; }}
+QLabel#LabValue {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 11pt; min-width: 48px; }}
+QSlider#LabSlider {{ min-height: 20px; }}
+QSlider#LabSlider::groove:horizontal {{ height: 4px; background: {t.border}; border: none; border-radius: 2px; }}
+QSlider#LabSlider::sub-page:horizontal {{ height: 4px; background: {t.accent}; border-radius: 2px; }}
+QSlider#LabSlider::add-page:horizontal {{ height: 4px; background: {t.border}; border-radius: 2px; }}
+QSlider#LabSlider::handle:horizontal {{ background: {t.heading}; width: 14px; height: 14px; margin: -5px 0px; border-radius: 7px; }}
+QSlider#LabSlider::handle:horizontal:hover {{ background: {t.accent}; }}
+QSlider#LabSliderQuiet {{ min-height: 16px; }}
+QSlider#LabSliderQuiet::groove:horizontal {{ height: 2px; background: {t.border}; border: none; border-radius: 1px; }}
+QSlider#LabSliderQuiet::sub-page:horizontal {{ height: 2px; background: {t.muted}; border-radius: 1px; }}
+QSlider#LabSliderQuiet::add-page:horizontal {{ height: 2px; background: {t.border}; border-radius: 1px; }}
+QSlider#LabSliderQuiet::handle:horizontal {{ background: {t.muted}; width: 9px; height: 9px; margin: -4px 0px; border-radius: 4px; }}
+QSlider#LabSliderQuiet::handle:horizontal:hover {{ background: {t.accent}; }}
+QLabel#LabValueQuiet {{ color: {t.muted}; font-family: "{NUMBER_FONT}"; font-size: 9.5pt; min-width: 44px; }}
+QPushButton#Segment {{ padding: 5px 12px; color: {t.muted}; background: transparent; border: 1px solid {t.border}; border-radius: 0px;
+                       font-size: 9.5pt; }}
+QPushButton#Segment[position="first"] {{ border-top-left-radius: 6px; border-bottom-left-radius: 6px; }}
+QPushButton#Segment[position="last"] {{ border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-left: none; }}
+QPushButton#Segment[position="middle"] {{ border-left: none; }}
+QPushButton#Segment[position="only"] {{ border-radius: 6px; }}
+QPushButton#Segment:hover {{ color: {t.text}; background: {t.highlight}; }}
+QPushButton#Segment:checked {{ color: {t.on_accent}; background: {t.accent}; border-color: {t.accent}; font-weight: 600; }}
+QPushButton#Segment:focus, QPushButton#Quiet:focus, QPushButton#PlotAction:focus {{ border-color: {t.accent}; }}
+QCheckBox#LabCheck {{ color: {t.text}; spacing: 7px; }}
+QCheckBox#LabCheck::indicator {{ width: 14px; height: 14px; border: 1px solid {t.muted}; border-radius: 3px; background: transparent; }}
+QCheckBox#LabCheck::indicator:checked {{ background: {t.accent}; border-color: {t.accent}; }}
+QCheckBox#LabCheck:focus {{ color: {t.accent}; }}
+QPushButton#Quiet {{ color: {t.muted}; background: transparent; border: 1px solid transparent; padding: 4px 8px; }}
+QPushButton#Quiet:hover {{ color: {t.text}; background: {t.highlight}; }}
+QPushButton#Quiet:checked {{ color: {t.accent}; }}
+QLabel#LabAlert {{ color: {t.warning}; background: #2C2416; border: 1px solid #5A4421; border-radius: 5px; padding: 3px 9px; font-size: 9pt; }}
+QLabel#LabTitle, QLabel#LabQuestion {{ padding: 0px; }}
+QPushButton#PlotAction {{ color: {t.text}; background: transparent; border: 1px solid {t.border}; border-radius: 5px; padding: 3px 10px;
+                          font-size: 9pt; }}
+QPushButton#PlotAction:hover {{ border-color: {t.accent}; color: {t.accent}; }}
+QPushButton#PlotAction:checked {{ color: {t.accent}; border-color: {t.accent}; background: {t.highlight}; }}
+QPushButton#PlotAction:disabled {{ color: {t.disabled}; border-color: {t.border}; }}
+QFrame#LabStrip {{ border: none; border-top: 1px solid {t.border}; }}
+QFrame#StripRule {{ color: {t.border}; background: {t.border}; max-width: 1px; border: none; }}
+QLabel#MetricTitle {{ color: {t.muted}; font-size: 8.5pt; font-weight: 600; }}
+QLabel#MetricValue {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 13pt; }}
+QLabel#MetricValue[kind="accent"] {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 11pt; font-weight: 600; }}
+QLabel#MetricValue[kind="error"] {{ color: {t.error}; font-size: 17pt; font-weight: 600; }}
+QLabel#MetricValue[kind="ok"] {{ color: {t.ok}; }}
+QLabel#LabNote {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 11.5pt; font-style: italic; }}
+QLabel#LabCaption {{ color: {t.muted}; font-size: 8.5pt; }}
+QFrame#FundamentalCard {{ background: {t.card}; border: 1px solid {t.border}; border-radius: 10px; }}
+QFrame#FundamentalCard:hover, QFrame#FundamentalCard:focus {{ border-color: {t.accent}; }}
+QFrame#FundamentalCard QLabel {{ background: transparent; border: none; }}
+QLabel#CardNumber {{ color: {t.muted}; font-family: "{NUMBER_FONT}"; font-size: 11pt; }}
+QLabel#CardTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
+QLabel#CardText {{ color: {t.muted}; font-size: 9.5pt; }}
+QLabel#CardArrow {{ color: {t.accent}; font-size: 14pt; }}
+QPushButton#FeaLink, QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
+                                                                       padding: 4px 2px; text-align: left; font-size: 10pt; }}
+QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.primary_hover}; }}
+QPushButton#FeaLink:focus, QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
+QPushButton#CodeLink {{ font-family: Consolas; }}
+QFrame#PageFooter {{ border: none; border-top: 1px solid {t.border}; }}
+QToolButton#Expander {{ color: {t.text}; background: transparent; border: none; padding: 4px 0px; font-family: "{HEADING_FONT}";
+                        font-size: 11pt; font-weight: 600; }}
+QToolButton#Expander:hover, QToolButton#Expander:focus {{ color: {t.accent}; }}
+QWidget#ExpandBody {{ border-left: 2px solid {t.border}; }}
+QFrame#Aside {{ background: {t.card}; border: 1px solid {t.border}; border-left: 3px solid {t.accent}; border-radius: 6px; }}
+QFrame#Aside[kind="caution"] {{ border-left-color: {t.warning}; }}
+QFrame#Aside[kind="bridge"] {{ border-left-color: {manim.PURPLE}; }}
+QFrame#Aside QLabel {{ background: transparent; border: none; }}
+QLabel#AsideTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
+QLabel#Bullet {{ color: {t.accent}; font-size: 12pt; }}
+QLabel#ChainStep {{ color: {t.text}; background: {t.card}; border: 1px solid {t.border}; border-radius: 8px; padding: 8px 10px;
+                    font-family: "{HEADING_FONT}"; font-size: 9.5pt; }}
+QLabel#ChainArrow {{ color: {t.accent}; font-size: 13pt; }}
 """
 
 def palette(t: Theme) -> QPalette:

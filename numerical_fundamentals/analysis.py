@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from numerical_fundamentals import integration, interpolation, linear_systems
+from numerical_fundamentals import integration, linear_systems
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
 from numerical_fundamentals.convergence import STARTING_POINTS, errors, method_order
 from numerical_fundamentals.expressions import parse
@@ -163,7 +163,7 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
     spec = read_chapter(chapter, root).get("compare")
     if not spec:
         return ()
-    builders = {2: _compare_roots, 3: _compare_linear, 4: _compare_least_squares, 5: _compare_interpolation,
+    builders = {2: _compare_roots, 3: _compare_linear, 4: _compare_least_squares,
                 6: _compare_integration, 7: _compare_ode}
     return builders[chapter](spec)
 
@@ -324,49 +324,6 @@ def _least_squares_conditioning(spec: dict) -> CompareView:
     return CompareView("conditioning", get_text("compare.ls.title"), "lines", get_text("compare.ls.degree"),
                        r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
                        note=get_text("compare.ls.note", a=spec["interval"][0], b=spec["interval"][1]))
-
-# ------------------------------------------------------------------------------
-# Chapter 5
-# ------------------------------------------------------------------------------
-def piecewise_interpolant(nodes, values, degree: int) -> Callable[[float], float]:
-    """The finite element interpolant: consecutive groups of degree + 1 nodes (sharing their end nodes) each carry
-    their own Lagrange polynomial, P1 (linear) or P2 (quadratic) elements."""
-    if (len(nodes) - 1) % degree:
-        raise ValueError(f"{len(nodes)} nodes do not split into elements of degree {degree}")
-    elements = [(nodes[k + degree], nodes[k:k + degree + 1], values[k:k + degree + 1]) for k in range(0, len(nodes) - 1, degree)]
-
-    def p(x: float) -> float:
-        for high, element_nodes, element_values in elements:
-            if x <= high:
-                return interpolation.lagrange(element_nodes, element_values, x)
-        return interpolation.lagrange(elements[-1][1], elements[-1][2], x)
-    return p
-
-def _compare_interpolation(spec: dict) -> tuple[CompareView, ...]:
-    return tuple(_interpolation_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
-
-def _interpolation_convergence(spec: dict) -> CompareView:
-    """Maximum error on the interval against the number of nodes: one global polynomial through equally spaced
-    nodes, against the piecewise linear (P1) and quadratic (P2) interpolants of finite elements on the same nodes."""
-    f = parse(spec["f"], ("x",))
-    low, high = (number(v) for v in spec["interval"])
-    grid = [low + (high - low) * k / 1000 for k in range(1001)]
-    exact = [f.value_at(x) for x in grid]
-    builders = {get_text("compare.interp.polynomial"): lambda xs, ys: (lambda x: interpolation.lagrange(xs, ys, x)),
-                get_text("compare.interp.p1"): lambda xs, ys: piecewise_interpolant(xs, ys, 1),
-                get_text("compare.interp.p2"): lambda xs, ys: piecewise_interpolant(xs, ys, 2)}
-    series = []
-    for label, build in builders.items():
-        xs_plot, ys_plot = [], []
-        for n in spec["nodes"]:
-            nodes = [low + (high - low) * k / (int(n) - 1) for k in range(int(n))]
-            p = build(nodes, [f.value_at(x) for x in nodes])
-            xs_plot.append(float(n))
-            ys_plot.append(max(abs(e - p(x)) for x, e in zip(grid, exact, strict=True)))
-        series.append(Series(label, tuple(xs_plot), tuple(ys_plot)))
-    return CompareView("convergence", get_text("compare.interp.title"), "lines", get_text("compare.interp.x"),
-                       r"$\max_I |f(x) - p(x)|$", True, tuple(series),
-                       note=get_text("compare.interp.note", f=spec["f"], a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------
 # Chapter 6

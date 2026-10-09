@@ -4,7 +4,8 @@
 #                               Title: core.py
 # ==============================================================================
 """
-The Overview card of each chapter: one block per topic, in the order of
+The Overview card of each chapter not yet redesigned (a redesigned chapter has its
+pages in gui/chapter_pages.py instead): one block per topic, in the order of
 chapter.toml (a headline, why the topic exists, its idea told as its picture
 shows it, a formula that completes the picture's own), where the chapter is at work inside a finite element solver
 (in general terms), and the bridge to Quarteroni, Numerical Models for
@@ -144,36 +145,6 @@ CORE_CARDS = {
         "points fitted by a field known at the nodes."),
         ("Quarteroni 4.1: the Galerkin approximation as an orthogonal projection in the energy norm; 10.2.1: the Legendre "
          "series and its coefficients.",)),
-    5: CoreCard(5, "Interpolation", (
-        CoreItem("polynomial", "One polynomial through the points",
-                 "Rebuild a function between the points where it is known: the idea behind every shape function.",
-                 (r"$p \in P_n,\ p(x_i) = y_i\ \Rightarrow\ p\ \mathrm{exists\ and\ is\ unique}$",),
-                 "Through n + 1 points passes exactly one polynomial of degree n. Lagrange writes it as the sum of the "
-                 "values, each weighting a basis polynomial Lᵢ that is 1 at its own node and 0 at the others; these Lᵢ "
-                 "are the shape functions of a finite element.",
-                 leads_to="Integrating the basis Lᵢ gives the weights of a quadrature rule (chapter 5)."),
-        CoreItem("interpolation_error", "Small spacing, not high degree",
-                 "Know when an interpolant can be trusted, and why a mesh is refined rather than its degree raised.",
-                 (r"$|E(x)| = O(h^{n+1})$",),
-                 "The error is the next Taylor term times the product of the distances to the nodes, so it shrinks like "
-                 "h^(n+1) as the spacing h shrinks. Raising the degree on equally spaced nodes does the opposite near "
-                 "the ends: the polynomial oscillates wildly (Runge's example, in the picture).",
-                 leads_to="Which nodes make ω(x) orthogonal to every polynomial of lower degree? The roots of Legendre (chapter 5)."),
-        CoreItem("hermite", "Match the values and the slopes",
-                 "Interpolate when slopes matter as much as values, like the rotations of a beam.",
-                 (r"$2\ \mathrm{nodes} \times (y,\ y') = 4\ \mathrm{conditions} \;\Rightarrow\; p \in P_3$",),
-                 "Ask the polynomial to match the slope at each node as well as the value: two nodes give four "
-                 "conditions, so a cubic. Neighbouring pieces then join without a kink, which is what a beam element "
-                 "needs between its displacements and rotations.",
-                 leads_to="Values and slopes at n nodes reach degree 2n − 1, the degree of Gauss's rule."),
-    ), ("Shape functions are interpolation: inside an element u(r) = Σ Nᵢ(r) uᵢ, with Nᵢ the Lagrange polynomials of "
-        "the element's nodes (Nᵢ(rⱼ) = δᵢⱼ: a nodal value is the displacement of that node).",
-        "Elements that carry slopes as unknowns (beams, plates) use Hermite interpolation: their shape functions solve a "
-        "Vandermonde system with derivative rows, as in this chapter.",
-        "Refining the mesh is choosing small h with low degree, the piecewise interpolants of Compare; the error "
-        "estimate ‖u − u_h‖ ≤ C h^(p+1) is the interpolation error (4.2) carried to the finite element solution."),
-        ("Quarteroni 4.3.4: the interpolation operator Π_h and its error estimate, the core of the a priori error "
-         "estimates of the finite element method (Céa's lemma: the Galerkin solution is as good as the interpolant).",)),
     6: CoreCard(6, "Numerical integration", (
         CoreItem("newton_cotes", "Integrate the interpolant",
                  "Compute an integral when f has no antiderivative, or is known only at points.",

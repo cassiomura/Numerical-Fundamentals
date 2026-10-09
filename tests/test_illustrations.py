@@ -8,10 +8,12 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from numerical_fundamentals.cases import CHAPTERS, load_topics
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import METHOD_CODE, python_tokens, readable_source
 from numerical_fundamentals.illustrations import ILLUSTRATIONS, draw_illustration
 
-ALL_TOPICS = [topic.name for chapter in CHAPTERS for topic in load_topics(chapter)]
+# a redesigned chapter's topics are pages with their own laboratories, not still pictures (tests/test_labs.py)
+ALL_TOPICS = [topic.name for chapter in CHAPTERS if chapter not in CHAPTER_DESIGNS for topic in load_topics(chapter)]
 
 def test_every_topic_has_a_picture_planned_ones_too():
     assert set(ILLUSTRATIONS) == set(ALL_TOPICS)

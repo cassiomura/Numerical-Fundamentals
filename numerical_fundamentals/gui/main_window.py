@@ -12,6 +12,12 @@ example and Run, then the figure, the book's table and the result), or the
 Compare views; on the right, opened by a "?", the details
 panel (theory, code or note). The window only presents: everything is computed
 by analysis.py, the same functions the tests and scripts use.
+
+A redesigned chapter (gui/chapter_pages.CHAPTER_DESIGNS) shows instead its new
+pages (gui/page_views.py): the Overview with the dominant laboratory and the
+fundamentals cards, each fundamentals page, and its "FEA application" page; the
+column groups them. The state of every laboratory (and the scroll of each page)
+is kept while the reader moves between pages and languages.
 """
 import sys
 from pathlib import Path
@@ -28,20 +34,22 @@ from numerical_fundamentals.analysis import compare_chapter, run_case
 from numerical_fundamentals.cases import CASES_DIR, CHAPTERS, Case, Topic, load_cases, load_topics, read_chapter
 from numerical_fundamentals.figures import draw_case_view, draw_compare_view, step_count, views
 from numerical_fundamentals.gui import style
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, FEA
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.gui.explorer_views import explorer_for
 from numerical_fundamentals.gui.equations import equation_numbers, method_equations, problem_equations, result_equations
 from numerical_fundamentals.gui.summaries import bound_lines, hypothesis_lines, result_digits, result_lines
 from numerical_fundamentals.gui.localize import (case_source, case_title, chapter_heading, chapter_title, code_of, core_card_of,
-                                                 core_item_of, equation_of, method_title, note_of, theory_of, topic_of)
+                                                 core_item_of, equation_of, method_title, note_of, page_text, theory_of, topic_of)
+from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
 from numerical_fundamentals.gui.widgets import (TOPIC_PICTURE_SIZE, BookTable, CaseBox, CoreView, DetailsPanel, EquationRow,
                                                 Illustration, NoteBadge, PlotCanvas, PrincipleBlock, SectionHeading, Stepper,
                                                 TopicList, ViewTitleBar, clear_layout, formula_label, prose_label, repolish)
 from numerical_fundamentals.i18n import LANGUAGES, get_text
 from numerical_fundamentals.illustrations import ILLUSTRATIONS
 
-PAGE_OVERVIEW, PAGE_TOPIC, PAGE_COMPARE = 0, 1, 2
+PAGE_OVERVIEW, PAGE_TOPIC, PAGE_COMPARE, PAGE_DESIGN = 0, 1, 2, 3
 OUTPUT_PLACEHOLDER, OUTPUT_RESULT, OUTPUT_EXPLORER = 0, 1, 2
 TOPIC_LIST_WIDTH = 250
 TOPIC_WIDTH = 1180             # pixels: the topic page's centred column (the Overview's is OVERVIEW_WIDTH)
@@ -62,6 +70,11 @@ class MainWindow(QMainWindow):
         self.case: Case | None = None
         self.result, self.step = None, 0
         self.compare_cache: dict[int, tuple] = {}
+        self.design = None                              # the chapter's new pages, when it has been redesigned
+        self.page_view = None                           # the redesigned page on screen (OverviewView or DocumentView)
+        self.page_key: str | None = None                # "<chapter>.<page>" of that page
+        self.lab_states: dict[str, dict] = {}           # "<chapter>.<page>" -> {lab key: snapshot}: kept between visits
+        self.scroll_states: dict[str, int] = {}
         saved = self.settings.value(LANGUAGE_SETTING, i18n.DEFAULT_LANGUAGE)
         i18n.set_language(saved if saved in LANGUAGES else i18n.DEFAULT_LANGUAGE)       # English until the reader chooses
         self.setWindowTitle(f"Numerical Fundamentals {__version__}")
@@ -109,7 +122,10 @@ class MainWindow(QMainWindow):
         self.core_view = CoreView()
         self.core_view.topic_requested.connect(self.topic_list.select)
         self.compare_tabs = QTabWidget()
-        for page in (self.core_view, self.build_topic_page(), self.compare_tabs):
+        self.design_holder = QWidget()                 # the redesigned page on screen, rebuilt at each visit
+        self.design_layout = QVBoxLayout(self.design_holder)
+        self.design_layout.setContentsMargins(0, 0, 0, 0)
+        for page in (self.core_view, self.build_topic_page(), self.compare_tabs, self.design_holder):
             self.stack.addWidget(page)
         self.log_view = QPlainTextEdit(readOnly=True)
         self.log_view.setMaximumHeight(90)
@@ -289,9 +305,12 @@ class MainWindow(QMainWindow):
             return
         i18n.set_language(language)
         self.settings.setValue(LANGUAGE_SETTING, language)
+        self.language_box.setCurrentIndex(self.language_box.findData(language))
         self.compare_cache.clear()
         self.retranslate_static()
         entry = self.topic_list.key(self.topic_list.currentItem()) or TopicList.OVERVIEW
+        self.save_page_state()
+        self.page_view = None                          # its state is kept: the page comes back in the new language
         case = self.case
         self.select_chapter(self.chapter, entry)
         if case is not None and self.topic is not None:
@@ -318,22 +337,66 @@ class MainWindow(QMainWindow):
         has_compare = bool(read_chapter(chapter, self.cases_root).get("compare"))
         self.topic, self.case, self.result = None, None, None
         self.details.hide()
-        self.topic_list.fill(chapter_heading(chapter), self.topics, has_compare)
+        self.design = CHAPTER_DESIGNS.get(chapter)
+        self.view_title.setVisible(self.design is None)     # a redesigned page carries its own header
+        if self.design is None:
+            self.topic_list.fill(chapter_heading(chapter), self.topics, has_compare)
+            self.status_hint.setText(get_text("status.hint"))
+        else:
+            pages = [(page.name, page_text(f"page.{chapter}.{page.name}.title", page.title),
+                      page_text(f"page.{chapter}.{page.name}.question", page.question)) for page in self.design.fundamentals]
+            fea = self.design.page(FEA)
+            self.topic_list.fill_design(get_text("chapter.short_heading", label=CHAPTERS[chapter].label), pages,
+                                        page_text(f"page.{chapter}.{FEA}.title", fea.title))
+            self.status_hint.setText(get_text("status.hint_lab"))
         self.topic_list.select(entry)
 
     def on_entry(self, key: str | None) -> None:
         if key is None:
             return
+        self.save_page_state()
         self.details.hide()
         self.mark_open_help()
         clear_layout(self.explorer_layout)            # an explorer belongs to the example open, rebuilt on the next one
         self.explorer = None
-        if key == TopicList.OVERVIEW:
+        if self.design is not None:
+            self.show_design_page(key)
+        elif key == TopicList.OVERVIEW:
             self.show_overview()
         elif key == TopicList.COMPARE:
             self.show_compare()
         else:
             self.open_topic(next(t for t in self.topics if t.name == key))
+
+    # ------------------------------------------------------------ redesigned chapters
+    def save_page_state(self) -> None:
+        """Keep the laboratories of the page on screen (their settings, Details open or not) and its scroll."""
+        if self.page_view is None or self.page_key is None:
+            return
+        self.lab_states.setdefault(self.page_key, {}).update(self.page_view.snapshots())
+        self.scroll_states[self.page_key] = self.page_view.verticalScrollBar().value()
+
+    def show_design_page(self, key: str) -> None:
+        """The Overview, a fundamentals page or the FEA page of a redesigned chapter, with the state it was left in."""
+        self.topic, self.case, self.result = None, None, None
+        self.page_key = f"{self.chapter}.{key}"
+        snapshots = self.lab_states.get(self.page_key, {})
+        clear_layout(self.design_layout)
+        if key == TopicList.OVERVIEW:
+            view = OverviewView(self.design, snapshots)
+        else:
+            view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text)
+            view.code_requested.connect(self.show_page_code)
+        view.page_requested.connect(self.topic_list.select)
+        self.page_view = view
+        self.design_layout.addWidget(view)
+        self.stack.setCurrentIndex(PAGE_DESIGN)
+        scroll = self.scroll_states.get(self.page_key, 0)
+        QTimer.singleShot(0, lambda: view.verticalScrollBar().setValue(scroll))
+
+    def show_page_code(self, topic: str, title: str) -> None:
+        """The readable cores of a page (code_notes.TOPIC_CODE) in the Details panel."""
+        self.details.show_code(code_of("", topic), title, style.CODE_COLORS["line"])
 
     def show_overview(self) -> None:
         self.topic, self.case, self.result = None, None, None
@@ -586,6 +649,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.stepper.timer.stop()
+        self.save_page_state()
         super().closeEvent(event)
 
 def run_application() -> int:

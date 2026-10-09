@@ -23,7 +23,7 @@ from matplotlib.patches import FancyArrowPatch, Polygon
 
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.integration import legendre, legendre_rule
-from numerical_fundamentals.interpolation import horner, lagrange, lagrange_basis, vandermonde
+from numerical_fundamentals.interpolation import lagrange
 from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
 from numerical_fundamentals.linear_systems import condition_number
 from numerical_fundamentals.ode import euler
@@ -223,48 +223,6 @@ def _orthogonal_basis(ax) -> None:
     p1 = (f @ g1) * g1
     _label(ax, p1[0] + 0.05, p1[1] - 0.3, r"$a_1 g_1$", GOLD, 12)
 
-# ------------------------------------------------------------------------------ interpolation
-def _polynomial(ax) -> None:
-    nodes, values = [0.0, 1.0, 2.2, 3.2], [1.0, 2.4, 1.2, 2.2]
-    _plane(ax, (-0.3, 3.5), (-1.1, 3.3))
-    xs = np.linspace(-0.15, 3.35, 300)
-    colors = (TEAL, GOLD, PURPLE, RED)
-    for i in range(len(nodes)):
-        ax.plot(xs, [values[i] * lagrange_basis(nodes, i, x) for x in xs], color=colors[i], lw=1.1, alpha=0.75)
-    ax.plot(xs, [lagrange(nodes, values, x) for x in xs], color=BLUE, lw=2.8)
-    for x, y in zip(nodes, values, strict=True):
-        _dot(ax, x, y, YELLOW, 8)
-    _label(ax, 3.4, 3.0, r"$p(x)$", BLUE, 13, ha="right")
-    _label(ax, 3.4, -0.9, r"$y_i\,L_i(x)$", GREY, 12, ha="right")
-
-def _interpolation_error(ax) -> None:
-    def f(x):
-        return 1 / (1 + 25 * x * x)
-    nodes = [-1 + 0.2 * i for i in range(11)]
-    values = [f(x) for x in nodes]
-    _plane(ax, (-1.1, 1.1), (-0.6, 2.1))
-    xs = np.linspace(-1, 1, 500)
-    ax.plot(xs, [f(x) for x in xs], color=BLUE, lw=2.6)
-    ax.plot(xs, [lagrange(nodes, values, x) for x in xs], color=RED, lw=1.8, ls=(0, (5, 2)))
-    for x, y in zip(nodes, values, strict=True):
-        _dot(ax, x, y, YELLOW, 6)
-    _label(ax, 0.1, 1.0, r"$f(x) = \frac{1}{1 + 25x^2}$", BLUE, 12)
-    _label(ax, -0.62, 1.8, r"$p_{10}(x)$", RED, 12)
-
-def _hermite(ax) -> None:
-    nodes, values, slopes = [0.0, 1.0], [0.2, 1.0], [2.5, -1.5]
-    a = vandermonde(nodes, values, slopes)
-    _plane(ax, (-0.25, 1.25), (-0.3, 1.6))
-    xs = np.linspace(-0.1, 1.1, 200)
-    ax.plot(xs, [horner(a, x) for x in xs], color=BLUE, lw=2.6)
-    for x, y, slope in zip(nodes, values, slopes, strict=True):
-        dx = 0.14 / math.hypot(1, slope)
-        ax.plot([x - dx, x + dx], [y - slope * dx, y + slope * dx], color=GOLD, lw=3)
-        _dot(ax, x, y, YELLOW, 8)
-    _label(ax, 0.08, 0.05, r"$p'(x_0) = y'_0$", GOLD, 12)
-    _label(ax, 0.95, 1.2, r"$p'(x_1) = y'_1$", GOLD, 12, ha="right")
-
-# ------------------------------------------------------------------------------ integration
 def _integrand(x):
     return 1.2 + 0.6 * math.sin(1.4 * x) + 0.25 * x
 
@@ -374,12 +332,6 @@ ILLUSTRATIONS = {
     "discrete": Illustration("Minimize the squared residuals", r"$\min_a\ \sum_i\, \left(y_i - g(x_i)\right)^2$", _discrete),
     "continuous": Illustration("Minimize the squared gap", r"$\min_a\ \int_a^b \left(f(x) - g(x)\right)^2\,dx$", _continuous),
     "orthogonal_basis": Illustration("Project on each direction", r"$a_k = \dfrac{(f, g_k)}{(g_k, g_k)}$", _orthogonal_basis),
-    "polynomial": Illustration("One polynomial through the points", r"$p(x) = \sum_i y_i\,L_i(x),\qquad L_i(x_j) = \delta_{ij}$",
-                               _polynomial),
-    "interpolation_error": Illustration("High degree, equal spacing: Runge",
-                                        r"$|f(x) - p(x)| \leq \dfrac{\max|f^{(n+1)}|}{(n+1)!}\,\prod_i |x - x_i|$",
-                                        _interpolation_error),
-    "hermite": Illustration("Match the values and the slopes", r"$p(x_i) = y_i,\qquad p'(x_i) = y'_i$", _hermite),
     "newton_cotes": Illustration("Integrate the interpolant",
                                  r"$\int_a^b f \approx \sum_i w_i\,f(x_i),\qquad w_i = \int_a^b L_i(x)\,dx$", _newton_cotes),
     "legendre": Illustration("Orthogonal polynomials and their roots",

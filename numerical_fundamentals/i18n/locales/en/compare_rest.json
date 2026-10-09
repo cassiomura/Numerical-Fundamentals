@@ -1,10 +1,4 @@
 {
-  "compare.interp.polynomial": "One polynomial (degree n − 1)",
-  "compare.interp.p1": "Piecewise linear, P1",
-  "compare.interp.p2": "Piecewise quadratic, P2",
-  "compare.interp.title": "Maximum error against the number of nodes",
-  "compare.interp.x": "nodes",
-  "compare.interp.note": "f(x) = {f} on [{a}, {b}], equally spaced nodes. The single polynomial diverges (Runge); the finite element interpolants converge like h² (P1) and h³ (P2): the error estimate of the method, ‖u − u_h‖ ≤ C h^(p+1).",
   "compare.int.title": "Error against the evaluations of f",
   "compare.int.x": "evaluations of f",
   "compare.int.note": "The integral of {f} over [{a}, {b}]. Trapezoids lose a factor 4 when n doubles (h²), Simpson 16 (h⁴); Gauss-Legendre, exact to degree 2n − 1, reaches the double precision with a handful of points.",

@@ -11,5 +11,5 @@ f = "sin(x)"
 name = "vandermonde"
 [note]
 kind = "verified"
-summary = "Beyond the book: sin x and its derivative at 0 and π/2 (four conditions) give a cubic; at π/4 it gives 0.69635 against sin(π/4) = 0.70711, an error of 0.011."
-details = ["Each slope adds the row p'(xᵢ) = a₁ + 2a₂xᵢ + 3a₃xᵢ² to the Vandermonde system: two points count as four conditions, and the error formula takes (x − xᵢ)² for each doubled node.", "Matching slopes as well as values makes the interpolant continuously differentiable from one interval to the next: the cubic Hermite interpolant is the standard choice when the derivative is an unknown of the problem too."]
+summary = "Beyond the book: sin x and its derivative at 0 and π/2 (four conditions) give a cubic; at π/4 it gives 0.69635 against sin(π/4) = 0.70711, an error of 0.011. The cubic Hermite basis gives the same cubic: it is unique."
+details = ["Each slope adds the row p'(xᵢ) = a₁ + 2a₂xᵢ + 3a₃xᵢ² to the Vandermonde system: two points count as four conditions, and the error formula takes (x − xᵢ)² for each doubled node.", "Pieces that share the value and the slope at their common node join with a continuous first derivative (C¹); their second derivatives may still differ there."]

@@ -9,6 +9,7 @@ pytest.importorskip("PySide6")
 
 from numerical_fundamentals.cases import CHAPTERS, load_topics
 from numerical_fundamentals.gui import style
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.core import CORE_CARDS
 from numerical_fundamentals.results import Column, IterationTable
 
@@ -88,8 +89,11 @@ def test_the_column_lists_overview_topics_and_compare(window):
     assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(3)]
 
 def test_every_example_of_every_topic_opens_its_interactive_view(window):
+    from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
     from numerical_fundamentals.gui.main_window import OUTPUT_EXPLORER, PAGE_TOPIC
     for chapter in CHAPTERS:
+        if chapter in CHAPTER_DESIGNS:                    # its pages: test_a_redesigned_chapter_* below
+            continue
         window.select_chapter(chapter)
         for topic in window.topics:
             window.topic_list.select(topic.name)
@@ -278,7 +282,7 @@ def test_the_topic_and_the_variant_stay_when_the_language_changes(window):
     assert "Linhas que somam zero" in window.view_title.subtitle.text()
     assert window.explorer is not None and "solução única" in window.explorer.note.text()      # the note of the explorer, in Portuguese
 
-@pytest.mark.parametrize("chapter", TRANSLATED_CHAPTERS)
+@pytest.mark.parametrize("chapter", [c for c in TRANSLATED_CHAPTERS if c not in CHAPTER_DESIGNS])
 def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter):
     """Every page, example, theory, code and note of the chapter: no key shown instead of a text, none of the English
     sentences of the interface left."""
@@ -318,7 +322,6 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
     (3, (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos"))),
     (2, (("fixed_point", "passos"), ("newton", "início"), ("newton_system", "iterada"))),
     (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
-    (5, (("polynomial", "nó"), ("interpolation_error", "nós"), ("hermite", "inclinação"))),
     (6, (("newton_cotes", "subintervalos"), ("legendre", "raiz"), ("gauss_legendre", "pontos"))),
     (7, (("euler", "passos"), ("runge_kutta", "passos")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
@@ -341,3 +344,115 @@ def test_the_picture_follows_the_language(qt_app):
     portuguese = illustration_pixmap("conditioning", 360, 270)
     assert english.toImage() != portuguese.toImage()
     assert _illustration_pixmap.cache_info().currsize >= 2
+
+
+# ------------------------------------------------------------------------------ a redesigned chapter (Interpolation)
+def _design_entries(window) -> list[str | None]:
+    return [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
+
+def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(window):
+    from numerical_fundamentals.gui.main_window import PAGE_DESIGN
+    from numerical_fundamentals.gui.page_views import OverviewView
+    from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(5)
+    keys = [k for k in _design_entries(window) if k]
+    assert keys == [TopicList.OVERVIEW, "polynomial", "interpolation_error", "hermite", TopicList.FEA]
+    texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert "FUNDAMENTALS" in texts and "01   Polynomial interpolation" in texts and "FEA application" in texts
+    assert "Separator" in [window.topic_list.item(r).data(0x0101) for r in range(window.topic_list.count())]
+    assert window.stack.currentIndex() == PAGE_DESIGN and isinstance(window.page_view, OverviewView)
+    assert window.view_title.isHidden() and window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
+    window.select_chapter(2)                                             # a chapter not redesigned keeps its pages
+    assert not window.view_title.isHidden() and TopicList.COMPARE in _design_entries(window)
+
+def test_the_overview_cards_and_the_fea_link_open_their_pages(window):
+    from numerical_fundamentals.gui.page_views import DocumentView
+    window.select_chapter(5)
+    cards = window.page_view.cards
+    assert [card.page for card in cards] == ["polynomial", "interpolation_error", "hermite"]
+    cards[1].clicked.emit(cards[1].page)
+    assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == "interpolation_error"
+    assert window.topic_list.key(window.topic_list.currentItem()) == "interpolation_error"
+    window.topic_list.select("overview")
+    window.page_view.fea_link.click()
+    assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"interpolation.shape", "interpolation.bar", "interpolation.beam"}
+
+def test_the_lab_opens_with_few_controls(window):
+    window.select_chapter(5)
+    view = window.page_view.labs["interpolation.overview"]
+    assert set(view.groups) == {"n", "strategy", "distribution"} and not view.checks
+    assert [b.text() for b in view.shortcuts["n"]] == ["5", "11", "21"]
+    assert view.sliders["n"].width() <= 64 and view.sliders["n"].objectName() == "LabSliderQuiet"   # small, after them
+    assert not view.groups["distribution"].isHidden()
+    view.choices["strategy"].button(1).click()                             # lines in pieces: no distribution to choose
+    assert view.groups["distribution"].isHidden() and view.state.strategy == "linear"
+
+def test_the_shortcuts_the_keyboard_and_the_scale(window):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
+    window.select_chapter(5)
+    view = window.page_view.labs["interpolation.overview"]
+    view.shortcuts["n"][2].click()                                         # 21 nodes
+    assert view.state.n == 21 and view.shortcuts["n"][2].isChecked() and not view.shortcuts["n"][0].isChecked()
+    assert not view.alert.isHidden() and "outside the window" in view.alert.text()
+    view.action_buttons["fit"].click()
+    assert view.state.custom and view.action_buttons["fit"].isChecked() and view.alert.isHidden()
+    QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
+    assert view.state.n == 20 and view.state.custom                       # the scale chosen stays
+    view.reset()
+    assert view.state.n == 5 and not view.state.custom and not view.action_buttons["fit"].isChecked()
+
+def test_the_state_of_a_lab_is_kept_between_pages_and_languages(window):
+    window.select_chapter(5)
+    view = window.page_view.labs["interpolation.overview"]
+    view.shortcuts["n"][1].click()                                         # 11 nodes
+    view.choices["distribution"].button(1).click()                         # Chebyshev
+    view.action_buttons["fit"].click()
+    window.topic_list.select("hermite")
+    window.page_view.labs["interpolation.hermite"].choices["mode"].button(1).click()
+    window.topic_list.select("overview")
+    view = window.page_view.labs["interpolation.overview"]
+    assert (view.state.n, view.state.distribution) == (11, "chebyshev") and view.action_buttons["fit"].isChecked()
+    window.change_language("pt_BR")
+    view = window.page_view.labs["interpolation.overview"]
+    assert (view.state.n, view.state.distribution) == (11, "chebyshev")
+    assert view.note.text() == "O número de nós é o mesmo. O que mudou foi onde a função foi amostrada."
+    window.topic_list.select("hermite")
+    assert window.page_view.labs["interpolation.hermite"].state.mode == "two"     # its own lab, its own state
+    window.select_chapter(2)
+    window.select_chapter(5)
+    assert window.page_view.labs["interpolation.overview"].state.n == 11
+
+def test_a_fundamentals_page_shows_its_code_and_its_details(window):
+    window.select_chapter(5)
+    window.topic_list.select("hermite")
+    page = window.page_view
+    page.code_requested.emit("hermite", page.title)
+    assert not window.details.isHidden() and window.details.kind == "code"
+    assert "def cubic_hermite" in window.details.source.toPlainText()
+    for block in page.expandables:
+        block.button.click()
+    assert all(not block.body.isHidden() for block in page.expandables)
+    window.topic_list.select("polynomial")
+    assert window.details.isHidden()                                       # another page closes the Details panel
+
+def test_every_redesigned_page_reads_in_portuguese(window):
+    import re
+    from PySide6.QtWidgets import QAbstractButton, QLabel
+    window.change_language("pt_BR")
+    window.select_chapter(5)
+    left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
+    english = ("Overview", "Fundamentals", "FEA application", "Restore", "Fit to the curve", "Largest sampled error",
+               "Observe", "Explain", "Python code", "Nodes")
+    for key in [k for k in _design_entries(window) if k]:
+        window.topic_list.select(key)
+        page = window.page_view
+        for block in getattr(page, "expandables", ()):
+            block.button.click()
+        texts = [label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
+        texts += [button.text() for button in page.findChildren(QAbstractButton) if button.isVisibleTo(page)]
+        texts += [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+        for text in texts:
+            assert not left_over.search(text), (key, text)
+            assert not any(re.match(re.escape(word) + r"(?![A-Za-zÀ-ÿ])", text) for word in english), (key, text)

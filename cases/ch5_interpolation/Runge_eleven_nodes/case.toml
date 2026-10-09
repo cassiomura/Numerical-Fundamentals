@@ -9,5 +9,5 @@ f = "1/(1 + 25*x^2)"
 name = "lagrange"
 [note]
 kind = "verified"
-summary = "Beyond the book: the degree-10 polynomial through 11 equally spaced values of 1/(1 + 25x²) misses the function by almost 2 near the ends; more nodes make it worse."
-details = ["The bound (4.2) is not violated: max |f⁽¹¹⁾| grows faster than (n + 1)! hⁿ⁺¹ shrinks. A higher degree is not always better.", "This is why finite elements refine the mesh (smaller h, low degree p in each element) instead of raising the degree of one global polynomial: see Compare, where the piecewise linear and quadratic interpolants converge on the same function."]
+summary = "Beyond the book: the degree-10 polynomial through 11 equally spaced values of 1/(1 + 25x²) misses the function by almost 2 near the ends."
+details = ["The error formula is not violated: with these nodes the derivative factor times the node polynomial does not go to zero near the ends. Raising the degree on equally spaced nodes is not a way to improve the curve.", "Chebyshev nodes, or pieces of low degree, change this picture: Reliability of interpolation compares them with the same number of nodes."]

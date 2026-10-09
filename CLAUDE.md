@@ -2,69 +2,148 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Status: TOPIC NAVIGATION (part 1 of the user's redesign) DONE on branch `topic-navigation`, 2026-10-03; linear systems rewritten as the direct solvers of K·u = F (2026-10-03, same branch). The chapters were then reordered as the story of the mathematics (below): linear systems, roots, least squares, interpolation, numerical integration (trapezoids and Simpson as one topic, Legendre polynomials and their roots by Newton's method, Gauss-Legendre), ODEs; floating point and splines removed. Next: the ODE chapter waits for the user's decision. Current state and next steps: `CLAUDE.local.md` (private).
+Status (2026-10-08): six chapters built, bilingual (English / Português), on `main`. The user rewrote the design: a
+**master directive** now governs the project, and each chapter is redesigned in its own Claude Code chat, guided by a
+chapter design guide. Private state and next steps: `CLAUDE.local.md`.
 
-## The north: the story of the mathematics (user, 2026-10-03)
-The app tells the mathematical journey that makes a finite element solver possible; the book's order does not matter. Every chapter and every topic must say what it leads to: a topic is there because the next step needs it.
-1. **Linear systems**: solving K·u = F (PA = LU, Cholesky, conditioning). Everything later ends in a linear system.
-2. **Roots of equations**: Newton's method comes early as the algorithmic foundation: it finds the roots of Legendre (5) and is the loop of every nonlinear analysis (Newton for systems: each step a chapter-1 solve).
-3. **Least squares**: the best approximation is a projection; the error is orthogonal to the basis (inner product, Gram matrix solved by Cholesky). With as many functions as points the residual vanishes: interpolation.
-4. **Interpolation**: Lagrange's basis (the shape functions), the error with its node polynomial ω(x) = ∏(x − xᵢ), Hermite.
-5. **Numerical integration**, the protagonist: trapezoid and Simpson in ONE topic, the intuitive first strategy (integrate the interpolant) → Legendre polynomials, orthogonal on [−1, 1], whose roots Newton (2) finds → Gauss-Legendre: f = q·Pₙ + r, ∫q·Pₙ = 0 by orthogonality (3), ∫r exact by interpolation (4): n points, degree 2n − 1.
-6. **Ordinary differential equations**: strictly the mathematical base of transient dynamic analysis (integration in time); its final content is decided with the user (see `CLAUDE.local.md`).
+## Governing documents (read first, in this order of authority)
+1. **The chapter design guide** of the chapter being worked on (`docs/chapter_guides/`, private). It complements the
+   master directive and prevails over it in a conflict.
+2. **The master directive** (`docs/master_directive.md`, private, in Portuguese; imported by `CLAUDE.local.md`). It is the
+   identity of the project: audience, progressive disclosure, navigation, layout, the "FEA application" page, the
+   competence of each chapter, professional cautions, results, graphics, validation, delivery format. Cited as "directive §n".
+3. **This file**: the codebase, its rules and gotchas. Where an older rule here conflicts with 1 or 2, 1 and 2 win;
+   fix the rule here in the same change.
 
-Floating point and splines are not in the app (user, 2026-10-03). Examples and interactive views are purely mathematical: no forced physical examples (no mass-spring systems, no structures, no meshes). The finite element solver is the invisible motivation behind the order; it is revealed only as short "behind the scenes" notes that anchor an abstract idea (e.g. Lagrange's basis is what a finite element uses as its shape functions).
+## One chat per chapter
+Each chapter is redesigned in a separate chat, which receives the chapter's design guide from the user.
+- At the start: save the guide verbatim to `docs/chapter_guides/<n>_<chapter>.md` (n = the app's chapter number,
+  e.g. `1_linear_systems.md`), then follow directive §12 (read, examine the chapter's current behaviour) before changing code.
+- Scope: that chapter only (directive §12, last line). Its files: `cases/<folder>/` (its `chapter.toml` and cases), its
+  core module, its `records/` module, its `explorers/` module, its entries in `gui/core.py`, `gui/theory.py`,
+  `gui/equations.py`, `gui/code_notes.py`, `illustrations.py`, `figures.py`, `library.py`, and its locale files
+  (`content_<chapter>.json`, `explorer_*.json`, `compare_*.json`).
+- **Shared pieces** (the new page layout, the sidebar with a "Fundamentals" group and the separate "FEA application"
+  entry, the FEA page type, the theme, the laboratory, state preservation): the first chapter chat that needs one
+  builds it generically, for all six chapters, tests it, and records it in "Architecture" below; later chats reuse it and
+  extend it without breaking the other chapters. Chapters not yet redesigned must keep working (their current pages
+  stay until their own chat replaces them).
+- Work on a branch `chapter-<n>-<name>`, never directly on `main`. If two chapter chats run at the same time, each uses
+  its own git worktree, and shared pieces are built in one chat first. Commit only when the user asks.
+- At the end: update "Chapters" below (the line of that chapter), `CHANGELOG.md`, and the State in `CLAUDE.local.md`.
+
+### The user's decisions for every chapter (2026-10-08, after reviewing chapter 4; they refine the guides)
+- Simple and concise: a whole chapter reads in 5 to 10 minutes for an FEA professional (`tests/test_labs.py` counts
+  the words of its pages: at most about 2300, expandable details included).
+- A fundamentals page reads observe -> experiment -> explain, with no "apply" step: every application to finite
+  elements (shape functions, elements, solver, reading results) goes on the chapter's "FEA application" page.
+- No book examples on the pages: each lab uses the example that best shows its point. The book's cases stay as the
+  validation of the cores (`tests/test_analysis.py`).
+- The lab has few controls: no "Details" row and no separate "reference scale" command; one "Fit to the curve" toggle
+  (off: the stable scale with the clipping alert; on: the window follows the curve, said on the plot). The values worth
+  visiting are offered first as buttons (5, 11, 21), the slider for the others is small and quiet.
+- Legends as large as the controls (`explorers.lab.LEGEND_SIZE`), and the original function, the reference, clearly
+  visible (light, wide, under the method's colour), not faint.
+
+## Chapters (app order; internal keys and folders keep the book's numbers)
+| App | Chapter | Folder / core / explorer | Fundamentals in the directive (§8) | Current topics (before the redesign) |
+|---|---|---|---|---|
+| 1 | Linear systems | `ch3_linear_systems` / `linear_systems` | LU with pivoting, Cholesky, conditioning | same three |
+| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | fixed point; Newton and the secant; Newton for systems |
+| 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
+| 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
+| 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | trapezoids and Simpson; Legendre polynomials and roots; Gauss-Legendre |
+| 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | Euler; Runge-Kutta |
+
+Chapter 6: before deciding its content, remind the user to consult `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf`
+(Avelino) together; do not read it before that. The "Compare" entry of the current sidebar is not in the directive's
+sidebar (§3): each chapter decides whether its comparison moves into the main lab (§5) or a fundamentals page.
 
 ## What this project is
-A didactic desktop application that reviews an undergraduate numerical methods course, written by hand and explained step by step, as **CAE Fundamentals** (the author's finite element app, github.com/cassiomura/CAE-Fundamentals) does for the finite element method. Audience: someone who already took the course and masters it, reviewing the principles, the methods and the choices between them before Quarteroni's _Numerical Models for Differential Problems_. Theory is condensed, but the core principle that governs each method is always shown. Series: this app → an app on Quarteroni → CAE Fundamentals.
+A didactic desktop application (Python, PySide6) that reviews an undergraduate numerical methods course for graduated
+professionals who work with simulation (structural FEA, e.g. Ansys) and want to revisit the methods and reconnect them
+to finite element practice (directive §0). Not an introductory course, not an exercise platform. The chapter order tells
+the mathematical journey that makes a finite element solver possible: linear systems → roots (Newton) → least squares
+→ interpolation → numerical integration → ODEs; floating point and splines are not in the app. Series: this app → an
+app on Quarteroni → CAE Fundamentals (github.com/cassiomura/CAE-Fundamentals).
 
-**Topics, not problems (user's redesign, 2026-10-03):** the window goes chapter (top bar) → topic (left column: Overview, the chapter's topics, Compare) → topic page (the topic's Overview block: why it exists and its idea told as its picture shows it; equations, the method's Python code, one example with optional variants, Run). Every topic answers "what is it for?" first (user, 2026-10-03): `gui/core.CoreItem.goal`, then the idea in plain words (`text`); the same `PrincipleBlock` draws it on the Overview and on the topic page. Topics are data: `[[topics]]` in each `chapter.toml`. Everything runs in IEEE double: t-digit hand arithmetic is irrelevant for Quarteroni and CAE and was removed; floating point and splines are not in the app (see The north). Conditioning is mandatory. The MAP3121 syllabus is followed where the finite element solver needs it; linear systems has only direct solvers (the user moved Gauss-Seidel and conjugate gradients to the Quarteroni app, 2026-10-03).
+Each chapter (directive §2–§4): an **Overview** with a dominant interactive lab (few controls, a compact results strip,
+a short contextual note, cards to the fundamentals), **fundamentals** subpages (operation, formulation, hypotheses,
+error/cost/stability, limitations; theory lives here), and its own **"FEA application"** page (the concrete chain field →
+numerical operation → element contribution → global system → interpreted result; real structural examples are welcome;
+no product-specific claims without a verifiable reference). Everything runs in IEEE double.
 
-**Less is more (user's rule, 2026-10-03):** only topics relevant for Quarteroni and the finite element solver of CAE Fundamentals; a book topic the solver does not use is left out (and flagged to the user), not implemented for completeness. Each Overview card says, in general terms (no CAE class names), where the chapter is at work inside a finite element solver. Build the numerical algorithms here, general and reusable (e.g. Gauss-Legendre points for any n), without concrete CAE element examples in new cases: the user couples them to CAE himself (2026-10-03).
-
-Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_, McGraw-Hill do Brasil, 1984. Private reference material (copyrighted PDFs, notes, design records) lives in git-ignored folders described in `CLAUDE.local.md`; nothing from them is committed.
+Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_, McGraw-Hill do Brasil, 1984. Private
+reference material (copyrighted PDFs, notes, design records) lives in git-ignored folders described in
+`CLAUDE.local.md`; nothing from them is committed.
 
 ## Commands
 Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PATH). Ask before installing packages or changing the Python environment.
-- `python -m pytest -p no:faulthandler` (all tests; `-m "not gui"` skips the window tests, which CI skips anyway)
+- `python -m pytest -p no:faulthandler` (all tests, ~11 min; `-m "not gui"` skips the window tests, which CI skips anyway). Run the related tests while working, the whole suite once before each commit.
 - One test: `python -m pytest tests/test_analysis.py -k Newton_bad_start -p no:faulthandler` (case tests are parametrized by the case's folder name)
 - `python -m pip install -e ".[dev]"` (editable install with pytest, ruff, scipy; ask first, see above). CI (`.github/workflows/tests.yml`) runs ruff then pytest on Windows, Python 3.11
 - `python -m ruff check .` (never `ruff format`: hand-aligned tables are part of the style)
 - `python -m numerical_fundamentals` (the window)
 
-## Architecture (spec §5, redesign: docs/superpowers/specs/2026-10-03-topic-navigation-design.md)
-- Readable numerical cores, the code the window shows: `roots` (fixed point, Newton, secant, Newton for systems), `linear_systems` (one `triangularize` reused by elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also solves the normal system of least squares; the condition number), `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre roots with `roots.newton`), `least_squares`, `ode`. Plain functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed (the iterates, the solution); no bookkeeping, no failure tests the book does not teach.
+## Architecture (current; the redesign extends it)
+- Readable numerical cores, the code the window shows: `roots` (fixed point, Newton, secant, Newton for systems), `linear_systems` (one `triangularize` reused by elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also solves the normal system of least squares; the condition number), `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre roots with `roots.newton`), `least_squares`, `ode`. Plain functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book does not teach.
 - `records/` wraps each core for a case: the book's table, the figure's steps, the stop reason (failures read from nan, ZeroDivisionError, SingularMatrixError, via `records.Guarded`/`attempt`), hypotheses, bounds, evaluations → `results.MethodResult`. `expressions` (safe parser, double evaluation, LaTeX), `convergence`, `library` (the NumPy/SciPy counterpart of every case: the validation).
 - Data flow of a case: `case.toml` → `cases.Case` → `problems.py` (frozen dataclass per problem kind, built by `cases.build_problem`) → `records/` function → `results.MethodResult` → figure, window and tests. A failure is a stop reason in the result, never an exception reaching the window.
-- `cases.py` reads and validates `cases/<chapter folder>/<CASE>/case.toml` and the chapter's topics and Compare (`chapter.toml`); `analysis.py` runs cases (`METHODS` → records) and Compare views for the window, the tests and scripts alike; `figures.py` draws with matplotlib, no Qt.
-- `palette` (manim's colours), `illustrations` (one still picture per topic, matplotlib, no Qt).
-- Interactive views (user, 2026-10-03: "much more interactive"; the trapezoids were the model he approved): every topic has an `explorers.Exploration` (controls with the book's choice, state, draw, hit, readouts, the law in `note`, the piece under the mouse in `chosen`, optional drag), one module per chapter, no Qt, values from the readable cores; `explorers.EXPLORATIONS` (the `explorers/` package, `base.Exploration` is the interface) maps a topic id to it, and the one generic `gui/explorer_views.ExplorerView` shows it as soon as the example opens, in place of Run and the book table.
-- `gui/` only presents: `style`, `widgets` (TopicList, DetailsPanel with theory/code/note, Illustration, PythonHighlighter), `equations`, `theory`, `code_notes` (each method's cores and their described parts, anchored to text of a line; the Dark+ tokens), `core` (Overview cards), `summaries`, `main_window`. Nothing outside `gui/` imports Qt.
+- `cases.py` reads and validates `cases/<chapter folder>/<CASE>/case.toml` and the chapter's topics and Compare (`chapter.toml`, `[[topics]]`); `analysis.py` runs cases (`METHODS` → records) and Compare views; `figures.py` draws with matplotlib, no Qt.
+- `palette`, `illustrations` (one still picture per topic, matplotlib, no Qt).
+- Interactive views: every topic has an `explorers.Exploration` (controls, state, draw, hit, readouts, the law in `note`, the piece under the mouse in `chosen`, optional drag), one module per chapter, no Qt, values from the readable cores; `explorers.EXPLORATIONS` maps a topic id to it; the generic `gui/explorer_views.ExplorerView` shows it. This is the natural base of the directive's lab (§5): a chapter's lab is an Exploration (or a set of modes of one) driven by the cores.
+- `gui/` only presents: `style`, `widgets` (TopicList, DetailsPanel with theory/code/note, Illustration, PythonHighlighter), `equations`, `theory`, `code_notes` (each method's cores and their described parts, anchored to text of a line; the Dark+ tokens), `core` (Overview cards; `CoreItem.goal`, `text`, `leads_to`), `summaries`, `main_window`. Nothing outside `gui/` imports Qt. Separate numerical core, interface state and rendering (directive §12).
+- Shared pieces of the redesign, built by chapter 4 (Interpolation) for every chapter:
+  - Pages as data, `gui/chapter_pages.py`: `ChapterDesign(chapter, Overview, pages)`; a `Page` is a header and `Section`s
+    (step observe / experiment / explain on a fundamentals page, none on the FEA page) of blocks `Prose`, `Bullets`,
+    `Formula`, `Lab`, `Code`, `Chain`, `Expandable`, `Aside(kind fea | caution | bridge)`. Every text has a stable key
+    `page.<chapter>.<page>.<section>.<block id>` (ids are words, never positions); `page_texts(design)` lists them and
+    `localize.collect_keys` includes them, so the Portuguese is tested like the rest. Register a design in
+    `CHAPTER_DESIGNS` (`_design_registry`); chapter 4's is `gui/pages_interpolation.py`.
+  - The laboratory, `explorers/lab.py` (no Qt): a `Lab` declares `controls` (`explorers.base.Control`, now with
+    `shortcuts` before a small slider, `visible(settings)`, `check`), `actions` (plot commands; `toggle=True`: on/off,
+    its state is `settings[key]`, e.g. Fit to the curve), `state`, `draw`,
+    `hit`/`grab`/`drag`, `press` (arrow keys on the figure), `metrics` (the strip), `note`, `caption` (define the measures
+    there), `alert` (part of a curve outside the window); helpers `box` (axes margins in pixels), `segment` (a tangent
+    along a slope, its length in pixels), `outside`/`mark_clipping` (clipping shown, never silent), `fitted`. Register it
+    in `explorers.LABS` ("<subject>.<name>"). `gui/lab_views.LabView` shows any Lab; `snapshot()` is its state.
+  - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
+    fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
+    links).
+  - The column: `TopicList.fill_design` (Overview, a numbered "Fundamentals" group, a rule, "FEA application").
+  - The window: `MainWindow.show_design_page`, `PAGE_DESIGN`; `lab_states` and `scroll_states` keep each page's labs
+    and scroll between pages, chapters and languages. A chapter not in `CHAPTER_DESIGNS` keeps its old pages.
+  - Theme: `palette.BACKGROUND` (page), `palette.CARD` (lab cards and their figures), `palette.SLATE` (a reference
+    curve drawn discreetly); `style.redesign_sheet` styles the new widgets; `style.HEADING_FONT` is Segoe UI.
 
 ## Rules
-- No black boxes: each method the book teaches is implemented explicitly, with the book's names and symbols, citing its section in the docstring. NumPy/SciPy routines appear only in `tests/` (as checks) and in `library.py` (`library.linear_solve` is how an explorer shows the numpy comparison), the industrial comparison: each case solved again by the NumPy/SciPy routine doing the same job (SAME: must agree to rounding; REFERENCE: the difference is our method's own error), shown beside the result and tested for every case; SciPy is optional at run time.
-- The cores are the main part of the project (user, 2026-10-03): faithful to the book's idea, easy to read for someone who knows a little Python (pseudocode-like, self-explanatory, no comments; not the shortest, not the most efficient). The Code panel shows them without docstrings; their parts are described in `gui/code_notes.py` (a test checks every anchor). Ruff's B007/B905 are off for the core modules: `for n in range(...)` and plain `zip` read like the book.
-- Answer keys copied from the book are immutable: when the app computes something else, the case becomes `known_difference` with a short neutral reason (e.g. "the book computed this table with 3 digits"); a number is never changed to make a test pass, and a tolerance is never widened to hide a difference. Tolerance 0 means every printed digit agrees: the result rounded to the printed decimals is the printed number (`analysis._matches`).
-- Three note kinds: `verified`, `known_difference`, `expected_failure`. `tests/test_analysis.py` checks every case against its note.
-- Every method gets equations (`gui/equations.py`), a theory (`gui/theory.py`), its code and parts (`gui/code_notes.METHOD_CODE`) and figure views (`figures.VIEWS`); every topic gets a picture (`illustrations.ILLUSTRATIONS`); the tests enforce these links. Every case is the example or a variant of exactly one topic (tested).
-- Adding a method: the core in its chapter module, a record in `records/`, `cases.METHOD_PROBLEMS/METHOD_PARAMETERS/METHOD_REQUIRES` (+ `PROBLEM_KEYS` and `build_problem` for a new problem kind), `analysis.METHODS/METHOD_TITLES`, `figures.VIEWS`, `gui/equations` (METHOD_ and RESULT_EQUATIONS), `gui/theory.THEORIES`, `gui/code_notes.METHOD_CODE`, `library.CHECKS`, and a topic (or variant) in the chapter's `chapter.toml`. A topic whose idea lives in other functions than its example's method gets `code_notes.TOPIC_CODE`. A new topic also needs its picture (`illustrations.ILLUSTRATIONS`) and its interactive view (`explorers.EXPLORATIONS`, in the chapter's `explorers/` module).
-- Look (user, 2026-10-03): always inspired by 3Blue1Brown and manim, his visual reference for all his projects. One dark theme only (the light computation pad was removed); manim's colours in `palette.py`, each with one meaning (blue the function, yellow what is computed now, teal the solution, red an error, also dashed, gold a step), shared by `gui/style.py`, `figures.py` and `illustrations.py`; Computer Modern for formulas and picture labels, Bahnschrift headings, Cambria digits and prose (explanations go through `gui/prose.prose_html`: x_n, h^(n+1), phi, f' typeset; a book's leading; a softer white `Theme.prose`); sections marked by rules, not filled bars; the code panel in VS Code's Dark+ colours (`code_notes.python_tokens`). Every topic has a still picture of its idea (`illustrations.ILLUSTRATIONS`, tested), shown on the Overview (beside its principle) and the topic page; the interactive explorer (see Architecture) has replaced Run on every topic page. Spec: docs/superpowers/specs/2026-10-03-manim-look-design.md.
-- Two languages for what the reader reads, English and Português (Brasil) (user, 2026-10-03; a box at the right end of the chapter bar changes it at once, English until the reader chooses, remembered in QSettings); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file but the name of the language (`tests/test_i18n.py`). Portuguese follows Humes' vocabulary (condensação pivotal, termos independentes, mal condicionado) and the decimal point stays a point in both. No text of the interface in a widget: `i18n.get_text("key", default, **params)`, catalogs in `numerical_fundamentals/i18n/locales/<language>/*.json` (flat keys, merged per language, English has the interface and the explorers' texts, Portuguese all of them). The long explanations keep their English text where the data lives (`core.py`, `theory.py`, `equations.py`, `code_notes.py`, `chapter.toml`, `case.toml`) as the default of a key; `gui/localize.py` looks each up in the language chosen (keys documented in its docstring; `collect_keys(chapter)` lists what a translation of a chapter needs). Translated: all six chapters (2026-10-03; `TRANSLATED_CHAPTERS` in `tests/conftest.py` lists them, and the tests walk every page of each in Portuguese). Not translated, and unreachable in the window (every topic opens its interactive view, Run is hidden): the Run panel's `summaries.py`/`library.py` labels, `figures.py` case views, the log. A new topic or chapter must come with its `locales/pt_BR/content_<chapter>.json` (the keys `gui.localize.collect_keys(chapter)` lists), the texts its explorer and Compare views read through `get_text` in both languages (`locales/<language>/explorer_*.json`, `compare_*.json`), and its chapter in `TRANSLATED_CHAPTERS`. A dynamic equation (its LaTeX depends on the case) gets no `equation.<key>.latex` key: the word in it goes through its own key (`equation.find`). Formulas with words in mathtext have optional keys (`equation.<key>.latex`, `theory.<key>.step.<i>.formula.<j>`, `core.<n>.<topic>.formula.<i>`).
-- Decimal point. Notation follows the international literature and Quarteroni (x̄ root, x̃ approximation, δ precision, k contraction constant, (f, g) inner product).
-- Every difference from the reference is measured and explained, never hidden. Didactic first, simple GUI.
+- No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference: directive §10). NumPy/SciPy routines appear only in `tests/` and in `library.py`, the industrial comparison: each case solved again by the NumPy/SciPy routine doing the same job (SAME: must agree to rounding; REFERENCE: the difference is our method's own error), tested for every case; SciPy is optional at run time. Never form an explicit inverse to solve a system.
+- The cores are the main part of the project: faithful to the book's idea, easy to read for someone who knows a little Python (pseudocode-like, self-explanatory, no comments; not the shortest, not the most efficient). The Code panel shows them without docstrings; their parts are described in `gui/code_notes.py` (a test checks every anchor). Ruff's B007/B905 are off for the core modules.
+- Algorithms stay general and reusable (e.g. Gauss-Legendre points for any n, computed, not tabulated). Concrete FEA content (stiffness matrices, shape functions, Bᵀ D B, M ü + C u̇ + K u = f) belongs on the chapter's FEA page, computed by the app, not hard-coded from pictures (directive §11).
+- Every number shown is computed (directive §10): define each measure (error, residual, evaluations, steps, factorizations); a sampled maximum is called a sampled maximum; operation counts are never presented as measured times; check the example for symmetries or special exactness that change its reading. Keep the distinctions of directive §6 and the cautions of §9.
+- Graphics represent the computation implemented (directive §11): no smoothing that invents values, no areas that are not the rule, reference / approximation / samples / auxiliary constructions distinguished, clippings and scale changes indicated.
+- Answer keys copied from the book are immutable: when the app computes something else, the case becomes `known_difference` with a short neutral reason; a number is never changed to make a test pass, and a tolerance is never widened to hide a difference. Tolerance 0 means every printed digit agrees (`analysis._matches`). Three note kinds: `verified`, `known_difference`, `expected_failure`; `tests/test_analysis.py` checks every case against its note.
+- Every method gets equations (`gui/equations.py`), a theory (`gui/theory.py`), its code and parts (`gui/code_notes.METHOD_CODE`) and figure views (`figures.VIEWS`); every topic of a chapter not yet redesigned gets a picture (`illustrations.ILLUSTRATIONS`) and an interactive view (`explorers.EXPLORATIONS`); a redesigned chapter instead has one page per topic with its labs and its `TOPIC_CODE` (`tests/test_labs.py`); its cases are not shown, they validate the cores against the book. The tests enforce these links. Every case is the example or a variant of exactly one topic (tested). When a chapter's redesign changes these requirements (e.g. a topic folded into another, as Legendre into Gauss-Legendre), change the tests deliberately with it, never delete a check silently.
+- Adding a method: the core in its chapter module, a record in `records/`, `cases.METHOD_PROBLEMS/METHOD_PARAMETERS/METHOD_REQUIRES` (+ `PROBLEM_KEYS` and `build_problem` for a new problem kind), `analysis.METHODS/METHOD_TITLES`, `figures.VIEWS`, `gui/equations` (METHOD_ and RESULT_EQUATIONS), `gui/theory.THEORIES`, `gui/code_notes.METHOD_CODE`, `library.CHECKS`, and a topic (or variant) in the chapter's `chapter.toml`. A topic whose idea lives in other functions than its example's method gets `code_notes.TOPIC_CODE`.
+- Look (directive §4, §11): dark charcoal theme, cyan the main accent, discreet extra colours to tell methods apart, thin borders, generous spacing, compact sidebar, plots with a large useful area, no decoration competing with the content; keyboard navigation and contrast. Colours live in `palette.py`, shared by `gui/style.py`, `figures.py`, `illustrations.py` and the explorers; one meaning per colour, consistent across a chapter's plots. (The previous 3Blue1Brown/manim palette is the current implementation; the first chapter chat that rebuilds the theme replaces it for all.) Computer Modern for formulas; code panel in VS Code's Dark+ colours.
+- Two languages for what the reader reads, English and Português (Brasil) (a box at the right end of the chapter bar; remembered in QSettings); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file but the name of the language (`tests/test_i18n.py`). Portuguese follows Humes' vocabulary (condensação pivotal, termos independentes, mal condicionado); the decimal point stays a point in both. No interface text in a widget: `i18n.get_text("key", default, **params)`, catalogs in `numerical_fundamentals/i18n/locales/<language>/*.json`. Long English prose stays in the data modules as the default of a key; `gui/localize.py` overlays the translation (`collect_keys(chapter)` lists what a chapter needs). Every new or changed text of a chapter comes with its Portuguese: use the project skill `translate-topic`. A dynamic equation gets no `equation.<key>.latex` key: the word in it goes through its own key (`equation.find`).
+- Notation follows the international literature and Quarteroni (x̄ root, x̃ approximation, δ precision, k contraction constant, (f, g) inner product), consistent between formulas, plots and code (directive §6).
 - Conventions (as CAE): snake_case modules and functions, PascalCase classes, the file header banner, type hints with `np.ndarray`, files opened with an explicit `encoding` (TOML in binary mode), `CHANGELOG.md` in Keep a Changelog format, version only in `numerical_fundamentals/__init__.py`.
-- Step by step: each stage is usable on its own before the next starts. Stage plans live in `docs/superpowers/plans/` (private).
+- Questions to the user only when indispensable information is missing; routine reversible decisions are taken and reported (directive §13). Report at the end: what was implemented, how it was validated, which concrete limitations remain.
 
 ## Findings that shape the design
-- The book computes in decimal floating point with t significant digits (t = 2 to 4; 8 in book chapter 6). In double most of its printed tables still agree digit by digit; where its arithmetic changed a printed digit (the 8-digit sums of the trapezoids and Simpson) the case is a known difference. The removed t-digit machinery is in git history (before branch `topic-navigation`).
+- The book computes in decimal floating point with t significant digits (t = 2 to 4; 8 in book chapter 6). In double most of its printed tables still agree digit by digit; where its arithmetic changed a printed digit the case is a known difference. The removed t-digit machinery is in git history (before branch `topic-navigation`).
 - Book misprints found so far (kept as known differences or documented in tests): book ch. 3 Table 1.1 M₈; book ch. 4 Ex. 3.1 takes cos 4.5 as positive; book ch. 6 Simpson bound 2.792528e-6 for 2.7925314e-6.
 
 ## Gotchas
-- Edit scripts with backslashes (LaTeX: `\frac`, `\varphi`, `\neq`) or triple quotes must be written to a file, not passed through a shell heredoc: the shell turns `\f`, `\v`, `\n` into control characters and breaks on `'''`. `test_no_control_characters_in_the_sources` catches the first.
+- Edit scripts with backslashes (LaTeX: `\frac`, `\varphi`, `\neq`) or triple quotes must be written to a file with the Write tool, not passed through a shell heredoc (Git Bash collapses `\\` and turns `\f`, `\v`, `\n` into control characters; `test_no_control_characters_in_the_sources` catches it). Run them with `PYTHONUTF8=1`; the console is cp1252, so print to a file and read it.
 - Windows PowerShell 5.1 `Set-Content -Encoding utf8` writes a BOM, which tomllib refuses: edit TOML files with Python or the editor tools.
 - Never `splitter.setSizes` with the hidden details panel: it keeps width 0 when it opens.
-- Git Bash collapses `\\` even inside a quoted heredoc: edit scripts with LaTeX go through the Write tool (raw strings).
-- matplotlib's mathtext has no `\big`, `\Big` or `\tfrac`: use `\left( \right)` and `\frac`.
+- matplotlib's mathtext has no `\big`, `\Big` or `\tfrac`: use `\left( \right)` and `\frac`. Computer Modern (`cmr10`) has no accented letters in plain text: give a fallback family.
 - In gui/style.py the module `palette` is imported as `manim`: the function `palette(theme)` builds the QPalette.
-- A note may name another case by its folder name; `test_notes_name_only_existing_cases` fails when a pruned case is still named.
-- Case `order` values must increase within a chapter: renumber after adding or removing a case.
+- Caches keyed by text must include the language. `clear_layout` leaves widgets alive until the event loop runs: tests that read labels filter with `isVisibleTo(window)`.
+- Qt `offscreen` has no fonts (tofu boxes in captures): capture screenshots with the real platform.
+- Qt style sheets drop a rule with an invalid selector without a word (`QSlider:focus::handle` made the whole slider a
+  filled bar): style one sub-control per rule. Never `.upper()` a text with Greek letters: σ becomes Σ.
+- Shell heredocs also turn `\n` inside Python strings into real newlines: edit scripts go in a file (Write tool).
+- A note may name another case by its folder name; `test_notes_name_only_existing_cases` fails when a pruned case is still named. Case `order` values must increase within a chapter: renumber after adding or removing a case.
