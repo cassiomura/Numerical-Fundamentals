@@ -185,7 +185,9 @@ class OverviewView(PageScroll):
         margins = self.body.layout().contentsMargins()
         others = self.column.height() - self.lab_card.height()
         target = self.viewport().height() - margins.top() - margins.bottom() - others
-        least = max(self.lab_card.minimumSizeHint().height(), self.lab_card.heightForWidth(self.lab_card.width()))
+        plot = next(iter(self.labs.values())).plot
+        slack = max(plot.sizeHint().height() - plot.minimumHeight(), 0)   # matplotlib's hint is the figure's current size
+        least = max(self.lab_card.minimumSizeHint().height(), self.lab_card.heightForWidth(self.lab_card.width()) - slack)
         self.lab_card.setMaximumHeight(max(target, least))      # wrapped controls (a narrow window) count
 
 # ------------------------------------------------------------------------------

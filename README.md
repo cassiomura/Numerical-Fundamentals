@@ -41,7 +41,7 @@ The chapters tell the mathematical journey to a finite element solver: linear sy
 | Chapter | Topics |
 |---|---|
 | 1. Linear systems | PA = LU (with elimination and partial pivoting); Cholesky A = LLᵀ; conditioning on the Hilbert matrices; each compared with numpy.linalg.solve |
-| 2. Roots of equations | fixed-point iteration; Newton's method and the secant; Newton's method for systems |
+| 2. Roots of equations | fixed-point iteration (four rewritings of one equation, the guarantee on an interval); Newton's method as a fixed-point iteration, its failures, and Newton for systems; a nonlinear truss solved with an updated or a frozen tangent |
 | 3. Least squares | fitting a table; approximating a function; orthogonal bases |
 | 4. Interpolation | polynomial interpolation (Lagrange, Vandermonde); the interpolation error and Runge; Hermite |
 | 5. Numerical integration | trapezoids and Simpson (integrate the interpolant); Legendre polynomials and their roots by Newton's method; Gauss-Legendre for any n |

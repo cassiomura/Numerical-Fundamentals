@@ -7,6 +7,10 @@
 Chapter 2, roots of equations f(x) = 0 (Humes et al. 1984, chapter 2): the readable numerical cores. Each function
 is the method as the book states it and returns the whole sequence of iterates; records.py turns it into the book's
 table, checks the hypotheses of the theorems and reads the failures (a zero derivative, a divergence).
+
+Two families: fixed_point_iteration and newton_iteration stop on the residual |f(x_k)|, the same test for both, and
+Newton is written as the fixed-point iteration of phi_N (the chapter's laboratories); fixed_point, newton, secant and
+newton_system stop as the book's examples do (its cases, and the Gauss points of chapter 5).
 """
 import numpy as np
 
@@ -28,6 +32,34 @@ def fixed_point(phi, x0, k, precision, max_iterations=100):
             break
         x = x_new
     return iterates
+
+def fixed_point_iteration(phi, f, x0, tolerance, max_iterations=50):
+    """
+    The fixed-point iteration x_(k+1) = phi(x_k) (Humes 2.3b, (3.1)) for f(x) = 0 written as x = phi(x), stopped by
+    the residual: the first iterate with |f(x_k)| < tolerance is the answer. The same test for every phi, so that two
+    rules for the same equation are compared on equal terms.
+    """
+    x = x0
+    iterates = [x]
+    for k in range(max_iterations):
+        if abs(f(x)) < tolerance:
+            break
+        x = phi(x)
+        iterates.append(x)
+    return iterates
+
+def newton_phi(f, df):
+    """
+    Newton's iteration function phi_N(x) = x - f(x)/f'(x) (Humes 2.3c, (3.3) and (3.4)): the root of the tangent at
+    x. Its derivative f f''/f'^2 vanishes at a simple root.
+    """
+    def phi(x):
+        return x - f(x) / df(x)
+    return phi
+
+def newton_iteration(f, df, x0, tolerance, max_iterations=50):
+    """Newton's method as what it is, the fixed-point iteration of phi_N, with the same residual test."""
+    return fixed_point_iteration(newton_phi(f, df), f, x0, tolerance, max_iterations)
 
 def newton(f, df, x0, precision, max_iterations=50):
     """

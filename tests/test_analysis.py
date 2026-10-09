@@ -33,24 +33,10 @@ def test_a_wrong_answer_key_is_reported():
     assert check_answer_key(wrong, run_case(wrong)) == ["row 0, x: expected 0.5, got 0.0"]
     assert note_consistency(wrong, run_case(wrong)) is not None
 
-def test_compare_chapter_2():
-    views = compare_chapter(2)
-    assert [v.axis for v in views] == ["convergence", "cost", "robustness"]
-    convergence = {s.label: s for s in views[0].series}
-    assert len(convergence["Newton's method"].x) < len(convergence["Fixed-point iteration"].x)
-    assert "Newton's method: 2.0" in views[0].note
-    robustness = views[2].table
-    keys = [c.key for c in robustness.columns]
-    contraction_lost = next(row for row in robustness.rows if row[0].startswith("Contraction lost"))
-    assert contraction_lost[keys.index("Fixed-point iteration")] == "diverged"
-    assert contraction_lost[keys.index("Newton's method")] == "converged in 5"
-
-def test_compare_cost_counts_evaluations():
-    """n counts the iterates a method computed: x0 (and x1 for the secant) are given, not iterations."""
-    rows = {row[0]: row for row in compare_chapter(2)[1].table.rows}
-    newton, secant = rows["Newton's method"], rows["Secant method"]
-    assert newton[2] == 2 * newton[1]                   # f and f' at every step
-    assert secant[2] == secant[1] + 1                   # f once per step, plus f(x0) and f(x1)
+def test_roots_compare_in_their_overview_laboratory():
+    """The redesigned Roots chapter (2) has no Compare page: the fixed point and Newton are compared step by step on the
+    same equation, from the same start, with the same test, in the Overview's laboratory (tests/test_labs_roots.py)."""
+    assert compare_chapter(2) == ()
 
 def test_no_compare_table(tmp_path):
     assert compare_chapter(7, root=tmp_path) == ()          # a chapter without chapter.toml has no Compare

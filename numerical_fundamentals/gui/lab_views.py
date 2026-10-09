@@ -33,6 +33,7 @@ from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.widgets import PlotCanvas, clear_layout, repolish, rich_tooltip
 from numerical_fundamentals.i18n import get_text
 
+BESIDE_WIDTH = 330                     # pixels: a table at the figure's right
 KEYS = {Qt.Key_Left: "left", Qt.Key_Right: "right", Qt.Key_Up: "up", Qt.Key_Down: "down"}
 
 class FlowLayout(QLayout):
@@ -283,9 +284,19 @@ class LabView(QWidget):
         elif tools_inside:
             controls.addWidget(self.tools)
         layout.addLayout(controls)
-        layout.addWidget(self.plot, 1)
-        layout.addWidget(self.strip)
-        layout.addWidget(self.table)
+        if lab.table_beside:                                        # a short history at the figure's right
+            self.table.setObjectName("LabTableBeside")
+            self.table.setFixedWidth(BESIDE_WIDTH)                  # a steady figure while the rows come in
+            row = QHBoxLayout()
+            row.setSpacing(18)
+            row.addWidget(self.plot, 1)
+            row.addWidget(self.table, 0, Qt.AlignTop)
+            layout.addLayout(row, 1)
+            layout.addWidget(self.strip)
+        else:
+            layout.addWidget(self.plot, 1)
+            layout.addWidget(self.strip)
+            layout.addWidget(self.table)
         layout.addWidget(self.caption)
         self.refresh()
 
@@ -318,7 +329,7 @@ class LabView(QWidget):
             row.addWidget(QLabel(control.label, objectName="LabControlLabel"))
             buttons = []
             if control.shortcuts:                                   # the values offered first
-                segments = Segmented([str(v) for v in control.shortcuts], exclusive=False)
+                segments = Segmented([f"{v:g}" for v in control.shortcuts], exclusive=False)
                 for button, shortcut in zip(segments.buttons, control.shortcuts, strict=True):
                     button.setToolTip(get_text("lab.shortcut_tip", value=shortcut))
                     button.clicked.connect(lambda _checked=False, key=control.key, v=shortcut: self.set_value(key, v))
@@ -413,7 +424,7 @@ class LabView(QWidget):
         for key, label in self.shown.items():
             label.setText(self.control(key).show(self.settings[key]))
             for button in self.shortcuts[key]:
-                button.setChecked(str(self.settings[key]) == button.text())
+                button.setChecked(f"{self.settings[key]:g}" == button.text())
         clear_layout(self.metrics_layout)
         for k, metric in enumerate(self.lab.metrics(self.state)):
             if k:

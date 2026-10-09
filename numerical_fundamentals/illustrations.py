@@ -26,7 +26,6 @@ from numerical_fundamentals.least_squares import continuous_inner_product, discr
 from numerical_fundamentals.linear_systems import condition_number
 from numerical_fundamentals.ode import euler
 from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GREY, PURPLE, RED, TEAL, WHITE, YELLOW
-from numerical_fundamentals.roots import fixed_point, newton_system
 
 matplotlib.rcParams.update({"mathtext.fontset": "cm"})
 TEXT_FONT = ["cmr10", "DejaVu Serif"]     # Computer Modern, shipped with matplotlib; DejaVu for the letters it lacks (accents)
@@ -58,70 +57,6 @@ def _dot(ax, x, y, color=WHITE, size=6, zorder=5) -> None:
 
 def _arrow(ax, start, end, color=GOLD, width=1.6) -> None:
     ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=12, color=color, lw=width, zorder=4))
-
-# ------------------------------------------------------------------------------ roots
-def _fixed_point(ax) -> None:
-    iterates = fixed_point(math.cos, 0.15, 0.85, 1e-3, max_iterations=12)
-    _plane(ax, (-0.1, 1.25), (-0.1, 1.2))
-    xs = np.linspace(-0.1, 1.25, 300)
-    ax.plot(xs, xs, color=GREY, lw=1.3, ls=(0, (4, 4)))
-    ax.plot(xs, np.cos(xs), color=BLUE, lw=2.6)
-    path_x, path_y = [iterates[0]], [0.0]
-    for x, x_new in zip(iterates, iterates[1:], strict=False):
-        path_x += [x, x_new]
-        path_y += [x_new, x_new]
-    ax.plot(path_x, path_y, color=YELLOW, lw=1.5)
-    _dot(ax, iterates[-1], iterates[-1], TEAL, 8)
-    _label(ax, 1.05, 1.12, r"$y = x$", GREY, ha="right")
-    _label(ax, 0.0, 1.06, r"$y = \varphi(x)$", BLUE)
-
-def _newton(ax) -> None:
-    def f(x):
-        return math.exp(x) - 2
-    x0 = 0.15
-    x1 = x0 - f(x0) / math.exp(x0)
-    _plane(ax, (-0.25, 1.35), (-1.4, 2.0))
-    xs = np.linspace(-0.25, 1.35, 300)
-    ax.plot(xs, np.exp(xs) - 2, color=BLUE, lw=2.6)
-    tx = np.array([x0 - 0.3, x1 + 0.35])
-    ax.plot(tx, f(x0) + math.exp(x0) * (tx - x0), color=YELLOW, lw=2)
-    for x in (x0, x1):
-        ax.plot([x, x], [0, f(x)], color=GREY, lw=1.1, ls=(0, (3, 3)))
-    _dot(ax, x0, f(x0), YELLOW, 7)
-    _dot(ax, x0, 0)
-    _dot(ax, x1, 0)
-    _dot(ax, math.log(2), 0, TEAL, 8, 6)
-    _label(ax, x0, 0.13, r"$x_n$", ha="center")
-    _label(ax, x1 + 0.03, -0.3, r"$x_{n+1}$")
-    _label(ax, math.log(2) - 0.03, 0.13, r"$\bar{x}$", TEAL, ha="right")
-    _arrow(ax, (x0, -0.7), (x1, -0.7))
-    _label(ax, (x0 + x1) / 2, -0.85, r"$-f(x_n)\,/\,f'(x_n)$", GOLD, 11, ha="center", va="top")
-    _label(ax, 1.3, 1.7, r"$f$", BLUE, 14, ha="right")
-
-def _newton_system(ax) -> None:
-    def F(p):
-        return np.array([p[0] ** 2 + p[1] ** 2 - 2, p[0] ** 2 - p[1] ** 2 - 1])
-
-    def J(p):
-        return np.array([[2 * p[0], 2 * p[1]], [2 * p[0], -2 * p[1]]])
-    p0 = np.array([1.0, 1.0])
-    p1 = newton_system(F, J, p0, 1e-3, max_iterations=1)[1]
-    _plane(ax, (0.35, 1.75), (0.2, 1.35), axes=False)
-    t = np.linspace(0, math.pi / 2, 200)
-    ax.plot(math.sqrt(2) * np.cos(t), math.sqrt(2) * np.sin(t), color=BLUE, lw=2.6)
-    s = np.linspace(0, 1.2, 200)
-    ax.plot(np.cosh(s), np.sinh(s), color=TEAL, lw=2.6)
-    for gradient in J(p0):                  # the zero line of each linearized equation passes through x^(k+1)
-        direction = np.array([-gradient[1], gradient[0]]) / np.hypot(*gradient)
-        ends = np.array([p1 - 0.5 * direction, p1 + 0.5 * direction])
-        ax.plot(ends[:, 0], ends[:, 1], color=YELLOW, lw=1.5)
-    _dot(ax, *p0)
-    _dot(ax, *p1, YELLOW, 7)
-    _dot(ax, math.sqrt(1.5), math.sqrt(0.5), TEAL, 8, 6)
-    _label(ax, p0[0] + 0.04, p0[1] + 0.03, r"$\mathbf{x}^{(k)}$")
-    _label(ax, p1[0] + 0.07, p1[1] - 0.03, r"$\mathbf{x}^{(k+1)}$", YELLOW, va="top")
-    _label(ax, 0.42, 1.25, r"$F_1 = 0$", BLUE)
-    _label(ax, 1.7, 0.6, r"$F_2 = 0$", TEAL, ha="right")
 
 # ------------------------------------------------------------------------------ linear systems
 def _bracket(ax, left, right, top, bottom) -> None:
@@ -263,10 +198,6 @@ def _runge_kutta(ax) -> None:
     _label(ax, h, 0.8, r"$t_l + h$", GREY, 12, ha="center")
 
 ILLUSTRATIONS = {
-    "fixed_point": Illustration("Converging is contracting", r"$x_{n+1} = \varphi(x_n),\quad |\varphi'| \leq k < 1$", _fixed_point),
-    "newton": Illustration("Follow the tangent to zero", r"$x_{n+1} = x_n - \dfrac{f(x_n)}{f'(x_n)}$", _newton),
-    "newton_system": Illustration("Linearize every equation", r"$J(\mathbf{x}^{(k)})\,\Delta = -F(\mathbf{x}^{(k)})$",
-                                  _newton_system),
     "lu_factorization": Illustration("Factor once, solve many", r"$PA = LU,\qquad Ly = Pb,\quad Ux = y$", _lu_factorization),
     "cholesky": Illustration("One triangle, no pivoting", r"$A = LL^T,\qquad l_{jj} = \sqrt{a_{jj} - \sum_{k<j} l_{jk}^2}$",
                              _cholesky),

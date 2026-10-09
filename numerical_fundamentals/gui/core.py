@@ -32,36 +32,6 @@ class CoreCard:
     notes: tuple[tuple[str, tuple[str, ...]], ...] = ()   # extra asides before "In a finite element solver": (title, paragraphs)
 
 CORE_CARDS = {
-    2: CoreCard(2, "Roots of equations", (
-        CoreItem("fixed_point", "Converging is contracting",
-                 "Solve f(x) = 0 when no formula gives the root, by improving a guess step by step.",
-                 (r"$|\bar{x} - x_{n+1}| \leq k\,|\bar{x} - x_n|$",),
-                 "Rewrite the equation as x = φ(x) and feed each answer back in: x_{n+1} = φ(x_n). In the picture the "
-                 "iterates bounce between the curve and the line y = x; if φ is a contraction (|φ'| ≤ k < 1), every "
-                 "step shrinks the error by the factor k and the staircase closes in on the root.",
-                 leads_to="The contraction constant and the order of convergence are the language that measures Newton's method."),
-        CoreItem("newton", "Follow the tangent to zero",
-                 "Find a root fast: near it, the number of correct digits doubles at every step.",
-                 (r"$e_{n+1} \approx \frac{|f''|}{2|f'|}\,e_n^2$",),
-                 "Replace the curve by its tangent at x_n and take the point where the tangent crosses zero as x_{n+1}. "
-                 "Near a simple root the error is squared at every step; from a bad start the tangent can throw the "
-                 "iterate far away. The secant does the same with the line through the last two points, without f'.",
-                 leads_to="Newton's method finds the roots of the Legendre polynomials (chapter 5): the Gauss points."),
-        CoreItem("newton_system", "Linearize every equation",
-                 "Solve several nonlinear equations at once, as a nonlinear structural analysis does at every load step.",
-                 (r"$x^{(k+1)} = x^{(k)} + \Delta^{(k)}$",),
-                 "Replace each equation by its tangent at x^(k): the curves become straight lines, and where the lines "
-                 "cross is the next iterate x^(k+1). Each step is one linear system with the Jacobian J, the f' of "
-                 "several variables, solved by chapter 1.",
-                 leads_to="Each step is a linear system of chapter 1: the loop a nonlinear analysis repeats."),
-    ), ("Linear statics is one system [K]{u} = {F}. A nonlinear analysis (large displacements, plasticity, contact) "
-        "repeats it inside Newton-Raphson: the tangent stiffness [K_T] is the Jacobian of the residual "
-        "{R(u)} = {F} − {f_int(u)}.",
-        "Keeping [K] from the first step is the fixed-point iteration (the initial stiffness method): cheaper steps, linear "
-        "convergence. When Newton fails to converge from the last equilibrium, solvers cut the load increment: a "
-        "better starting point."),
-        ("Quarteroni ch. 16 (Navier-Stokes): the nonlinear algebraic systems are solved by Newton or by Picard, i.e. "
-         "fixed-point, iterations.",)),
     3: CoreCard(3, "Linear systems", (
         CoreItem("lu_factorization", "Factor once, solve many",
                  "Solve K u = F directly, and every further load for almost nothing: what numpy.linalg.solve does.",

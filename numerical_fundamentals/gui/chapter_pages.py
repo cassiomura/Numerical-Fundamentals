@@ -172,6 +172,7 @@ def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
 def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_integration import INTEGRATION
     from numerical_fundamentals.gui.pages_interpolation import INTERPOLATION
-    return {design.chapter: design for design in (INTERPOLATION, INTEGRATION)}
+    from numerical_fundamentals.gui.pages_roots import ROOTS
+    return {design.chapter: design for design in (ROOTS, INTERPOLATION, INTEGRATION)}
 
 CHAPTER_DESIGNS: dict[int, ChapterDesign] = _design_registry()

@@ -3,64 +3,12 @@ title = "Roots of equations"
 [[topics]]
 name = "fixed_point"
 title = "Fixed-point iteration"
-principle = "Write f(x) = 0 as x = φ(x) and repeat x_{n+1} = φ(x_n). By the mean value theorem the error is multiplied by φ′(ξ) at every step: if φ is a contraction on an interval I (k = max|φ′| < 1, Theorem 3.1) the iterates converge linearly, and the choice of φ decides everything."
+principle = "Write f(x) = 0 as x = φ(x) and repeat x_{k+1} = φ(x_k), stopping when the residual |f(x_k)| is small. Near a fixed point r the error is multiplied by about φ′(r) at every step: |φ′(r)| < 1 attracts, |φ′(r)| > 1 repels, φ′(r) = 0 converges faster than linearly. On an interval I with φ(I) ⊆ I and |φ′| ≤ q < 1, every start in I converges."
 example = "Fixed_point_two_over_x_plus_one"
 
 [[topics]]
 name = "newton"
-title = "Newton's method and the secant"
-principle = "Replace f by its tangent at x_n (first-order Taylor) and take the root of the tangent. Near a simple root the error is squared at every step (quadratic convergence), but the method is only local: from a bad start it runs away. The secant method replaces f′ by the slope through the last two points: no derivative, one evaluation of f per step, order 1.618."
+title = "Newton's method"
+principle = "Replace f by its tangent at x_k and take the root of the tangent: x_{k+1} = x_k − f(x_k)/f′(x_k). Newton is the fixed-point iteration of φ_N(x) = x − f(x)/f′(x), whose slope vanishes at a simple root, so near it the error is squared at every step; far from it the method may jump, wander, cycle or reach another root. For systems, J(x_k) Δx = −F(x_k)."
 example = "Newton_exp_minus_two"
-variants = ["Newton_bad_start", "Secant_two_x_minus_cos"]
-
-[[topics]]
-name = "newton_system"
-title = "Newton's method for systems"
-principle = "For F(x) = 0 in ℝⁿ the Jacobian matrix J takes the place of f′: each step solves the linear system J(x⁽ᵏ⁾) Δ = −F(x⁽ᵏ⁾) by Gaussian elimination, never inverting J. The convergence is quadratic near a solution where J is invertible. This is the Newton-Raphson iteration of a nonlinear finite element analysis, with the tangent stiffness as J."
-example = "Newton_system_circle_hyperbola"
-
-[compare]
-axes = ["convergence", "cost", "robustness"]
-[compare.problem]
-f = "2*x - cos(x)"
-df = "2 + sin(x)"
-phi = "cos(x)/2"
-dphi = "-sin(x)/2"
-interval = [0, "pi/4"]
-x0 = "pi/4"
-x1 = 0
-exact = 0.45018361129487355
-[compare.methods]
-fixed_point = { precision = 1e-12 }
-newton = { precision = 1e-12 }
-secant = { precision = 1e-12 }
-[[compare.robustness]]
-title = "Double root: (x − 1)²"
-f = "(x - 1)^2"
-df = "2*(x - 1)"
-phi = "x - (x - 1)^2/2"
-dphi = "2 - x"
-interval = [0, 3]
-x0 = 2.5
-x1 = 2
-exact = 1
-[[compare.robustness]]
-title = "Bad start: cos x from 0.1"
-f = "cos(x)"
-df = "-sin(x)"
-phi = "x + cos(x)"
-dphi = "1 - sin(x)"
-interval = [0.1, 3]
-x0 = 0.1
-x1 = 0.2
-exact = "pi/2"
-[[compare.robustness]]
-title = "Contraction lost: k > 1"
-f = "x^2 + 0.96*x - 2.08"
-df = "2*x + 0.96"
-phi = "x^2 + 1.96*x - 2.08"
-dphi = "2*x + 1.96"
-interval = [1, 2]
-x0 = 1.2
-x1 = 1.5
-exact = 1.04
+variants = ["Newton_bad_start", "Secant_two_x_minus_cos", "Newton_system_circle_hyperbola"]

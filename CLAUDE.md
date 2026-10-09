@@ -49,7 +49,7 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 | App | Chapter | Folder / core / explorer | Fundamentals in the directive (§8) | Current topics (before the redesign) |
 |---|---|---|---|---|
 | 1 | Linear systems | `ch3_linear_systems` / `linear_systems` | LU with pivoting, Cholesky, conditioning | same three |
-| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | fixed point; Newton and the secant; Newton for systems |
+| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branch `chapter-2-roots`): root lab (fixed point φ₁ and Newton stepped side by side, same test) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
 | 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (3 rules, same m) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
@@ -112,6 +112,10 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     (a second line, e.g. the error under a value); `Lab.height_for(width)` (more figure height when panels stack in a
     narrow window); `lab_views.FlowLayout` wraps the controls row and the metrics in a narrow window (all chapters).
     Text drawn on a figure must not use `base.sci` (rich text `<sup>`): use a plain formatter (`integration.drawn`).
+    Added by chapter 2 (Roots): `Lab.table_beside` (a short history at the figure's right, fixed width, instead of under
+    the strip); shortcut values labelled with `:g` (2, not 2.0); `OverviewView.fit_first_screen` discounts the figure's
+    own size from the card's least height (matplotlib's size hint is the figure's current size, which kept the card
+    from shrinking: the cards now reach the first screen at 1440 × 900 for chapters 2 and 4).
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).

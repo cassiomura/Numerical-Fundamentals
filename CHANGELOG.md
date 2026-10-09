@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Chapter 2, Roots of equations, redesigned after the master directive and its design guide: an Overview with one
+  root laboratory, x³ − 2x − 5 = 0 from the same x₀ (2 first; 0, 0.8 and 3 offered) with the same residual test
+  |f(x_k)| < 10⁻⁸, stepped one iteration at a time by the fixed-point iteration of φ₁(x) = ∛(2x + 5) (the cobweb between
+  y = φ(x) and y = x) and by Newton (the tangents to f) on the same x axis, the history of both beside the figure, the
+  end of each run said with its numbers, and a point outside the window marked, never hidden. Two fundamentals pages:
+  the fixed-point iteration (four rewritings of the same equation, φ₁, φ₂, the slope frozen at x₀ and Newton's φ; the
+  error against k; the guarantee φ(I) ⊆ I, |φ′| ≤ q < 1 drawn on [2, 3]) and Newton's method (three functions: fast
+  convergence with e_{k+1}/e_k² against f″(r)/(2f′(r)), a large step, another root, a horizontal tangent that stops the
+  run, an exact cycle; Newton as the fixed point of φ_N with φ_N′(r) = 0; Newton for systems as a closing detail). An
+  "FEA application" page: residual, tangent stiffness and the linear system of each iteration, and a shallow two-bar
+  truss (geometric nonlinearity, limit load in closed form) solved in 1 to 8 load increments with the tangent updated
+  (Newton-Raphson) or frozen per increment (modified Newton, a fixed-point iteration).
+- `roots.fixed_point_iteration`, `roots.newton_phi` and `roots.newton_iteration`: the residual-tested cores of the
+  chapter, Newton written as the fixed-point iteration of φ_N.
+- Shared laboratory pieces: a table beside the figure (`Lab.table_beside`); shortcut values written 2, not 2.0.
+
+### Fixed
+- The Overview's laboratory card shrinks to the first screen as intended: the figure's own size no longer counts in
+  its least height (chapters 2, 4 and 5).
 - Chapter 5, Numerical integration, redesigned after the master directive and its design guide: an Overview with one
   quadrature laboratory, three panels side by side (stacked in a narrow window) at the same number m = 3, 5, …, 15 of
   evaluations of f per method: composite trapezoids and Simpson on N = m − 1 subintervals, Gauss-Legendre with n = m
@@ -25,6 +44,9 @@ All notable changes to this project are documented here. The format follows
   height that can grow when its panels are stacked (`Lab.height_for`).
 
 ### Removed
+- Roots of equations: the topic "Newton's method for systems" (now inside Newton's page; its book case is a variant of
+  Newton), the Compare page (the comparison is the Overview's laboratory), the old Overview card, still pictures and
+  interactive views of the chapter.
 - Numerical integration: the topic "Legendre polynomials and their roots" (its content moved into Gauss-Legendre; its
   book case is now a variant of that topic), the Compare page (the comparison is the Overview's laboratory), the old
   Overview card, still pictures and interactive views of the chapter.

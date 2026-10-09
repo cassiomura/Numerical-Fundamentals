@@ -47,8 +47,8 @@ def test_book_table_and_overview(qt_app):
     table.highlight_row(1)
     assert table.rowCount() == 2 and table.item(1, 1).text() == "2.25" and table.currentRow() == 1
     view = CoreView()
-    topics = load_topics(2)
-    view.show_card(CORE_CARDS[2], "Chapter 1", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
+    topics = load_topics(3)                                                    # an older chapter: linear systems
+    view.show_card(CORE_CARDS[3], "Chapter 1", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
     assert view.column.layout().count() > 10
 
 def test_every_illustration_renders_as_a_picture(qt_app):
@@ -108,11 +108,11 @@ def test_every_example_of_every_topic_opens_its_interactive_view(window):
                 assert not window.note_badge.isHidden()
 
 def test_the_code_button_shows_the_core_that_runs(window):
-    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
-    window.topic_list.select("newton")
+    window.select_chapter(3)                                                    # an older page: linear systems
+    window.topic_list.select("lu_factorization")
     window.code_button.click()
     assert not window.details.isHidden() and window.details.kind == "code"
-    assert "x_new = x - f(x) / df(x)" in window.details.source.toPlainText()
+    assert "L[i, k] = U[i, k] / U[k, k]" in window.details.source.toPlainText()
     assert '"""' not in window.details.source.toPlainText()                    # the code explains itself: no docstring
     window.details.mark_part(window.details.parts[0])
     assert window.details.source.extraSelections()
@@ -124,19 +124,19 @@ def test_the_code_button_shows_the_core_that_runs(window):
 def test_the_topic_page_shows_where_the_topic_leads(window):
     from PySide6.QtWidgets import QLabel
     from numerical_fundamentals.gui.widgets import PrincipleBlock
-    window.select_chapter(2)
-    window.topic_list.select("newton")
+    window.select_chapter(3)
+    window.topic_list.select("cholesky")
     blocks = [window.hero.itemAt(i).widget() for i in range(window.hero.count())]
     block = next(b for b in blocks if isinstance(b, PrincipleBlock))
     texts = [label.text() for label in block.findChildren(QLabel) if label.objectName() == "CoreGoal"]
-    assert any("Next" in text and "Legendre" in text for text in texts)
+    assert any("Next" in text and "least squares" in text for text in texts)
 
 def test_overview_links_and_pictures_open_topics(window):
-    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
+    window.select_chapter(3)                                                    # an older page: linear systems
     from numerical_fundamentals.gui.widgets import Illustration
-    window.core_view.topic_requested.emit("newton_system")
-    assert window.topic is not None and window.topic.name == "newton_system"
-    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "newton_system"
+    window.core_view.topic_requested.emit("conditioning")
+    assert window.topic is not None and window.topic.name == "conditioning"
+    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "conditioning"
     window.topic_list.select(window.topic_list.OVERVIEW)
     tiles = [tile for tile in window.core_view.findChildren(Illustration) if tile.isVisibleTo(window.core_view)]
     assert [tile.topic for tile in tiles] == [t.name for t in window.topics]
@@ -144,20 +144,20 @@ def test_overview_links_and_pictures_open_topics(window):
     assert window.topic.name == tiles[0].topic
 
 def test_compare_views(window):
-    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
+    window.select_chapter(3)                                                    # an older page: linear systems
     from numerical_fundamentals.gui.main_window import PAGE_COMPARE
     from numerical_fundamentals.gui.widgets import BookTable, PlotCanvas, TopicList
     window.topic_list.select(TopicList.COMPARE)
-    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 3
-    robustness = window.compare_tabs.widget(2)
-    assert window.compare_tabs.tabText(2) == "Robustness"
+    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 2
+    robustness = window.compare_tabs.widget(1)
+    assert window.compare_tabs.tabText(1) == "Robustness"
     assert robustness.findChildren(BookTable) and not robustness.findChildren(PlotCanvas)
 
 def test_theory_and_note(window):
-    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
+    window.select_chapter(3)                                                    # an older page: linear systems
     from numerical_fundamentals.gui.widgets import Illustration
-    window.topic_list.select("fixed_point")
-    window.show_theory("iteration")
+    window.topic_list.select("cholesky")
+    window.show_theory("cholesky")
     assert not window.details.isHidden() and window.details.kind == "theory"
     assert not window.details.findChildren(Illustration)       # the topic's picture already stands beside the equations
     window.run()
@@ -165,18 +165,18 @@ def test_theory_and_note(window):
     assert window.details.title.text() == "Verified"
 
 def test_the_details_panel_opens_with_a_width(window, qt_app):
-    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
+    window.select_chapter(3)                                                    # an older page: linear systems
     window.show()
-    window.topic_list.select("fixed_point")
-    window.show_theory("iteration")
+    window.topic_list.select("cholesky")
+    window.show_theory("cholesky")
     qt_app.processEvents()
     assert window.splitter.sizes()[2] > 0
 
 def test_another_entry_closes_the_details(window):
-    window.select_chapter(2)                                                    # roots of equations, chapter 2 of the story
-    window.topic_list.select("fixed_point")
-    window.show_theory("iteration")
-    window.topic_list.select("newton")
+    window.select_chapter(3)                                                    # an older page: linear systems
+    window.topic_list.select("cholesky")
+    window.show_theory("cholesky")
+    window.topic_list.select("conditioning")
     assert window.details.isHidden()
 
 def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
@@ -315,7 +315,6 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
 
 @pytest.mark.parametrize("chapter, topics", [
     (3, (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos"))),
-    (2, (("fixed_point", "passos"), ("newton", "início"), ("newton_system", "iterada"))),
     (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
     (7, (("euler", "passos"), ("runge_kutta", "passos")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
@@ -356,7 +355,7 @@ def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(win
     assert "Separator" in [window.topic_list.item(r).data(0x0101) for r in range(window.topic_list.count())]
     assert window.stack.currentIndex() == PAGE_DESIGN and isinstance(window.page_view, OverviewView)
     assert window.view_title.isHidden() and window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
-    window.select_chapter(2)                                             # a chapter not redesigned keeps its pages
+    window.select_chapter(3)                                             # a chapter not redesigned keeps its pages
     assert not window.view_title.isHidden() and TopicList.COMPARE in _design_entries(window)
 
 def test_the_overview_cards_and_the_fea_link_open_their_pages(window):
@@ -448,7 +447,7 @@ def test_a_fundamentals_page_shows_its_code_and_its_details(window):
     window.topic_list.select("polynomial")
     assert window.details.isHidden()                                       # another page closes the Details panel
 
-@pytest.mark.parametrize("chapter", [5, 6])
+@pytest.mark.parametrize("chapter", [2, 5, 6])
 def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     import re
     from PySide6.QtWidgets import QAbstractButton, QLabel
@@ -457,7 +456,8 @@ def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
     english = ("Overview", "Fundamentals", "FEA application", "Restore", "Fit to the curve", "Largest sampled error",
                "Observe", "Explain", "Python code", "Nodes", "Function evaluations", "Error against", "Trapezoids", "Gauss points",
-               "Evaluations of f", "Reference")
+               "Evaluations of f", "Reference", "Next iteration", "To the end", "Stopping test", "Iterations", "Tangent",
+               "Load increments")
     for key in [k for k in _design_entries(window) if k]:
         window.topic_list.select(key)
         page = window.page_view
@@ -524,4 +524,51 @@ def test_the_gauss_rule_table_follows_the_pointer(window):
     page = window.page_view
     page.code_requested.emit("gauss_legendre", page.title)
     assert "def gauss_points" in window.details.source.toPlainText()
+
+# ------------------------------------------------------------------------------ a redesigned chapter (Roots of equations)
+def test_the_roots_chapter_has_two_fundamentals_and_its_fea_page(window):
+    from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+    from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(2)
+    assert [k for k in _design_entries(window) if k] == [TopicList.OVERVIEW, "fixed_point", "newton", TopicList.FEA]
+    texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert "01   Fixed-point iteration" in texts and "02   Newton's method" in texts
+    assert not any("systems" in t or "Compare" in t for t in texts)               # Newton for systems lives inside Newton
+    assert isinstance(window.page_view, OverviewView) and set(window.page_view.labs) == {"roots.overview"}
+    cards = window.page_view.cards
+    assert [card.page for card in cards] == ["fixed_point", "newton"]
+    cards[1].clicked.emit(cards[1].page)
+    assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == "newton"
+    assert set(window.page_view.labs) == {"roots.newton"}
+    window.page_view.code_requested.emit("newton", window.page_view.title)
+    assert "def newton_phi" in window.details.source.toPlainText()
+    window.topic_list.select("overview")
+    window.page_view.fea_link.click()
+    assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"roots.truss"}
+
+def test_the_root_lab_steps_and_keeps_its_progress(window):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
+    window.select_chapter(2)
+    view = window.page_view.labs["roots.overview"]
+    assert view.state.k == 1 and view.state.x0 == 2.0 and [b.text() for b in view.shortcuts["x0"]] == ["0", "0.8", "2", "3"]
+    view.action_buttons["next"].click()
+    view.action_buttons["next"].click()
+    assert view.state.k == 3 and view.table.text().count("<tr") == 5               # heading and k = 0 ... 3
+    view.action_buttons["end"].click()
+    assert view.state.k == 10 and not view.action_buttons["next"].isEnabled()        # the fixed point needs 10, Newton 3
+    QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
+    assert view.state.k == 9
+    view.shortcuts["x0"][0].click()                                                  # x0 = 0
+    assert view.state.x0 == 0.0
+    window.topic_list.select("newton")
+    window.topic_list.select("overview")
+    view = window.page_view.labs["roots.overview"]
+    assert (view.state.x0, view.state.k) == (0.0, 9)                                 # function, start and progress kept
+    window.change_language("pt_BR")
+    view = window.page_view.labs["roots.overview"]
+    assert (view.state.x0, view.state.k) == (0.0, 9) and view.action_buttons["next"].text() == "Próxima iteração"
+    view.reset()
+    assert (view.state.x0, view.state.k) == (2.0, 1)
 

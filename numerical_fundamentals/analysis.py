@@ -19,7 +19,6 @@ import numpy as np
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
-from numerical_fundamentals.convergence import STARTING_POINTS, errors, method_order
 from numerical_fundamentals.expressions import parse
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.records import integration as integration_records
@@ -163,72 +162,8 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
     spec = read_chapter(chapter, root).get("compare")
     if not spec:
         return ()
-    builders = {2: _compare_roots, 3: _compare_linear, 4: _compare_least_squares,
-                7: _compare_ode}
+    builders = {3: _compare_linear, 4: _compare_least_squares, 7: _compare_ode}
     return builders[chapter](spec)
-
-# ------------------------------------------------------------------------------
-# Chapter 2
-# ------------------------------------------------------------------------------
-def _root_problem(table: dict):
-    return build_problem({"kind": "root", **{k: v for k, v in table.items() if k != "title"}})
-
-def _convergence(runs: dict[str, MethodResult], exact: float) -> CompareView:
-    series, orders = [], []
-    for name, result in runs.items():
-        errs = errors(result.iterates, exact)
-        points = [(n, e) for n, e in enumerate(errs) if e > 0]
-        series.append(Series(method_label(name), tuple(p[0] for p in points), tuple(p[1] for p in points)))
-        order = method_order(name, result.iterates, exact)
-        orders.append(f"{method_label(name)}: {order:.2f}" if order is not None else f"{method_label(name)}: n/a")
-    return CompareView("convergence", get_text("compare.roots.convergence_title"), "lines", get_text("compare.roots.convergence_x"),
-                       r"$|\bar{x} - x_n|$", True, tuple(series), note=get_text("compare.roots.convergence_note") + ", ".join(orders))
-
-def _cost_columns() -> tuple[Column, ...]:
-    return (Column(get_text("compare.roots.col_method"), "method"), Column("iterations", "n"),
-            Column(get_text("compare.roots.col_evaluations"), get_text("compare.roots.col_evaluations_latex", r"\mathrm{evaluations\ of}\ f,\ f'")),
-            Column(get_text("compare.roots.col_error"), r"|\bar{x} - \tilde{x}|"))
-
-def _cost(runs: dict[str, MethodResult], exact: float) -> CompareView:
-    rows = []
-    for name, result in runs.items():
-        rows.append((method_label(name), len(result.iterates) - STARTING_POINTS.get(name, 0), result.function_evaluations,
-                     abs(exact - float(result.value)) if result.value is not None else ""))
-    bars = tuple(Series(row[0], (0.0,), (float(row[2]),)) for row in rows)
-    return CompareView("cost", get_text("compare.roots.cost_title"), "bars", "", get_text("compare.roots.cost_y"), False, bars,
-                       IterationTable("Cost", _cost_columns(), tuple(rows)), note=get_text("compare.roots.cost_note"))
-
-NEEDS = {"fixed_point": ("phi", "x0"), "newton": ("df", "x0"), "secant": ("x0", "x1")}
-
-def _outcome(name: str, result: MethodResult, exact: float | None) -> str:
-    if result.stop_reason.failure:
-        return _stop_text(result)
-    if exact is not None and (result.value is None or abs(float(result.value) - exact) > 1e-6):
-        return get_text("compare.roots.another_root")
-    return get_text("compare.roots.converged_in", n=len(result.iterates) - STARTING_POINTS.get(name, 0))
-
-def _robustness(items: list[dict], methods: dict) -> CompareView:
-    problem_label = get_text("compare.column.problem")
-    columns = (Column(problem_label, problem_label),) + tuple(Column(method_label(name), method_label(name)) for name in methods)
-    rows = []
-    for index, item in enumerate(items):
-        problem = _root_problem(item)
-        cells = [get_text(f"compare.2.robustness.{index}.title", item["title"])]
-        for name, params in methods.items():
-            if any(getattr(problem, field) is None for field in NEEDS[name]):
-                cells.append("n/a")
-                continue
-            cells.append(_outcome(name, METHODS[name](problem, **params), problem.exact))
-        rows.append(tuple(cells))
-    return CompareView("robustness", get_text("compare.roots.robustness_title"), "table",
-                       table=IterationTable("Robustness", columns, tuple(rows)), note=get_text("compare.roots.robustness_note"))
-
-def _compare_roots(spec: dict) -> tuple[CompareView, ...]:
-    problem = _root_problem(spec["problem"])
-    runs = {name: METHODS[name](problem, **params) for name, params in spec["methods"].items()}
-    builders = {"convergence": lambda: _convergence(runs, problem.exact), "cost": lambda: _cost(runs, problem.exact),
-                "robustness": lambda: _robustness(spec["robustness"], spec["methods"])}
-    return tuple(builders[axis]() for axis in spec["axes"])
 
 # ------------------------------------------------------------------------------
 # Chapter 3

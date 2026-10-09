@@ -13,14 +13,11 @@ The interactive views, without Qt (the window adds the controls and the mouse). 
 """
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.explorers import (integration, integration_fea, interpolation, interpolation_fea, least_squares,
-                                               linear_systems, ode, roots)
+                                               linear_systems, ode, roots, roots_fea)
 from numerical_fundamentals.explorers.base import Exploration
 from numerical_fundamentals.explorers.lab import Lab
 
 EXPLORATIONS = {
-    "fixed_point": roots.FixedPointExploration,
-    "newton": roots.NewtonExploration,
-    "newton_system": roots.NewtonSystemExploration,
     "lu_factorization": lambda case: (linear_systems.EliminationExploration(case) if case.method == "gaussian_elimination"
                                       else linear_systems.LUExploration(case)),
     "cholesky": linear_systems.CholeskyExploration,
@@ -33,6 +30,10 @@ EXPLORATIONS = {
 }
 
 LABS = {
+    "roots.overview": roots.RootsLab,
+    "roots.fixed_point": roots.FixedPointLab,
+    "roots.newton": roots.NewtonLab,
+    "roots.truss": roots_fea.TrussLab,
     "interpolation.overview": interpolation.InterpolationLab,
     "interpolation.basis": interpolation.BasisLab,
     "interpolation.shape": interpolation.ShapeLab,

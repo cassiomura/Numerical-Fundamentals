@@ -11,7 +11,7 @@ window shows every Lab with one widget (gui/lab_views.LabView):
     controls (few)                         [Fit to the curve]  [Restore]
     figure (mouse, drag, keyboard)                                  [alert]
     results strip: metric | metric | metric        note
-    table (optional): the numbers behind the figure, the row under the mouse highlighted
+    table (optional): the numbers behind the figure, the row under the mouse highlighted (or beside the figure)
 
 A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
 only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
@@ -64,6 +64,7 @@ class Lab:
     actions: tuple[Action, ...] = ()
     height: int = 380                      # pixels: the least height of the figure
     tools_row: bool = False                # the plot commands and Restore on a row of their own (wide controls)
+    table_beside: bool = False             # the table to the right of the figure (a short history), not under the strip
     data: dict = {}                        # settings that are not controls (dragged values, the scale, ...)
 
     def height_for(self, width: int) -> int:
