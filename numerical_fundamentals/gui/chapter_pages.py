@@ -176,7 +176,8 @@ def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_interpolation import INTERPOLATION
     from numerical_fundamentals.gui.pages_least_squares import LEAST_SQUARES
     from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
+    from numerical_fundamentals.gui.pages_ode import ODE
     from numerical_fundamentals.gui.pages_roots import ROOTS
-    return {design.chapter: design for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION)}
+    return {design.chapter: design for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION, ODE)}
 
 CHAPTER_DESIGNS: dict[int, ChapterDesign] = _design_registry()

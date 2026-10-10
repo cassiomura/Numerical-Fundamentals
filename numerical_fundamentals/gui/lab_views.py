@@ -46,6 +46,7 @@ from numerical_fundamentals.gui.widgets import PlotCanvas, clear_layout, repolis
 from numerical_fundamentals.i18n import get_text
 
 BESIDE_WIDTH = 330                     # pixels: a table at the figure's right
+MANY_COMMANDS = 4                      # a lab with more plot commands than this lets them wrap to a second line
 KEYS = {Qt.Key_Left: "left", Qt.Key_Right: "right", Qt.Key_Up: "up", Qt.Key_Down: "down"}
 
 class FlowLayout(QLayout):
@@ -256,17 +257,22 @@ class LabView(QWidget):
         if not lab.commands_below:
             controls.addWidget(self.lead)
         self.tools = QWidget(objectName="LabTools")
-        tools = QHBoxLayout(self.tools)
-        tools.setContentsMargins(0, 0, 0, 0)
-        tools.setSpacing(8)
-        tools.addStretch(1)                                         # a command that leaves does not stretch the others
+        commands = [action for action in lab.actions if not (lab.commands_below and action.top)]
+        wraps = len(commands) > MANY_COMMANDS or any(action.quiet for action in commands)
+        if wraps and not lab.commands_below:                        # many or quiet commands: they wrap in a narrow window
+            tools = FlowLayout(8, 6, self.tools)
+        else:
+            tools = QHBoxLayout(self.tools)
+            tools.setContentsMargins(0, 0, 0, 0)
+            tools.setSpacing(8)
+            tools.addStretch(1)                                     # a command that leaves does not stretch the others
         self.extras = QWidget(objectName="LabTools")                # secondary commands beside the controls
         extras = QHBoxLayout(self.extras)
         extras.setContentsMargins(0, 0, 0, 0)
         extras.setSpacing(4)
         for action in lab.actions:
             above = lab.commands_below and action.top
-            name = "PrimaryAction" if action.primary else "ToolChip" if lab.commands_below else "PlotAction"
+            name = "PrimaryAction" if action.primary else "Quiet" if action.quiet else "ToolChip" if lab.commands_below else "PlotAction"
             button = QPushButton(action.label, objectName=name, checkable=action.toggle)
             if lab.commands_below:
                 button.setMinimumHeight(52 if action.primary else 36)
@@ -709,6 +715,8 @@ class LabView(QWidget):
             self.hovered = hovered
             if self.lab.grabbable(hovered):
                 self.plot.canvas.setCursor(Qt.OpenHandCursor)
+            elif self.lab.clickable(hovered):
+                self.plot.canvas.setCursor(Qt.PointingHandCursor)
             else:
                 self.plot.canvas.unsetCursor()
             self.show_table()

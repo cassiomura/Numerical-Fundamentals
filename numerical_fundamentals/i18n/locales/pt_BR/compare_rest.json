@@ -1,6 +1,3 @@
 {
-  "compare.ode.title": "Erro no final em função do passo h",
-  "compare.ode.x": "passo h",
-  "compare.ode.note": "Ordem observada (inclinação do último segmento): {orders}. Dividir h por 2 divide o erro por 2, 4 e 16: Runge-Kutta 4 custa quatro avaliações de F por passo e ainda assim vence com folga.",
   "equation.find": "calcular"
 }

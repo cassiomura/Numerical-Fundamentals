@@ -14,14 +14,11 @@ The interactive views, without Qt (the window adds the controls and the mouse). 
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.explorers import (integration, integration_fea, interpolation, interpolation_fea, least_squares,
                                                least_squares_fea, least_squares_pages, linear_systems, linear_systems_fea,
-                                               linear_systems_pages, ode, roots, roots_fea)
+                                               linear_systems_pages, ode, ode_fea, ode_pages, roots, roots_fea)
 from numerical_fundamentals.explorers.base import Exploration
 from numerical_fundamentals.explorers.lab import Lab
 
-EXPLORATIONS = {
-    "euler": ode.MarchExploration,
-    "runge_kutta": ode.MarchExploration,
-}
+EXPLORATIONS: dict = {}                    # every chapter is redesigned: none is left
 
 LABS = {
     "linear.overview": linear_systems.SystemsLab,
@@ -53,6 +50,12 @@ LABS = {
     "integration.exactness": integration.ExactnessLab,
     "integration.legendre": integration.LegendreLab,
     "integration.element": integration_fea.ElementLab,
+    "ode.overview": ode.EvolutionLab,
+    "ode.refinement": ode_pages.RefinementLab,
+    "ode.slopes": ode_pages.StepLab,
+    "ode.order": ode_pages.OrderLab,
+    "ode.stability": ode_pages.StabilityLab,
+    "ode.oscillator": ode_fea.OscillatorLab,
 }
 
 def lab_for(key: str) -> Lab:

@@ -13,14 +13,12 @@ from numerical_fundamentals import ode
 from numerical_fundamentals.problems import ODEProblem
 from numerical_fundamentals.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
 
-COLUMNS = (Column("l", "l"), Column("t", r"t_l"), Column("y", r"y_l"), Column("error", r"\max_i |y_i(t_l) - y_{l,i}|"))
+COLUMNS = (Column("n", "n"), Column("t", r"t_n"), Column("y", r"y_n"), Column("error", r"\max_i |y_i(t_n) - y_{n,i}|"))
 CORES = {"euler": ode.euler, "heun": ode.heun, "runge_kutta4": ode.runge_kutta4}
 STAGES = {"euler": 1, "heun": 2, "runge_kutta4": 4}
 
 AMPLIFICATION: dict[str, Callable[[complex], complex]] = {
-    "euler": lambda z: 1 + z,
-    "heun": lambda z: 1 + z + z * z / 2,
-    "runge_kutta4": lambda z: 1 + z + z ** 2 / 2 + z ** 3 / 6 + z ** 4 / 24,
+    "euler": ode.euler_amplification, "heun": ode.heun_amplification, "runge_kutta4": ode.runge_kutta4_amplification,
 }
 AMPLIFICATION_LATEX = {"euler": r"1 + z", "heun": r"1 + z + \frac{z^2}{2}",
                        "runge_kutta4": r"1 + z + \frac{z^2}{2} + \frac{z^3}{6} + \frac{z^4}{24}"}
@@ -49,7 +47,7 @@ def _show(y):
 def march(name: str, problem: ODEProblem, steps: int) -> MethodResult:
     t0, tf = problem.interval
     h = (tf - t0) / steps
-    solution = CORES[name](right_hand_side(problem), t0, problem.y0, h, steps)
+    solution, _stages = CORES[name](right_hand_side(problem), t0, tf, problem.y0, steps)
     rows, errors = [], []
     for l, (t, y) in enumerate(solution):
         error = ""

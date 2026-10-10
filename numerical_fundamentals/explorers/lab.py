@@ -67,6 +67,7 @@ class Action:
     playing_label: str = ""                # a "run" command's label while the frames play (Pause)
     top: bool = False                      # a secondary command beside the controls when the commands are below
     primary: bool = False                  # the lab's main command: large, filled with the accent, first under the figure
+    quiet: bool = False                    # a discreet command (grey text, like Restore): what is pressed once to land somewhere
 
 class Lab:
     """The base of every laboratory; subclasses set the fields and override the methods they need."""
@@ -112,6 +113,10 @@ class Lab:
 
     def grabbable(self, hovered) -> bool:
         """Whether what is under the mouse can be dragged (the pointer then becomes a hand)."""
+        return False
+
+    def clickable(self, hovered) -> bool:
+        """Whether what is under the mouse answers a click (the pointer then becomes a pointing hand)."""
         return False
 
     def drag(self, figure, state, handle, event, settings: dict) -> dict | None:

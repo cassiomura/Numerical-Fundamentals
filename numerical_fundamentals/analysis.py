@@ -9,14 +9,13 @@ tests and scripts alike: run_case gives the MethodResult of a case (the record o
 its method), note_consistency checks it against the case's note and answer key,
 and compare_chapter gives the views that put the chapter's methods side by side.
 """
-import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
 
-from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, read_chapter
+from numerical_fundamentals.cases import CASES_DIR, Case, read_chapter
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.records import integration as integration_records
 from numerical_fundamentals.records import interpolation as interpolation_records
@@ -156,32 +155,11 @@ class CompareView:
     note: str = ""
 
 def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, ...]:
+    """The Compare views of a chapter. Since the redesign every chapter compares its methods inside its laboratories, so
+    no chapter.toml has a [compare] table and none has a builder here."""
     spec = read_chapter(chapter, root).get("compare")
     if not spec:
         return ()
-    builders = {7: _compare_ode}
-    return builders[chapter](spec)
+    return BUILDERS[chapter](spec)
 
-# ------------------------------------------------------------------------------
-# Chapter 7
-# ------------------------------------------------------------------------------
-def _compare_ode(spec: dict) -> tuple[CompareView, ...]:
-    return tuple(_ode_convergence(spec["convergence"]) for axis in spec["axes"] if axis == "convergence")
-
-def _ode_convergence(spec: dict) -> CompareView:
-    """The error at t_F against the step h, on a log-log scale: the slope is the order of the method."""
-    problem = build_problem({"kind": "ode", **{k: v for k, v in spec.items() if k != "steps"}})
-    series, orders = [], []
-    for name in ("euler", "heun", "runge_kutta4"):
-        hs, errs = [], []
-        for n in spec["steps"]:
-            result = METHODS[name](problem, steps=int(n))
-            if result.errors and result.errors[-1] > 0:
-                hs.append((problem.interval[1] - problem.interval[0]) / int(n))
-                errs.append(result.errors[-1])
-        series.append(Series(method_label(name), tuple(hs), tuple(errs)))
-        if len(errs) >= 2:
-            orders.append(f"{method_label(name)}: {math.log(errs[-2] / errs[-1]) / math.log(hs[-2] / hs[-1]):.2f}")
-    return CompareView("convergence", get_text("compare.ode.title"), "loglog", get_text("compare.ode.x"),
-                       r"$\max_i |y_i(t_F) - y_{n,i}|$", True, tuple(series),
-                       note=get_text("compare.ode.note", orders=", ".join(orders)))
+BUILDERS: dict[int, Callable] = {}

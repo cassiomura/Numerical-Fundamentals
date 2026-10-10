@@ -1,6 +1,3 @@
 {
-  "compare.ode.title": "Error at the end against the step h",
-  "compare.ode.x": "step h",
-  "compare.ode.note": "Observed order (slope of the last segment): {orders}. Halving h divides the error by 2, 4 and 16: Runge-Kutta 4 costs four evaluations of F per step and still wins by far.",
   "equation.find": "find"
 }

@@ -10,10 +10,9 @@ pytest.importorskip("PySide6")
 from numerical_fundamentals.cases import CHAPTERS, load_topics
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
-from numerical_fundamentals.gui.core import CORE_CARDS
+from numerical_fundamentals.gui.core import CORE_CARDS, CoreCard, CoreItem
 from numerical_fundamentals.results import Column, IterationTable
 
-from conftest import TRANSLATED_CHAPTERS
 
 pytestmark = pytest.mark.gui
 
@@ -47,15 +46,13 @@ def test_book_table_and_overview(qt_app):
     table.highlight_row(1)
     assert table.rowCount() == 2 and table.item(1, 1).text() == "2.25" and table.currentRow() == 1
     view = CoreView()
-    topics = load_topics(7)                                                    # an older chapter: differential equations
-    view.show_card(CORE_CARDS[7], "Chapter 6", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
+    topics = load_topics(7)                              # no chapter has an old card any more: one made here, of its topics
+    assert CORE_CARDS == {}
+    card = CoreCard(7, "Ordinary differential equations",
+                    tuple(CoreItem(t.name, t.title, "Why the topic exists.", (r"$y' = F(t, y)$",), "Its idea in plain words.")
+                          for t in topics), ("In a solver.",), ("Next.",))
+    view.show_card(card, "Chapter 6", {t.name: t.title for t in topics}, style.THEME.text, ())
     assert view.column.layout().count() > 10
-
-def test_every_illustration_renders_as_a_picture(qt_app):
-    from numerical_fundamentals.gui.widgets import TILE_SIZE, illustration_pixmap
-    from numerical_fundamentals.illustrations import ILLUSTRATIONS
-    for topic in ILLUSTRATIONS:
-        assert not illustration_pixmap(topic, TILE_SIZE.width(), TILE_SIZE.height()).isNull(), topic
 
 def test_the_code_is_coloured_as_in_vs_code(qt_app):
     from PySide6.QtGui import QColor
@@ -76,6 +73,13 @@ def window(qt_app, tmp_path):
     yield w
     w.close()
 
+@pytest.fixture
+def old_window(window, monkeypatch):
+    """Every chapter is redesigned. The older page kind (a topic with its method, its equations, its example and Run) is
+    still in the window: here chapter 7 is shown that way, by taking it out of the registered designs."""
+    monkeypatch.delitem(CHAPTER_DESIGNS, 7)
+    return window
+
 def test_opens_on_the_overview_of_the_first_chapter(window):
     from numerical_fundamentals.gui.main_window import PAGE_DESIGN
     from numerical_fundamentals.gui.page_views import OverviewView
@@ -84,38 +88,39 @@ def test_opens_on_the_overview_of_the_first_chapter(window):
     assert list(window.chapter_actions) == [3, 2, 4, 5, 6, 7]
     assert window.chapter_actions[3].text().startswith("1  Linear systems")
 
-def test_the_column_lists_overview_topics_and_compare(window):
+def test_every_chapter_is_redesigned(window):
+    assert set(CHAPTER_DESIGNS) == set(CHAPTERS)
+
+def test_the_column_of_an_older_page_lists_overview_and_topics(old_window):
     from numerical_fundamentals.gui.widgets import TopicList
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
     keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
-    assert keys[1] == TopicList.OVERVIEW and keys[-1] == TopicList.COMPARE
-    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(7)]
+    assert keys[1] == TopicList.OVERVIEW and TopicList.COMPARE not in keys and TopicList.FEA not in keys   # no chapter has a Compare
+    assert [k for k in keys if k not in (None, TopicList.OVERVIEW)] == [t.name for t in load_topics(7)]
 
-def test_every_example_of_every_topic_opens_its_interactive_view(window):
-    from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
-    from numerical_fundamentals.gui.main_window import OUTPUT_EXPLORER, PAGE_TOPIC
-    for chapter in CHAPTERS:
-        if chapter in CHAPTER_DESIGNS:                    # its pages: test_a_redesigned_chapter_* below
-            continue
-        window.select_chapter(chapter)
-        for topic in window.topics:
-            window.topic_list.select(topic.name)
-            assert window.stack.currentIndex() == PAGE_TOPIC and window.topic is topic
-            if topic.planned:
-                assert window.case is None and not window.planned_label.isHidden()
-                continue
-            for case in window.examples:
-                window.open_example(case)
-                assert window.explorer is not None, case.name                   # every topic is interactive
-                assert window.output.currentIndex() == OUTPUT_EXPLORER and window.run_button.isHidden()
-                assert not window.note_badge.isHidden()
+def test_every_example_of_an_older_page_opens_with_run(old_window):
+    """No topic has an interactive view of the old kind any more (they became laboratories): the example waits for Run,
+    which computes its table and its result."""
+    from numerical_fundamentals.gui.main_window import OUTPUT_RESULT, PAGE_TOPIC
+    window = old_window
+    window.select_chapter(7)
+    for topic in window.topics:
+        window.topic_list.select(topic.name)
+        assert window.stack.currentIndex() == PAGE_TOPIC and window.topic is topic
+        for case in window.examples:
+            window.open_example(case)
+            assert window.explorer is None and not window.run_button.isHidden() and window.output.isHidden(), case.name
+            window.run()
+            assert window.output.currentIndex() == OUTPUT_RESULT and window.table.rowCount() > 1 and not window.note_badge.isHidden()
 
-def test_the_code_button_shows_the_core_that_runs(window):
+def test_the_code_button_shows_the_core_that_runs(old_window):
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
     window.topic_list.select("euler")
     window.code_button.click()
     assert not window.details.isHidden() and window.details.kind == "code"
-    assert "y = y + h * F(t, y)" in window.details.source.toPlainText()
+    assert "y_next = y + h * k1" in window.details.source.toPlainText() and "def march" in window.details.source.toPlainText()
     assert '"""' not in window.details.source.toPlainText()                    # the code explains itself: no docstring
     window.details.mark_part(window.details.parts[0])
     assert window.details.source.extraSelections()
@@ -124,38 +129,17 @@ def test_the_code_button_shows_the_core_that_runs(window):
     window.show_page_code("conditioning", "Conditioning")
     assert "def condition_number" in window.details.source.toPlainText() and "def singular_values" in window.details.source.toPlainText()
 
-def test_the_topic_page_shows_where_the_topic_leads(window):
+def test_the_topic_page_of_an_older_chapter_shows_its_principle(old_window):
     from PySide6.QtWidgets import QLabel
-    from numerical_fundamentals.gui.widgets import PrincipleBlock
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
-    window.topic_list.select("euler")
-    blocks = [window.hero.itemAt(i).widget() for i in range(window.hero.count())]
-    block = next(b for b in blocks if isinstance(b, PrincipleBlock))
-    texts = [label.text() for label in block.findChildren(QLabel) if label.objectName() == "CoreGoal"]
-    assert any("Next" in text and "several slopes" in text for text in texts)
+    window.core_view.topic_requested.emit("runge_kutta")                         # the link of an Overview block
+    assert window.topic is not None and window.topic.name == "runge_kutta" and window.topic_picture is None
+    texts = [window.hero.itemAt(i).widget().text() for i in range(window.hero.count()) if isinstance(window.hero.itemAt(i).widget(), QLabel)]
+    assert any("Several slopes inside the step" in text for text in texts)
 
-def test_overview_links_and_pictures_open_topics(window):
-    window.select_chapter(7)                                                    # an older page: differential equations
-    from numerical_fundamentals.gui.widgets import Illustration
-    window.core_view.topic_requested.emit("runge_kutta")
-    assert window.topic is not None and window.topic.name == "runge_kutta"
-    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "runge_kutta"
-    window.topic_list.select(window.topic_list.OVERVIEW)
-    tiles = [tile for tile in window.core_view.findChildren(Illustration) if tile.isVisibleTo(window.core_view)]
-    assert [tile.topic for tile in tiles] == [t.name for t in window.topics]
-    tiles[0].clicked.emit(tiles[0].topic)
-    assert window.topic.name == tiles[0].topic
-
-def test_compare_views(window):
-    window.select_chapter(7)                                                    # an older page: differential equations
-    from numerical_fundamentals.gui.main_window import PAGE_COMPARE
-    from numerical_fundamentals.gui.widgets import PlotCanvas, TopicList
-    window.topic_list.select(TopicList.COMPARE)
-    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 1
-    assert window.compare_tabs.tabText(0) == "Convergence"
-    assert window.compare_tabs.widget(0).findChildren(PlotCanvas)
-
-def test_theory_and_note(window):
+def test_theory_and_note(old_window):
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
     from numerical_fundamentals.gui.widgets import Illustration
     window.topic_list.select("euler")
@@ -166,7 +150,8 @@ def test_theory_and_note(window):
     window.show_note()
     assert window.details.title.text() == "Verified"
 
-def test_the_details_panel_opens_with_a_width(window, qt_app):
+def test_the_details_panel_opens_with_a_width(old_window, qt_app):
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
     window.show()
     window.topic_list.select("euler")
@@ -174,7 +159,8 @@ def test_the_details_panel_opens_with_a_width(window, qt_app):
     qt_app.processEvents()
     assert window.splitter.sizes()[2] > 0
 
-def test_another_entry_closes_the_details(window):
+def test_another_entry_closes_the_details(old_window):
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
     window.topic_list.select("euler")
     window.show_theory("euler")
@@ -239,9 +225,10 @@ def test_choosing_portuguese_changes_the_window_at_once(window):
     assert window.run_button.text() == "Executar" and window.language_label.text() == "Idioma"
     entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
     assert "Visão geral" in entries and "Aplicação em MEF" in entries and any("Cholesky" in e for e in entries)
-    window.select_chapter(7)                                                    # an older page: differential equations
+    window.select_chapter(7)
     entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
-    assert "Visão geral" in entries and "Comparar os métodos" in entries and "Capítulo 6: Equações diferenciais ordinárias" in entries
+    assert "Visão geral" in entries and "Aplicação em MEF" in entries and "03   Precisão e estabilidade" in entries
+    assert window.chapter_actions[7].text().startswith("6  Equações diferenciais ordinárias")
     window.change_language("en")
     assert window.chapter_actions[3].text().startswith("1  Linear systems") and window.run_button.text() == "Run"
 
@@ -262,28 +249,28 @@ def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
     broken.setValue("language", "klingon")                 # a setting that names no language: English
     assert MainWindow(settings=broken).language_box.currentData() == "en"
 
-def test_the_topic_and_the_variant_stay_when_the_language_changes(window):
+def test_the_topic_and_the_variant_stay_when_the_language_changes(old_window):
     from numerical_fundamentals import i18n
+    window = old_window
     window.select_chapter(7)                                                    # an older page: differential equations
-    window.topic_list.select("euler")
+    window.topic_list.select("stability")
     variant = next(c for c in window.examples if c.name == "Oscillator_euler")
     window.open_example(variant)
-    english = window.explorer.note.text()
     window.change_language("pt_BR")
-    assert window.topic.name == "euler" and window.case.name == "Oscillator_euler"
+    assert window.topic.name == "stability" and window.case.name == "Oscillator_euler"
     title = i18n.get_text("case.Oscillator_euler.title")
     assert not title.startswith("[") and window.example_box.currentText() == "Variante: " + title
     assert window.method_heading.label.text() == "Método: " + i18n.get_text("method.euler")
-    assert window.view_title.title.text() == i18n.get_text("topic.7.euler.title") == "Método de Euler"
+    assert window.view_title.title.text() == i18n.get_text("topic.7.stability.title") == "Precisão e estabilidade"
     assert title in window.view_title.subtitle.text()
-    assert window.explorer is not None and window.explorer.note.text() not in ("", english)   # the explorer's note, in Portuguese
 
-@pytest.mark.parametrize("chapter", [c for c in TRANSLATED_CHAPTERS if c not in CHAPTER_DESIGNS])
-def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter):
-    """Every page, example, theory, code and note of the chapter: no key shown instead of a text, none of the English
-    sentences of the interface left."""
+@pytest.mark.parametrize("chapter", [7])
+def test_every_page_of_a_translated_chapter_reads_in_portuguese(old_window, chapter):
+    """Every page, example, theory, code and note of a chapter shown as the older page kind: no key shown instead of a
+    text, none of the English sentences of the interface left."""
     import re
-    from numerical_fundamentals.gui.widgets import EquationRow, TopicList
+    from numerical_fundamentals.gui.widgets import EquationRow
+    window = old_window
     window.change_language("pt_BR")
     window.select_chapter(chapter)
     left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
@@ -310,33 +297,7 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
             for text in texts:
                 assert not left_over.search(text), (key, text)
                 assert not any(re.match(re.escape(sentence) + r"(?![A-Za-zÀ-ÿ])", text) for sentence in english), (key, text)
-    assert key == TopicList.COMPARE
-    tabs = [window.compare_tabs.tabText(i) for i in range(window.compare_tabs.count())]
-    assert tabs and not set(tabs) & {"Cost", "Robustness", "Convergence", "Conditioning", "Accuracy", "Stability", "Error"}, tabs
-
-@pytest.mark.parametrize("chapter, topics", [
-    (7, (("euler", "passos"), ("runge_kutta", "passos")))])
-def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
-    window.change_language("pt_BR")
-    window.select_chapter(chapter)
-    for topic, word in topics:
-        window.topic_list.select(topic)
-        view = window.explorer
-        view.set_hovered(0)
-        spoken = " ".join([view.note.text(), view.chosen_title.text(), view.chosen_detail.text(), view.exploration.hint_detail,
-                           *(c.show(c.values[c.book]) for c in view.exploration.controls)]).lower()
-        assert word in spoken, (topic, spoken)
-        assert "[explorer" not in spoken
-
-def test_the_picture_follows_the_language(qt_app):
-    """The pictures are cached by topic, size and language: a caption with words is drawn again when the language changes."""
-    from numerical_fundamentals import i18n
-    from numerical_fundamentals.gui.widgets import _illustration_pixmap, illustration_pixmap
-    before = _illustration_pixmap.cache_info().currsize
-    assert not illustration_pixmap("euler", 361, 271).isNull()
-    i18n.set_language("pt_BR")
-    assert not illustration_pixmap("euler", 361, 271).isNull()
-    assert _illustration_pixmap.cache_info().currsize == before + 2
+    assert key == "stability"                                                   # the last entry: no chapter has a Compare page
 
 
 # ------------------------------------------------------------------------------ a redesigned chapter (Interpolation)
@@ -355,8 +316,13 @@ def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(win
     assert "Separator" in [window.topic_list.item(r).data(0x0101) for r in range(window.topic_list.count())]
     assert window.stack.currentIndex() == PAGE_DESIGN and isinstance(window.page_view, OverviewView)
     assert window.view_title.isHidden() and window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
-    window.select_chapter(7)                                             # a chapter not redesigned keeps its pages
-    assert not window.view_title.isHidden() and TopicList.COMPARE in _design_entries(window)
+
+def test_a_chapter_out_of_the_registered_designs_keeps_the_older_pages(old_window):
+    from numerical_fundamentals.gui.main_window import PAGE_OVERVIEW
+    old_window.select_chapter(7)
+    assert not old_window.view_title.isHidden() and old_window.stack.currentIndex() == PAGE_OVERVIEW
+    old_window.select_chapter(5)                                         # and the others their new ones
+    assert old_window.view_title.isHidden()
 
 def test_the_overview_cards_and_the_fea_link_open_their_pages(window):
     from numerical_fundamentals.gui.page_views import DocumentView
@@ -447,7 +413,7 @@ def test_a_fundamentals_page_shows_its_code_and_its_details(window):
     window.topic_list.select("polynomial")
     assert window.details.isHidden()                                       # another page closes the Details panel
 
-@pytest.mark.parametrize("chapter", [2, 4, 5, 6])
+@pytest.mark.parametrize("chapter", [2, 4, 5, 6, 7])
 def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     import re
     from PySide6.QtWidgets import QAbstractButton, QLabel
@@ -459,7 +425,11 @@ def test_every_redesigned_page_reads_in_portuguese(window, chapter):
                "Evaluations of f", "Reference", "Points m", "Exact integral", "Next iteration", "To the end", "Stopping test",
                "Iterations", "Tangent", "Load increments", "Show best", "Line height", "Slope", "Change the basis",
                "Manipulate coefficients", "Add φ", "Canonical", "Orthogonal", "Samples", "Weights", "Elements", "Family", "Basis",
-               "Sum of squares", "Integrated squared error", "Approximation laboratory")
+               "Sum of squares", "Integrated squared error", "Approximation laboratory", "Step h", "Smaller steps", "Larger steps",
+               "Decay rate", "Explore accuracy", "Explore stability", "Examine a step", "Fit to the trajectory",
+               "Largest error", "Evaluations of F", "Observed behaviour", "Decays", "Error measured", "First step", "Observed order",
+               "Slopes evaluated", "Implicit Euler", "Exact factor", "Product", "Steps per period", "Amplitude at", "Phase error",
+               "Time evolution laboratory")
     for key in [k for k in _design_entries(window) if k]:
         window.topic_list.select(key)
         page = window.page_view
@@ -867,3 +837,102 @@ def test_the_pages_of_least_squares_keep_their_laboratories(window):
     assert (window.page_view.labs["least_squares.sampling"].state.count, window.page_view.labs["least_squares.sampling"].state.line) == (20, "each")
     window.topic_list.select("fea")
     assert window.page_view.labs["least_squares.recovery"].state.weights[0] == 1.0
+
+# ------------------------------------------------------------------------------ a redesigned chapter (Ordinary differential equations)
+def test_the_ode_chapter_has_three_fundamentals_and_its_fea_page(window):
+    from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+    from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(7)
+    assert [k for k in _design_entries(window) if k] == [TopicList.OVERVIEW, "euler", "runge_kutta", "stability", TopicList.FEA]
+    texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert {"01   Euler's method", "02   Runge-Kutta methods", "03   Accuracy and stability"} <= set(texts)
+    assert not any("Compare" in t or "Heun" in t for t in texts)                       # Heun lives inside Runge-Kutta
+    assert isinstance(window.page_view, OverviewView) and set(window.page_view.labs) == {"ode.overview"}
+    cards = window.page_view.cards
+    assert [card.page for card in cards] == ["euler", "runge_kutta", "stability"]
+    cards[1].clicked.emit(cards[1].page)
+    assert isinstance(window.page_view, DocumentView) and set(window.page_view.labs) == {"ode.slopes", "ode.order"}
+    window.page_view.code_requested.emit("runge_kutta", window.page_view.title)
+    assert "def runge_kutta4_step" in window.details.source.toPlainText() and "def heun_step" in window.details.source.toPlainText()
+    window.topic_list.select("euler")
+    assert set(window.page_view.labs) == {"ode.refinement"}
+    window.topic_list.select("stability")
+    assert set(window.page_view.labs) == {"ode.stability"}
+    window.page_view.code_requested.emit("stability", window.page_view.title)
+    assert "def implicit_euler_step" in window.details.source.toPlainText()
+    window.topic_list.select("overview")
+    window.page_view.fea_link.click()
+    assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"ode.oscillator"}
+
+def test_the_evolution_lab_is_moved_by_sliders_and_keeps_its_state(window):
+    from matplotlib.backend_bases import MouseEvent
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
+
+    def click_legend(view, row: int) -> None:
+        """A press and a release on the name of the legend in `row` (0 the reference, 1 Euler, 2 RK4)."""
+        area = view.plot.figure.axes[0].get_legend().get_window_extent(view.plot.canvas.get_renderer())
+        x, y = (area.x0 + area.x1) / 2, area.y1 - area.height * (row + 0.5) / 3
+        event = MouseEvent("button_press_event", view.plot.canvas, x, y, button=1)
+        view.on_press(event)
+        view.on_release(event)
+
+    window.select_chapter(7)
+    view = window.page_view.labs["ode.overview"]
+    assert (view.state.focus, view.state.selected.rate, view.state.selected.N) == ("", 1.0, 8)
+    assert [r.method for r in view.state.active] == ["euler", "rk4"]
+    assert not view.groups["N"].isHidden() and not view.groups["rate"].isHidden()
+    assert "method" not in view.groups and "compare" not in view.action_buttons            # a click on a curve chooses the method
+    assert view.groups["watch"].isHidden() and view.groups["stage"].isHidden()             # the inspector starts closed
+    assert not view.action_buttons["inspect"].isChecked()
+    assert view.action_buttons["fit"].objectName() == "Quiet" and view.action_buttons["accuracy"].objectName() == "Quiet"
+    assert view.action_buttons["inspect"].objectName() == "PlotAction"                      # the one command that changes the view
+    assert view.shown["N"].text() == "h = 0.5  ·  N = 8" and view.shown["rate"].text() == "λ = 1"
+    assert all(slider.focusPolicy() != Qt.NoFocus for slider in view.sliders.values())     # the keyboard reaches the sliders
+    view.sliders["N"].setValue(view.sliders["N"].value() + 1)                             # a larger step, at once
+    assert view.state.selected.N == 6 and view.shown["N"].text() == "h = 2/3 ≈ 0.667  ·  N = 6"
+    view.sliders["rate"].setValue(view.sliders["rate"].maximum())                         # lambda = 4: the stability preset by hand
+    assert view.state.selected.behaviour == "growth" and not view.alert.isHidden() and "outside the window" in view.alert.text()
+    view.action_buttons["fit"].click()
+    assert view.state.fit and view.alert.property("kind") == "info" and view.alert.text() == "Scale fitted to the trajectory"
+    assert "Euler grows although the reference decays" in view.note.text()               # both methods read together
+    click_legend(view, 2)                                                                 # RK4: lambda, h and the scale are kept
+    assert (view.state.method, view.state.focus, view.state.selected.rate, view.state.selected.N, view.state.fit) == ("rk4", "rk4", 4.0, 6, True)
+    assert view.state.selected.evaluations == 24 and "Stability does not guarantee accuracy" in view.note.text()
+    click_legend(view, 2)                                                                 # the same name again: both
+    assert view.state.both and len(view.state.active) == 2
+    click_legend(view, 2)
+    view.action_buttons["inspect"].click()                                                # the step of the method examined
+    assert view.state.inspect and view.state.focus == "rk4"
+    assert not view.groups["watch"].isHidden() and not view.groups["stage"].isHidden() and view.sliders["watch"].maximum() == 5
+    view.sliders["watch"].setValue(4)
+    view.choices["stage"].button(2).click()                                               # k3
+    assert (view.state.watch, view.state.stage) == (4, 3) and "same instant as k₂" in view.note.text()
+    QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
+    assert view.state.watch == 3                                                          # the arrows move the observed step
+    view.sliders["N"].setValue(view.sliders["N"].value() - 1)                             # N = 8: the same instant, another step
+    assert view.state.selected.N == 8 and view.state.watch == 4 and view.sliders["watch"].maximum() == 7
+    click_legend(view, 1)                                                                 # Euler has no stages to choose
+    assert view.state.focus == "euler" and view.groups["stage"].isHidden()
+    assert view.note.text() == "Euler keeps the initial slope during this advance."
+    window.topic_list.select("stability")                                                 # a subpage and back: nothing restored
+    page = window.page_view.labs["ode.stability"]
+    page.checks["implicit"].setChecked(True)
+    assert len(page.state.runs) == 3
+    window.topic_list.select("overview")
+    view = window.page_view.labs["ode.overview"]
+    assert (view.state.focus, view.state.selected.rate, view.state.selected.N) == ("euler", 4.0, 8)
+    assert (view.state.inspect, view.state.watch, view.state.fit, view.settings["stage"]) == (True, 4, True, 3)
+    window.change_language("pt_BR")
+    view = window.page_view.labs["ode.overview"]
+    assert (view.state.inspect, view.state.watch) == (True, 4) and view.action_buttons["inspect"].text() == "Examinar um passo"
+    assert view.note.text() == "Euler mantém a inclinação inicial durante este avanço."
+    window.topic_list.select("stability")
+    assert len(window.page_view.labs["ode.stability"].state.runs) == 3                     # its own lab, its own state
+    window.topic_list.select("overview")
+    view = window.page_view.labs["ode.overview"]
+    view.action_buttons["accuracy"].click()                                               # a preset only sets the same controls
+    assert (view.state.selected.rate, view.state.selected.N, view.state.inspect) == (1.0, 8, True)
+    view.reset()
+    assert (view.state.focus, view.state.selected.N, view.state.inspect, view.state.fit) == ("", 8, False, False)

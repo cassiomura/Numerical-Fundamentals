@@ -2,7 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Status (2026-10-10): six chapters built, bilingual (English / Português), on `main`; chapters 1, 2, 3, 4 and 5 redesigned. The user rewrote the design: a
+Status (2026-10-10): six chapters built, bilingual (English / Português); all six redesigned (chapters 1 to 5 on `main`,
+chapter 6 committed on branch `chapter-6-ode`, not yet merged). The user rewrote the design: a
 **master directive** now governs the project, and each chapter is redesigned in its own Claude Code chat, guided by a
 chapter design guide. Private state and next steps: `CLAUDE.local.md`.
 
@@ -53,11 +54,16 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | REDESIGNED (2026-10-10, branch `chapter-3-least-squares`): approximation lab (x² on [0, 1] against a line moved by sliders, handles or keys; three free modes sharing the line: fit five points, approximate on the interval, explore the basis from canonical to orthogonal, with the coefficients and φ₂ on demand; no "Next" buttons) + 3 fundamentals pages (Gram, QR and conditioning inside Orthogonal bases) + FEA page (element stresses of a bar fitted by a nodal field); no Compare |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
 | 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (one plot, the rule chosen; the 3 errors at the same m in the strip) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
-| 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | Euler; Runge-Kutta |
+| 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | REDESIGNED (2026-10-10, branch `chapter-6-ode`): time evolution lab (y′ = −λy on [0, 4], Euler and RK4 on one plot, a click on a curve or on its legend name examines one method while the other fades; sliders for the step h = 4/N and the rate λ; the largest error at the instants, the evaluations of F and the behaviour read from the amplification factor; Examine a step, with RK4's stages one at a time, on demand; presets and Fit as quiet commands; no "Next" buttons, no animation) + 3 fundamentals pages (Heun inside Runge-Kutta; stiffness and the implicit Euler method inside Accuracy and stability) + FEA page (M ü + C u̇ + K u = f as a system in time; one mode ü + ω²u = 0 under the two integrators); no Compare |
 
-Chapter 6: before deciding its content, remind the user to consult `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf`
-(Avelino) together; do not read it before that. The "Compare" entry of the current sidebar is not in the directive's
-sidebar (§3): each chapter decides whether its comparison moves into the main lab (§5) or a fundamentals page.
+Chapter 6: its "FEA application" page was written from the chapter's guide alone. Before refining its dynamics content, remind the user to
+consult `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf` (Avelino) together; do not read it before that, and attribute nothing
+to it unread. No chapter has a "Compare" entry any more: each comparison lives in a laboratory.
+
+The older page kind (a topic with its method, numbered equations, example and Run; the Overview card; the pictures; the
+Compare tabs; `ExplorerView`) is no longer reachable in the window: every chapter is in `CHAPTER_DESIGNS`, and `CORE_CARDS`,
+`ILLUSTRATIONS` and `EXPLORATIONS` are empty. Its code is kept and tested through the fixture `old_window` of
+`tests/test_gui.py` (chapter 7 taken out of the registered designs) until the user decides whether it is removed.
 
 ## What this project is
 A didactic desktop application (Python, PySide6) that reviews an undergraduate numerical methods course for graduated
@@ -86,7 +92,7 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - `python -m numerical_fundamentals` (the window)
 
 ## Architecture (current; the redesign extends it)
-- Readable numerical cores, the code the window shows: `roots` (fixed point, Newton, secant, Newton for systems), `linear_systems` (one `triangularize` reused by elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also solves the normal system of least squares; the singular values by one-sided Jacobi rotations, κ₂ = σ_max/σ_min with no inverse, the scaled residual), `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre roots with `roots.newton`), `least_squares`, `ode`. Plain functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book does not teach.
+- Readable numerical cores, the code the window shows: `roots` (fixed point, Newton, secant, Newton for systems), `linear_systems` (one `triangularize` reused by elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also solves the normal system of least squares; the singular values by one-sided Jacobi rotations, κ₂ = σ_max/σ_min with no inverse, the scaled residual), `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre roots with `roots.newton`), `least_squares`, `ode` (one function per step, `euler_step`, `heun_step`, `runge_kutta4_step`, returning y_(n+1) and the stages it evaluated as (instant, state, slope); `march` repeats a step N times with t_n = t0 + n (tF − t0)/N; `implicit_euler_step` solves its equation with `roots.newton`; the amplification factors R(z)). Plain functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book does not teach.
 - `records/` wraps each core for a case: the book's table, the figure's steps, the stop reason (failures read from nan, ZeroDivisionError, SingularMatrixError, via `records.Guarded`/`attempt`), hypotheses, bounds, evaluations → `results.MethodResult`. `expressions` (safe parser, double evaluation, LaTeX), `convergence`, `library` (the NumPy/SciPy counterpart of every case: the validation).
 - Data flow of a case: `case.toml` → `cases.Case` → `problems.py` (frozen dataclass per problem kind, built by `cases.build_problem`) → `records/` function → `results.MethodResult` → figure, window and tests. A failure is a stop reason in the result, never an exception reaching the window.
 - `cases.py` reads and validates `cases/<chapter folder>/<CASE>/case.toml` and the chapter's topics and Compare (`chapter.toml`, `[[topics]]`); `analysis.py` runs cases (`METHODS` → records) and Compare views; `figures.py` draws with matplotlib, no Qt.
@@ -152,6 +158,21 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     `explorers/least_squares.py`, reusable: `panels` (a main plot and a smaller panel, side by side or stacked),
     `draw_parts`, `decimal` / `combination` (coefficients and combinations as text). A lab with several metrics keeps
     its note short: the strip gives the note what the metrics leave.
+    Added by chapter 6 (ODE), in `explorers/ode.py`, reusable: `Action.quiet` (a discreet command drawn like Restore, for
+    what is pressed once to land somewhere: presets, Fit), `Lab.clickable` (the pointer becomes a pointing hand over
+    what answers a click; the lab's `grab` returns a handle whose `drag` applies it once), the legend as click target
+    (`EvolutionLab.legend_entry`: the legend's extent, known before the figure is drawn, divided into its equal rows;
+    the positions of its texts exist only after a draw), `draw_equation` (the equation being solved, large, above
+    the plot), `Run` / `run` (a trajectory with the stages, errors and
+    amplification factor, cached), `draw_step` (the anatomy of one step of any one-step method: evaluation states, slopes
+    as strokes along the true slope, the construction dotted, the solution through the numerical state dashed), `beyond`
+    (every computed value outside the window, each marked on the edge: for a trajectory of few points, where `outside`
+    marks one point per run), `step_size` (a step as decimals, or as a fraction and three decimals). A lab whose legend
+    sits at the top keeps a top margin of 32 px (44 px with a titled panel at the right) so that the view's alert never
+    covers it. `Control.alone` on the last permanent control starts a new line for the controls shown on demand. Labels
+    drawn with subscripts use mathtext (`$y_{n+1}$`), which every font renders. Shared, for every chapter: a lab with
+    more than four plot commands (`lab_views.MANY_COMMANDS`) lays them out in a `FlowLayout`, and `TitleRow` lets them
+    wrap under the title in a narrow window instead of widening the page.
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).
@@ -204,5 +225,6 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - New widgets of a page are not `isVisibleTo(window)` until the event loop runs: window tests call `processEvents()` first.
   A QTimer restarted in a loop (`setInterval`) never fires: wait for frames by time.
 - A note may name another case by its folder name; `test_notes_name_only_existing_cases` fails when a pruned case is still named. Case `order` values must increase within a chapter: renumber after adding or removing a case.
+- A scratch script must not have the name of a standard module (`numbers.py` broke `import numpy`).
 - A text of a lab that takes parameters goes through `str.format`: write no literal braces in it ("{1, x}" is built in
   the code). Text drawn on a figure is plain: a subscript is a Unicode one (σₕ), not `_h`.

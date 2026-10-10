@@ -53,10 +53,11 @@ def test_least_squares_compares_inside_its_laboratories():
     on the same line in the Overview's laboratory and on its Orthogonal bases page (tests/test_labs_least_squares.py)."""
     assert compare_chapter(4) == ()
 
-@pytest.mark.parametrize("chapter", [7])
-def test_the_other_compare_views(chapter):
-    (view,) = compare_chapter(chapter)
-    assert all(len(s.x) == len(s.y) > 3 for s in view.series)
+def test_differential_equations_compare_in_their_laboratories():
+    """The redesigned Ordinary differential equations chapter (7) has no Compare page: Euler and RK4 are compared with
+    the same step in the Overview's laboratory, and the errors against h (the former Convergence view) are the
+    refinement laboratories of the Euler and Runge-Kutta pages (tests/test_labs_ode.py)."""
+    assert compare_chapter(7) == ()
 
 def test_interpolation_compares_inside_its_laboratories():
     """The redesigned Interpolation chapter (5) has no Compare page: its comparison of the global polynomial and the

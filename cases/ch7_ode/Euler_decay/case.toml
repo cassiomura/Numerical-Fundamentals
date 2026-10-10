@@ -16,4 +16,4 @@ tolerance = 1e-8
 [note]
 kind = "verified"
 summary = "Ten steps of y_(l+1) = y_l − h t_l y_l give y(1) ≈ 0.62815651, as the book; the solution e^(−1/2) = 0.60653066 is 0.022 away."
-details = ["Each step follows the tangent of the solution through the current point, not of the true solution: the error of one step is carried into the next one.", "Halving h roughly halves the error (first order): see Compare."]
+details = ["Each step follows the tangent of the solution through the current point, not of the true solution: the error of one step is carried into the next one.", "Halving h roughly halves the error (first order)."]

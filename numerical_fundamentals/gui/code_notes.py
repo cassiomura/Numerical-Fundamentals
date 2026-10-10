@@ -47,7 +47,26 @@ ELIMINATION = (
     part("Multiplier kept", "m_ik is stored where the zero appears: these are the entries of L.", "M[i, k] = m"),
     part("Back substitution", "The triangular system from the last equation up.", "x[i] = (c[i] - sum(U[i, j] * x[j]"),
 )
-MARCH = part("March in time", "Advance t and keep (t, y) of every step.", "solution.append((t, y))")
+MARCH = part("March in time", "N equal steps. Each instant is t₀ + n (t_F − t₀)/N, not a sum of rounded steps; the stages of "
+             "every step are kept.", "h = (tF - t0) / N", "t = t0 + (n + 1) * (tF - t0) / N", "solution.append((t, y))",
+             "stages.append(evaluated)")
+EULER_PARTS = (
+    part("Slope", "The rule gives the slope of the present state, numerical from the second step on.", "k1 = F(t, y)"),
+    part("Advance", "That slope is kept for the whole step.", "y_next = y + h * k1"),
+    part("What was evaluated", "The instant, the state and the slope: one evaluation of F.", "return y_next, [(t, y, k1)]"),
+    MARCH)
+HEUN_PARTS = (
+    part("Predicted end", "Euler predicts the state at the end of the step; k₂ is the slope there.", "y2 = y + h * k1",
+         "k2 = F(t + h, y2)"),
+    part("Average", "The advance uses the mean of the two slopes (the trapezoidal rule of chapter 5 when F does not depend on y).",
+         "y_next = y + h / 2 * (k1 + k2)"))
+RK4_PARTS = (
+    part("Predicted states", "Each state comes from y_n along the slope found before it: the middle twice, then the end.",
+         "y2 = y + h / 2 * k1", "y3 = y + h / 2 * k2", "y4 = y + h * k3"),
+    part("Four slopes", "k₂ and k₃ at the same instant, at different states; k₄ at a predicted end that is not y_{n+1}.",
+         "k2 = F(t + h / 2, y2)", "k3 = F(t + h / 2, y3)", "k4 = F(t + h, y4)"),
+    part("Weighted step", "Weights 1, 2, 2, 1: Simpson's rule when F does not depend on y.",
+         "y_next = y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)"))
 
 METHOD_CODE = {
     "fixed_point": MethodCode((roots.fixed_point,), (
@@ -154,22 +173,10 @@ METHOD_CODE = {
         part("Cholesky", "G is symmetric positive definite: G = LLᵀ, then two triangular systems (chapter 1).",
              "L = cholesky(G)", "return cholesky_solve(L, c)"),
     )),
-    "euler": MethodCode((ode.euler,), (
-        part("Euler step", "Follow the slope F(t, y) for a step h.", "y = y + h * F(t, y)"),
-        MARCH,
-    )),
-    "heun": MethodCode((ode.heun,), (
-        part("Slope at the start", "K1 = F(t, y).", "K1 = F(t, y)"),
-        part("Slope at the predicted end", "Euler predicts y + h K1; K2 is the slope there.", "K2 = F(t + h, y + h * K1)"),
-        part("Average", "The step uses the mean of the two slopes (the trapezoidal rule).", "y = y + h / 2 * (K1 + K2)"),
-        MARCH,
-    )),
-    "runge_kutta4": MethodCode((ode.runge_kutta4,), (
-        part("Four slopes", "At the start, twice at the middle (each from the previous slope), and at the end.",
-             "K1 = F(t, y)", "K2 = F(t + h / 2, y + h / 2 * K1)", "K3 = F(t + h / 2, y + h / 2 * K2)", "K4 = F(t + h, y + h * K3)"),
-        part("Weighted step", "Weights 1, 2, 2, 1: Simpson's rule when F does not depend on y.", "y = y + h / 6 * (K1 + 2 * K2 + 2 * K3 + K4)"),
-        MARCH,
-    )),
+    "euler": MethodCode((ode.euler_step, ode.march), EULER_PARTS),
+    "heun": MethodCode((ode.heun_step, ode.march), (
+        part("Slope at the start", "k₁ = F(t_n, y_n).", "k1 = F(t, y)"), *HEUN_PARTS, MARCH)),
+    "runge_kutta4": MethodCode((ode.runge_kutta4_step, ode.march), (*RK4_PARTS, MARCH)),
 }
 
 # A topic whose idea lives in other functions than its example's method
@@ -308,6 +315,18 @@ TOPIC_CODE = {
              "return (dH00 * y0 + h * dH10 * m0 + dH01 * y1 + h * dH11 * m1) / h"),
         part("Pieces", "Each piece takes the values and slopes of its two nodes; neighbours share them.",
              "return cubic_hermite(nodes[k], nodes[k + 1], values[k], values[k + 1], slopes[k], slopes[k + 1], x)"),
+    )),
+    "euler": MethodCode((ode.euler_step, ode.march), EULER_PARTS),
+    "runge_kutta": MethodCode((ode.heun_step, ode.runge_kutta4_step, ode.march), (*HEUN_PARTS, *RK4_PARTS, MARCH)),
+    "stability": MethodCode((ode.euler_amplification, ode.runge_kutta4_amplification, ode.implicit_euler_amplification,
+                             ode.implicit_euler_step), (
+        part("Euler's factor", "On y′ = λy one step multiplies y by 1 + z, with z = hλ.", "return 1 + z"),
+        part("RK4's factor", "The Taylor series of e^z up to z⁴: what the four slopes reproduce on this problem.",
+             "return 1 + z + z ** 2 / 2 + z ** 3 / 6 + z ** 4 / 24"),
+        part("Implicit Euler's factor", "Between 0 and 1 in size for every z on the negative real axis.", "return 1 / (1 - z)"),
+        part("An equation per step", "y_{n+1} appears on both sides: it is the root of g.", "return Y - y - h * F(t + h, Y)"),
+        part("Newton inside the step", "The root by Newton's method (chapter 2), from y_n.",
+             "y_next = newton(g, dg, y, precision)[-1]"),
     )),
 }
 

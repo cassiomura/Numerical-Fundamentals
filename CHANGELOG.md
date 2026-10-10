@@ -165,6 +165,34 @@ All notable changes to this project are documented here. The format follows
   law of the method measured live (h², h⁴, correct digits doubling, κ times the data). Draggable data where it
   teaches: the points of a least squares fit, Hermite's slopes, the start of Newton for systems. Jacobi beside
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
+- Chapter 6, Ordinary differential equations, redesigned after the master directive and its design guide: an Overview
+  with one time evolution laboratory, y′ = −λy, y(0) = 1 on [0, 4] against e^(−λt), built by the general integrators
+  with Euler and the classical RK4 on one plot: a click on a curve, or on its name in the legend, examines that method
+  (the other fades; a click again returns to both), and the equation is written large above the plot. Two sliders
+  change real quantities: the step h = 4/N (N from
+  160 to 4, the instants t_n = 4n/N) and the decay rate λ (0.5 to 4). The strip reads the largest error at the computed
+  instants (named so, not a maximum over the interval), the evaluations of F the integrator made, and the behaviour of
+  the method on this problem, classified from its amplification factor: decays without alternating, decays with
+  alternating sign, vanishes after one step, does not reproduce the decay, grows artificially. One sentence follows the
+  state. The window is stable around the reference; every value outside it is marked on the edge, and "Fit to the
+  trajectory" follows the values instead. On demand: "Examine a step" (a second panel on one interval of the method
+  examined, chosen by a slider or a click on its trajectory and kept at the same instant when the mesh changes: the
+  numerical state, the solution that passes through it, the slope of Euler or the four evaluation states and slopes
+  of RK4 one at a time, and the result); the two presets that only set the controls and "Fit to the trajectory" are
+  quiet commands. Values that stop being finite end the drawn trajectory and are reported. Three
+  fundamentals pages: Euler (the errors really computed with h, h/2 and h/4, over the interval and in one step started
+  at the exact value), Runge-Kutta (one step by Euler, Heun or RK4 with every state and slope it used; the same
+  refinement with two and four slopes) and Accuracy and stability (the factor R(−q) of Euler and RK4 against e^(−q),
+  q = λh, beside eight steps of the integrators; stiffness; the implicit Euler method, each step solved by Newton, on
+  demand). An "FEA application" page: M ü + C u̇ + K u = f as a first-order system in time, and one undamped mode
+  ü + ω²u = 0 integrated as the system (u, v), with its amplitude and its phase error measured against hω.
+- `ode.euler_step`, `heun_step`, `runge_kutta4_step` (each returns the next value and the stages it evaluated), `march`,
+  `implicit_euler_step` / `implicit_euler` (the step's equation by Newton's method) and the amplification factors
+  `euler_amplification`, `heun_amplification`, `runge_kutta4_amplification`, `implicit_euler_amplification`.
+- Shared laboratory pieces (chapter 6), in `explorers/ode.py`: `draw_step` (the anatomy of one step), `beyond` (each
+  computed value outside the window marked on its edge), `Run` / `run`, `step_size`. In the window, a laboratory with
+  more than four plot commands wraps them to a second line in a narrow window; `Action.quiet` (a discreet command) and
+  `Lab.clickable` (a pointing hand over what answers a click).
 
 ### Changed
 - The main command of the laboratories of chapters 1 and 2 stands out: a large button filled with the accent (Factor,
@@ -239,6 +267,10 @@ All notable changes to this project are documented here. The format follows
 - Core cards say where each chapter is at work inside a finite element solver in general terms, without naming the
   code of a particular solver.
 - At most five cases per chapter, chosen for what they show about a finite element solver.
+- The cores of `ode.py` take the interval and the number of steps, `euler(F, t0, tF, y0, N)`, build the instants as
+  t0 + n (tF − t0)/N instead of from a rounded step, name the slopes k₁ … k₄ and the index n, and return the solution
+  together with the stages of every step.
+- Every chapter is now redesigned: the window tests of the older page kind show chapter 6 that way through a fixture.
 
 ### Removed
 - For chapter 1 (Linear systems): its Compare page (the book's count for Cramer's rule stays in
@@ -262,6 +294,10 @@ All notable changes to this project are documented here. The format follows
   methods kept only for hand arithmetic or not used by any topic: bisection, isolation by a sign table, prescribed
   precision, iterative refinement, the inverse, Jacobi, Sassenfeld as a method (it stays as a check of Gauss-Seidel),
   the enumeration of a floating-point system and the operations step by step.
+- The Compare page of the Ordinary differential equations chapter (its error against h is now the refinement
+  laboratories of the Euler and Runge-Kutta pages), its old Overview card, its two pictures and its interactive views;
+  with them, the window tests of an old Overview card's links and pictures, of the Compare tabs and of the old
+  interactive views, which no chapter has any more.
 
 ### Fixed
 - On a scaled screen (125%) a laboratory's figure could show a white row of pixels at its edge; a command that leaves

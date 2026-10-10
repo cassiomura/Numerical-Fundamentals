@@ -26,7 +26,7 @@ from numerical_fundamentals.cases import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.lab_views import LabView
+from numerical_fundamentals.gui.lab_views import FlowLayout, LabView
 from numerical_fundamentals.gui.localize import page_text
 from numerical_fundamentals.gui.widgets import formula_label, prose_label
 from numerical_fundamentals.i18n import get_text
@@ -58,8 +58,13 @@ class TitleRow(QWidget):
         self.row.addWidget(head, 1)
         self.row.addWidget(extras, 0, beside)
 
+    def wraps(self) -> bool:
+        """Commands that wrap to a second line when the row is narrower than all of them side by side."""
+        return isinstance(self.extras.layout(), FlowLayout)
+
     def minimumSizeHint(self) -> QSize:
-        return QSize(max(self.head.minimumSizeHint().width(), self.extras.sizeHint().width()), super().minimumSizeHint().height())
+        extras = self.extras.minimumSizeHint().width() if self.wraps() else self.extras.sizeHint().width()
+        return QSize(max(self.head.minimumSizeHint().width(), extras), super().minimumSizeHint().height())
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -76,7 +81,8 @@ class TitleRow(QWidget):
         direction = QBoxLayout.LeftToRight if side else QBoxLayout.TopToBottom
         if self.row.direction() != direction:
             self.row.setDirection(direction)
-            self.row.setAlignment(self.extras, self.beside if side else Qt.AlignLeft)
+            under = Qt.Alignment() if self.wraps() else Qt.AlignLeft      # commands that wrap take the whole width
+            self.row.setAlignment(self.extras, self.beside if side else under)
 
 class PageScroll(QScrollArea):
     """A page that scrolls inside the window, its column centred and at most `width` wide."""
