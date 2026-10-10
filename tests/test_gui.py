@@ -70,6 +70,7 @@ def window(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
     from numerical_fundamentals.gui.main_window import MainWindow
     w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
+    w.select_chapter(next(iter(CHAPTERS)))       # past the cover the window opens on (tests/test_cover.py)
     yield w
     w.close()
 
@@ -80,7 +81,7 @@ def old_window(window, monkeypatch):
     monkeypatch.delitem(CHAPTER_DESIGNS, 7)
     return window
 
-def test_opens_on_the_overview_of_the_first_chapter(window):
+def test_the_first_chapter_opens_on_its_overview(window):
     from numerical_fundamentals.gui.main_window import PAGE_DESIGN
     from numerical_fundamentals.gui.page_views import OverviewView
     assert window.chapter == 3 and window.stack.currentIndex() == PAGE_DESIGN        # Linear systems, chapter 1 of the story
@@ -180,7 +181,7 @@ def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
     (worse / "case.toml").write_text(worse_text, encoding="utf-8")
     (tmp_path / "cases" / "ch2_roots" / "chapter.toml").write_text('title = "t"\n[[topics]]\nname = "x"\n', encoding="utf-8")
     w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat), cases_root=tmp_path / "cases")
-    w.select_chapter(2)                                                      # the window opens on chapter 3, absent here
+    w.select_chapter(2)                                                      # the one chapter of this folder
     assert w.log_view.toPlainText().count("error") >= 3 and w.topics == []
     w.close()
 

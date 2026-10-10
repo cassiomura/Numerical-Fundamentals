@@ -18,6 +18,9 @@ pages (gui/page_views.py): the Overview with the dominant laboratory and the
 fundamentals cards, each fundamentals page, and its "FEA application" page; the
 column groups them. The state of every laboratory (and the scroll of each page)
 is kept while the reader moves between pages and languages.
+
+The window opens on the cover (gui/cover.py), the map of the chapters: a tile opens its chapter, and the "Cover"
+button at the left of the chapter bar comes back to it.
 """
 import sys
 from pathlib import Path
@@ -37,6 +40,7 @@ from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, FEA
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE
 from numerical_fundamentals.gui.core import CORE_CARDS
+from numerical_fundamentals.gui.cover import CoverView
 from numerical_fundamentals.gui.explorer_views import explorer_for
 from numerical_fundamentals.gui.equations import equation_numbers, method_equations, problem_equations, result_equations
 from numerical_fundamentals.gui.summaries import bound_lines, hypothesis_lines, result_digits, result_lines
@@ -52,6 +56,7 @@ from numerical_fundamentals.illustrations import ILLUSTRATIONS
 PAGE_OVERVIEW, PAGE_TOPIC, PAGE_COMPARE, PAGE_DESIGN = 0, 1, 2, 3
 OUTPUT_PLACEHOLDER, OUTPUT_RESULT, OUTPUT_EXPLORER = 0, 1, 2
 TOPIC_LIST_WIDTH = 250
+COVER_WORD_WIDTH = 1200        # pixels: in a narrower window the button back to the cover keeps only its icon
 TOPIC_WIDTH = 1180             # pixels: the topic page's centred column (the Overview's is OVERVIEW_WIDTH)
 TOPIC_SHARE = 0.45             # of the topic page's height, at most, for the idea above the output after Run
 LANGUAGE_SETTING = "language"
@@ -84,13 +89,18 @@ class MainWindow(QMainWindow):
         self.build_status_bar()
         self.apply_theme()
         self.retranslate_static()
-        self.select_chapter(self.chapter)
+        self.show_cover()                               # the window opens on the map of the chapters
         self.resize(1500, 900)
 
     # ------------------------------------------------------------------ layout
     def build_toolbar(self) -> None:
         bar = QToolBar("Chapters", objectName="ModeBar", movable=False)
         self.addToolBar(bar)
+        self.cover_action = QAction(style.window_icon(), "", self)      # back to the cover (gui/cover.py)
+        self.cover_action.setShortcut("Alt+Home")
+        self.cover_action.triggered.connect(lambda _checked=False: self.show_cover())
+        bar.addAction(self.cover_action)
+        self.cover_button = bar.widgetForAction(self.cover_action)
         group = QActionGroup(self)
         self.chapter_actions: dict[int, QAction] = {}
         for number in CHAPTERS:
@@ -146,7 +156,12 @@ class MainWindow(QMainWindow):
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
         # (no splitter.setSizes: it would give the hidden details panel a width of 0, kept when it opens)
-        self.setCentralWidget(self.splitter)
+        self.cover = CoverView()
+        self.cover.chapter_requested.connect(self.select_chapter)
+        self.screens = QStackedWidget()                # the cover, or the chapter open
+        self.screens.addWidget(self.cover)
+        self.screens.addWidget(self.splitter)
+        self.setCentralWidget(self.screens)
 
     def build_topic_page(self) -> QWidget:
         """The topic page: above, the principle, the method and the example; below, what Run shows."""
@@ -283,6 +298,9 @@ class MainWindow(QMainWindow):
             chapter = CHAPTERS[number]
             action.setText(f"{chapter.label}  {chapter_title(chapter)}")
             action.setToolTip(chapter_heading(number))
+        self.cover_action.setText(get_text("cover.button"))
+        self.cover_action.setToolTip(get_text("cover.button_tip"))
+        self.cover.retranslate()
         self.language_label.setText(get_text("app.language"))
         self.language_box.setToolTip(get_text("app.language_tip"))
         self.planned_label.setText(get_text("topic.planned_note"))
@@ -308,6 +326,9 @@ class MainWindow(QMainWindow):
         self.language_box.setCurrentIndex(self.language_box.findData(language))
         self.compare_cache.clear()
         self.retranslate_static()
+        if self.on_cover():                            # the chapter left behind comes back in the new language when it is opened
+            self.status_hint.setText(get_text("cover.hint"))
+            return
         entry = self.topic_list.key(self.topic_list.currentItem()) or TopicList.OVERVIEW
         self.save_page_state()
         self.page_view = None                          # its state is kept: the page comes back in the new language
@@ -322,7 +343,23 @@ class MainWindow(QMainWindow):
     def log(self, message: str, level: str = "info") -> None:
         self.log_view.appendPlainText(f"[{level}] {message}")
 
+    def on_cover(self) -> bool:
+        return self.screens.currentWidget() is self.cover
+
+    def show_cover(self) -> None:
+        """The cover: the map of the chapters. The chapter bar gives its place to the map; the page left keeps its state."""
+        self.save_page_state()
+        self.details.hide()
+        for action in (self.cover_action, *self.chapter_actions.values()):
+            action.setVisible(False)
+        self.status_hint.setText(get_text("cover.hint"))
+        self.screens.setCurrentWidget(self.cover)
+        self.cover.arrive(self.chapter)
+
     def select_chapter(self, chapter: int, entry: str = TopicList.OVERVIEW) -> None:
+        for action in (self.cover_action, *self.chapter_actions.values()):
+            action.setVisible(True)
+        self.screens.setCurrentWidget(self.splitter)
         self.chapter = chapter
         self.chapter_actions[chapter].setChecked(True)
         errors: list = []
@@ -646,6 +683,11 @@ class MainWindow(QMainWindow):
             self.stepper.set_step(self.stepper.step - 1)
         else:
             super().keyPressEvent(event)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        wide = self.width() >= COVER_WORD_WIDTH        # the chapter bar is short of room before anything else
+        self.cover_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if wide else Qt.ToolButtonIconOnly)
 
     def closeEvent(self, event) -> None:
         self.stepper.timer.stop()
