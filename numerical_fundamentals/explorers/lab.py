@@ -16,7 +16,8 @@ window shows every Lab with one widget (gui/lab_views.LabView):
 A lab may instead put its commands under the figure, beside the strip (commands_below), keep a few secondary commands
 beside the controls (Action.top), and play frames: a command with motion "step" plays the frames of one step, one with
 motion "run" plays them to the end and reads Pause while it plays (advance gives the next frame, at_rest says when a
-step is complete). Frames show stages of a computed construction, never values nobody computed.
+step is complete; frame_time, how long a frame stays). Frames show stages of a computed construction, never values
+nobody computed. A command may name what it will do next (naming).
 
 A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
 only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
@@ -65,6 +66,7 @@ class Action:
     motion: str = ""                       # "step": plays one step's frames; "run": plays every frame to the end
     playing_label: str = ""                # a "run" command's label while the frames play (Pause)
     top: bool = False                      # a secondary command beside the controls when the commands are below
+    primary: bool = False                  # the lab's main command: large, filled with the accent, first under the figure
 
 class Lab:
     """The base of every laboratory; subclasses set the fields and override the methods they need."""
@@ -75,6 +77,7 @@ class Lab:
     table_beside: bool = False             # the table to the right of the figure (a short history), not under the strip
     commands_below: bool = False           # the commands under the figure, beside the strip (Action.top ones stay above)
     restore: bool = True                   # the Restore command (a lab may offer its own, e.g. Restart)
+    stretch: bool = True                   # the figure takes the height the page gives it; False: it keeps height_for(width)
     frame_ms: int = 600                    # milliseconds between two frames of a motion
     data: dict = {}                        # settings that are not controls (dragged values, the scale, ...)
 
@@ -131,6 +134,22 @@ class Lab:
     def offered(self, key: str, settings: dict) -> bool:
         """Whether the command `key` is shown for these settings."""
         return True
+
+    def limit(self, key: str, settings: dict) -> int | None:
+        """The largest index the slider `key` may take for these settings (its values past it are not offered), or None."""
+        return None
+
+    def rewind(self, key: str, state, settings: dict) -> dict:
+        """The settings a "run" command starts from (the run already at its end begins again)."""
+        return settings
+
+    def naming(self, key: str, state) -> str:
+        """The text of the command `key` for this state, or "" for its own label (a command that names the next step)."""
+        return ""
+
+    def frame_time(self, settings: dict) -> int:
+        """Milliseconds the frame of these settings stays on screen (a short move, or a stage to be read)."""
+        return self.frame_ms
 
     def link(self, key: str, state) -> str:
         """The page the command `key` opens (a fundamentals page), or "" for a command that changes the settings."""

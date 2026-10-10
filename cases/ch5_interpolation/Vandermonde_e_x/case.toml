@@ -16,4 +16,4 @@ value = 3.74292
 [note]
 kind = "verified"
 summary = "Xa = y with rows (1, xᵢ, xᵢ²) gives p(x) = 2.382 − 1.675x + 2.05x² and p(1.32) = 3.74292, as the book."
-details = ["Proposition 1.1: X is invertible when the nodes are distinct, so the interpolating polynomial exists and is unique; Lagrange's form (next cases) finds the same polynomial without a system.", "κ∞(X), in the results, is large: nodes 0.1 apart make the columns 1, x, x² nearly parallel. Monomials are a poor basis for computing: the interactive pages evaluate Lagrange's form in barycentric form instead."]
+details = ["Proposition 1.1: X is invertible when the nodes are distinct, so the interpolating polynomial exists and is unique; Lagrange's form (next cases) finds the same polynomial without a system.", "κ₂(X), in the results, is large: nodes 0.1 apart make the columns 1, x, x² nearly parallel. Monomials are a poor basis for computing: the interactive pages evaluate Lagrange's form in barycentric form instead."]

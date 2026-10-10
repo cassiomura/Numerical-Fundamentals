@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Status (2026-10-08): six chapters built, bilingual (English / Português), on `main`. The user rewrote the design: a
+Status (2026-10-10): six chapters built, bilingual (English / Português), on `main`; chapters 1, 2, 4 and 5 redesigned. The user rewrote the design: a
 **master directive** now governs the project, and each chapter is redesigned in its own Claude Code chat, guided by a
 chapter design guide. Private state and next steps: `CLAUDE.local.md`.
 
@@ -48,8 +48,8 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 ## Chapters (app order; internal keys and folders keep the book's numbers)
 | App | Chapter | Folder / core / explorer | Fundamentals in the directive (§8) | Current topics (before the redesign) |
 |---|---|---|---|---|
-| 1 | Linear systems | `ch3_linear_systems` / `linear_systems` | LU with pivoting, Cholesky, conditioning | same three |
-| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branches `chapter-2-roots`, `chapter-2-root-lab`): root lab (one method at a time, Newton first; x₀ dragged; a step played in three stages, Animate/Pause, the window narrowing by tens; Compare methods and Why does it work? as secondary accesses) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
+| 1 | Linear systems | `ch3_linear_systems` / `linear_systems` | LU with pivoting, Cholesky, conditioning | REDESIGNED (2026-10-10, branch `chapter-1-linear-systems`): one lab on a 2 × 2 system in three stages (understand: drag a line; methods: elimination played frame by frame, PA = LU and Cholesky with the factors reused; assess: the family A(ε), κ₂, the scaled residual on demand) + 3 fundamentals pages (Hilbert as an expandable of Conditioning) + FEA page (K u = F of a bar: supports, load cases, a weak spring); no Compare |
+| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branches `chapter-2-roots`, `chapter-2-root-lab`): root lab (one method at a time, Newton first; x₀ dragged; a slider walks the run stage by stage, with Animate/Pause/Replay, the window narrowing by tens; Compare methods and Why does it work? as secondary accesses) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
 | 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (one plot, the rule chosen; the 3 errors at the same m in the strip) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
@@ -86,7 +86,7 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - `python -m numerical_fundamentals` (the window)
 
 ## Architecture (current; the redesign extends it)
-- Readable numerical cores, the code the window shows: `roots` (fixed point, Newton, secant, Newton for systems), `linear_systems` (one `triangularize` reused by elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also solves the normal system of least squares; the condition number), `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre roots with `roots.newton`), `least_squares`, `ode`. Plain functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book does not teach.
+- Readable numerical cores, the code the window shows: `roots` (fixed point, Newton, secant, Newton for systems), `linear_systems` (one `triangularize` reused by elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also solves the normal system of least squares; the singular values by one-sided Jacobi rotations, κ₂ = σ_max/σ_min with no inverse, the scaled residual), `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre roots with `roots.newton`), `least_squares`, `ode`. Plain functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book does not teach.
 - `records/` wraps each core for a case: the book's table, the figure's steps, the stop reason (failures read from nan, ZeroDivisionError, SingularMatrixError, via `records.Guarded`/`attempt`), hypotheses, bounds, evaluations → `results.MethodResult`. `expressions` (safe parser, double evaluation, LaTeX), `convergence`, `library` (the NumPy/SciPy counterpart of every case: the validation).
 - Data flow of a case: `case.toml` → `cases.Case` → `problems.py` (frozen dataclass per problem kind, built by `cases.build_problem`) → `records/` function → `results.MethodResult` → figure, window and tests. A failure is a stop reason in the result, never an exception reaching the window.
 - `cases.py` reads and validates `cases/<chapter folder>/<CASE>/case.toml` and the chapter's topics and Compare (`chapter.toml`, `[[topics]]`); `analysis.py` runs cases (`METHODS` → records) and Compare views; `figures.py` draws with matplotlib, no Qt.
@@ -124,6 +124,22 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     `LabView.page_requested`, connected by the page views), `Lab.offered` (commands shown per mode), `Lab.grabbable`
     (hand pointer), `Lab.restore` (hide Restore). An Overview may leave `lab_title`/`lab_question` empty (no title row),
     and `OverviewView` fits the card again when its lab's layout changes (a mode that adds lines).
+    Main command of a lab with its commands below (chapters 1 and 2): `Action.primary` is the lab's main command, a large
+    accent-filled button (`PrimaryAction`, at least 52 px tall); the other commands of such a lab are `ToolChip`s (36 px,
+    toggles filled with the accent when on). `Control.below` puts a control under the figure beside the main command (a
+    scrubber, `LabScrub`: a thick slider), `Lab.limit(key, settings)` gives a slider the range of the present state, and
+    `Lab.rewind` starts a "run" command again from the beginning when the run is at its end (the label says Replay through
+    `naming`). `TitleRow` puts the lab's secondary commands under its title in a window too narrow for both.
+    Added by chapter 1 (Linear systems): `Lab.naming(key, state)` (a command whose text names its next step: one "Next" button
+    for a sequence), `Lab.frame_time(settings)` (a short frame for a move, a long one for a stage to be read), `Lab.stretch`
+    (False: the figure keeps `height_for(width)`, for a sheet of matrices), the `extras` of a lab with a title shown beside that
+    title (`LabView(extras_inside=False)`, so the controls keep one row). In `explorers/linear_systems.py`, reusable by any
+    chapter: `Sheet` (an axes laid out in pixels: `Words`, `Grid` matrices in brackets with marked, hidden and special entries,
+    rows that shrink to fit, the entry under the mouse), `split_boxes` (plot at the left, panel at the right, stacked when
+    narrow), `Factors` (a factorization kept while its matrix stays the same, counting factorizations and right-hand sides
+    really computed). A lab whose figure has a panel at the right says its alert and notice on the plot (`outside`, `framing`),
+    since the view's own alert sits on the figure's top-right corner. `LabView.pace` scales the frames' durations (a test
+    sets 0). `OverviewView` puts its cards one per row when the window is too narrow for them side by side (all chapters).
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).
@@ -168,5 +184,11 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - Qt `offscreen` has no fonts (tofu boxes in captures): capture screenshots with the real platform.
 - Qt style sheets drop a rule with an invalid selector without a word (`QSlider:focus::handle` made the whole slider a
   filled bar): style one sub-control per rule. Never `.upper()` a text with Greek letters: σ becomes Σ.
-- Shell heredocs also turn `\n` inside Python strings into real newlines: edit scripts go in a file (Write tool).
+- Shell heredocs also turn `\n` inside Python strings into real newlines, and in this harness a heredoc with an apostrophe
+  fails to parse: edit scripts go in a file (Write tool). `sed -i` rewrites a CRLF file with LF: edit with Python instead.
+- The labels of a lab (note, caption, metric, tip) are rich text: a `<` starts a tag and eats the rest (write "k below j" in
+  words). A new hook of `Lab` must not have the name of a helper of some lab (`RootsLab.label` existed: the hook is `naming`;
+  `tests/test_labs.py` calls it on every lab).
+- New widgets of a page are not `isVisibleTo(window)` until the event loop runs: window tests call `processEvents()` first.
+  A QTimer restarted in a loop (`setInterval`) never fires: wait for frames by time.
 - A note may name another case by its folder name; `test_notes_name_only_existing_cases` fails when a pruned case is still named. Case `order` values must increase within a chapter: renumber after adding or removing a case.

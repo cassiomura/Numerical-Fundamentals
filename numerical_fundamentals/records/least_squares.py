@@ -43,7 +43,7 @@ def normal_equations(problem: LeastSquaresProblem) -> MethodResult:
             singular = not np.all(np.isfinite(a))
             if not singular:
                 kappa = condition_number(np.array(G))
-    except (SingularMatrixError, ValueError):
+    except (SingularMatrixError, ValueError, ZeroDivisionError):
         singular = True
     if singular:
         rows = tuple((k, labels[k], tuple(G[k]), c[k], "") for k in range(m))

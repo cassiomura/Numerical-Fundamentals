@@ -25,7 +25,7 @@ def test_the_language_starts_in_english_and_falls_back():
     assert i18n.get_text("page.compare_title", title="Linear systems") == "Compare: Linear systems"
     i18n.set_language("pt_BR")
     assert i18n.get_text("topic.run") == "Executar"
-    assert i18n.get_text("core.3.cholesky.goal", "x").startswith("Resolver sistemas")      # a content key, translated
+    assert i18n.get_text("topic.3.cholesky.principle", "x").startswith("Para uma matriz real")   # a content key, translated
     assert i18n.get_text("core.9.none.goal", "the English default") == "the English default"   # untranslated: its default
     with pytest.raises(ValueError):
         i18n.set_language("fr")

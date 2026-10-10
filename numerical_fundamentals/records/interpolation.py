@@ -63,7 +63,7 @@ def vandermonde(problem: InterpolationProblem) -> MethodResult:
     try:
         a = interpolation.vandermonde(problem.nodes, problem.values, problem.slopes)
         kappa = condition_number(np.array(X))
-    except SingularMatrixError:
+    except (SingularMatrixError, ZeroDivisionError):
         rows = tuple((i, labels[i], tuple(X[i]), conditions[i][2], "") for i in range(m))
         return MethodResult("vandermonde", None, IterationTable("Xa = y", VANDERMONDE_COLUMNS, rows), StopReason.SINGULAR)
     value = interpolation.horner(a, problem.point)

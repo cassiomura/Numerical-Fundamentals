@@ -7,7 +7,8 @@
 The pages of a redesigned chapter (gui/chapter_pages.py) on screen, shared by every chapter that registers a design:
 
 - OverviewView: header (overline, title, one sentence) -> the laboratory card, wide (its title and question, the
-  LabView) -> "Explore the fundamentals": one card per fundamentals page -> a line to the FEA application page.
+  LabView) -> "Explore the fundamentals": one card per fundamentals page (side by side, or one per row when the window
+  is too narrow for them) -> a line to the FEA application page.
 - DocumentView: a fundamentals page or the FEA application page: header (overline, title, question), its sections in
   the order observe -> experiment -> explain (a fundamentals page), each made of prose, formulas, labs, expandable
   details, asides, a process chain and the readable code (opened in the Details panel); links to the previous and next
@@ -18,8 +19,8 @@ give it back when the reader returns (state preservation). Texts come through lo
 """
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from numerical_fundamentals.cases import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
@@ -42,6 +43,31 @@ def overline_label(text: str, name: str = "PageOverline") -> QLabel:
 
 def page_number(design: cp.ChapterDesign, name: str) -> int:
     return [page.name for page in design.fundamentals].index(name) + 1
+
+class TitleRow(QWidget):
+    """A lab's title and question with its secondary commands at the right; in a window too narrow for both side by
+    side the commands go under the title (the row never asks the page for more width than the title needs)."""
+
+    def __init__(self, head: QWidget, extras: QWidget, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.head, self.extras = head, extras
+        self.row = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(12)
+        self.row.addWidget(head, 1)
+        self.row.addWidget(extras, 0, Qt.AlignVCenter)
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(max(self.head.minimumSizeHint().width(), self.extras.sizeHint().width()), super().minimumSizeHint().height())
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        needed = self.head.sizeHint().width() + self.extras.sizeHint().width() + self.row.spacing()
+        side = needed <= self.width()
+        direction = QBoxLayout.LeftToRight if side else QBoxLayout.TopToBottom
+        if self.row.direction() != direction:
+            self.row.setDirection(direction)
+            self.row.setAlignment(self.extras, Qt.AlignVCenter if side else Qt.AlignLeft)
 
 class PageScroll(QScrollArea):
     """A page that scrolls inside the window, its column centred and at most `width` wide."""
@@ -72,17 +98,23 @@ class PageScroll(QScrollArea):
         layout = QVBoxLayout(card)
         layout.setContentsMargins(20, 14, 20, 12)
         layout.setSpacing(8)
-        view = LabView(lab_for(key), snapshot, tools_inside=not title)
+        lab = lab_for(key)
+        view = LabView(lab, snapshot, tools_inside=not title or lab.commands_below, extras_inside=not title)
         if title:
-            row = QHBoxLayout()
-            head = QVBoxLayout()
-            head.setSpacing(2)
-            head.addWidget(QLabel(title, objectName="LabTitle"))
+            head = QWidget()
+            heading = QVBoxLayout(head)
+            heading.setContentsMargins(0, 0, 0, 0)
+            heading.setSpacing(2)
+            heading.addWidget(QLabel(title, objectName="LabTitle"))
             if question:
-                head.addWidget(QLabel(question, objectName="LabQuestion", wordWrap=True))
-            row.addLayout(head, 1)
-            row.addWidget(view.tools, 0, Qt.AlignTop)
-            layout.addLayout(row)
+                heading.addWidget(QLabel(question, objectName="LabQuestion", wordWrap=True))
+            if lab.commands_below:                                  # the commands stay under the figure, the secondary ones here
+                layout.addWidget(TitleRow(head, view.extras))
+            else:
+                row = QHBoxLayout()
+                row.addWidget(head, 1)
+                row.addWidget(view.tools, 0, Qt.AlignTop)
+                layout.addLayout(row)
         layout.addWidget(view, 1)
         self.labs[key] = view
         if hasattr(self, "page_requested"):
@@ -159,6 +191,7 @@ class OverviewView(PageScroll):
         heading.addStretch(1)
         cards = QHBoxLayout()
         cards.setSpacing(14)
+        self.cards_layout = cards
         self.cards: list[FundamentalCard] = []
         for number, card in enumerate(overview.cards, start=1):
             widget = FundamentalCard(card.page, number, card.icon, page_text(f"{base}.card.{card.page}.title", card.title),
@@ -192,6 +225,11 @@ class OverviewView(PageScroll):
         """The laboratory takes the height the first screen leaves after the header and the cards, never less than it
         needs: on a usual desktop window the whole Overview is in sight without scrolling."""
         margins = self.body.layout().contentsMargins()
+        room = self.viewport().width() - margins.left() - margins.right()
+        needed = sum(card.minimumSizeHint().width() for card in self.cards) + self.cards_layout.spacing() * (len(self.cards) - 1)
+        direction = QBoxLayout.LeftToRight if needed <= room else QBoxLayout.TopToBottom     # a narrow window: one card per row
+        if self.cards_layout.direction() != direction:
+            self.cards_layout.setDirection(direction)
         others = self.column.height() - self.lab_card.height()
         target = self.viewport().height() - margins.top() - margins.bottom() - others
         plot = next(iter(self.labs.values())).plot

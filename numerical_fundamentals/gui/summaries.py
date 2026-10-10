@@ -13,7 +13,7 @@ import numpy as np
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.convergence import method_order
 from numerical_fundamentals.library import CHECKS, describe, library_check, scipy_available
-from numerical_fundamentals.linear_systems import SingularMatrixError, condition_number
+from numerical_fundamentals.linear_systems import condition_number
 from numerical_fundamentals.problems import InterpolationProblem, LinearSystemProblem, ODEProblem
 from numerical_fundamentals.results import MethodResult
 
@@ -52,21 +52,23 @@ def result_lines(case: Case, result: MethodResult) -> list[tuple[str, str]]:
         lines.append(("det(A)", format_number(result.steps[-1]["det"]) + " (product of the computed pivots)"))
     if isinstance(case.problem, LinearSystemProblem):
         try:
-            kappa = condition_number(np.array(case.problem.A))
-            lines.append(("κ∞(A)", f"{kappa:.3g} = ‖A‖∞ ‖A⁻¹‖∞: up to about {max(0.0, math.log10(kappa)):.1f} digits of the "
-                                   "data can be lost"))
-        except SingularMatrixError:
-            lines.append(("κ∞(A)", "∞ (A is singular)"))
+            kappa = condition_number(np.array(case.problem.A, dtype=float))
+        except ZeroDivisionError:
+            kappa = math.inf
+        if kappa * 2.0 ** -53 >= 1:
+            lines.append(("κ₂(A)", "∞ (A is singular to working precision)"))
+        else:
+            lines.append(("κ₂(A)", f"{kappa:.3g} = σ_max / σ_min: a relative change of b can grow up to this much in x"))
     if case.method == "vandermonde" and result.steps:
         coefficients = result.steps[-1]["coefficients"]
         lines.append(("p(x)", polynomial_text(coefficients)))
         kappa = result.steps[-1]["kappa"]
-        lines.append(("κ∞(X)", "∞ (X is singular)" if kappa is None else f"{float(kappa):.3g} = ‖X‖∞ ‖X⁻¹‖∞ (beyond the book)"))
+        lines.append(("κ₂(X)", "∞ (X is singular)" if kappa is None else f"{float(kappa):.3g} = σ_max / σ_min (beyond the book)"))
     if case.method == "normal_equations" and result.steps:
         state = result.steps[-1]
         lines.append(("√(r | r)", f"{state['residual']:.6g} (the least squares distance from f to the family)"))
-        lines.append(("κ∞(G)", "∞ (singular)" if state["kappa"] is None else
-                      f"{float(state['kappa']):.3g} = ‖G‖∞ ‖G⁻¹‖∞ of the normal system (beyond the book)"))
+        lines.append(("κ₂(G)", "∞ (singular)" if state["kappa"] is None else
+                      f"{float(state['kappa']):.3g} = σ_max / σ_min of the normal system (beyond the book)"))
     if case.method in ITERATION_COUNTED:
         lines.append(("Iterations", str(len(result.table.rows) - 1)))
     if result.iterates and getattr(case.problem, "exact", None) is not None:

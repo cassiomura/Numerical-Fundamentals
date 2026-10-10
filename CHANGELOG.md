@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Chapter 1, Linear systems, redesigned after the master directive and its design guide: an Overview with one laboratory
+  on a 2 × 2 system, each equation a line and the solution their crossing, in three stages. Understand the system: a
+  line is dragged (or b₁, b₂ moved) and its right-hand side really changes. Explore the methods, one at a time on the
+  same A and b: elimination (E₂ ← E₂ − α E₁ played frame by frame, every frame a real equivalent system whose solution
+  is computed again; then y, then x), PA = LU (factor, Ly = Pb, Ux = y, then new right-hand sides with the same
+  factors, the factorizations and the right-hand sides solved counted from what was computed) and Cholesky (the
+  symmetric pair, L entry by entry, Lᵀ its mirror, the factor reused). Assess the solution: the family
+  A(ε) = [[1, 1 − ε], [1 − ε, 1]] with the known reference x* = (1, 1); b is perturbed by δ‖b‖ along (1, −1), the
+  perturbed system is solved numerically, and the changes of the data and of the solution stand beside κ₂(A); the window
+  stays until "Fit to the solution" is asked, a solution beyond it is said on the plot, and the scaled residual
+  η = ‖b − A x̂‖₂ / (‖A‖₂‖x̂‖₂ + ‖b‖₂) is shown on demand (its zero cases named), apart from the error. Three fundamentals
+  pages: LU with pivoting (choose the pivot, swap, eliminate, identify L and U, substitute, reuse; a zero pivot, a pivot
+  of 10⁻¹⁷ with and without partial pivoting, a 3 × 3 with an exchange at its second column), Cholesky (column by
+  column on a positive definite, an indefinite and a semidefinite matrix; a failed root is not called a singular
+  matrix) and Conditioning (the same relative change of b in every direction and its image; the bound with κ₂; why a
+  small residual does not guarantee a small error; the Hilbert matrices as an optional advanced example). An "FEA
+  application" page: K u = F of a bar of four elements, where the supports decide the matrix (a rigid-body mode without
+  them, an ill-conditioned K on a weak spring) and the load cases reuse the factor.
+- `linear_systems.singular_values` (one-sided Jacobi rotations), `norm`, `residual` and `scaled_residual`.
+- Shared laboratory pieces (chapter 1): a command that names its next step (`Lab.naming`), frames of different
+  durations (`Lab.frame_time`), a figure that keeps its height (`Lab.stretch`), the secondary commands of a titled lab
+  beside its title, and in `explorers/linear_systems.py` a panel laid out in pixels (`Sheet`, `Grid`, `Words`,
+  `split_boxes`) and `Factors`, a factorization kept while its matrix stays the same.
 - Chapter 2, Roots of equations, redesigned after the master directive and its design guide: an Overview with one
   root laboratory, x³ − 2x − 5 = 0 from the same x₀ (2 first; 0, 0.8 and 3 offered) with the same residual test
   |f(x_k)| < 10⁻⁸, stepped one iteration at a time by the fixed-point iteration of φ₁(x) = ∛(2x + 5) (the cobweb between
@@ -118,6 +141,14 @@ All notable changes to this project are documented here. The format follows
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
 
 ### Changed
+- The main command of the laboratories of chapters 1 and 2 stands out: a large button filled with the accent (Factor,
+  Solve Ux = y, Animate), the toggles of the top row as chips (View the system's data, View the quality of the
+  solution, Compare methods, Why does it work?) instead of small grey words; a lab's secondary commands wrap under its
+  title in a narrow window. In chapter 2 the buttons that advanced one step are gone: a slider under the figure walks the
+  run, stage by stage, with the start still dragged on the figure; Animate plays from where the slider is, pauses, and
+  offers Replay at the end.
+- `linear_systems.condition_number` is now κ₂(A) = σ_max / σ_min, from the singular values: no inverse is formed. The
+  texts that named κ∞ (the least squares views, the Vandermonde note, the result lines) name κ₂.
 - Roots of equations, the Overview's laboratory: one method at a time on one large picture, chosen by "Fixed point |
   Newton" (Newton first), the same equation and start for both, each method keeping its own progress. The start x₀ is
   dragged on the picture (or moved with ↑ ↓), and the first step is drawn at once; "Next step" plays one iteration in
@@ -184,6 +215,9 @@ All notable changes to this project are documented here. The format follows
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
 ### Removed
+- For chapter 1 (Linear systems): its Compare page (the book's count for Cramer's rule stays in
+  `records/linear_systems.cramer_operations`, still checked against Table 1.1), its old Overview card, its three
+  pictures and explorers, and `linear_systems.inverse` and `infinity_norm`.
 - Roots of equations: the topic "Newton's method for systems" (now inside Newton's page; its book case is a variant of
   Newton), the Compare page (the comparison is the Overview's laboratory), the old Overview card, still pictures and
   interactive views of the chapter.
@@ -201,6 +235,9 @@ All notable changes to this project are documented here. The format follows
   the enumeration of a floating-point system and the operations step by step.
 
 ### Fixed
+- On a scaled screen (125%) a laboratory's figure could show a white row of pixels at its edge; a command that leaves
+  the row under a figure no longer stretches the others; in a narrow window the Overview's cards go one per row
+  instead of being clipped at the right edge (all redesigned chapters).
 - The Overview's laboratory card shrinks to the first screen as intended: the figure's own size no longer counts in
   its least height (chapters 2, 4 and 5).
 - "Stopped: Stopped: …" in the result panel.

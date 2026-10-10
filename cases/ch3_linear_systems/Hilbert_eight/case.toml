@@ -1,5 +1,5 @@
 order = 5
-title = "The Hilbert matrix H₈, κ ≈ 3.4 × 10¹⁰"
+title = "The Hilbert matrix H₈, κ₂ ≈ 1.5 × 10¹⁰"
 
 [problem]
 kind = "linear_system"
@@ -23,5 +23,5 @@ tolerance = 1e-12
 
 [note]
 kind = "known_difference"
-summary = "Cholesky in IEEE double returns (1, …, 1) with an error of order 10⁻⁷: κ∞(H₈) ≈ 3.4 × 10¹⁰ takes about 10 of the 16 digits, and numpy.linalg.solve loses the same ones."
-details = ["H₈ is symmetric positive definite, like a stiffness matrix, and every step of Cholesky is legal. The digits are lost because rounding the data to 16 digits is already a relative change of about 10⁻¹⁶, and κ amplifies it. The view sweeps n from 2 to 14: by n = 12 no digit is left, and at n = 13 Cholesky meets a negative number under a square root.", "The answer key (1, …, 1) is exact; the tolerance 1e-12 asks for 12 correct digits, which no direct method can deliver here."]
+summary = "Cholesky in IEEE double returns (1, …, 1) with an error of order 10⁻⁷, while its residual stays at rounding level: with κ₂(H₈) ≈ 1.5 × 10¹⁰ a small residual does not guarantee a small error, and numpy.linalg.solve loses about the same digits."
+details = ["H₈ is symmetric positive definite, like a stiffness matrix, and every step of Cholesky is legal. The digits are lost because rounding the data to 16 digits is already a relative change of about 10⁻¹⁶, and κ₂ can amplify it. The conditioning page sweeps n from 2 to 14.", "The answer key (1, …, 1) is exact; the tolerance 1e-12 asks for 12 correct digits, which no direct method can deliver here."]

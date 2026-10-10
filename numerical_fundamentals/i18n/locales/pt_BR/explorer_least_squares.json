@@ -16,7 +16,7 @@
   "explorer.ls.continuous.hint_detail_bars": "Cada barra é um coeficiente a<sub>k</sub>; o mouse desenha seu termo a<sub>k</sub> P<sub>k</sub>.",
   "explorer.ls.continuous.hint_detail_curves": "f (azul), g (verde-azulado) e o resíduo f − g sob o mouse aparecem aqui.",
   "explorer.ls.continuous.detail_caption": "O resíduo f − g, ampliado: muda de sinal m + 1 vezes, ortogonal a todo polinômio de grau m.",
-  "explorer.ls.continuous.kappa": "κ∞ da matriz normal",
+  "explorer.ls.continuous.kappa": "κ₂ da matriz normal",
   "explorer.ls.continuous.note_orthogonal": "Os polinômios de Legendre são ortogonais: a matriz normal é diagonal, (P<sub>k</sub> | P<sub>k</sub>) = (b − a)/(2k + 1), e cada a<sub>k</sub> = (f | P<sub>k</sub>) / (P<sub>k</sub> | P<sub>k</sub>) sai sozinho. Acrescente um termo: os coeficientes que já estavam lá não mudam.",
   "explorer.ls.continuous.note_monomials": "Cada grau a mais diminui o resíduo. Com os monômios a matriz normal é a de Hilbert: 1, x, x², … se parecem cada vez mais, e κ cresce cerca de 30 vezes por grau; uma base ortogonal (próximo tópico) a mantém pequena.",
   "explorer.ls.continuous.term_title": "Termo {index}: a<sub>{index}</sub> P<sub>{index}</sub>",

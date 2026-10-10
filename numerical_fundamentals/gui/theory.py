@@ -109,7 +109,7 @@ THEORIES = {
                                    step("n + 2 roots, then H^(n+1)(xi) = 0", r"$E(x) = G(x)\,\frac{f^{(n+1)}(\xi)}{(n+1)!}\quad (4.1)$"),
                                    step("Bound (4.2)", r"$|E(x)| \leq \frac{|G(x)|}{(n+1)!}\,\max_I |f^{(n+1)}|,\quad |G| \sim h^{n+1}$")), "Humes 5.4"),
     "vandermonde_kappa": Theory("Conditioning of the Vandermonde matrix", "Monomials 1, x, x^2... look alike on a short interval.",
-                                (step("Condition number", r"$\kappa_\infty(X) = \|X\|_\infty\,\|X^{-1}\|_\infty$"),
+                                (step("Condition number", r"$\kappa_2(X) = \|X\|_2\,\|X^{-1}\|_2$"),
                                  step("Remedy", r"$\mathrm{a\ local\ basis}\ (L_i\ \mathrm{or}\ N_i)\ \mathrm{instead\ of}\ x^j$")), "Standard result (beyond the book)"),
     "integral": Theory("Numerical integration", "Replace f by a polynomial that interpolates it and integrate the polynomial.",
                        (step("Core: interpolate, then integrate", r"$\int_a^b f \approx \int_a^b p = \sum_i w_i\,f(x_i),\quad w_i = \int_a^b L_i$"),

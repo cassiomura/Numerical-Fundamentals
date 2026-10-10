@@ -121,21 +121,58 @@ def cholesky_solve(L, b):
     return back_substitution(L.T, y)
 
 # ------------------------------------------------------------------------------
-# Sensitivity: the condition number
+# Sensitivity: singular values, the condition number, the scaled residual
 # ------------------------------------------------------------------------------
-def infinity_norm(A):
-    """||A|| = the largest sum of |a_ij| along a row."""
-    return max(sum(abs(a) for a in row) for row in A)
+EPSILON = 2.0 ** -52
 
-def inverse(A):
-    """Column j of the inverse solves A x = e_j (Humes 3.7)."""
-    n = len(A)
-    columns = [gaussian_elimination(A, e) for e in np.eye(n)]
-    return np.column_stack(columns)
+def norm(v):
+    """||v||_2 = the square root of the sum of the squares."""
+    return math.sqrt(sum(x * x for x in v))
+
+def singular_values(A, sweeps=60):
+    """
+    The singular values of A, largest first, by one-sided Jacobi rotations (Hestenes' method; standard result, not in
+    Humes): two columns that are not orthogonal are rotated in their plane until they are. When every pair is
+    orthogonal the columns are the principal axes of the image of the unit sphere, and their lengths are the singular
+    values. Neither the inverse nor the product A^T A is formed.
+    """
+    U = np.array(A, dtype=float)
+    n = U.shape[1]
+    for sweep in range(sweeps):
+        rotated = False
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                alpha = float(U[:, p] @ U[:, p])
+                beta = float(U[:, q] @ U[:, q])
+                gamma = float(U[:, p] @ U[:, q])
+                if abs(gamma) <= EPSILON * math.sqrt(alpha * beta):
+                    continue
+                zeta = (beta - alpha) / (2 * gamma)
+                t = math.copysign(1.0, zeta) / (abs(zeta) + math.hypot(1.0, zeta))
+                c = 1 / math.hypot(1.0, t)
+                s = c * t
+                U[:, p], U[:, q] = c * U[:, p] - s * U[:, q], s * U[:, p] + c * U[:, q]
+                rotated = True
+        if not rotated:
+            break
+    return sorted((norm(U[:, j]) for j in range(n)), reverse=True)
 
 def condition_number(A):
     """
-    kappa(A) = ||A|| ||A^-1|| (Quarteroni 3.1; the book shows the effect in 3.6): a relative change of the data can
-    move the solution kappa times as much, whatever the method. About log10(kappa) digits are lost.
+    kappa_2(A) = ||A||_2 ||A^-1||_2 = sigma_max / sigma_min (Quarteroni 3.1; the book shows the effect in 3.6): a
+    relative change of b can move the solution up to kappa times as much, whatever the method. A singular A has
+    sigma_min = 0 and the division raises ZeroDivisionError.
     """
-    return infinity_norm(A) * infinity_norm(inverse(A))
+    sigma = singular_values(A)
+    return sigma[0] / sigma[-1]
+
+def residual(A, x, b):
+    """r = b - A x: what the computed x leaves unsatisfied in each equation."""
+    return b - A @ x
+
+def scaled_residual(A, x, b):
+    """
+    eta = ||b - A x||_2 / (||A||_2 ||x||_2 + ||b||_2): the residual against the sizes of the data and of the solution.
+    A small eta says that x solves a system close to the one given; it does not say that x is close to the solution.
+    """
+    return norm(residual(A, x, b)) / (singular_values(A)[0] * norm(x) + norm(b))

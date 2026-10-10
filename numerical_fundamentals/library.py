@@ -127,8 +127,7 @@ def _matrix(problem: LinearSystemProblem):
     return np.array([[float(v) for v in row] for row in problem.A])
 
 def linear_solve(A, b) -> np.ndarray:
-    """numpy.linalg.solve: LAPACK's getrf + getrs (PA = LU with partial pivoting, then the two triangular systems). The
-    interactive views of chapter 3 show it beside our direct solvers."""
+    """numpy.linalg.solve: LAPACK's getrf + getrs (PA = LU with partial pivoting, then the two triangular systems)."""
     return np.linalg.solve(np.asarray(A, dtype=float), np.asarray(b, dtype=float))
 
 def _linear(case, problem: LinearSystemProblem, ours):

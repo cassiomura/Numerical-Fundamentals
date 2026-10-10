@@ -47,8 +47,8 @@ def test_book_table_and_overview(qt_app):
     table.highlight_row(1)
     assert table.rowCount() == 2 and table.item(1, 1).text() == "2.25" and table.currentRow() == 1
     view = CoreView()
-    topics = load_topics(3)                                                    # an older chapter: linear systems
-    view.show_card(CORE_CARDS[3], "Chapter 1", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
+    topics = load_topics(4)                                                    # an older chapter: least squares
+    view.show_card(CORE_CARDS[4], "Chapter 3", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
     assert view.column.layout().count() > 10
 
 def test_every_illustration_renders_as_a_picture(qt_app):
@@ -77,16 +77,19 @@ def window(qt_app, tmp_path):
     w.close()
 
 def test_opens_on_the_overview_of_the_first_chapter(window):
-    from numerical_fundamentals.gui.main_window import PAGE_OVERVIEW
-    assert window.chapter == 3 and window.stack.currentIndex() == PAGE_OVERVIEW      # Linear systems, chapter 1 of the story
+    from numerical_fundamentals.gui.main_window import PAGE_DESIGN
+    from numerical_fundamentals.gui.page_views import OverviewView
+    assert window.chapter == 3 and window.stack.currentIndex() == PAGE_DESIGN        # Linear systems, chapter 1 of the story
+    assert isinstance(window.page_view, OverviewView) and "linear.overview" in window.page_view.labs
     assert list(window.chapter_actions) == [3, 2, 4, 5, 6, 7]
     assert window.chapter_actions[3].text().startswith("1  Linear systems")
 
 def test_the_column_lists_overview_topics_and_compare(window):
     from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(4)                                                    # an older page: least squares
     keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
     assert keys[1] == TopicList.OVERVIEW and keys[-1] == TopicList.COMPARE
-    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(3)]
+    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(4)]
 
 def test_every_example_of_every_topic_opens_its_interactive_view(window):
     from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
@@ -108,35 +111,35 @@ def test_every_example_of_every_topic_opens_its_interactive_view(window):
                 assert not window.note_badge.isHidden()
 
 def test_the_code_button_shows_the_core_that_runs(window):
-    window.select_chapter(3)                                                    # an older page: linear systems
-    window.topic_list.select("lu_factorization")
+    window.select_chapter(4)                                                    # an older page: least squares
+    window.topic_list.select("discrete")
     window.code_button.click()
     assert not window.details.isHidden() and window.details.kind == "code"
-    assert "L[i, k] = U[i, k] / U[k, k]" in window.details.source.toPlainText()
+    assert "L = cholesky(G)" in window.details.source.toPlainText()
     assert '"""' not in window.details.source.toPlainText()                    # the code explains itself: no docstring
     window.details.mark_part(window.details.parts[0])
     assert window.details.source.extraSelections()
-    window.select_chapter(3)
+    window.select_chapter(3)                                                    # a redesigned page: its topic's own code
     window.topic_list.select("conditioning")
-    window.code_button.click()
-    assert "def condition_number" in window.details.source.toPlainText()     # the topic's own code, not elimination's
+    window.show_page_code("conditioning", "Conditioning")
+    assert "def condition_number" in window.details.source.toPlainText() and "def singular_values" in window.details.source.toPlainText()
 
 def test_the_topic_page_shows_where_the_topic_leads(window):
     from PySide6.QtWidgets import QLabel
     from numerical_fundamentals.gui.widgets import PrincipleBlock
-    window.select_chapter(3)
-    window.topic_list.select("cholesky")
+    window.select_chapter(4)                                                    # an older page: least squares
+    window.topic_list.select("discrete")
     blocks = [window.hero.itemAt(i).widget() for i in range(window.hero.count())]
     block = next(b for b in blocks if isinstance(b, PrincipleBlock))
     texts = [label.text() for label in block.findChildren(QLabel) if label.objectName() == "CoreGoal"]
-    assert any("Next" in text and "least squares" in text for text in texts)
+    assert any("Next" in text and "interpolation" in text for text in texts)
 
 def test_overview_links_and_pictures_open_topics(window):
-    window.select_chapter(3)                                                    # an older page: linear systems
+    window.select_chapter(4)                                                    # an older page: least squares
     from numerical_fundamentals.gui.widgets import Illustration
-    window.core_view.topic_requested.emit("conditioning")
-    assert window.topic is not None and window.topic.name == "conditioning"
-    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "conditioning"
+    window.core_view.topic_requested.emit("orthogonal_basis")
+    assert window.topic is not None and window.topic.name == "orthogonal_basis"
+    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "orthogonal_basis"
     window.topic_list.select(window.topic_list.OVERVIEW)
     tiles = [tile for tile in window.core_view.findChildren(Illustration) if tile.isVisibleTo(window.core_view)]
     assert [tile.topic for tile in tiles] == [t.name for t in window.topics]
@@ -144,20 +147,19 @@ def test_overview_links_and_pictures_open_topics(window):
     assert window.topic.name == tiles[0].topic
 
 def test_compare_views(window):
-    window.select_chapter(3)                                                    # an older page: linear systems
+    window.select_chapter(4)                                                    # an older page: least squares
     from numerical_fundamentals.gui.main_window import PAGE_COMPARE
-    from numerical_fundamentals.gui.widgets import BookTable, PlotCanvas, TopicList
+    from numerical_fundamentals.gui.widgets import PlotCanvas, TopicList
     window.topic_list.select(TopicList.COMPARE)
-    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 2
-    robustness = window.compare_tabs.widget(1)
-    assert window.compare_tabs.tabText(1) == "Robustness"
-    assert robustness.findChildren(BookTable) and not robustness.findChildren(PlotCanvas)
+    assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 1
+    assert window.compare_tabs.tabText(0) == "Conditioning"
+    assert window.compare_tabs.widget(0).findChildren(PlotCanvas)
 
 def test_theory_and_note(window):
-    window.select_chapter(3)                                                    # an older page: linear systems
+    window.select_chapter(4)                                                    # an older page: least squares
     from numerical_fundamentals.gui.widgets import Illustration
-    window.topic_list.select("cholesky")
-    window.show_theory("cholesky")
+    window.topic_list.select("discrete")
+    window.show_theory("normal_system")
     assert not window.details.isHidden() and window.details.kind == "theory"
     assert not window.details.findChildren(Illustration)       # the topic's picture already stands beside the equations
     window.run()
@@ -165,18 +167,18 @@ def test_theory_and_note(window):
     assert window.details.title.text() == "Verified"
 
 def test_the_details_panel_opens_with_a_width(window, qt_app):
-    window.select_chapter(3)                                                    # an older page: linear systems
+    window.select_chapter(4)                                                    # an older page: least squares
     window.show()
-    window.topic_list.select("cholesky")
-    window.show_theory("cholesky")
+    window.topic_list.select("discrete")
+    window.show_theory("normal_system")
     qt_app.processEvents()
     assert window.splitter.sizes()[2] > 0
 
 def test_another_entry_closes_the_details(window):
-    window.select_chapter(3)                                                    # an older page: linear systems
-    window.topic_list.select("cholesky")
-    window.show_theory("cholesky")
-    window.topic_list.select("conditioning")
+    window.select_chapter(4)                                                    # an older page: least squares
+    window.topic_list.select("discrete")
+    window.show_theory("normal_system")
+    window.topic_list.select("continuous")
     assert window.details.isHidden()
 
 def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
@@ -214,13 +216,6 @@ def test_the_composite_lab_answers_the_shortcuts_the_mouse_and_the_keys(window):
     QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier))
     assert view.state.run.subintervals == 4                                         # the arrows move N, even values only
 
-def test_the_overview_of_linear_systems_has_the_direct_and_iterative_note(window):
-    from PySide6.QtWidgets import QLabel
-    window.select_chapter(3)
-    window.topic_list.select(window.topic_list.OVERVIEW)
-    texts = [label.text() for label in window.core_view.findChildren(QLabel)]
-    assert "Direct and iterative solvers" in texts
-    assert any("PCG" in text for text in texts)
 
 
 # ------------------------------------------------------------------------------ the language
@@ -243,8 +238,10 @@ def test_choosing_portuguese_changes_the_window_at_once(window):
     assert window.chapter_actions[2].text().startswith("2  Raízes de equações")
     assert window.run_button.text() == "Executar" and window.language_label.text() == "Idioma"
     entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
-    assert "Visão geral" in entries and "Comparar os métodos" in entries and any("Cholesky" in e for e in entries)
-    assert "Capítulo 1: Sistemas lineares" in entries
+    assert "Visão geral" in entries and "Aplicação em MEF" in entries and any("Cholesky" in e for e in entries)
+    window.select_chapter(4)                                                    # an older page: least squares
+    entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert "Visão geral" in entries and "Comparar os métodos" in entries and "Capítulo 3: Mínimos quadrados" in entries
     window.change_language("en")
     assert window.chapter_actions[3].text().startswith("1  Linear systems") and window.run_button.text() == "Run"
 
@@ -266,16 +263,19 @@ def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
     assert MainWindow(settings=broken).language_box.currentData() == "en"
 
 def test_the_topic_and_the_variant_stay_when_the_language_changes(window):
-    window.topic_list.select("cholesky")
-    free = next(c for c in window.examples if c.name == "Cholesky_free_ends")
-    window.open_example(free)
+    from numerical_fundamentals import i18n
+    window.select_chapter(4)                                                    # an older page: least squares
+    window.topic_list.select("discrete")
+    variant = next(c for c in window.examples if c.name == "Oscilloscope_signal")
+    window.open_example(variant)
     window.change_language("pt_BR")
-    assert window.topic.name == "cholesky" and window.case.name == "Cholesky_free_ends"
-    assert window.example_box.currentText() == "Variante: Linhas que somam zero: uma matriz singular"
-    assert window.method_heading.label.text() == "Método: Cholesky, A = LLᵀ"
-    assert window.view_title.title.text() == "Cholesky: A = LLᵀ"
-    assert "Linhas que somam zero" in window.view_title.subtitle.text()
-    assert window.explorer is not None and "solução única" in window.explorer.note.text()      # the note of the explorer, in Portuguese
+    assert window.topic.name == "discrete" and window.case.name == "Oscilloscope_signal"
+    title = i18n.get_text("case.Oscilloscope_signal.title")
+    assert not title.startswith("[") and window.example_box.currentText() == "Variante: " + title
+    assert window.method_heading.label.text() == "Método: " + i18n.get_text("method.normal_equations")
+    assert window.view_title.title.text() == i18n.get_text("topic.4.discrete.title") == "Ajuste de uma tabela"
+    assert title in window.view_title.subtitle.text()
+    assert window.explorer is not None and "resíduo" in window.explorer.note.text().lower()   # the explorer's note, in Portuguese
 
 @pytest.mark.parametrize("chapter", [c for c in TRANSLATED_CHAPTERS if c not in CHAPTER_DESIGNS])
 def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter):
@@ -314,7 +314,6 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
     assert tabs and not set(tabs) & {"Cost", "Robustness", "Convergence", "Conditioning", "Accuracy", "Stability", "Error"}, tabs
 
 @pytest.mark.parametrize("chapter, topics", [
-    (3, (("lu_factorization", "termos independentes"), ("cholesky", "colunas"), ("conditioning", "dígitos"))),
     (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
     (7, (("euler", "passos"), ("runge_kutta", "passos")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
@@ -330,13 +329,14 @@ def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter,
         assert "[explorer" not in spoken
 
 def test_the_picture_follows_the_language(qt_app):
+    """The pictures are cached by topic, size and language: a caption with words is drawn again when the language changes."""
     from numerical_fundamentals import i18n
     from numerical_fundamentals.gui.widgets import _illustration_pixmap, illustration_pixmap
-    english = illustration_pixmap("conditioning", 360, 270)
+    before = _illustration_pixmap.cache_info().currsize
+    assert not illustration_pixmap("discrete", 361, 271).isNull()
     i18n.set_language("pt_BR")
-    portuguese = illustration_pixmap("conditioning", 360, 270)
-    assert english.toImage() != portuguese.toImage()
-    assert _illustration_pixmap.cache_info().currsize >= 2
+    assert not illustration_pixmap("discrete", 361, 271).isNull()
+    assert _illustration_pixmap.cache_info().currsize == before + 2
 
 
 # ------------------------------------------------------------------------------ a redesigned chapter (Interpolation)
@@ -355,7 +355,7 @@ def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(win
     assert "Separator" in [window.topic_list.item(r).data(0x0101) for r in range(window.topic_list.count())]
     assert window.stack.currentIndex() == PAGE_DESIGN and isinstance(window.page_view, OverviewView)
     assert window.view_title.isHidden() and window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
-    window.select_chapter(3)                                             # a chapter not redesigned keeps its pages
+    window.select_chapter(4)                                             # a chapter not redesigned keeps its pages
     assert not window.view_title.isHidden() and TopicList.COMPARE in _design_entries(window)
 
 def test_the_overview_cards_and_the_fea_link_open_their_pages(window):
@@ -547,50 +547,228 @@ def test_the_roots_chapter_has_two_fundamentals_and_its_fea_page(window):
     window.page_view.fea_link.click()
     assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"roots.truss"}
 
-def test_the_root_lab_plays_steps_and_keeps_its_progress(window):
+def test_the_main_command_of_a_lab_stands_out_from_the_others(window):
+    """The command that moves the lab on (Factor, Next step) is the largest control of the lab, filled with the accent;
+    the toggles beside it are large enough to read and to hit."""
+    from PySide6.QtWidgets import QApplication
+    for chapter, lab, main_key, others in ((3, "linear.overview", "next", ("restore",)),
+                                           (2, "roots.overview", "play", ("compare", "why"))):
+        window.select_chapter(chapter)
+        view = window.page_view.labs[lab]
+        if chapter == 3:
+            view.choose("stage", "methods")
+            view.sync_widgets()
+        QApplication.processEvents()
+        main = view.action_buttons[main_key]
+        assert main.objectName() == "PrimaryAction" and main.isVisibleTo(window)
+        assert main.minimumHeight() >= 48 and main.sizeHint().width() >= 120 and main.fontInfo().pointSizeF() >= 13
+        for key in others:
+            other = view.action_buttons[key]
+            if other.isVisibleTo(window):
+                assert other.objectName() in ("ToolChip", "PlotAction")
+                assert 34 <= other.minimumHeight() < main.minimumHeight()
+
+def test_the_root_lab_slider_builds_the_step_and_keeps_its_progress(window):
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QKeyEvent
     from PySide6.QtWidgets import QApplication
 
     from numerical_fundamentals.gui import style
     window.select_chapter(2)
+    QApplication.processEvents()
     view = window.page_view.labs["roots.overview"]
+    slider = view.sliders["pos"]
     assert (view.state.method, view.state.x0, view.state.k) == ("newton", 3.0, 0)
     assert view.lead.text() == "The tangent points to the next guess." and not view.reset_button.isVisibleTo(window)
-    assert not view.action_buttons["restart"].isEnabled() and view.action_buttons["compare"].isVisibleTo(window)
-    view.frame_timer.setInterval(1)
+    assert slider.isVisibleTo(window) and slider.objectName() == "LabScrub" and slider.height() >= 24
+    assert slider.maximum() == view.state.count - 1 and view.action_buttons["compare"].isVisibleTo(window)
+    assert "next" not in view.action_buttons and "restart" not in view.action_buttons      # no buttons that advance
+    view.pace = 0.0                                                                  # the frames, without their pauses
+    slider.setValue(3)                                                               # the third stage of the first step
+    assert (view.state.k, view.state.phase) == (0, 3)
+    slider.setValue(slider.maximum())
+    assert view.state.ended and view.state.k == 5 and view.action_buttons["play"].text() == "Replay"
+    slider.setValue(5)
+    assert (view.state.k, view.state.phase) == (1, 1) and view.action_buttons["play"].text() == "Animate"
 
     def played() -> None:
         for _ in range(5000):
             if view.motion is None:
                 return
             QApplication.processEvents()
-    view.action_buttons["next"].click()
-    played()
-    assert (view.state.k, view.state.phase) == (1, 0)                                # one iteration, its stages played
-    view.action_buttons["play"].click()
+    view.action_buttons["play"].click()                                              # plays from the slider's place
     if style.motion_allowed():
         assert view.motion == "run" and view.action_buttons["play"].text() == "Pause"
         view.action_buttons["play"].click()                                          # Pause
-        assert view.motion is None and view.action_buttons["play"].text() == "Animate"
+        assert view.motion is None and view.action_buttons["play"].text() in ("Animate", "Replay")
         view.action_buttons["play"].click()
     played()
-    assert view.state.ended and view.state.k == 5 and not view.action_buttons["next"].isEnabled()
+    assert view.state.ended and slider.value() == slider.maximum()                  # the slider followed the frames
     QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
-    assert view.state.k == 4
-    view.choices["method"].button(0).click()                                         # Fixed point: its own progress
-    assert (view.state.method, view.state.k, view.state.x0) == ("fixed", 0, 3.0)
+    assert slider.value() == slider.maximum() - 1
+    view.choices["method"].button(0).click()                                         # Fixed point: its own place and range
+    assert (view.state.method, view.state.x0, view.state.index) == ("fixed", 3.0, 0)
+    assert slider.value() == 0 and slider.maximum() == view.state.count - 1
     assert view.lead.text() == "Use the result as the new input."
     view.action_buttons["why"].click()
     assert window.page_view.page.name == "fixed_point"
     window.topic_list.select("overview")
     view = window.page_view.labs["roots.overview"]
-    assert (view.state.method, view.state.x0, view.settings["k_newton"]) == ("fixed", 3.0, 4)    # progress kept
+    assert (view.state.method, view.state.x0) == ("fixed", 3.0)
+    assert view.settings["pos_newton"] > 0                                           # progress kept across pages
     view.action_buttons["compare"].click()
-    assert view.state.compare and not view.action_buttons["next"].isVisibleTo(window)
+    QApplication.processEvents()
+    assert view.state.compare and not view.sliders["pos"].isVisibleTo(window) and not view.action_buttons["play"].isVisibleTo(window)
     window.change_language("pt_BR")
     view = window.page_view.labs["roots.overview"]
     assert view.state.compare and view.action_buttons["compare"].text() == "Comparar métodos"
     view.action_buttons["compare"].click()
-    assert view.action_buttons["next"].text() == "Próximo passo" and view.lead.text() == "Use o resultado como nova entrada."
+    assert view.action_buttons["play"].text() == "Animar" and view.lead.text() == "Use o resultado como nova entrada."
 
+# ------------------------------------------------------------------------------ the Linear systems chapter
+def test_the_linear_systems_chapter_has_three_fundamentals_and_its_fea_page(window):
+    from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+    from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(3)
+    assert [k for k in _design_entries(window) if k] == [TopicList.OVERVIEW, "lu_factorization", "cholesky", "conditioning", TopicList.FEA]
+    texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert "01   LU with pivoting" in texts and "02   Cholesky" in texts and "03   Conditioning" in texts
+    assert not any("Elimination" in t or "Compare" in t for t in texts)          # elimination is an experiment of the lab
+    assert isinstance(window.page_view, OverviewView) and set(window.page_view.labs) == {"linear.overview"}
+    assert [card.page for card in window.page_view.cards] == ["lu_factorization", "cholesky", "conditioning"]
+    pages = {"lu_factorization": {"linear.pivoting"}, "cholesky": {"linear.cholesky"},
+             "conditioning": {"linear.sensitivity", "linear.hilbert"}}
+    for page, labs in pages.items():
+        window.topic_list.select("overview")
+        card = next(c for c in window.page_view.cards if c.page == page)
+        card.clicked.emit(card.page)
+        assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == page
+        assert set(window.page_view.labs) == labs
+        window.page_view.code_requested.emit(page, window.page_view.title)
+        assert not window.details.isHidden() and "def " in window.details.source.toPlainText()
+    assert "def singular_values" in window.details.source.toPlainText() and "linalg" not in window.details.source.toPlainText()
+    window.topic_list.select("overview")
+    window.page_view.fea_link.click()
+    assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"linear.bar"}
+
+def test_the_linear_lab_goes_through_its_three_stages(window):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication, QLabel
+    window.select_chapter(3)
+    window.show()
+    view = window.page_view.labs["linear.overview"]
+    titles = [label.text() for label in window.page_view.findChildren(QLabel) if label.objectName() == "LabTitle"]
+    assert titles == ["Linear systems laboratory"]
+
+    def shown(widgets: dict) -> list[str]:
+        QApplication.processEvents()                                           # a page just built shows its widgets
+        return [key for key, widget in widgets.items() if widget.isVisibleTo(window)]
+
+    def values() -> list[str]:
+        QApplication.processEvents()                                           # the strip's new labels are shown, the old ones gone
+        return [label.text() for label in view.strip.findChildren(QLabel) if label.objectName() == "MetricValue" and label.isVisibleTo(window)]
+    assert view.state.stage == "understand" and shown(view.groups) == ["stage", "b1", "b2"]      # only the controls of this stage
+    assert shown(view.action_buttons) == ["restore", "data", "quality"] and not view.reset_button.isVisibleTo(window)
+    assert view.extras.parentWidget() is not view                              # the secondary commands, beside the title
+    view.sliders["b1"].setValue(view.sliders["b1"].value() + 10)               # b1 = 2: a line moved without the mouse
+    assert view.state.b.tolist() == [2.0, 1.5] and view.shown["b1"].text() == "2.00"
+    view.choices["stage"].button(1).click()                                    # explore the methods: elimination first
+    assert shown(view.groups) == ["stage", "method"] and shown(view.action_buttons) == ["next", "restore"]
+    assert view.action_buttons["next"].text() == "Eliminate x from E₂" and view.state.b.tolist() == [2.0, 1.5]
+
+    view.pace = 0.0                                                            # the frames, without their pauses
+
+    def played() -> None:
+        import time
+        deadline = time.monotonic() + 20
+        while view.motion is not None and time.monotonic() < deadline:
+            QApplication.processEvents()
+    view.action_buttons["next"].click()
+    played()
+    assert (view.state.step, view.state.phase) == (1, 0) and view.action_buttons["next"].text() == "Identify y"
+    QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier))
+    assert view.state.step == 2
+    view.choices["method"].button(1).click()                                   # LU with pivoting, on the same system
+    assert view.state.method == "lu" and view.action_buttons["next"].text() == "Factor" and "why" in shown(view.action_buttons)
+    for label in ("Solve Ly = Pb", "Solve Ux = y"):
+        view.action_buttons["next"].click()
+        played()
+        assert view.action_buttons["next"].text() == label
+    view.action_buttons["next"].click()
+    played()
+    assert view.state.ended and shown(view.groups) == ["stage", "method", "b1", "b2"] and "next" not in shown(view.action_buttons)
+    view.sliders["b2"].setValue(view.sliders["b2"].value() + 4)
+    assert (view.state.factorizations, view.state.solved) == (1, 2) and view.note.text().startswith("Same matrix. Same factors.")
+    assert values() == ["1", "2"]
+    view.action_buttons["why"].click()                                         # why swap rows? -> the LU page
+    assert window.page_view.page.name == "lu_factorization"
+    window.topic_list.select("overview")
+    view = window.page_view.labs["linear.overview"]
+    assert (view.state.method, view.state.step, view.state.b.tolist()) == ("lu", 3, [2.0, 1.7])    # the state was kept
+    view.choices["stage"].button(2).click()                                    # assess: the controlled experiment
+    assert shown(view.groups) == ["stage", "eps", "delta"]
+    assert shown(view.action_buttons) == ["less", "more", "restore", "quality", "fit"]
+    view.action_buttons["more"].click()
+    assert view.state.eps == 0.01 and values() == ["0.1%", "19.9%", "199"]
+    view.sliders["delta"].setValue(view.sliders["delta"].value() + 3)          # 1%: the perturbed solution leaves the window
+    def on_the_plot() -> list[str]:
+        return [text.get_text() for text in view.plot.figure.axes[0].texts]
+    assert any("is outside the window" in text for text in on_the_plot()) and view.alert.isHidden()
+    view.action_buttons["fit"].click()
+    assert "Window ×2 wider around x*" in on_the_plot() and view.action_buttons["fit"].isChecked()
+    view.action_buttons["restore"].click()
+    assert (view.state.eps, view.state.delta, view.state.fit) == (0.5, 1e-3, False)
+    view.choices["stage"].button(0).click()
+    assert view.state.b.tolist() == [2.0, 1.7]                                 # the first stages kept their system
+    window.change_language("pt_BR")
+    view = window.page_view.labs["linear.overview"]
+    assert view.state.b.tolist() == [2.0, 1.7] and view.note.text() == "O encontro das retas é a solução do sistema."
+    assert [b.text() for b in view.choices["stage"].buttons()] == ["Entender o sistema", "Explorar os métodos", "Avaliar a solução"]
+
+def test_the_pivoting_lab_steps_with_its_commands_under_the_figure(window):
+    window.select_chapter(3)
+    window.topic_list.select("lu_factorization")
+    view = window.page_view.labs["linear.pivoting"]
+    assert view.plot.maximumHeight() == view.plot.minimumHeight()               # a sheet of matrices keeps its height
+    assert view.action_buttons["next"].text() == "Choose the pivot" and not view.action_buttons["back"].isEnabled()
+    labels = []
+    while view.action_buttons["next"].isEnabled():
+        labels.append(view.action_buttons["next"].text())
+        view.action_buttons["next"].click()
+    assert labels[1] == "Swap the rows" and labels[-1] == "Solve Ux = y" and view.action_buttons["next"].text() == "Solved"
+    assert view.state.x.tolist() == [1.0, 1.0] and view.action_buttons["other"].isEnabled()
+    view.action_buttons["other"].click()
+    assert view.state.solved == 2 and "1 factorization, 2 right-hand sides solved" in view.note.text()
+    view.choices["example"].button(1).click()                                   # the tiny pivot, back at its first action
+    assert view.state.step == 0 and view.state.example == "tiny"
+    view.checks["partial"].setChecked(False)
+    view.settings = view.settings | {"step": 99}
+    view.refresh()
+    assert view.state.x.tolist() == [0.0, 1.0] and "the trouble came from the algorithm" in view.note.text()
+
+@pytest.mark.parametrize("chapter", sorted(CHAPTER_DESIGNS))
+def test_the_overview_cards_stack_in_a_narrow_window_instead_of_being_clipped(window, chapter):
+    import time
+
+    from PySide6.QtWidgets import QApplication, QBoxLayout
+
+    def settled(width: int, height: int):
+        window.resize(width, height)
+        deadline = time.monotonic() + 0.4                                      # the page fits itself after the resize
+        while time.monotonic() < deadline:
+            QApplication.processEvents()
+        page = window.page_view
+        patience = time.monotonic() + 3.0                                      # a scroll bar that appears last (a loaded
+        while page.body.width() > page.viewport().width() and time.monotonic() < patience:   # machine) shrinks the viewport
+            QApplication.processEvents()
+        return page
+    window.change_language("pt_BR")                                            # the longer words
+    window.select_chapter(chapter)
+    window.show()
+    page = settled(1000, 700)
+    assert page.body.width() <= page.viewport().width()                        # nothing beyond the right edge
+    if chapter == 3:                                                           # three cards with long titles: one per row
+        assert page.cards_layout.direction() == QBoxLayout.TopToBottom
+    page = settled(1500, 900)
+    assert page.cards_layout.direction() == QBoxLayout.LeftToRight and page.body.width() <= page.viewport().width()

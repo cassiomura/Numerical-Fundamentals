@@ -13,15 +13,11 @@ The interactive views, without Qt (the window adds the controls and the mouse). 
 """
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.explorers import (integration, integration_fea, interpolation, interpolation_fea, least_squares,
-                                               linear_systems, ode, roots, roots_fea)
+                                               linear_systems, linear_systems_fea, linear_systems_pages, ode, roots, roots_fea)
 from numerical_fundamentals.explorers.base import Exploration
 from numerical_fundamentals.explorers.lab import Lab
 
 EXPLORATIONS = {
-    "lu_factorization": lambda case: (linear_systems.EliminationExploration(case) if case.method == "gaussian_elimination"
-                                      else linear_systems.LUExploration(case)),
-    "cholesky": linear_systems.CholeskyExploration,
-    "conditioning": linear_systems.ConditioningExploration,
     "discrete": least_squares.DiscreteExploration,
     "continuous": lambda case: least_squares.ContinuousExploration(case),
     "orthogonal_basis": lambda case: least_squares.ContinuousExploration(case, orthogonal=True),
@@ -30,6 +26,12 @@ EXPLORATIONS = {
 }
 
 LABS = {
+    "linear.overview": linear_systems.SystemsLab,
+    "linear.pivoting": linear_systems_pages.PivotingLab,
+    "linear.cholesky": linear_systems_pages.CholeskyLab,
+    "linear.sensitivity": linear_systems_pages.SensitivityLab,
+    "linear.hilbert": linear_systems_pages.HilbertLab,
+    "linear.bar": linear_systems_fea.BarLab,
     "roots.overview": roots.RootsLab,
     "roots.fixed_point": roots.FixedPointLab,
     "roots.newton": roots.NewtonLab,

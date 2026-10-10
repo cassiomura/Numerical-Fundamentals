@@ -267,6 +267,7 @@ X_WINDOW = (-2.6, 3.6)              # the abscissae of both pictures at scale 1:
 DRAG = (-2.5, 3.5)                  # the starts a drag reaches, to the hundredth
 START = 3.0                         # the first start: far enough from r = 2.0946 for the first steps to be seen
 STAGES = 3                          # the stages of one step (phase 1, 2, 3; phase 0: at rest)
+MAX_STOPS = 4 * LIMIT + 1            # the slider's longest walk: four stops for each of the most iterations
 ZOOM, ZOOMS = 10, 3                 # the window narrows by factors of 10 (at most 1000 times) when the steps get short
 FIT = 0.06                          # the share of the window kept free at its edges when choosing the scale
 TINY = 1 / 400                      # a step shorter than this share of the window is shown whole (its stages are invisible)
@@ -342,6 +343,8 @@ class StepState:
     x0: float
     k: int                              # the current method's accepted iterations: x_k is the current guess
     phase: int                          # 0 at rest; 1, 2, 3: the stages of the step from x_k to x_(k+1)
+    index: int                          # the slider's position: where (k, phase) stands among the stops of the run
+    count: int                          # how many stops the run has
     compare: bool                       # both methods side by side, their whole runs
     fixed: Run
     newton: Run
@@ -369,19 +372,21 @@ class RootsLab(Lab):
 
     def __init__(self):
         names = tuple(get_text(f"lab.roots.method.{m}") for m in METHODS)
-        self.controls = (Control("method", "", METHODS, METHODS.index("newton"), names=names, tip=get_text("lab.roots.method_tip")),)
-        self.actions = (Action("next", get_text("lab.roots.next"), get_text("lab.roots.next_tip"), motion="step"),
-                        Action("play", get_text("lab.roots.play"), get_text("lab.roots.play_tip"), motion="run",
-                               playing_label=get_text("lab.roots.pause")),
-                        Action("restart", get_text("lab.roots.restart"), get_text("lab.roots.restart_tip")),
+        self.controls = (
+            Control("method", "", METHODS, METHODS.index("newton"), names=names, tip=get_text("lab.roots.method_tip")),
+            Control("pos", get_text("lab.roots.scrub"), tuple(range(MAX_STOPS)), 0, lambda value: "",
+                    visible=lambda settings: not settings["compare"], tip=get_text("lab.roots.scrub_tip"), below=True))
+        self.actions = (Action("play", get_text("lab.roots.play"), get_text("lab.roots.play_tip"), motion="run",
+                               playing_label=get_text("lab.roots.pause"), primary=True),
                         Action("compare", get_text("lab.roots.compare"), get_text("lab.roots.compare_tip"), toggle=True, top=True),
                         Action("why", get_text("lab.roots.why"), get_text("lab.roots.why_tip"), top=True))
-        self.data = {"x0": START, "k_fixed": 0, "k_newton": 0, "phase": 0, "compare": False}
+        self.data = {"x0": START, "pos_fixed": 0, "pos_newton": 0, "compare": False}
         self.height = 300
         self.commands_below = True
         self.restore = False
-        self.frame_ms = 650
+        self.frame_ms = 450
         self.runs: dict[float, tuple[Run, Run]] = {}
+        self.stop_cache: dict[tuple[float, str], tuple[tuple[int, int], ...]] = {}
         self.samples: dict[tuple[float, float], tuple[tuple[float, ...], tuple[float, float]]] = {}
 
     def height_for(self, width: int) -> int:
@@ -404,54 +409,72 @@ class RootsLab(Lab):
             self.samples[window] = (xs, fitted([cubic(x) for x in xs] + [0.0], 0.06))
         return self.samples[window]
 
+    def stops(self, x0: float, method: str) -> tuple[tuple[int, int], ...]:
+        """What the slider walks through, as (k, phase): x_0, then for each iteration its three stages (to the curve, the
+        tangent or the move to the diagonal, the next guess) and the rest at x_(k+1). A step too short to be seen in
+        stages (under TINY of its window) is one stop."""
+        key = (x0, method)
+        if key not in self.stop_cache:
+            run = self.pair(x0)[1 if method == "newton" else 0]
+            found = [(0, 0)]
+            for k in range(run.last):
+                window = X_WINDOW if k == 0 else framing(run, k)[1]
+                if abs(run.iterates[k + 1] - run.iterates[k]) < TINY * (window[1] - window[0]):
+                    found.append((k + 1, 0))
+                else:
+                    found += [(k, 1), (k, 2), (k, 3), (k + 1, 0)]
+            self.stop_cache[key] = tuple(found)
+        return self.stop_cache[key]
+
     def state(self, settings: dict) -> StepState:
         fixed, newton = self.pair(settings["x0"])
         method, compare = settings["method"], settings["compare"]
         run = newton if method == "newton" else fixed
-        k = max(0, min(settings[f"k_{method}"], run.last))
-        phase = settings["phase"] if k < run.last and not compare else 0
+        stops = self.stops(settings["x0"], method)
+        index = max(0, min(settings["pos"], len(stops) - 1))
+        k, phase = stops[index]
         level, window = (0, X_WINDOW) if compare or k == 0 else framing(run, k)    # the start's window stays still
         xs, f_window = self.sampled(window)
-        return StepState(method, settings["x0"], k, phase, compare, fixed, newton, level, window, f_window, xs)
+        return StepState(method, settings["x0"], k, 0 if compare else phase, index, len(stops), compare, fixed, newton, level, window,
+                         f_window, xs)
 
     # ------------------------------------------------------------------ commands and frames
     def start(self, settings: dict, x0: float) -> dict:
-        """A new start: both paths begin again, and the picture shows the whole first step at once (stage 3)."""
+        """A new start: both paths begin again, and the picture shows the whole first step at once (its third stage)."""
         x0 = round(min(max(x0, DRAG[0]), DRAG[1]), 2)
-        settings = settings | {"x0": x0, "k_fixed": 0, "k_newton": 0, "phase": 0}
-        s = self.state(settings)
-        return settings | {"phase": STAGES if not s.compare and s.run.last >= 1 and not s.tiny else 0}
+        settings = settings | {"x0": x0}
+        for method in METHODS:
+            first = (0, STAGES)
+            stops = self.stops(x0, method)
+            where = stops.index(first) if first in stops else 0
+            settings = settings | {f"pos_{method}": where}
+        return settings | {"pos": settings[f"pos_{settings['method']}"]}
 
     def adjust(self, settings: dict, key: str, old) -> dict:
-        return settings | {"phase": 0} if key == "method" else settings
+        """Each method keeps its own position on its run when the reader goes to the other one and back."""
+        if key != "method":
+            return settings
+        return settings | {f"pos_{old}": settings["pos"], "pos": settings[f"pos_{settings['method']}"]}
+
+    def limit(self, key: str, settings: dict) -> int | None:
+        return len(self.stops(settings["x0"], settings["method"])) - 1 if key == "pos" else None
 
     def advance(self, s: StepState, settings: dict) -> dict | None:
-        key = f"k_{s.method}"
-        if s.compare or s.ended:
+        if s.compare or s.index >= s.count - 1:
             return None
-        if s.phase == 0 and s.tiny:
-            return settings | {key: s.k + 1, "phase": 0}
-        if s.phase < STAGES:
-            return settings | {key: s.k, "phase": s.phase + 1}
-        return settings | {key: s.k + 1, "phase": 0}
+        return settings | {"pos": s.index + 1}
 
-    def at_rest(self, settings: dict) -> bool:
-        return settings["phase"] == 0
+    def rewind(self, key: str, s: StepState, settings: dict) -> dict:
+        return settings | {"pos": 0} if key == "play" and s.index >= s.count - 1 else settings
 
-    def act(self, key: str, s: StepState, settings: dict) -> dict:
-        if key == "restart":
-            return settings | {f"k_{s.method}": 0, "phase": 0}
-        return super().act(key, s, settings) | {"phase": 0}
+    def naming(self, key: str, s: StepState) -> str:
+        return get_text("lab.roots.replay") if key == "play" and s.index >= s.count - 1 else ""
 
     def enabled(self, key: str, s: StepState) -> bool:
-        if key in ("next", "play"):
-            return not s.ended
-        if key == "restart":
-            return s.k > 0 or s.phase > 0
         return True
 
     def offered(self, key: str, settings: dict) -> bool:
-        return not (settings["compare"] and key in ("next", "play", "restart"))
+        return not (settings["compare"] and key == "play")
 
     def link(self, key: str, s: StepState) -> str:
         if key == "why":
@@ -459,14 +482,12 @@ class RootsLab(Lab):
         return ""
 
     def press(self, key: str, s: StepState, settings: dict) -> dict | None:
-        """→ the next step whole, ← back one step, ↑ ↓ the start by 0.1."""
+        """← → one stop of the slider back or forward, ↑ ↓ the start by 0.1."""
         if key in ("up", "down"):
             return self.start(settings, s.x0 + (0.1 if key == "up" else -0.1))
         if s.compare:
-            return None
-        if key == "right":
-            return None if s.ended else settings | {f"k_{s.method}": s.k + 1, "phase": 0}
-        return settings | {f"k_{s.method}": max(0, s.k - (0 if s.phase else 1)), "phase": 0}
+            return settings
+        return settings | {"pos": max(0, min(s.index + (1 if key == "right" else -1), s.count - 1))}
 
     # ------------------------------------------------------------------ the mouse: the start is dragged
     def handles(self, figure, s: StepState) -> list[tuple[object, tuple[float, float]]]:

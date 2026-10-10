@@ -16,7 +16,7 @@
   "explorer.ls.continuous.hint_detail_bars": "Each bar is one coefficient a<sub>k</sub>; the mouse draws its term a<sub>k</sub> P<sub>k</sub>.",
   "explorer.ls.continuous.hint_detail_curves": "f (blue), g (teal) and the residual f − g at the mouse appear here.",
   "explorer.ls.continuous.detail_caption": "The residual f − g, magnified: it changes sign m + 1 times, orthogonal to every polynomial of degree m.",
-  "explorer.ls.continuous.kappa": "κ∞ of the normal matrix",
+  "explorer.ls.continuous.kappa": "κ₂ of the normal matrix",
   "explorer.ls.continuous.note_orthogonal": "The Legendre polynomials are orthogonal: the normal matrix is diagonal, (P<sub>k</sub> | P<sub>k</sub>) = (b − a)/(2k + 1), and each a<sub>k</sub> = (f | P<sub>k</sub>) / (P<sub>k</sub> | P<sub>k</sub>) alone. Add a term: the coefficients already there do not change.",
   "explorer.ls.continuous.note_monomials": "Each degree more makes the residual smaller. With the monomials the normal matrix is Hilbert's: 1, x, x², … look more and more alike, and κ grows about 30 times per degree; an orthogonal basis (next topic) keeps it small.",
   "explorer.ls.continuous.term_title": "Term {index}: a<sub>{index}</sub> P<sub>{index}</sub>",

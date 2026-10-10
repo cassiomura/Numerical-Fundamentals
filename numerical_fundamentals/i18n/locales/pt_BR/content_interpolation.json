@@ -9,7 +9,7 @@
   "case.Vandermonde_e_x.source": "Humes 5.1, Exemplo 1.1",
   "case.Vandermonde_e_x.note.summary": "Xa = y com linhas (1, xᵢ, xᵢ²) dá p(x) = 2.382 − 1.675x + 2.05x² e p(1.32) = 3.74292, como o livro.",
   "case.Vandermonde_e_x.note.details.0": "Proposição 1.1: X é inversível quando os nós são distintos, logo o polinômio interpolador existe e é único; a forma de Lagrange (casos seguintes) acha o mesmo polinômio sem sistema.",
-  "case.Vandermonde_e_x.note.details.1": "κ∞(X), nos resultados, é grande: nós a 0.1 de distância deixam as colunas 1, x, x² quase paralelas. Os monômios são uma base ruim para calcular: as páginas interativas avaliam a forma de Lagrange na forma baricêntrica.",
+  "case.Vandermonde_e_x.note.details.1": "κ₂(X), nos resultados, é grande: nós a 0.1 de distância deixam as colunas 1, x, x² quase paralelas. Os monômios são uma base ruim para calcular: as páginas interativas avaliam a forma de Lagrange na forma baricêntrica.",
   "case.Lagrange_e_x.title": "A mesma tabela na forma de Lagrange",
   "case.Lagrange_e_x.source": "Humes 5.2, Exemplo 2.1",
   "case.Lagrange_e_x.note.summary": "L₀(1.32) = 0.72, L₁(1.32) = 0.36, L₂(1.32) = −0.08 ponderam os valores da tabela: p(1.32) = 3.74292, o valor do sistema de Vandermonde, porque o polinômio interpolador é único.",

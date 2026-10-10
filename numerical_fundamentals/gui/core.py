@@ -32,59 +32,6 @@ class CoreCard:
     notes: tuple[tuple[str, tuple[str, ...]], ...] = ()   # extra asides before "In a finite element solver": (title, paragraphs)
 
 CORE_CARDS = {
-    3: CoreCard(3, "Linear systems", (
-        CoreItem("lu_factorization", "Factor once, solve many",
-                 "Solve K u = F directly, and every further load for almost nothing: what numpy.linalg.solve does.",
-                 (r"$PA = LU:\ \approx \frac{2n^3}{3}\ \mathrm{once};\qquad Ly = Pb,\ Ux = y:\ \approx 2n^2\ \mathrm{per}\ b$",),
-                 "Elimination makes A triangular: that triangle is U, and the multipliers it used, kept under a unit "
-                 "diagonal, are L. Partial pivoting takes the largest entry of each column as pivot; the rows it exchanges "
-                 "are recorded in P, the identity with its rows reordered, so PA = LU after every stage. The expensive "
-                 "part is done once; each new right-hand side costs only two triangular solves.",
-                 leads_to="Factor once, solve many: every step of Newton's method for systems (chapter 2) is one more linear system."),
-        CoreItem("cholesky", "Half the work, no pivoting",
-                 "Solve symmetric positive definite systems at half the cost of LU.",
-                 (r"$K = LL^T,\qquad \frac{n(n+1)(2n+1)}{6} \approx \frac{n^3}{3}\ \mathrm{operations}$",),
-                 "When K is symmetric positive definite one triangle is enough: K = LLᵀ, column by column, each diagonal "
-                 "entry the square root of what the earlier columns leave of k_jj. Positive definiteness keeps those "
-                 "numbers positive, so no pivoting is needed; a zero one means a singular matrix, a "
-                 "negative one a matrix that is not what it should be.",
-                 leads_to="The normal matrices of least squares (chapter 3) are symmetric positive definite: Cholesky solves them."),
-        CoreItem("conditioning", "The matrix, not the method, loses the digits",
-                 "Know how many digits of u a direct solver can deliver for a given K.",
-                 (r"$\frac{\|\delta x\|}{\|x\|} \leq \kappa(A)\,\frac{\|\delta b\|}{\|b\|},\qquad "
-                  r"\mathrm{digits\ lost} \approx \log_{10}\kappa(A)$",),
-                 "Storing the data with 16 digits is already a relative change of about 10⁻¹⁶; κ = ‖A‖ ‖A⁻¹‖ says how much "
-                 "the solution can amplify it. The Hilbert matrices are symmetric positive definite like K, yet κ grows so "
-                 "fast that by n = 12 no digit is left, whether by LU, by Cholesky or by numpy.linalg.solve.",
-                 leads_to="The Hilbert matrix returns as the normal matrix of the monomials (chapter 3): the reason to look for orthogonal bases."),
-    ), ("A linear static analysis is one system K u = F, and with the supports applied K is symmetric positive definite. "
-        "numpy.linalg.solve factors a dense K by PA = LU (LAPACK's getrf and getrs) and scipy.sparse.linalg.spsolve does a "
-        "sparse LU; dedicated solvers use Cholesky (LLᵀ or LDLᵀ) and reorder the unknowns to limit the fill-in.",
-        "One factorization serves every load case, and the modified Newton iterations of chapter 2 reuse it while the "
-        "stiffness is kept.",
-        "A penalty support adds a stiffness C to a diagonal entry: κ(K) grows with C, so a stiffer penalty enforces the "
-        "support better and loses more digits. Refining the mesh also makes κ(K) grow, like h⁻².",
-        "A missing support or a mechanism makes K singular: the factorization meets a zero, or after rounding a negative, "
-        "pivot."),
-        ("Quarteroni 7.1 and 7.2: LU and Cholesky for large sparse stiffness matrices, with fill-in and reordering, and the "
-         "iterative methods x^(k+1) = B x^(k) + f, converging iff ρ(B) < 1, up to preconditioned conjugate gradients.",),
-        notes=(("Direct and iterative solvers", (
-            "A direct solver transforms the system: a fixed, countable sequence of operations (about 2n³/3 for PA = LU, "
-            "n³/3 for Cholesky, on a dense matrix) ends with the solution, exact but for rounding, and its factors serve "
-            "every further right-hand side. Its price is memory: factoring a sparse K fills in many of its zeros. Direct: "
-            "Gaussian elimination, PA = LU, Cholesky (LLᵀ, LDLᵀ); in Ansys, the Sparse Direct solver, its default.",
-            "An iterative solver improves a guess, x^(k+1) from x^(k), and uses K only through products K·p, so memory "
-            "stays at the nonzero entries of K. It stops when the residual F − K x^(k) is below a tolerance, so the answer "
-            "is as good as that tolerance, and the number of iterations grows with κ(K) (like √κ for conjugate "
-            "gradients), which is why it needs a preconditioner. Iterative: Jacobi, Gauss-Seidel (Humes 3.8), SOR, "
-            "conjugate gradients and preconditioned CG; in Ansys, PCG (also JCG and ICCG).",
-            "The core of the difference: a direct solver factors K and then substitutes, its cost set by n and the "
-            "fill-in, robust and reusable for many loads; an iterative solver never factors K, it multiplies by it, its "
-            "cost set by κ and the tolerance, light in memory, one run per load. Ansys uses the sparse direct solver for "
-            "most models and PCG for large, bulky 3D solid models; ill-conditioned models (thin shells, beams, contact, "
-            "penalties) favour the direct solver.",
-            "This app builds only the direct methods and compares each with numpy.linalg.solve. Gauss-Seidel and conjugate "
-            "gradients are left for the Quarteroni app."),),)),
     4: CoreCard(4, "Least squares", (
         CoreItem("discrete", "Minimize the squared residuals",
                  "Fit a simple law to measured data that no curve of the family passes through exactly.",

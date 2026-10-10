@@ -33,7 +33,7 @@ The Lab computes and draws; this view only adds the controls, the mouse, the key
 snapshot (the settings), which the window keeps while the reader visits other pages.
 """
 from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QPainter, QPalette
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy,
                                QSlider, QVBoxLayout, QWidget)
 
@@ -206,9 +206,11 @@ class LabView(QWidget):
     """One laboratory at work: its few controls, its figure under the mouse, and the strip of results below it."""
     page_requested = Signal(str)                                    # a command that opens a fundamentals page
 
-    def __init__(self, lab: Lab, snapshot: dict | None = None, tools_inside: bool = True, parent: QWidget | None = None):
+    def __init__(self, lab: Lab, snapshot: dict | None = None, tools_inside: bool = True, extras_inside: bool = True,
+                 parent: QWidget | None = None):
         """tools_inside: the plot commands and Restore on a row of their own, above the controls, at the right;
-        False when the page puts `tools` elsewhere (beside the lab's title)."""
+        False when the page puts `tools` elsewhere (beside the lab's title). extras_inside: the same for `extras`, the
+        secondary commands of a lab with its commands below."""
         super().__init__(parent)
         self.setObjectName("LabView")
         self.setAttribute(Qt.WA_StyledBackground, True)
@@ -225,12 +227,19 @@ class LabView(QWidget):
         self.checks: dict[str, QCheckBox] = {}
         self.action_buttons: dict[str, QPushButton] = {}
         self.motion: str | None = None                              # "step" or "run" while frames play
+        self.pace = 1.0                                             # a frame lasts lab.frame_time x pace (a test hurries them)
         self.frame_timer = QTimer(self, interval=lab.frame_ms)
         self.frame_timer.timeout.connect(self.next_frame)
 
         controls = FlowLayout(16, 8)                                # wraps in a narrow window
+        scrub = []                                                  # the controls that sit under the figure
         for control in lab.controls:
-            controls.addWidget(self.control_widget(control))
+            widget = self.control_widget(control)
+            if control.below:
+                scrub.append(widget)
+            else:
+                controls.addWidget(widget)
+        self.scrub = scrub
         self.lead = QLabel("", objectName="LabLead", wordWrap=True)      # wraps, never widens the page
         self.lead.setTextFormat(Qt.RichText)
         self.lead.hide()
@@ -240,13 +249,17 @@ class LabView(QWidget):
         tools = QHBoxLayout(self.tools)
         tools.setContentsMargins(0, 0, 0, 0)
         tools.setSpacing(8)
+        tools.addStretch(1)                                         # a command that leaves does not stretch the others
         self.extras = QWidget(objectName="LabTools")                # secondary commands beside the controls
         extras = QHBoxLayout(self.extras)
         extras.setContentsMargins(0, 0, 0, 0)
         extras.setSpacing(4)
         for action in lab.actions:
             above = lab.commands_below and action.top
-            button = QPushButton(action.label, objectName="Quiet" if above else "PlotAction", checkable=action.toggle)
+            name = "PrimaryAction" if action.primary else "ToolChip" if lab.commands_below else "PlotAction"
+            button = QPushButton(action.label, objectName=name, checkable=action.toggle)
+            if lab.commands_below:
+                button.setMinimumHeight(52 if action.primary else 36)
             button.setCursor(Qt.PointingHandCursor)
             button.setToolTip(rich_tooltip(action.tip))
             button.clicked.connect(lambda _checked=False, key=action.key: self.act(key))
@@ -265,11 +278,18 @@ class LabView(QWidget):
 
         self.plot = PlotCanvas()
         self.plot.setMinimumHeight(lab.height)
+        if not lab.stretch:
+            self.plot.setMaximumHeight(lab.height)
         self.plot.installEventFilter(self)
         self.alert = QLabel("", self.plot, objectName="LabAlert")    # over the figure's top-right corner: no layout shift
         self.alert.setTextFormat(Qt.PlainText)
         self.alert.hide()
         canvas = self.plot.canvas
+        canvas.setAttribute(Qt.WA_OpaquePaintEvent, False)          # on a scaled screen the figure may be a pixel short of
+        canvas.setAutoFillBackground(True)                          # its widget: that pixel is the card's, not white
+        backdrop = canvas.palette()
+        backdrop.setColor(QPalette.Window, QColor(palette.CARD))
+        canvas.setPalette(backdrop)
         canvas.setFocusPolicy(Qt.StrongFocus)
         canvas.setToolTip(get_text("lab.figure_tip"))
         canvas.mpl_connect("motion_notify_event", self.on_move)
@@ -306,18 +326,29 @@ class LabView(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
         if lab.commands_below:                                      # controls and extras above, commands under the figure
-            top = QHBoxLayout()
-            top.setSpacing(12)
-            top.addLayout(controls)
-            top.addStretch(1)
-            top.addWidget(self.extras, 0, Qt.AlignTop)
-            layout.addLayout(top)
+            if extras_inside:
+                top = QHBoxLayout()
+                top.setSpacing(12)
+                top.addLayout(controls)
+                top.addStretch(1)
+                top.addWidget(self.extras, 0, Qt.AlignTop)
+                layout.addLayout(top)
+            else:                                                   # the page shows the extras beside the lab's title
+                layout.addLayout(controls)
             layout.addWidget(self.lead)                             # its own line: wraps in a narrow window
             layout.addWidget(self.plot, 1)
-            strip.insertStretch(1, 1)                               # metrics at the left, the commands at the right
             strip.removeWidget(self.note_icon)
             strip.removeWidget(self.note)
-            strip.addWidget(self.tools, 0, Qt.AlignVCenter)
+            if self.scrub:                                          # the main command and the slider under the figure
+                moving = QHBoxLayout()
+                moving.setSpacing(18)
+                moving.addWidget(self.tools, 0, Qt.AlignVCenter)
+                for group in self.scrub:
+                    moving.addWidget(group, 1)
+                layout.addLayout(moving)
+            else:
+                strip.insertStretch(1, 1)                           # metrics at the left, the commands at the right
+                strip.addWidget(self.tools, 0, Qt.AlignVCenter)
             layout.addWidget(self.strip)
             note_row = QHBoxLayout()
             note_row.setSpacing(10)
@@ -377,7 +408,7 @@ class LabView(QWidget):
             row.addWidget(segments)
             self.choices[control.key] = choice
         else:
-            row.addWidget(QLabel(control.label, objectName="LabControlLabel"))
+            row.addWidget(QLabel(control.label, objectName="LabScrubLabel" if control.below else "LabControlLabel"))
             buttons = []
             if control.shortcuts:                                   # the values offered first
                 segments = Segmented([f"{v:g}" for v in control.shortcuts], exclusive=False)
@@ -387,7 +418,7 @@ class LabView(QWidget):
                     buttons.append(button)
                 row.addWidget(segments)
             self.shortcuts[control.key] = buttons
-            slider = QSlider(Qt.Horizontal, objectName="LabSliderQuiet" if buttons else "LabSlider")
+            slider = QSlider(Qt.Horizontal, objectName="LabScrub" if control.below else "LabSliderQuiet" if buttons else "LabSlider")
             slider.setRange(0, len(control.values) - 1)
             slider.setValue(control.values.index(value))
             slider.setPageStep(1)
@@ -472,6 +503,10 @@ class LabView(QWidget):
             self.finish_step()
         elif motion:
             self.halt()
+            settings = self.lab.rewind(key, self.state, dict(self.settings))      # a run at its end begins again
+            if settings != self.settings:
+                self.settings = settings
+                self.state = self.lab.state(settings)
             self.play(motion)
         else:
             self.halt()
@@ -487,7 +522,7 @@ class LabView(QWidget):
         self.motion = motion
         self.next_frame()
         if self.motion is not None:
-            self.frame_timer.start()
+            self.frame_timer.start(round(self.lab.frame_time(self.settings) * self.pace))
 
     def next_frame(self) -> None:
         if not style.motion_allowed():
@@ -504,6 +539,8 @@ class LabView(QWidget):
         self.settings = settings
         if self.motion == "step" and self.lab.at_rest(settings):
             self.halt()
+        else:
+            self.frame_timer.setInterval(round(self.lab.frame_time(settings) * self.pace))
         self.refresh()
 
     def finish_step(self) -> None:
@@ -534,6 +571,13 @@ class LabView(QWidget):
             self.note.setText(get_text("explorer.cannot", error=error))
             return
         self.hovered = None
+        for key, slider in self.sliders.items():                    # a slider whose range depends on the state
+            top = self.lab.limit(key, self.settings)
+            if top is not None and slider.maximum() != top:
+                slider.blockSignals(True)
+                slider.setMaximum(top)
+                slider.blockSignals(False)
+        self.sync_widgets()                                         # frames and keys move the controls too
         lead = self.lab.lead(self.state)
         self.lead.setText(minus(lead))
         self.lead.setVisible(bool(lead))
@@ -567,7 +611,9 @@ class LabView(QWidget):
             button.setVisible(self.lab.offered(action.key, self.settings))
             button.setEnabled(self.lab.enabled(action.key, self.state) or (action.motion == "run" and self.motion == "run"))
             if action.playing_label:
-                button.setText(action.playing_label if self.motion == "run" else action.label)
+                button.setText(action.playing_label if self.motion == "run" else self.lab.naming(action.key, self.state) or action.label)
+            else:
+                button.setText(self.lab.naming(action.key, self.state) or action.label)
             if button.isCheckable():
                 button.setChecked(bool(self.settings.get(action.key)))
         self.show_table()
@@ -670,7 +716,11 @@ class LabView(QWidget):
             self.place_alert()
             least = self.lab.height_for(self.plot.width())
             if least != self.plot.minimumHeight():
+                if not self.lab.stretch:                            # a figure that keeps its height: exactly `least`
+                    self.plot.setMaximumHeight(max(least, self.plot.maximumHeight()))
                 self.plot.setMinimumHeight(least)
+                if not self.lab.stretch:
+                    self.plot.setMaximumHeight(least)
         return super().eventFilter(watched, event)
 
     def redraw(self) -> None:

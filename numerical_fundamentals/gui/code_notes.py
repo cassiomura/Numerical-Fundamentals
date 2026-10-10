@@ -174,12 +174,43 @@ METHOD_CODE = {
 
 # A topic whose idea lives in other functions than its example's method
 TOPIC_CODE = {
-    "conditioning": MethodCode((linear_systems.infinity_norm, linear_systems.inverse, linear_systems.condition_number), (
-        part("Norm", "‖A‖∞: the largest sum of |a_ij| along a row.", "return max(sum(abs(a) for a in row) for row in A)"),
-        part("Inverse", "Column j of A⁻¹ solves A x = e_j, by Gaussian elimination.",
-             "columns = [gaussian_elimination(A, e) for e in np.eye(n)]"),
-        part("Condition number", "κ(A) = ‖A‖ ‖A⁻¹‖: how much a relative change of the data can grow in the solution.",
-             "return infinity_norm(A) * infinity_norm(inverse(A))"),
+    "lu_factorization": MethodCode((linear_systems.lu_decomposition, linear_systems.forward_substitution,
+                                    linear_systems.back_substitution, linear_systems.lu_solve), (
+        part("Partial pivoting", "The entry of largest absolute value in the active column, among the rows still available.",
+             "p = max(range(k, n), key=lambda i: abs(U[i, k]))"),
+        part("Row exchange", "Rows k and p change places in U, in P and in the multipliers already stored in L.",
+             "U[[k, p]] = U[[p, k]]", "P[[k, p]] = P[[p, k]]", "L[[k, p], :k] = L[[p, k], :k]"),
+        part("Multipliers into L", "l_ik = u_ik / u_kk: what elimination multiplies the pivot row by.", "L[i, k] = U[i, k] / U[k, k]"),
+        part("Elimination", "Row i of U loses l_ik times the pivot row: the solution does not change.",
+             "U[i, k + 1:] = U[i, k + 1:] - L[i, k] * U[k, k + 1:]"),
+        part("Forward substitution", "Ly = Pb, from the first equation down.", "y[i] = (b[i] - sum(L[i, j] * y[j]"),
+        part("Back substitution", "Ux = y, from the last equation up.", "x[i] = (c[i] - sum(U[i, j] * x[j]"),
+        part("Reuse", "A new right-hand side takes only the two triangular systems; the factors are not computed again.",
+             "y = forward_substitution(L, P @ b)"),
+    )),
+    "cholesky": MethodCode((linear_systems.cholesky, linear_systems.forward_substitution, linear_systems.back_substitution,
+                            linear_systems.cholesky_solve), (
+        part("Diagonal", "l_jj: the square root of what the earlier columns leave of a_jj. It exists in every column when A is "
+                         "positive definite; math.sqrt refuses a negative number.",
+             "L[j, j] = math.sqrt(A[j, j] - sum(L[j, k] ** 2 for k in range(j)))"),
+        part("Below the diagonal", "l_ij from a_ij and the columns already computed, divided by the new l_jj. Only the lower half "
+                                   "of A is read.",
+             "L[i, j] = (A[i, j] - sum(L[i, k] * L[j, k] for k in range(j))) / L[j, j]"),
+        part("Two triangular systems", "Ly = b, then Lᵀx = y: the second factor is the transpose of the first.",
+             "y = forward_substitution(L, b)", "return back_substitution(L.T, y)"),
+    )),
+    "conditioning": MethodCode((linear_systems.norm, linear_systems.singular_values, linear_systems.condition_number,
+                                linear_systems.residual, linear_systems.scaled_residual), (
+        part("Already orthogonal", "A pair of columns orthogonal to rounding is left alone; a sweep without rotations ends the work.",
+             "if abs(gamma) <= EPSILON * math.sqrt(alpha * beta):"),
+        part("Rotate two columns", "Columns p and q are turned in their plane by the angle that makes them orthogonal.",
+             "zeta = (beta - alpha) / (2 * gamma)", "U[:, p], U[:, q] = c * U[:, p] - s * U[:, q], s * U[:, p] + c * U[:, q]"),
+        part("Singular values", "The lengths of the orthogonal columns, largest first.",
+             "return sorted((norm(U[:, j]) for j in range(n)), reverse=True)"),
+        part("Condition number", "κ₂(A) = σ_max / σ_min: no inverse is formed.", "return sigma[0] / sigma[-1]"),
+        part("Residual", "r = b − A x: what the computed x leaves of each equation.", "return b - A @ x"),
+        part("Scaled residual", "η compares the residual with the sizes of the data and of the solution. It is not the error.",
+             "return norm(residual(A, x, b)) / (singular_values(A)[0] * norm(x) + norm(b))"),
     )),
     "polynomial": MethodCode((interpolation.lagrange_basis, interpolation.lagrange, interpolation.barycentric_weights,
                               interpolation.barycentric), (

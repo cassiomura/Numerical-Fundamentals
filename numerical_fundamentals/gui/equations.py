@@ -70,7 +70,7 @@ ELIMINATION = Equation("elimination", r"$a_{ij} \leftarrow a_{ij} - m_{ik}\,a_{k
                        "Subtract m_ik times the pivot row: the solution does not change (Property 2.1).")
 BACK = Equation("back_substitution", r"$x_i = \frac{b_i - \sum_{j > i} a_{ij}\,x_j}{a_{ii}}$",
                 "Solve the triangular system from the last unknown up.")
-CONDITION = Equation("condition_number", r"$\kappa(A) = \|A\|_\infty\,\|A^{-1}\|_\infty,\qquad "
+CONDITION = Equation("condition_number", r"$\kappa_2(A) = \|A\|_2\,\|A^{-1}\|_2 = \frac{\sigma_{\max}}{\sigma_{\min}},\qquad "
                      r"\frac{\|\delta x\|}{\|x\|} \leq \kappa(A)\,\frac{\|\delta b\|}{\|b\|}$",
                      "How much a relative change of the data can grow in the solution, whatever the method.")
 
@@ -141,7 +141,7 @@ RESULT_EQUATIONS = {
                                   "Once A is factored, a right-hand side costs only the two triangular systems.")],
     "cholesky": [Equation("cholesky_cost", r"$\frac{n(n+1)(2n+1)}{6} \approx \frac{n^3}{3}\ \mathrm{operations}$",
                           "Half of PA = LU: one triangle, no pivoting."), CONDITION],
-    "vandermonde": [Equation("vandermonde_kappa", r"$\kappa_\infty(X) = \|X\|_\infty\,\|X^{-1}\|_\infty$",
+    "vandermonde": [Equation("vandermonde_kappa", r"$\kappa_2(X) = \|X\|_2\,\|X^{-1}\|_2$",
                              "How much the system amplifies errors in the table: large for close nodes or high degree.")],
     "lagrange": [Equation("interpolation_error", r"$E(x) = f(x) - p(x) = (x - x_0)\cdots(x - x_n)\,\frac{f^{(n+1)}(\xi)}{(n+1)!}$",
                           "The truncation error (4.1); its bound (4.2) takes the largest |f^(n+1)| on the interval.")],

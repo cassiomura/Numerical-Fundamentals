@@ -23,7 +23,6 @@ from matplotlib.patches import FancyArrowPatch
 
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
-from numerical_fundamentals.linear_systems import condition_number
 from numerical_fundamentals.ode import euler
 from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GREY, PURPLE, RED, TEAL, WHITE, YELLOW
 
@@ -57,58 +56,6 @@ def _dot(ax, x, y, color=WHITE, size=6, zorder=5) -> None:
 
 def _arrow(ax, start, end, color=GOLD, width=1.6) -> None:
     ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=12, color=color, lw=width, zorder=4))
-
-# ------------------------------------------------------------------------------ linear systems
-def _bracket(ax, left, right, top, bottom) -> None:
-    serif = 0.15
-    for x, sign in ((left, 1), (right, -1)):
-        ax.plot([x + sign * serif, x, x, x + sign * serif], [top, top, bottom, bottom], color=WHITE, lw=1.4)
-
-def _dot_matrix(ax, left, n, colour_of, size=5) -> None:
-    """An n x n matrix as dots in brackets: colour_of(i, j) gives the colour of an entry, or None for a zero."""
-    for i in range(n):
-        for j in range(n):
-            colour = colour_of(i, j)
-            if colour:
-                _dot(ax, left + j + 0.5, n - i - 0.5, colour, size)
-    _bracket(ax, left, left + n, n, 0)
-
-def _lu_factorization(ax) -> None:
-    n, order = 4, (0, 2, 1, 3)                     # one exchange: rows 2 and 3
-    _plane(ax, (-0.6, 4 * n + 6.2), (-1.2, n + 0.6), axes=False)
-    lefts = (0, n + 1.6, 2 * n + 3.6, 3 * n + 5.2)
-    _dot_matrix(ax, lefts[0], n, lambda i, j: YELLOW if j == order[i] else None)
-    _dot_matrix(ax, lefts[1], n, lambda i, j: WHITE)
-    _dot_matrix(ax, lefts[2], n, lambda i, j: GOLD if j < i else (GREY if i == j else None))
-    _dot_matrix(ax, lefts[3], n, lambda i, j: WHITE if j >= i else None)
-    for x, sign in ((lefts[1] - 0.8, r"$\cdot$"), (lefts[2] - 1.0, "$=$"), (lefts[3] - 0.8, r"$\cdot$")):
-        _label(ax, x, n / 2, sign, WHITE, 16, ha="center", va="center")
-    for left, name, colour in zip(lefts, ("P", "A", "L", "U"), (YELLOW, WHITE, GOLD, WHITE), strict=True):
-        _label(ax, left + n / 2, -0.7, f"${name}$", colour, 14, ha="center", va="center")
-
-def _cholesky(ax) -> None:
-    n = 4
-    _plane(ax, (-0.6, 3 * n + 4.6), (-1.2, n + 0.6), axes=False)
-    lefts = (0, n + 2.0, 2 * n + 3.6)
-    _dot_matrix(ax, lefts[0], n, lambda i, j: WHITE if j <= i else GREY)
-    _dot_matrix(ax, lefts[1], n, lambda i, j: YELLOW if i == j else (GOLD if j < i else None))
-    _dot_matrix(ax, lefts[2], n, lambda i, j: YELLOW if i == j else (GOLD if j > i else None))
-    _label(ax, lefts[1] - 1.0, n / 2, "$=$", WHITE, 16, ha="center", va="center")
-    _label(ax, lefts[2] - 0.8, n / 2, r"$\cdot$", WHITE, 16, ha="center", va="center")
-    for left, name, colour in zip(lefts, ("A = A^T", "L", "L^T"), (WHITE, GOLD, GOLD), strict=True):
-        _label(ax, left + n / 2, -0.7, f"${name}$", colour, 14, ha="center", va="center")
-
-def _conditioning(ax) -> None:
-    _plane(ax, (0.8, 13.6), (-2.4, 18.5), axes=False)
-    for n in range(2, 13):
-        hilbert = np.array([[1 / (i + j + 1) for j in range(n)] for i in range(n)])
-        lost = min(16.0, math.log10(condition_number(hilbert)))
-        ax.bar(n, 16 - lost, width=0.62, color=TEAL, alpha=0.85)
-        ax.bar(n, lost, width=0.62, bottom=16 - lost, color=RED, alpha=0.75)
-    _label(ax, 2, -1.3, "$n = 2$", GREY, 11, ha="center", va="center")
-    _label(ax, 12, -1.3, "$n = 12$", GREY, 11, ha="center", va="center")
-    _label(ax, 1.0, 17.4, get_text("illustration.conditioning.correct"), TEAL, 11)
-    _label(ax, 13.4, 17.4, get_text("illustration.conditioning.lost"), RED, 11, ha="right")
 
 # ------------------------------------------------------------------------------ least squares
 def _discrete(ax) -> None:
@@ -198,12 +145,6 @@ def _runge_kutta(ax) -> None:
     _label(ax, h, 0.8, r"$t_l + h$", GREY, 12, ha="center")
 
 ILLUSTRATIONS = {
-    "lu_factorization": Illustration("Factor once, solve many", r"$PA = LU,\qquad Ly = Pb,\quad Ux = y$", _lu_factorization),
-    "cholesky": Illustration("One triangle, no pivoting", r"$A = LL^T,\qquad l_{jj} = \sqrt{a_{jj} - \sum_{k<j} l_{jk}^2}$",
-                             _cholesky),
-    "conditioning": Illustration("Hilbert matrices: digits lost",
-                                 r"$\mathrm{digits\ lost} \approx \log_{10}\kappa(A),\qquad \kappa = \|A\|\,\|A^{-1}\|$",
-                                 _conditioning),
     "discrete": Illustration("Minimize the squared residuals", r"$\min_a\ \sum_i\, \left(y_i - g(x_i)\right)^2$", _discrete),
     "continuous": Illustration("Minimize the squared gap", r"$\min_a\ \int_a^b \left(f(x) - g(x)\right)^2\,dx$", _continuous),
     "orthogonal_basis": Illustration("Project on each direction", r"$a_k = \dfrac{(f, g_k)}{(g_k, g_k)}$", _orthogonal_basis),

@@ -30,6 +30,13 @@ def determinant(M: np.ndarray, swaps: list[int]) -> float:
 # ------------------------------------------------------------------------------
 # Operation counts (additions, multiplications, divisions and square roots, one each)
 # ------------------------------------------------------------------------------
+def cramer_operations(n: int) -> int:
+    """S_n of the book (section 1): A_n = n - 1 + n A_{n-1}, M_n = n + n M_{n-1}, S_n = (n + 1)(A_n + M_n) + n."""
+    additions = multiplications = 0
+    for m in range(2, n + 1):
+        additions, multiplications = m - 1 + m * additions, m + m * multiplications
+    return (n + 1) * (additions + multiplications) + n
+
 def elimination_operations(n: int) -> int:
     """G_n of the book's Table 3.1: elimination with its right-hand side and back substitution."""
     return (4 * n ** 3 + 9 * n ** 2 - 7 * n) // 6

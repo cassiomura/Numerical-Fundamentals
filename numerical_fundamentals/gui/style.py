@@ -228,6 +228,14 @@ QSlider#LabSlider::sub-page:horizontal {{ height: 4px; background: {t.accent}; b
 QSlider#LabSlider::add-page:horizontal {{ height: 4px; background: {t.border}; border-radius: 2px; }}
 QSlider#LabSlider::handle:horizontal {{ background: {t.heading}; width: 14px; height: 14px; margin: -5px 0px; border-radius: 7px; }}
 QSlider#LabSlider::handle:horizontal:hover {{ background: {t.accent}; }}
+QSlider#LabScrub {{ min-height: 30px; }}
+QSlider#LabScrub::groove:horizontal {{ height: 8px; background: {manim.TRACK}; border: none; border-radius: 4px; }}
+QSlider#LabScrub::sub-page:horizontal {{ height: 8px; background: {t.accent}; border-radius: 4px; }}
+QSlider#LabScrub::add-page:horizontal {{ height: 8px; background: {manim.TRACK}; border-radius: 4px; }}
+QSlider#LabScrub::handle:horizontal {{ background: {t.heading}; width: 22px; height: 22px; margin: -8px 0px; border-radius: 11px;
+                                       border: 2px solid {t.accent}; }}
+QSlider#LabScrub::handle:horizontal:hover {{ background: {t.accent}; }}
+QLabel#LabScrubLabel {{ color: {t.prose}; font-size: 11.5pt; font-weight: 600; }}
 QSlider#LabSliderQuiet {{ min-height: 16px; }}
 QSlider#LabSliderQuiet::groove:horizontal {{ height: 2px; background: {t.border}; border: none; border-radius: 1px; }}
 QSlider#LabSliderQuiet::sub-page:horizontal {{ height: 2px; background: {t.muted}; border-radius: 1px; }}
@@ -242,7 +250,18 @@ QPushButton#Segment:hover {{ color: {t.heading}; }}
 QPushButton#Segment:pressed {{ background: {manim.PRESSED}; }}
 QPushButton#Segment:checked {{ color: {t.heading}; }}
 QPushButton#Segment:focus {{ color: {t.accent}; }}
-QPushButton#Quiet:focus, QPushButton#PlotAction:focus {{ border: 1px solid {t.accent}; }}
+QPushButton#Quiet:focus, QPushButton#PlotAction:focus, QPushButton#ToolChip:focus {{ border: 1px solid {t.accent}; }}
+QPushButton#PrimaryAction {{ color: {t.on_accent}; background: {t.accent}; border: 1px solid {t.accent}; border-radius: 25px;
+                             padding: 10px 38px; font-size: 14pt; font-weight: 700; }}
+QPushButton#PrimaryAction:hover {{ background: {t.primary_hover}; border-color: {t.primary_hover}; }}
+QPushButton#PrimaryAction:pressed {{ background: {t.muted}; border-color: {t.muted}; }}
+QPushButton#PrimaryAction:disabled {{ color: {t.disabled}; background: {manim.TRACK}; border-color: {manim.TRACK}; }}
+QPushButton#ToolChip {{ color: {t.prose}; background: {manim.TRACK}; border: 1px solid {manim.TRACK}; border-radius: 17px;
+                        padding: 6px 18px; font-size: 10.5pt; }}
+QPushButton#ToolChip:hover {{ color: {t.heading}; background: {manim.HOVER}; }}
+QPushButton#ToolChip:pressed {{ background: {manim.PRESSED}; }}
+QPushButton#ToolChip:checked {{ color: {t.on_accent}; background: {t.accent}; border-color: {t.accent}; font-weight: 600; }}
+QPushButton#ToolChip:disabled {{ color: {t.disabled}; background: transparent; }}
 QCheckBox#LabCheck {{ color: {t.text}; spacing: 7px; }}
 QCheckBox#LabCheck::indicator {{ width: 14px; height: 14px; border: 1px solid {t.muted}; border-radius: 3px; background: transparent; }}
 QCheckBox#LabCheck::indicator:checked {{ background: {t.accent}; border-color: {t.accent}; }}

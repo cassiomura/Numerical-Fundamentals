@@ -41,24 +41,12 @@ def test_roots_compare_in_their_overview_laboratory():
 def test_no_compare_table(tmp_path):
     assert compare_chapter(7, root=tmp_path) == ()          # a chapter without chapter.toml has no Compare
 
-def test_compare_chapter_3():
-    views = compare_chapter(3)
-    assert [v.axis for v in views] == ["cost", "robustness"]
-    cost = {s.label: s for s in views[0].series}
-    elimination = next(s for label, s in cost.items() if label.startswith("Gaussian"))
-    assert cost["Cramer's rule (S_n)"].y[-1] > 1e3 * elimination.y[-1]
-    robustness = views[1].table
-    tiny = next(row for row in robustness.rows if row[0].startswith("Tiny pivot"))
-    assert tiny[1] == "error 1" and tiny[2] == "error 0"
-    singular = next(row for row in robustness.rows if row[0].startswith("Singular"))
-    assert singular[1] == "singular"
-
 @pytest.mark.parametrize("n, s_n", [(2, 11), (3, 59), (4, 319), (6, 13691), (7, 109591), (8, 986399)])
 def test_cramer_counts_agree_with_table_1_1(n, s_n):
     """Book Table 1.1 where it is consistent. It prints M_8 = 62280 for 8 + 8 * 8659 = 69280 (its own Delta_8 = 109599
     needs 69280) and carries the slip into n = 9, 10, 20; Delta_5 = 224 and S_5 = 1349 should be 324 and 1949."""
-    from numerical_fundamentals.analysis import _cramer_operations
-    assert _cramer_operations(n) == s_n
+    from numerical_fundamentals.records.linear_systems import cramer_operations
+    assert cramer_operations(n) == s_n
 
 @pytest.mark.parametrize("chapter", [4, 7])
 def test_the_other_compare_views(chapter):
@@ -70,22 +58,18 @@ def test_interpolation_compares_inside_its_laboratories():
     pieces against n lives in the Reliability laboratory (tests/test_labs.py)."""
     assert compare_chapter(5) == ()
 
+def test_linear_systems_compares_inside_its_laboratories():
+    """The redesigned Linear systems chapter (3) has no Compare page: LU and Cholesky solve the same system in the
+    Overview's laboratory, the costs are on the fundamentals pages and the failures in their labs (tests/test_labs_linear.py)."""
+    assert compare_chapter(3) == ()
+
 def test_integration_compares_in_its_overview_laboratory():
     """The redesigned Numerical integration chapter (6) has no Compare page: the three rules are compared at the same
     number of evaluations in the Overview's laboratory, its error against m on demand (tests/test_labs.py)."""
     assert compare_chapter(6) == ()
 
-def test_chapter_3_compares_the_direct_solvers():
-    views = {v.axis: v for v in compare_chapter(3)}
-    assert set(views) == {"cost", "robustness"}
-    rows = {row[0]: row[1:] for row in views["robustness"].table.rows}
-    assert next(c for t, c in rows.items() if t.startswith("Rows that sum")) == ("singular", "singular", "singular")
-    assert next(c for t, c in rows.items() if t.startswith("Tiny pivot"))[2] == "not positive definite"
-    hilbert = next(c for t, c in rows.items() if "8 x 8" in t)
-    assert all(cell.startswith("error") and 1e-9 < float(cell.split()[1]) < 1e-4 for cell in hilbert)
-
 def test_hilbert_eight_loses_the_digits_kappa_predicts():
     case = next(c for c in load_cases(3) if c.name == "Hilbert_eight")
     error = max(abs(v - 1) for v in run_case(case).value)
-    assert 1e-9 < error < 1e-5                       # κ u ≈ 3.8e-6 bounds it; about 6 to 9 digits survive
+    assert 1e-9 < error < 1e-5                       # of the order of κ₂ u ≈ 1.7e-6, a heuristic and not a bound
 

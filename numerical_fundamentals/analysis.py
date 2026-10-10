@@ -27,7 +27,7 @@ from numerical_fundamentals.records import least_squares as least_squares_record
 from numerical_fundamentals.records import linear_systems as linear_records
 from numerical_fundamentals.records import ode as ode_records
 from numerical_fundamentals.records import roots as root_records
-from numerical_fundamentals.results import Column, IterationTable, MethodResult
+from numerical_fundamentals.results import IterationTable, MethodResult
 
 METHODS: dict[str, Callable] = {
     "fixed_point": root_records.fixed_point, "newton": root_records.newton, "secant": root_records.secant,
@@ -162,68 +162,8 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
     spec = read_chapter(chapter, root).get("compare")
     if not spec:
         return ()
-    builders = {3: _compare_linear, 4: _compare_least_squares, 7: _compare_ode}
+    builders = {4: _compare_least_squares, 7: _compare_ode}
     return builders[chapter](spec)
-
-# ------------------------------------------------------------------------------
-# Chapter 3
-# ------------------------------------------------------------------------------
-def _linear_problem(item: dict):
-    return build_problem({"kind": "linear_system", **{k: item[k] for k in ("A", "b", "exact", "x0") if k in item}})
-
-def _max_error(x, exact) -> float:
-    return max(abs(float(v) - e) for v, e in zip(x, exact, strict=True))
-
-def _cramer_operations(n: int) -> int:
-    """S_n of the book (section 1): A_n = n - 1 + n A_{n-1}, M_n = n + n M_{n-1}, S_n = (n + 1)(A_n + M_n) + n."""
-    additions = multiplications = 0
-    for m in range(2, n + 1):
-        additions, multiplications = m - 1 + m * additions, m + m * multiplications
-    return (n + 1) * (additions + multiplications) + n
-
-def _linear_cost(spec: dict) -> CompareView:
-    sizes = [int(n) for n in spec["sizes"]]
-    x = tuple(float(n) for n in sizes)
-    series = (Series(get_text("compare.linear.cramer"), x, tuple(float(_cramer_operations(n)) for n in sizes)),
-              Series(get_text("compare.linear.elimination"), x,
-                     tuple(float(linear_records.elimination_operations(n)) for n in sizes)),
-              Series(get_text("compare.linear.lu"), x, tuple(float(linear_records.lu_factor_operations(n)) for n in sizes)),
-              Series(get_text("compare.linear.cholesky"), x,
-                     tuple(float(linear_records.cholesky_factor_operations(n)) for n in sizes)))
-    return CompareView("cost", get_text("compare.linear.cost_title"), "lines", get_text("compare.linear.cost_x"),
-                       get_text("compare.linear.cost_y"), True, series, note=get_text("compare.linear.cost_note"))
-
-def _stop_text(result: MethodResult) -> str:
-    value = result.stop_reason.value
-    return get_text(f"stop.{value}", value.replace("_", " "))
-
-def _linear_outcome(result: MethodResult, exact) -> str:
-    if result.stop_reason.failure or exact is None or result.value is None:
-        return _stop_text(result)
-    return get_text("compare.linear.error", value=f"{_max_error(result.value, exact):.2g}")
-
-LINEAR_RUNS = {"none": ("gaussian_elimination", {"pivoting": "none"}),
-               "lu": ("lu_decomposition", {}),
-               "cholesky": ("cholesky", {})}
-
-def _linear_robustness(items: list[dict]) -> CompareView:
-    labels = {key: get_text(f"compare.linear.run.{key}") for key in LINEAR_RUNS}
-    problem_label = get_text("compare.column.problem")
-    columns = (Column(problem_label, problem_label),) + tuple(Column(label, label) for label in labels.values())
-    rows = []
-    for index, item in enumerate(items):
-        problem = _linear_problem(item)
-        cells = [get_text(f"compare.3.robustness.{index}.title", item["title"])]
-        for method, parameters in LINEAR_RUNS.values():
-            cells.append(_linear_outcome(METHODS[method](problem, **parameters), problem.exact))
-        rows.append(tuple(cells))
-    return CompareView("robustness", get_text("compare.linear.robustness_title"), "table",
-                       table=IterationTable("Robustness", columns, tuple(rows)), note=get_text("compare.linear.robustness_note"))
-
-def _compare_linear(spec: dict) -> tuple[CompareView, ...]:
-    builders = {"cost": lambda: _linear_cost(spec["cost"]),
-                "robustness": lambda: _linear_robustness(spec["robustness"])}
-    return tuple(builders[axis]() for axis in spec["axes"])
 
 # ------------------------------------------------------------------------------
 # Chapter 4
@@ -251,13 +191,13 @@ def _least_squares_conditioning(spec: dict) -> CompareView:
             gram = np.array([[inner(u, v) for v in basis] for u in basis])
             try:
                 kappa = linear_systems.condition_number(gram)
-            except linear_systems.SingularMatrixError:
+            except ZeroDivisionError:
                 continue
             xs.append(float(m))
             ys.append(float(kappa))
         series.append(Series(label, tuple(xs), tuple(ys)))
     return CompareView("conditioning", get_text("compare.ls.title"), "lines", get_text("compare.ls.degree"),
-                       r"$\kappa_\infty\left((g_l\,|\,g_k)\right)$", True, tuple(series),
+                       r"$\kappa_2\left((g_l\,|\,g_k)\right)$", True, tuple(series),
                        note=get_text("compare.ls.note", a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------

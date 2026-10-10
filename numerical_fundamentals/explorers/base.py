@@ -39,6 +39,7 @@ class Control:
     visible: Callable[[dict], bool] | None = None   # None: always shown
     check: bool = False
     tip: str = ""
+    below: bool = False                             # under the figure, beside the lab's main command (a scrubber)
 
     @property
     def buttons(self) -> bool:

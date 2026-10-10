@@ -315,6 +315,7 @@ def test_every_lab_computes_for_its_choices_and_says_something():
                 lab.draw(fig, state, None)
                 texts = [lab.note(state), lab.caption(state), lab.alert(state)] + [m.title + m.value + m.tip for m in lab.metrics(state)]
                 assert not any(re.search(r"\[lab\.", text) for text in texts), key
+                assert all(isinstance(lab.naming(action.key, state), str) for action in lab.actions), key
 
 def test_the_labs_speak_portuguese():
     i18n.set_language("pt_BR")

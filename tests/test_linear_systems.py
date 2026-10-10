@@ -78,10 +78,37 @@ def test_pa_equals_lu_from_the_multipliers():
     assert last["U"].tolist() == [[4, 2, 3], [0, 4, -0.5], [0, 0, -1.875]]
     assert last["P"] == (1, 3, 2) and result.value == (1, 1, 1)
 
-def test_condition_number_infinity_norm():
-    assert linear_systems.condition_number(np.array([[1, 0.98], [1, 1]])) == pytest.approx(200)   # ||A|| = 2, ||A^-1|| = 2/0.02
+def test_singular_values_agree_with_numpy():
+    rng = np.random.default_rng(7)
+    for n in (2, 3, 6, 10):
+        A = rng.normal(size=(n, n))
+        assert linear_systems.singular_values(A) == pytest.approx(np.linalg.svd(A, compute_uv=False), rel=1e-13)
+    assert linear_systems.singular_values(np.eye(3)) == [1.0, 1.0, 1.0]
+    assert linear_systems.singular_values(np.array([[3.0, 0.0], [0.0, -4.0]])) == [4.0, 3.0]
+    assert linear_systems.singular_values(np.array([[1.0, 1.0], [1.0, 1.0]]))[1] == pytest.approx(0.0, abs=1e-15)   # singular
+
+def test_condition_number_is_the_ratio_of_the_singular_values_and_forms_no_inverse():
+    import inspect
+    for eps in (1.0, 0.5, 0.01, 1e-4):                                   # the chapter's family: kappa_2 = (2 - eps) / eps
+        A = np.array([[1.0, 1.0 - eps], [1.0 - eps, 1.0]])
+        assert linear_systems.condition_number(A) == pytest.approx((2 - eps) / eps, rel=1e-9)
     hilbert = np.array([[1 / (i + j + 1) for j in range(4)] for i in range(4)])
-    assert linear_systems.condition_number(hilbert) == pytest.approx(28375, rel=1e-9)
+    assert linear_systems.condition_number(hilbert) == pytest.approx(np.linalg.cond(hilbert), rel=1e-9)
+    assert linear_systems.condition_number(hilbert) == pytest.approx(15513.738739, rel=1e-9)
+    source = inspect.getsource(linear_systems)
+    assert "def inverse" not in source and "linalg" not in source.split('"""', 2)[2]
+    with pytest.raises(ZeroDivisionError):
+        linear_systems.condition_number(np.zeros((2, 2)))
+
+def test_the_scaled_residual_is_small_for_a_solution_and_is_not_the_error():
+    A, b = np.array([[1.0, 0.99], [0.99, 1.0]]), np.array([1.99, 1.99])
+    x = np.array([1.0, 1.0])
+    assert linear_systems.scaled_residual(A, x, b) == 0.0
+    wrong = np.array([2.0, 0.0])                                         # far from x, yet it nearly satisfies the equations
+    eta = linear_systems.scaled_residual(A, wrong, b)
+    expected = np.linalg.norm(b - A @ wrong) / (np.linalg.norm(A, 2) * np.linalg.norm(wrong) + np.linalg.norm(b))
+    assert eta == pytest.approx(expected, rel=1e-13) and eta < 3e-3
+    assert linear_systems.norm(wrong - x) / linear_systems.norm(x) == pytest.approx(1.0)
 
 def test_positive_definite():
     SPD = ((1.0, 0.6, 0.6), (0.6, 1.0, 0.6), (0.6, 0.6, 1.0))

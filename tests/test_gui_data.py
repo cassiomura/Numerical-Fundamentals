@@ -104,9 +104,9 @@ def test_summaries_of_vectors_matrices_and_the_determinant():
     from numerical_fundamentals.gui.summaries import result_lines
     cases = {c.name: c for c in load_cases(3)}
     hilbert = dict(result_lines(cases["Hilbert_eight"], run_case(cases["Hilbert_eight"])))
-    assert hilbert["κ∞(A)"].startswith("3.39e+10 ")
+    assert hilbert["κ₂(A)"].startswith("1.53e+10 ")
     free = dict(result_lines(cases["Cholesky_free_ends"], run_case(cases["Cholesky_free_ends"])))
-    assert free["Result"] == "none" and free["κ∞(A)"] == "∞ (A is singular)"
+    assert free["Result"] == "none" and free["κ₂(A)"] == "∞ (A is singular to working precision)"
 
 @pytest.mark.parametrize("case", ALL_CASES, ids=[c.name for c in ALL_CASES])
 def test_hypotheses_and_bounds_render(case):
