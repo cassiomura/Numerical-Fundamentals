@@ -20,8 +20,8 @@ English text: what a translation of that chapter has to have (tests/test_i18n.py
 """
 from dataclasses import replace
 
-from numerical_fundamentals.cases import CHAPTERS, Chapter, load_topics
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
+from numerical_fundamentals.cases import CHAPTERS, Chapter
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, Code, page_texts, walk
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, CodePart, MethodCode
 from numerical_fundamentals.i18n import get_text
 
@@ -58,10 +58,13 @@ def collect_keys(chapter: int, required: bool = True) -> dict[str, str]:
     _recorded = {}
     try:
         chapter_title(CHAPTERS[chapter])
-        for topic in load_topics(chapter):
-            if topic.name in TOPIC_CODE:
-                code_of(topic.name)
-        _recorded.update(page_texts(CHAPTER_DESIGNS[chapter]))
+        design = CHAPTER_DESIGNS[chapter]
+        for page in design.pages:
+            for section in page.sections:
+                for block, _prefix in walk(section.blocks, ""):
+                    if isinstance(block, Code):
+                        code_of(block.topic)
+        _recorded.update(page_texts(design))
         return {key: text for key, (text, needed) in _recorded.items() if needed == required}
     finally:
         _recorded = None

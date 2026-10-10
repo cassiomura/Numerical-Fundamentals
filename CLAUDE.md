@@ -71,7 +71,8 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
   discovery does it allow?"; more theory, "does it help to read the experiment, or does it belong to a reference?".
   These guide the work and never appear in the interface.
 - Not implemented yet as of 2026-10-10: the references section (no block type for it; its words must be decided against
-  the limit of `tests/test_labs.py`) and the contextual links of most labs. State of each chapter: `CLAUDE.local.md`.
+  the limit of `tests/test_labs.py`), the contextual links (only chapter 2's lab and LU in chapter 1's have one) and
+  the openings of most pages. State of each chapter: `CLAUDE.local.md`.
 
 ## Chapters (app order; internal keys and folders keep the book's numbers)
 | App | Chapter | Folder / core / explorer | Fundamentals in the directive (§8) | Current topics (before the redesign) |
@@ -81,11 +82,13 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | REDESIGNED (2026-10-10, branch `chapter-3-least-squares`): approximation lab (x² on [0, 1] against a line moved by sliders, handles or keys; three free modes sharing the line: fit five points, approximate on the interval, explore the basis from canonical to orthogonal, with the coefficients and φ₂ on demand; no "Next" buttons) + 3 fundamentals pages (Gram, QR and conditioning inside Orthogonal bases) + FEA page (element stresses of a bar fitted by a nodal field); no Compare |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
 | 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (one plot, the rule chosen; the 3 errors at the same m in the strip) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
-| 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | REDESIGNED (2026-10-10, branch `chapter-6-ode`): time evolution lab (y′ = −λy on [0, 4], Euler and RK4 on one plot, a click on a curve or on its legend name examines one method while the other fades; sliders for the step h = 4/N and the rate λ; the largest error at the instants, the evaluations of F and the behaviour read from the amplification factor; Examine a step, with RK4's stages one at a time, on demand; presets and Fit as quiet commands; no "Next" buttons, no animation) + 3 fundamentals pages (Heun inside Runge-Kutta; stiffness and the implicit Euler method inside Accuracy and stability) + FEA page (M ü + C u̇ + K u = f as a system in time; one mode ü + ω²u = 0 under the two integrators); no Compare |
+| 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | REDESIGNED (2026-10-10, branch `chapter-6-ode`): time evolution lab (y′ = −λy on [0, 4], Euler and RK4 on one plot, a click on a curve or on its legend name examines one method while the other fades; sliders for the step h = 4/N and the rate λ; the largest error at the instants, the evaluations of F and the behaviour read from the amplification factor; Examine a step, with RK4's stages one at a time, on demand; presets and Fit as quiet commands; no "Next" buttons, no animation) + 3 fundamentals pages (Heun inside Runge-Kutta; stiffness and the implicit Euler method inside Accuracy and stability) + FEA page (M ü + C u̇ + K u = f as a system in time; one mode ü + ω²u = 0 under Euler, RK4 and the central difference method and the trapezoidal rule of the dynamics book, with its code and its reference); no Compare |
 
-Chapter 6: its "FEA application" page was written from the chapter's guide alone. Before refining its dynamics content, remind the user to
-consult `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf` (Avelino) together; do not read it before that, and attribute nothing
-to it unread. No chapter has a "Compare" entry any more: each comparison lives in a laboratory.
+Chapter 6: its "FEA application" page was refined with `Knowledge/Fundamentos CAE - Analise Dinâmica.pdf` (Avelino, with the
+user's go-ahead, 2026-10-10; the PDF has a text layer). Verified there and used: items 4.12.4 to 4.12.6 (direct integration, the
+central difference method, equations 4.72 to 4.78, stability h ≤ 2/ω_max; the trapezoidal rule, 4.79 to 4.90) and chapter 3 (consistent
+and lumped mass). Cite only what was read; Houbolt, Newmark and Wilson are only named there. No chapter has a "Compare" entry any
+more: each comparison lives in a laboratory.
 
 ## What this project is
 A desktop application (Python, PySide6): a virtual, interactive museum of the main concepts and methods of an

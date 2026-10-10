@@ -6,6 +6,7 @@
 import inspect
 
 from numerical_fundamentals.cases import CHAPTERS, load_topics
+from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, anchor_lines, readable_source
 
@@ -27,9 +28,13 @@ def test_every_page_has_its_code_and_every_part_its_lines():
             for anchor in part.anchors:
                 assert anchor_lines(source, anchor), (name, part.name, anchor)
 
-def test_every_topic_has_its_code_and_the_code_belongs_to_a_topic():
-    names = {t.name for chapter in CHAPTERS for t in load_topics(chapter)}
-    assert set(TOPIC_CODE) == names
+def test_every_topic_has_its_code_and_every_code_is_shown_by_a_page():
+    """A topic's page opens its code; a page that is not a topic's (a finite element application page) may have its own."""
+    topics = {t.name for chapter in CHAPTERS for t in load_topics(chapter)}
+    shown = {block.topic for design in CHAPTER_DESIGNS.values() for page in design.pages for section in page.sections
+             for block, _prefix in cp.walk(section.blocks, "") if isinstance(block, cp.Code)}
+    assert topics <= set(TOPIC_CODE) and set(TOPIC_CODE) == shown
+    assert shown - topics == {"dynamics"}
 
 def test_the_cores_take_no_arithmetic():
     """IEEE double only: no core has an arithmetic parameter, none imports the removed arithmetic module."""

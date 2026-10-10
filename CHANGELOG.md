@@ -186,6 +186,15 @@ All notable changes to this project are documented here. The format follows
   q = λh, beside eight steps of the integrators; stiffness; the implicit Euler method, each step solved by Newton, on
   demand). An "FEA application" page: M ü + C u̇ + K u = f as a first-order system in time, and one undamped mode
   ü + ω²u = 0 integrated as the system (u, v), with its amplitude and its phase error measured against hω.
+- Chapter 6, "FEA application" page, refined with the structural dynamics book of A. Alves Filho (items 4.12.4 to 4.12.6 and
+  chapter 3): the oscillator laboratory has two more integrators of the equation of motion itself, the central difference
+  method (explicit, stable up to hω = 2, period shorter) and the trapezoidal rule (implicit, stable for every hω,
+  period longer), computed by `ode.central_difference` and `ode.trapezoidal` for matrices M, C, K (the systems solved,
+  never an inverse) and checked against the closed forms and a first-order reference; the amplitude and the phase
+  error are read from what one step does to the mode (`central_difference_factor`, `trapezoidal_factor`, R(i hω) for
+  the others) and agree with the computed state for Euler and RK4. The page names direct integration, the mass
+  matrices, the choice of the step from the highest frequency of interest, the cost of an implicit step, and its
+  reference.
 - `ode.euler_step`, `heun_step`, `runge_kutta4_step` (each returns the next value and the stages it evaluated), `march`,
   `implicit_euler_step` / `implicit_euler` (the step's equation by Newton's method) and the amplification factors
   `euler_amplification`, `heun_amplification`, `runge_kutta4_amplification`, `implicit_euler_amplification`.

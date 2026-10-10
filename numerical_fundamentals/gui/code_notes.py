@@ -193,6 +193,28 @@ TOPIC_CODE = {
     )),
     "euler": MethodCode((ode.euler_step, ode.march), EULER_PARTS),
     "runge_kutta": MethodCode((ode.heun_step, ode.runge_kutta4_step, ode.march), (*HEUN_PARTS, *RK4_PARTS, MARCH)),
+    "dynamics": MethodCode((ode.acceleration, ode.central_difference, ode.trapezoidal, ode.central_difference_factor,
+                            ode.trapezoidal_factor), (
+        part("Acceleration", "M a = f − C v − K u is a system to solve for a, never an inverse of M.",
+             "return gaussian_elimination(M, f(t) - C @ v - K @ u)"),
+        part("Start", "The displacement one step before t₀ comes from the Taylor series (equation 4.75).",
+             "u_before = u - h * v + h ** 2 / 2 * a"),
+        part("Explicit step", "The equilibrium at t_n gives u_{n+1} from u_n and u_{n-1} alone (4.74); with M and C diagonal "
+             "the system is decoupled.", "left = M / h ** 2 + C / (2 * h)",
+             "right = f(t) - K @ u + M @ (2 * u - u_before) / h ** 2 + C @ u_before / (2 * h)"),
+        part("Centred velocity", "The velocity at t_n is the first difference centred at t_n (4.72).",
+             "states.append((t, u, (u_next - u_before) / (2 * h)))"),
+        part("Effective matrix", "The equilibrium at t_{n+1} with the trapezoidal rule has the matrix 4M/h² + 2C/h + K, the "
+             "same at every step (4.85).", "K_eff = 4 / h ** 2 * M + 2 / h * C + K"),
+        part("Effective load", "What the step already knows of the past enters the right-hand side (4.86).",
+             "f_eff = f(t) + M @ (4 / h ** 2 * u + 4 / h * v + a) + C @ (2 / h * u + v)"),
+        part("Implicit step", "A linear system per step: u_{n+1} is solved for, not computed from the past alone (4.84).",
+             "u_next = gaussian_elimination(K_eff, f_eff)"),
+        part("Velocity and acceleration", "The trapezoidal relations give them from u_{n+1} (4.81 and 4.82).",
+             "v_next = 2 / h * (u_next - u) - v", "a = 4 / h ** 2 * (u_next - u) - 4 / h * v - a"),
+        part("Factors", "On a free mode, what one step does: of size 1 for the central difference while hω ≤ 2, and for the "
+             "trapezoidal rule at every hω.", "b = 2 - p ** 2", "return (1 + 0.5j * p) / (1 - 0.5j * p)"),
+    )),
     "stability": MethodCode((ode.euler_amplification, ode.runge_kutta4_amplification, ode.implicit_euler_amplification,
                              ode.implicit_euler_step), (
         part("Euler's factor", "On y′ = λy one step multiplies y by 1 + z, with z = hλ.", "return 1 + z"),

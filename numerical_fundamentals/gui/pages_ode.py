@@ -171,37 +171,59 @@ FEA_PAGE = Page(FEA, "FEA application", "How does a time integrator enter a dyna
         Chain("steps", ("Mesh and shape functions: M, C, K", "State (u, v) at t_n", "Solve M a = f − C v − K u",
                         "Advance with the step h", "State and stresses at t_{n+1}")),
         Bullets("objects", (
-            "The acceleration comes from a linear system with M (chapter 1), never from an explicit inverse. A diagonal "
-            "(lumped) mass matrix reduces it to one division per degree of freedom.",
+            "The acceleration comes from a linear system with M (chapter 1), never from an explicit inverse. The consistent "
+            "mass matrix comes from the same shape functions as K; a diagonal (lumped) one reduces the system to one division "
+            "per degree of freedom.",
             "The representation in space and the advance in time are separate choices: a mesh that represents the field "
             "well does not make the time step adequate.")),
     )),
-    Section("example", "", "One mode, two integrators", (
+    Section("example", "", "One mode, four integrators", (
         Prose("setting", "Without damping or load, each vibration mode of the model obeys ü + ω²u = 0. With u(0) = 1 and "
-                         "u̇(0) = 0 the exact response is cos ωt, of constant amplitude 1. The system (u, v) is integrated "
-                         "over three periods."),
+                         "u̇(0) = 0 the exact response is cos ωt, of constant amplitude 1. Four integrators run over three "
+                         "periods: Euler and RK4, on the system (u, v); and the two methods of the book on dynamic analysis, "
+                         "applied to the equation of motion itself: the central difference method, explicit, and the "
+                         "trapezoidal rule, implicit."),
         Lab("ode.oscillator"),
+        Code("dynamics"),
         Bullets("reading", (
             "Explicit Euler multiplies the amplitude by √(1 + (hω)²) at every step: a pure oscillation grows for any "
             "h > 0. With hω = 0.1 the amplitude is already 2.55 after three periods.",
             "RK4 does not amplify this oscillation while hω ≤ 2√2 ≈ 2.83. Stable is not faithful: with hω = 1, about six "
             "steps per period, the amplitude falls to 0.90 and the phase is 0.10 rad late; with hω = 2 the amplitude falls "
             "to 0.07.",
-            "The amplitude error and the phase error depend on hω: on the step and on the frequency of the mode.")),
+            "The central difference method does not amplify the mode while hω ≤ 2, the limit h ≤ 2/ω_max of an explicit "
+            "solver; beyond it each step multiplies the response by more than 1 (1.88 at hω = 2.1). Where it is stable its "
+            "error is a phase advance: 0.85 rad after three periods at hω = 1.",
+            "The trapezoidal rule keeps the amplitude for every hω, with no limit from stability, but the response lags: "
+            "1.31 rad after three periods at hω = 1. Stability removes the limit on the step; accuracy still sets it.",
+            "In all four the errors depend on hω: on the step and on the frequency of the mode.")),
     )),
-    Section("spectrum", "", "A whole spectrum, and other integrators", (
+    Section("spectrum", "", "A whole spectrum, and direct integration", (
         Bullets("list", (
             "A mesh has many modes. For an explicit method the limit is set by the highest frequency of the mesh, "
             "h ω_max, whichever modes matter for the response; that frequency grows as the elements shrink.",
             "Inside the stable range each mode keeps its own amplitude and phase errors, larger for the higher modes: the "
-            "step is chosen by the frequencies to be reproduced, not only by stability.",
-            "Structural dynamics uses integrators built for the second-order system: the central difference method, "
-            "explicit and conditionally stable, and the Newmark family, whose stability depends on its parameters. Not "
-            "every Newmark variant is unconditionally stable, and one that is still has a period error.",
-            "An implicit method trades the stability limit for a system to solve at each step, with a matrix that combines "
-            "M, C and K: a factorization reused while the step and the matrices stay the same (chapter 1), and Newton "
-            "iterations when the problem is nonlinear (chapter 2).",
-            "Euler and RK4 are the didactic integrators of this chapter, not a recommendation for structural solvers.")),
+            "step is chosen by the frequencies to be reproduced. The book takes the highest frequency of interest in the "
+            "load or in the response, and notes that the modes far above it respond almost statically.",
+            "Direct integration advances M, C and K themselves, step by step, with no change of variables. Explicit: u_{n+1} "
+            "follows from the equilibrium at t_n, and with M and C diagonal each degree of freedom is independent, with no "
+            "system to solve. Implicit: the equilibrium is written at t_{n+1} and each step solves K_eff u = f_eff, with "
+            "K_eff = 4M/h² + 2C/h + K, a matrix that stays the same while the step and the matrices do (a factorization "
+            "reused, chapter 1).",
+            "An explicit step is cheap but conditionally stable; an implicit one is stable for every step here but costs a "
+            "solution per step, so it pays when the step can be much larger than the explicit limit for the same accuracy. "
+            "A nonlinear problem adds Newton iterations at each step (chapter 2).",
+            "Direct integration is the choice when many modes would be needed, as in impact or wave propagation, or when "
+            "nonlinearity changes the modes; for a few low modes, modal superposition is the alternative.",
+            "Houbolt, Newmark and Wilson are other implicit methods. Not every Newmark variant is unconditionally stable, "
+            "and one that is still has a period error.",
+            "Euler and RK4 are the didactic integrators of this chapter, not a recommendation for structural solvers: the "
+            "central difference method and the trapezoidal rule are here because the book develops them for M, C and K.")),
+    )),
+    Section("source", "", "Reference", (
+        Prose("book", "A. Alves Filho, Elementos Finitos: a base da tecnologia CAE / an\u00e1lise din\u00e2mica, 2nd ed., \u00c9rica, 2008: "
+                      "items 4.12.4 to 4.12.6 for direct integration, the central difference method (equations 4.72 to 4.78) "
+                      "and the trapezoidal rule (4.79 to 4.90); chapter 3 for the consistent and the lumped mass matrices."),
     )),
 ), icon="fea")
 

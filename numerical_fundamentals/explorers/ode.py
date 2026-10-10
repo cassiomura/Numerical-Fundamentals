@@ -37,7 +37,7 @@ from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
 from numerical_fundamentals.explorers.lab import Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping, segment
 from numerical_fundamentals.explorers.least_squares import panels
 from numerical_fundamentals.i18n import get_text
-from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, WHITE, YELLOW
+from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
 
 T_END = 4.0
 STEPS = (160, 80, 40, 32, 20, 16, 10, 8, 6, 5, 4)           # N, from the smallest step to the largest: h = 4/N
@@ -46,8 +46,8 @@ METHODS = ("euler", "rk4")
 STEPPERS = {"euler": ode.euler_step, "heun": ode.heun_step, "rk4": ode.runge_kutta4_step}
 FACTORS = {"euler": ode.euler_amplification, "heun": ode.heun_amplification, "rk4": ode.runge_kutta4_amplification,
            "implicit": ode.implicit_euler_amplification}
-COLORS = {"euler": GOLD, "heun": GREEN, "rk4": BLUE, "implicit": PURPLE}
-MARKERS = {"euler": "o", "heun": "^", "rk4": "s", "implicit": "D"}      # told apart by shape, not only by colour
+COLORS = {"euler": GOLD, "heun": GREEN, "rk4": BLUE, "implicit": PURPLE, "central": TEAL, "trapezoidal": PURPLE}
+MARKERS = {"euler": "o", "heun": "^", "rk4": "s", "implicit": "D", "central": "v", "trapezoidal": "D"}   # told apart by shape too
 T_WINDOW = (-0.12, 4.12)
 Y_WINDOW = (-0.5, 1.1)                      # the stable scale: the region of the reference, and room for a sign change
 SAMPLES = 241

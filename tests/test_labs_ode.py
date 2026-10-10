@@ -453,14 +453,17 @@ def test_the_oscillator_is_integrated_as_a_system_by_the_general_cores():
 
 @pytest.mark.parametrize("product", ode_fea.PRODUCTS)
 def test_the_amplitude_and_the_phase_are_those_of_the_amplification_factor(product):
-    """Measured on the computed states; the factor R(i h omega) is the check."""
+    """The amplitude and the phase error are read from what one step does to the mode, R(i h omega); for Euler and RK4
+    the computed states show the same numbers (the angle of each step on the branch nearest to h omega)."""
     for method in ("euler", "rk4"):
         s = ode_fea.swing(method, product)
         R = evolution.FACTORS[method](1j * product)
         assert s.growth == pytest.approx(abs(R), rel=1e-12) and s.amplitude == pytest.approx(abs(R) ** s.N, rel=1e-9)
+        assert s.state_amplitude == pytest.approx(s.amplitude, rel=1e-9)                # the computed state agrees
         turn = math.atan2(R.imag, R.real)
         turn += 2 * math.pi * round((product - turn) / (2 * math.pi))                 # the branch nearest to h omega
         assert s.phase_error == pytest.approx(s.N * (turn - product), abs=1e-9)
+        assert s.state_phase_error == pytest.approx(s.phase_error, abs=1e-9)
     euler = ode_fea.swing("euler", product)
     assert euler.growth == pytest.approx(math.sqrt(1 + product ** 2), rel=1e-13) and not euler.stable     # for any h > 0
     assert ode_fea.swing("rk4", product).stable == (product <= 2 * math.sqrt(2))
@@ -469,15 +472,44 @@ def test_the_oscillator_lab_draws_and_says_what_it_measures():
     lab = lab_for("ode.oscillator")
     settings = lab.settings()
     assert (settings["method"], settings["product"]) == ("euler", 0.1)
-    for method, product, fit in itertools.product(("euler", "rk4"), (0.05, 0.3, 1.0, 2.8, 2.9, 3.0), (False, True)):
+    for method, product, fit in itertools.product(ode_fea.METHODS, (0.05, 0.3, 1.0, 2.0, 2.1, 2.8, 2.9, 3.0), (False, True)):
         state = lab.state(settings | {"method": method, "product": product, "fit": fit})
         lab.draw(figure(), state, None)
-        assert len(lab.metrics(state)) == 4 and lab.note(state) and "Phase error" in lab.caption(state)
+        assert len(lab.metrics(state)) == 4 and lab.note(state) and "phase error" in lab.caption(state)
         assert bool(lab.alert(state)) == bool(state.marks) and (not fit or not state.marks)
     notes = {product: lab.note(lab.state(settings | {"method": "rk4", "product": product})) for product in (0.1, 1.0, 2.9)}
     assert notes[0.1].startswith("With this step RK4 keeps") and notes[1.0].startswith("Stable, but not faithful") and "2.828" in notes[2.9]
     assert lab.note(lab.state(settings)).startswith("Explicit Euler multiplies the amplitude by 1.0050")
     assert lab.press("right", lab.state(settings), settings)["product"] == 0.2
+
+def test_the_central_difference_method_and_the_trapezoidal_rule_on_the_mode():
+    """Both integrate u'' + omega^2 u = 0 itself. The central difference response is exactly cos(n Omega h) with
+    cos(Omega h) = 1 - (h omega)^2 / 2, so its period is shorter; the trapezoidal one is exactly cos(n theta) with
+    theta = 2 arctan(h omega / 2), so its period is longer. The first is stable up to h omega = 2 (the book's 2 /
+    omega_max), the second for every h omega, and neither changes the amplitude where it is stable."""
+    for product in (0.1, 0.5, 1.0, 1.9, 2.0):
+        s = ode_fea.swing("central", product)
+        omega_h = math.acos(1 - product ** 2 / 2)
+        assert all(u == pytest.approx(math.cos(n * omega_h), abs=1e-9) for n, u in enumerate(s.u))
+        assert s.stable and s.amplitude == pytest.approx(1.0, abs=1e-9) and s.phase_error == pytest.approx(s.N * (omega_h - product))
+        assert s.phase_error > 0                                                     # ahead: a shorter period
+    for product in (0.1, 1.0, 2.0, 3.0):
+        s = ode_fea.swing("trapezoidal", product)
+        theta = 2 * math.atan(product / 2)
+        assert all(u == pytest.approx(math.cos(n * theta), abs=1e-9) for n, u in enumerate(s.u))
+        assert s.stable and s.amplitude == pytest.approx(1.0, abs=1e-9) and s.phase_error < 0       # late: a longer period
+        assert s.state_amplitude == pytest.approx(1.0, abs=1e-9)                     # the invariant of the rule
+    assert ode_fea.swing("central", 2.0).stable and not ode_fea.swing("central", 2.1).stable
+    unstable = ode_fea.swing("central", 2.1)
+    assert unstable.growth == pytest.approx(1.877, abs=5e-4) and max(abs(u) for u in unstable.u) > 50
+    lab = lab_for("ode.oscillator")
+    settings = lab.settings()
+    assert lab.note(lab.state(settings | {"method": "central", "product": 2.1})).startswith("hω went beyond 2")
+    assert lab.note(lab.state(settings | {"method": "central", "product": 0.1})).startswith("Explicit and conditionally stable. With")
+    assert lab.note(lab.state(settings | {"method": "central", "product": 1.0})).startswith("Explicit and conditionally stable: it keeps")
+    assert lab.note(lab.state(settings | {"method": "trapezoidal", "product": 1.0})).startswith("Implicit and stable for every hω: the")
+    assert [m.title for m in lab.metrics(lab.state(settings | {"method": "central"}))][3] == "Work per step"
+    assert [m.title for m in lab.metrics(lab.state(settings | {"method": "rk4"}))][3] == "Evaluations of F"
 
 # ------------------------------------------------------------------------------ the numbers the pages quote
 def test_the_numbers_quoted_by_the_pages_are_the_computed_ones():
@@ -493,6 +525,9 @@ def test_the_numbers_quoted_by_the_pages_are_the_computed_ones():
     assert (f"{one.amplitude:.2f}", f"{one.phase_error:.2f}") == ("0.90", "-0.10") and f"{2 * math.pi / 1.0:.1f}" == "6.3"
     assert f"{ode_fea.swing('rk4', 2.0).amplitude:.2f}" == "0.07" and f"{2 * math.sqrt(2):.2f}" == "2.83"
     assert ode_fea.swing("rk4", 2.8).stable and not ode_fea.swing("rk4", 2.9).stable
+    central, trapezoidal = ode_fea.swing("central", 1.0), ode_fea.swing("trapezoidal", 1.0)
+    assert (f"{central.phase_error:.2f}", f"{trapezoidal.phase_error:.2f}") == ("0.85", "-1.31")
+    assert f"{ode_fea.swing('central', 2.1).growth:.2f}" == "1.88" and f"{ode_fea.swing('central', 0.1).phase_error:.3f}" == "0.008"
 
 def test_the_implicit_euler_formula_of_the_page():
     """y_(n+1) = y_n / (1 + lambda h) on the test problem, for any h, from the general implicit step."""
