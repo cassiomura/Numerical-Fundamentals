@@ -47,8 +47,8 @@ def test_book_table_and_overview(qt_app):
     table.highlight_row(1)
     assert table.rowCount() == 2 and table.item(1, 1).text() == "2.25" and table.currentRow() == 1
     view = CoreView()
-    topics = load_topics(4)                                                    # an older chapter: least squares
-    view.show_card(CORE_CARDS[4], "Chapter 3", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
+    topics = load_topics(7)                                                    # an older chapter: differential equations
+    view.show_card(CORE_CARDS[7], "Chapter 6", {t.name: t.title for t in topics}, style.THEME.text, tuple(t.name for t in topics))
     assert view.column.layout().count() > 10
 
 def test_every_illustration_renders_as_a_picture(qt_app):
@@ -86,10 +86,10 @@ def test_opens_on_the_overview_of_the_first_chapter(window):
 
 def test_the_column_lists_overview_topics_and_compare(window):
     from numerical_fundamentals.gui.widgets import TopicList
-    window.select_chapter(4)                                                    # an older page: least squares
+    window.select_chapter(7)                                                    # an older page: differential equations
     keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
     assert keys[1] == TopicList.OVERVIEW and keys[-1] == TopicList.COMPARE
-    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(4)]
+    assert [k for k in keys if k not in (None, TopicList.OVERVIEW, TopicList.COMPARE)] == [t.name for t in load_topics(7)]
 
 def test_every_example_of_every_topic_opens_its_interactive_view(window):
     from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
@@ -111,11 +111,11 @@ def test_every_example_of_every_topic_opens_its_interactive_view(window):
                 assert not window.note_badge.isHidden()
 
 def test_the_code_button_shows_the_core_that_runs(window):
-    window.select_chapter(4)                                                    # an older page: least squares
-    window.topic_list.select("discrete")
+    window.select_chapter(7)                                                    # an older page: differential equations
+    window.topic_list.select("euler")
     window.code_button.click()
     assert not window.details.isHidden() and window.details.kind == "code"
-    assert "L = cholesky(G)" in window.details.source.toPlainText()
+    assert "y = y + h * F(t, y)" in window.details.source.toPlainText()
     assert '"""' not in window.details.source.toPlainText()                    # the code explains itself: no docstring
     window.details.mark_part(window.details.parts[0])
     assert window.details.source.extraSelections()
@@ -127,19 +127,19 @@ def test_the_code_button_shows_the_core_that_runs(window):
 def test_the_topic_page_shows_where_the_topic_leads(window):
     from PySide6.QtWidgets import QLabel
     from numerical_fundamentals.gui.widgets import PrincipleBlock
-    window.select_chapter(4)                                                    # an older page: least squares
-    window.topic_list.select("discrete")
+    window.select_chapter(7)                                                    # an older page: differential equations
+    window.topic_list.select("euler")
     blocks = [window.hero.itemAt(i).widget() for i in range(window.hero.count())]
     block = next(b for b in blocks if isinstance(b, PrincipleBlock))
     texts = [label.text() for label in block.findChildren(QLabel) if label.objectName() == "CoreGoal"]
-    assert any("Next" in text and "interpolation" in text for text in texts)
+    assert any("Next" in text and "several slopes" in text for text in texts)
 
 def test_overview_links_and_pictures_open_topics(window):
-    window.select_chapter(4)                                                    # an older page: least squares
+    window.select_chapter(7)                                                    # an older page: differential equations
     from numerical_fundamentals.gui.widgets import Illustration
-    window.core_view.topic_requested.emit("orthogonal_basis")
-    assert window.topic is not None and window.topic.name == "orthogonal_basis"
-    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "orthogonal_basis"
+    window.core_view.topic_requested.emit("runge_kutta")
+    assert window.topic is not None and window.topic.name == "runge_kutta"
+    assert not window.topic_picture.isHidden() and window.topic_picture.topic == "runge_kutta"
     window.topic_list.select(window.topic_list.OVERVIEW)
     tiles = [tile for tile in window.core_view.findChildren(Illustration) if tile.isVisibleTo(window.core_view)]
     assert [tile.topic for tile in tiles] == [t.name for t in window.topics]
@@ -147,19 +147,19 @@ def test_overview_links_and_pictures_open_topics(window):
     assert window.topic.name == tiles[0].topic
 
 def test_compare_views(window):
-    window.select_chapter(4)                                                    # an older page: least squares
+    window.select_chapter(7)                                                    # an older page: differential equations
     from numerical_fundamentals.gui.main_window import PAGE_COMPARE
     from numerical_fundamentals.gui.widgets import PlotCanvas, TopicList
     window.topic_list.select(TopicList.COMPARE)
     assert window.stack.currentIndex() == PAGE_COMPARE and window.compare_tabs.count() == 1
-    assert window.compare_tabs.tabText(0) == "Conditioning"
+    assert window.compare_tabs.tabText(0) == "Convergence"
     assert window.compare_tabs.widget(0).findChildren(PlotCanvas)
 
 def test_theory_and_note(window):
-    window.select_chapter(4)                                                    # an older page: least squares
+    window.select_chapter(7)                                                    # an older page: differential equations
     from numerical_fundamentals.gui.widgets import Illustration
-    window.topic_list.select("discrete")
-    window.show_theory("normal_system")
+    window.topic_list.select("euler")
+    window.show_theory("euler")
     assert not window.details.isHidden() and window.details.kind == "theory"
     assert not window.details.findChildren(Illustration)       # the topic's picture already stands beside the equations
     window.run()
@@ -167,18 +167,18 @@ def test_theory_and_note(window):
     assert window.details.title.text() == "Verified"
 
 def test_the_details_panel_opens_with_a_width(window, qt_app):
-    window.select_chapter(4)                                                    # an older page: least squares
+    window.select_chapter(7)                                                    # an older page: differential equations
     window.show()
-    window.topic_list.select("discrete")
-    window.show_theory("normal_system")
+    window.topic_list.select("euler")
+    window.show_theory("euler")
     qt_app.processEvents()
     assert window.splitter.sizes()[2] > 0
 
 def test_another_entry_closes_the_details(window):
-    window.select_chapter(4)                                                    # an older page: least squares
-    window.topic_list.select("discrete")
-    window.show_theory("normal_system")
-    window.topic_list.select("continuous")
+    window.select_chapter(7)                                                    # an older page: differential equations
+    window.topic_list.select("euler")
+    window.show_theory("euler")
+    window.topic_list.select("runge_kutta")
     assert window.details.isHidden()
 
 def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
@@ -239,9 +239,9 @@ def test_choosing_portuguese_changes_the_window_at_once(window):
     assert window.run_button.text() == "Executar" and window.language_label.text() == "Idioma"
     entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
     assert "Visão geral" in entries and "Aplicação em MEF" in entries and any("Cholesky" in e for e in entries)
-    window.select_chapter(4)                                                    # an older page: least squares
+    window.select_chapter(7)                                                    # an older page: differential equations
     entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
-    assert "Visão geral" in entries and "Comparar os métodos" in entries and "Capítulo 3: Mínimos quadrados" in entries
+    assert "Visão geral" in entries and "Comparar os métodos" in entries and "Capítulo 6: Equações diferenciais ordinárias" in entries
     window.change_language("en")
     assert window.chapter_actions[3].text().startswith("1  Linear systems") and window.run_button.text() == "Run"
 
@@ -264,18 +264,19 @@ def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
 
 def test_the_topic_and_the_variant_stay_when_the_language_changes(window):
     from numerical_fundamentals import i18n
-    window.select_chapter(4)                                                    # an older page: least squares
-    window.topic_list.select("discrete")
-    variant = next(c for c in window.examples if c.name == "Oscilloscope_signal")
+    window.select_chapter(7)                                                    # an older page: differential equations
+    window.topic_list.select("euler")
+    variant = next(c for c in window.examples if c.name == "Oscillator_euler")
     window.open_example(variant)
+    english = window.explorer.note.text()
     window.change_language("pt_BR")
-    assert window.topic.name == "discrete" and window.case.name == "Oscilloscope_signal"
-    title = i18n.get_text("case.Oscilloscope_signal.title")
+    assert window.topic.name == "euler" and window.case.name == "Oscillator_euler"
+    title = i18n.get_text("case.Oscillator_euler.title")
     assert not title.startswith("[") and window.example_box.currentText() == "Variante: " + title
-    assert window.method_heading.label.text() == "Método: " + i18n.get_text("method.normal_equations")
-    assert window.view_title.title.text() == i18n.get_text("topic.4.discrete.title") == "Ajuste de uma tabela"
+    assert window.method_heading.label.text() == "Método: " + i18n.get_text("method.euler")
+    assert window.view_title.title.text() == i18n.get_text("topic.7.euler.title") == "Método de Euler"
     assert title in window.view_title.subtitle.text()
-    assert window.explorer is not None and "resíduo" in window.explorer.note.text().lower()   # the explorer's note, in Portuguese
+    assert window.explorer is not None and window.explorer.note.text() not in ("", english)   # the explorer's note, in Portuguese
 
 @pytest.mark.parametrize("chapter", [c for c in TRANSLATED_CHAPTERS if c not in CHAPTER_DESIGNS])
 def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter):
@@ -314,7 +315,6 @@ def test_every_page_of_a_translated_chapter_reads_in_portuguese(window, chapter)
     assert tabs and not set(tabs) & {"Cost", "Robustness", "Convergence", "Conditioning", "Accuracy", "Stability", "Error"}, tabs
 
 @pytest.mark.parametrize("chapter, topics", [
-    (4, (("discrete", "resíduo"), ("continuous", "grau"), ("orthogonal_basis", "legendre"))),
     (7, (("euler", "passos"), ("runge_kutta", "passos")))])
 def test_the_explorers_of_a_translated_chapter_speak_portuguese(window, chapter, topics):
     window.change_language("pt_BR")
@@ -333,9 +333,9 @@ def test_the_picture_follows_the_language(qt_app):
     from numerical_fundamentals import i18n
     from numerical_fundamentals.gui.widgets import _illustration_pixmap, illustration_pixmap
     before = _illustration_pixmap.cache_info().currsize
-    assert not illustration_pixmap("discrete", 361, 271).isNull()
+    assert not illustration_pixmap("euler", 361, 271).isNull()
     i18n.set_language("pt_BR")
-    assert not illustration_pixmap("discrete", 361, 271).isNull()
+    assert not illustration_pixmap("euler", 361, 271).isNull()
     assert _illustration_pixmap.cache_info().currsize == before + 2
 
 
@@ -355,7 +355,7 @@ def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(win
     assert "Separator" in [window.topic_list.item(r).data(0x0101) for r in range(window.topic_list.count())]
     assert window.stack.currentIndex() == PAGE_DESIGN and isinstance(window.page_view, OverviewView)
     assert window.view_title.isHidden() and window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
-    window.select_chapter(4)                                             # a chapter not redesigned keeps its pages
+    window.select_chapter(7)                                             # a chapter not redesigned keeps its pages
     assert not window.view_title.isHidden() and TopicList.COMPARE in _design_entries(window)
 
 def test_the_overview_cards_and_the_fea_link_open_their_pages(window):
@@ -447,7 +447,7 @@ def test_a_fundamentals_page_shows_its_code_and_its_details(window):
     window.topic_list.select("polynomial")
     assert window.details.isHidden()                                       # another page closes the Details panel
 
-@pytest.mark.parametrize("chapter", [2, 5, 6])
+@pytest.mark.parametrize("chapter", [2, 4, 5, 6])
 def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     import re
     from PySide6.QtWidgets import QAbstractButton, QLabel
@@ -457,7 +457,9 @@ def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     english = ("Overview", "Fundamentals", "FEA application", "Restore", "Fit to the curve", "Largest sampled error",
                "Observe", "Explain", "Python code", "Nodes", "Function evaluations", "Error against", "Trapezoids", "Gauss points",
                "Evaluations of f", "Reference", "Points m", "Exact integral", "Next iteration", "To the end", "Stopping test",
-               "Iterations", "Tangent", "Load increments")
+               "Iterations", "Tangent", "Load increments", "Show best", "Line height", "Slope", "Change the basis",
+               "Manipulate coefficients", "Add φ", "Canonical", "Orthogonal", "Samples", "Weights", "Elements", "Family", "Basis",
+               "Sum of squares", "Integrated squared error", "Approximation laboratory")
     for key in [k for k in _design_entries(window) if k]:
         window.topic_list.select(key)
         page = window.page_view
@@ -772,3 +774,96 @@ def test_the_overview_cards_stack_in_a_narrow_window_instead_of_being_clipped(wi
         assert page.cards_layout.direction() == QBoxLayout.TopToBottom
     page = settled(1500, 900)
     assert page.cards_layout.direction() == QBoxLayout.LeftToRight and page.body.width() <= page.viewport().width()
+# ------------------------------------------------------------------------------ a redesigned chapter (Least squares)
+def test_the_least_squares_chapter_has_three_fundamentals_and_its_fea_page(window):
+    from PySide6.QtWidgets import QLabel
+    from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+    from numerical_fundamentals.gui.widgets import TopicList
+    window.select_chapter(4)
+    assert [k for k in _design_entries(window) if k] == [TopicList.OVERVIEW, "discrete", "continuous", "orthogonal_basis", TopicList.FEA]
+    texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
+    assert {"01   Fitting points", "02   Approximating functions", "03   Orthogonal bases"} <= set(texts)
+    assert not any("Compare" in t or "Gram" in t or "QR" in t for t in texts)          # they live inside the three pages
+    assert isinstance(window.page_view, OverviewView) and set(window.page_view.labs) == {"least_squares.overview"}
+    titles = [label.text() for label in window.page_view.findChildren(QLabel) if label.objectName() == "PageTitle"]
+    assert titles == ["Least squares and orthogonal bases"]                            # the Overview's own title
+    assert window.chapter_actions[4].text().endswith("Least squares")                  # the bar keeps the short name
+    cards = window.page_view.cards
+    assert [card.page for card in cards] == ["discrete", "continuous", "orthogonal_basis"]
+    cards[2].clicked.emit(cards[2].page)
+    assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == "orthogonal_basis"
+    assert set(window.page_view.labs) == {"least_squares.coupling", "least_squares.enlarge"}
+    window.page_view.code_requested.emit("orthogonal_basis", window.page_view.title)
+    assert "def orthogonal_coefficients" in window.details.source.toPlainText()
+    window.topic_list.select("discrete")
+    assert set(window.page_view.labs) == {"least_squares.fitting"} and "<tr" in window.page_view.labs["least_squares.fitting"].table.text()
+    window.topic_list.select("continuous")
+    assert set(window.page_view.labs) == {"least_squares.sampling"}
+    window.topic_list.select("overview")
+    window.page_view.fea_link.click()
+    assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"least_squares.recovery"}
+
+def test_the_approximation_lab_is_moved_by_sliders_and_keeps_its_state(window):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
+    window.select_chapter(4)
+    view = window.page_view.labs["least_squares.overview"]
+    assert view.state.mode == "points" and (view.state.a, view.state.b) == (0.0, 1.0)
+    assert not view.groups["a"].isHidden() and not view.groups["b"].isHidden()
+    assert all(view.groups[key].isHidden() for key in ("t", "side", "c0", "c1", "q"))    # never every control at once
+    assert all(slider.focusPolicy() != Qt.NoFocus for slider in view.sliders.values())    # the keyboard reaches the sliders
+    view.sliders["a"].setValue(view.sliders["a"].value() + 10)                            # at once: line, residuals, sum
+    assert view.state.a == 0.1 and view.shown["a"].text() == "a = 0.10" and view.state.S == pytest.approx(0.3869)
+    assert not view.action_buttons["best_fit"].isHidden() and view.action_buttons["best_approximation"].isHidden()
+    view.action_buttons["best_fit"].click()
+    assert view.state.a == pytest.approx(-0.17) and view.control("a").values[view.sliders["a"].value()] == -0.17
+    view.choices["mode"].button(1).click()                                                # the second mode: the line stays
+    assert view.state.mode == "function" and view.state.a == pytest.approx(-0.17) and not view.state.optimal
+    view.action_buttons["best_approximation"].click()
+    assert view.state.E == pytest.approx(1 / 180) and view.shown["a"].text() == "a = −0.1667"   # between two slider values
+    view.sliders["b"].setValue(view.sliders["b"].value() - 20)                            # and it can still be moved
+    assert view.state.b == 0.8 and view.state.a == pytest.approx(-1 / 6)
+    view.choices["mode"].button(2).click()
+    curve = view.state.curve
+    assert not view.groups["t"].isHidden() and view.groups["a"].isHidden()
+    view.sliders["t"].setValue(20)                                                        # canonical -> orthogonal
+    assert view.state.t == 1.0 and view.state.curve == pytest.approx(curve, abs=1e-15) and view.shown["t"].text() == "φ₁ = 2x − 1"
+    QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
+    assert view.state.t == 0.95
+    view.action_buttons["coefficients"].click()
+    assert view.state.experiment == "coefficients" and view.groups["t"].isHidden() and not view.groups["c0"].isHidden()
+    assert view.state.curve == pytest.approx(curve, abs=1e-15) and view.choices["side"].checkedId() == 1
+    view.action_buttons["extend"].click()
+    assert not view.action_buttons["coefficients"].isChecked() and not view.groups["q"].isHidden() and view.groups["c0"].isHidden()
+    view.sliders["q"].setValue(10)
+    assert view.state.share == 0.5 and view.state.E == pytest.approx(0.25 / 180)
+    window.topic_list.select("orthogonal_basis")                                          # a subpage and back: nothing restored
+    window.topic_list.select("overview")
+    view = window.page_view.labs["least_squares.overview"]
+    assert (view.state.mode, view.state.experiment, view.state.share) == ("basis", "extend", 0.5)
+    assert (view.state.a, view.state.b) == pytest.approx((-1 / 6, 0.8)) and view.action_buttons["extend"].isChecked()
+    window.change_language("pt_BR")
+    view = window.page_view.labs["least_squares.overview"]
+    assert view.state.share == 0.5 and view.action_buttons["extend"].text() == "Acrescentar φ₂"
+    view.action_buttons["extend"].click()
+    assert view.state.curve == pytest.approx(curve, abs=1e-15)                            # the line explored was kept
+    view.reset()
+    assert (view.state.mode, view.state.a, view.state.b) == ("points", 0.0, 1.0)
+
+def test_the_pages_of_least_squares_keep_their_laboratories(window):
+    window.select_chapter(4)
+    window.topic_list.select("continuous")
+    view = window.page_view.labs["least_squares.sampling"]
+    assert view.state.count == 5 and [b.text() for b in view.shortcuts["count"]] == ["5", "10", "20", "40"]
+    view.shortcuts["count"][2].click()
+    view.choices["line"].button(2).click()
+    assert (view.state.count, view.state.line) == (20, "each")
+    window.topic_list.select("fea")
+    recovery = window.page_view.labs["least_squares.recovery"]
+    recovery.choices["weights"].button(1).click()
+    assert recovery.state.weights[0] == 1.0 and "<tr" in recovery.table.text()
+    window.topic_list.select("continuous")
+    assert (window.page_view.labs["least_squares.sampling"].state.count, window.page_view.labs["least_squares.sampling"].state.line) == (20, "each")
+    window.topic_list.select("fea")
+    assert window.page_view.labs["least_squares.recovery"].state.weights[0] == 1.0

@@ -15,11 +15,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-import numpy as np
 
-from numerical_fundamentals import linear_systems
-from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, number, read_chapter
-from numerical_fundamentals.expressions import parse
+from numerical_fundamentals.cases import CASES_DIR, Case, build_problem, read_chapter
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.records import integration as integration_records
 from numerical_fundamentals.records import interpolation as interpolation_records
@@ -162,43 +159,8 @@ def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, 
     spec = read_chapter(chapter, root).get("compare")
     if not spec:
         return ()
-    builders = {4: _compare_least_squares, 7: _compare_ode}
+    builders = {7: _compare_ode}
     return builders[chapter](spec)
-
-# ------------------------------------------------------------------------------
-# Chapter 4
-# ------------------------------------------------------------------------------
-def _compare_least_squares(spec: dict) -> tuple[CompareView, ...]:
-    return tuple(_least_squares_conditioning(spec["conditioning"]) for axis in spec["axes"] if axis == "conditioning")
-
-def _least_squares_conditioning(spec: dict) -> CompareView:
-    """The condition number of the normal system on [a, b] against the degree: the monomials 1, x, ..., x^m (on [0, 1]
-    their Gram matrix is Hilbert's) against the Legendre polynomials moved to [a, b] (a diagonal matrix)."""
-    from numerical_fundamentals.least_squares import continuous_inner_product
-    a, b = (number(v) for v in spec["interval"])
-    t = f"(2*(x - {a})/{b - a} - 1)"
-    legendre = ["1", t]
-    for k in range(2, int(max(spec["degrees"])) + 1):          # k P_k = (2k - 1) t P_(k-1) - (k - 1) P_(k-2)
-        legendre.append(f"((2*{k} - 1)*{t}*({legendre[-1]}) - ({k} - 1)*({legendre[-2]}))/{k}")
-    bases = {get_text("compare.ls.monomials"): [f"x^{k}" for k in range(int(max(spec["degrees"])) + 1)],
-             get_text("compare.ls.legendre"): legendre}
-    inner = continuous_inner_product(a, b)
-    series = []
-    for label, texts in bases.items():
-        xs, ys = [], []
-        for m in spec["degrees"]:
-            basis = [parse(g, ("x",)).value_at for g in texts[: int(m) + 1]]
-            gram = np.array([[inner(u, v) for v in basis] for u in basis])
-            try:
-                kappa = linear_systems.condition_number(gram)
-            except ZeroDivisionError:
-                continue
-            xs.append(float(m))
-            ys.append(float(kappa))
-        series.append(Series(label, tuple(xs), tuple(ys)))
-    return CompareView("conditioning", get_text("compare.ls.title"), "lines", get_text("compare.ls.degree"),
-                       r"$\kappa_2\left((g_l\,|\,g_k)\right)$", True, tuple(series),
-                       note=get_text("compare.ls.note", a=spec["interval"][0], b=spec["interval"][1]))
 
 # ------------------------------------------------------------------------------
 # Chapter 7

@@ -45,29 +45,38 @@ def page_number(design: cp.ChapterDesign, name: str) -> int:
     return [page.name for page in design.fundamentals].index(name) + 1
 
 class TitleRow(QWidget):
-    """A lab's title and question with its secondary commands at the right; in a window too narrow for both side by
-    side the commands go under the title (the row never asks the page for more width than the title needs)."""
+    """A lab's title and question with its commands at the right; in a window too narrow for both side by side the
+    commands go under the title (the row never asks the page for more width than the title needs). The commands shown
+    may change with the lab's mode: the row arranges itself again when they do."""
 
-    def __init__(self, head: QWidget, extras: QWidget, parent: QWidget | None = None):
+    def __init__(self, head: QWidget, extras: QWidget, beside: Qt.AlignmentFlag = Qt.AlignVCenter, parent: QWidget | None = None):
         super().__init__(parent)
-        self.head, self.extras = head, extras
+        self.head, self.extras, self.beside = head, extras, beside
         self.row = QBoxLayout(QBoxLayout.LeftToRight, self)
         self.row.setContentsMargins(0, 0, 0, 0)
         self.row.setSpacing(12)
         self.row.addWidget(head, 1)
-        self.row.addWidget(extras, 0, Qt.AlignVCenter)
+        self.row.addWidget(extras, 0, beside)
 
     def minimumSizeHint(self) -> QSize:
         return QSize(max(self.head.minimumSizeHint().width(), self.extras.sizeHint().width()), super().minimumSizeHint().height())
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        self.arrange()
+
+    def event(self, event) -> bool:
+        if event.type() == QEvent.LayoutRequest:                    # a command appeared or left
+            self.arrange()
+        return super().event(event)
+
+    def arrange(self) -> None:
         needed = self.head.sizeHint().width() + self.extras.sizeHint().width() + self.row.spacing()
         side = needed <= self.width()
         direction = QBoxLayout.LeftToRight if side else QBoxLayout.TopToBottom
         if self.row.direction() != direction:
             self.row.setDirection(direction)
-            self.row.setAlignment(self.extras, Qt.AlignVCenter if side else Qt.AlignLeft)
+            self.row.setAlignment(self.extras, self.beside if side else Qt.AlignLeft)
 
 class PageScroll(QScrollArea):
     """A page that scrolls inside the window, its column centred and at most `width` wide."""
@@ -110,11 +119,8 @@ class PageScroll(QScrollArea):
                 heading.addWidget(QLabel(question, objectName="LabQuestion", wordWrap=True))
             if lab.commands_below:                                  # the commands stay under the figure, the secondary ones here
                 layout.addWidget(TitleRow(head, view.extras))
-            else:
-                row = QHBoxLayout()
-                row.addWidget(head, 1)
-                row.addWidget(view.tools, 0, Qt.AlignTop)
-                layout.addLayout(row)
+            else:                                                   # the plot commands and Restore beside the title
+                layout.addWidget(TitleRow(head, view.tools, Qt.AlignTop))
         layout.addWidget(view, 1)
         self.labs[key] = view
         if hasattr(self, "page_requested"):
@@ -176,7 +182,8 @@ class OverviewView(PageScroll):
         base = f"page.{n}.overview"
         layout = self.layout_
         layout.addWidget(overline_label(get_text("page.chapter_overline", label=chapter.label)))
-        layout.addWidget(QLabel(get_text(f"chapter.{n}.title", chapter.title), objectName="PageTitle"))
+        title = page_text(f"{base}.title", overview.title) if overview.title else get_text(f"chapter.{n}.title", chapter.title)
+        layout.addWidget(QLabel(title, objectName="PageTitle"))
         lead = prose_label(page_text(f"{base}.lead", overview.lead), "PageLead")
         lead.setMaximumWidth(980)
         layout.addWidget(lead)

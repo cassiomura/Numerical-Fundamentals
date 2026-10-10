@@ -105,6 +105,7 @@ class Overview:
     lab_question: str
     cards: tuple[Card, ...]
     fea: str                           # the line that leads to the FEA page
+    title: str = ""                    # the Overview's own title when it says more than the chapter's name
 
 @dataclass(frozen=True)
 class ChapterDesign:
@@ -140,7 +141,7 @@ def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
 
     overview = design.overview
     base = f"page.{n}.overview"
-    for name in ("lead", "lab_title", "lab_question", "fea"):
+    for name in ("title", "lead", "lab_title", "lab_question", "fea"):
         if getattr(overview, name):
             add(f"{base}.{name}", getattr(overview, name))
     for card in overview.cards:
@@ -173,8 +174,9 @@ def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
 def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_integration import INTEGRATION
     from numerical_fundamentals.gui.pages_interpolation import INTERPOLATION
+    from numerical_fundamentals.gui.pages_least_squares import LEAST_SQUARES
     from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
     from numerical_fundamentals.gui.pages_roots import ROOTS
-    return {design.chapter: design for design in (LINEAR_SYSTEMS, ROOTS, INTERPOLATION, INTEGRATION)}
+    return {design.chapter: design for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION)}
 
 CHAPTER_DESIGNS: dict[int, ChapterDesign] = _design_registry()

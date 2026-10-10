@@ -50,7 +50,8 @@ KEYS = {Qt.Key_Left: "left", Qt.Key_Right: "right", Qt.Key_Up: "up", Qt.Key_Down
 
 class FlowLayout(QLayout):
     """Items in a row that wraps to the next line when the width runs out (a narrow window), each line centred
-    vertically: the controls of a lab and the items of its results strip. Hidden items take no room."""
+    vertically: the controls of a lab and the items of its results strip. Hidden items take no room. A widget with the
+    property "alone" keeps a line to itself (a selector of modes above the controls of each mode)."""
 
     def __init__(self, spacing: int = 16, line_spacing: int = 8, parent: QWidget | None = None):
         super().__init__(parent)
@@ -101,13 +102,15 @@ class FlowLayout(QLayout):
 
     def arrange(self, rect, apply: bool) -> int:
         lines, line, used = [], [], 0
+        alone = False
         for item in self.shown():
             width = item.sizeHint().width()
-            if line and used + self.gap + width > rect.width():
+            if line and (alone or used + self.gap + width > rect.width()):
                 lines.append(line)
                 line, used = [], 0
             used += (self.gap if line else 0) + width
             line.append(item)
+            alone = item.widget() is not None and bool(item.widget().property("alone"))
         if line:
             lines.append(line)
         y = rect.y()
@@ -122,6 +125,13 @@ class FlowLayout(QLayout):
                 x += hint.width() + self.gap
             y += height + self.line_gap
         return max(y - rect.y() - self.line_gap, 0)
+
+def position(control: Control, value) -> int:
+    """The index of a value among a control's values; a number between two of them (a computed optimum, a value that
+    another control implies) takes the nearest: the slider stands beside it and the text shows the value itself."""
+    if value in control.values:
+        return control.values.index(value)
+    return min(range(len(control.values)), key=lambda i: abs(control.values[i] - value))
 
 def table_html(table: Table) -> str:
     """A lab's table as rich text: right-aligned numbers, quiet headings, the chosen row on a lighter band, the total
@@ -385,6 +395,7 @@ class LabView(QWidget):
     # ------------------------------------------------------------------ controls
     def control_widget(self, control: Control) -> QWidget:
         group = QWidget(objectName="LabControl")
+        group.setProperty("alone", control.alone)
         row = QHBoxLayout(group)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
@@ -420,7 +431,7 @@ class LabView(QWidget):
             self.shortcuts[control.key] = buttons
             slider = QSlider(Qt.Horizontal, objectName="LabScrub" if control.below else "LabSliderQuiet" if buttons else "LabSlider")
             slider.setRange(0, len(control.values) - 1)
-            slider.setValue(control.values.index(value))
+            slider.setValue(position(control, value))
             slider.setPageStep(1)
             slider.setCursor(Qt.PointingHandCursor)
             slider.valueChanged.connect(lambda i, key=control.key: self.choose(key, self.control(key).values[i]))
@@ -430,8 +441,12 @@ class LabView(QWidget):
                 row.addSpacing(6)
                 row.addWidget(slider)
             else:
-                slider.setMinimumWidth(110)
+                slider.setMinimumWidth(control.width or 110)
+                if control.ends:                                    # what the two extremes of the slider are
+                    row.addWidget(QLabel(control.ends[0], objectName="LabControlEnd"))
                 row.addWidget(slider, 1)
+                if control.ends:
+                    row.addWidget(QLabel(control.ends[1], objectName="LabControlEnd"))
             shown = QLabel("", objectName="LabValueQuiet" if buttons else "LabValue")
             row.addWidget(shown)
             self.sliders[control.key] = slider
@@ -452,7 +467,7 @@ class LabView(QWidget):
 
     def set_value(self, key: str, value) -> None:
         """A shortcut: the slider moves, and with it the settings."""
-        index = self.control(key).values.index(value)
+        index = position(self.control(key), value)
         if self.sliders[key].value() == index:
             self.refresh()                           # the same value: only the shortcut's own check to restore
         else:
@@ -470,7 +485,7 @@ class LabView(QWidget):
         """The controls show the settings (after a reset, a drag or a snapshot), without asking for a refresh."""
         for key, slider in self.sliders.items():
             slider.blockSignals(True)
-            slider.setValue(self.control(key).values.index(self.settings[key]))
+            slider.setValue(position(self.control(key), self.settings[key]))
             slider.blockSignals(False)
         for key, choice in self.choices.items():
             choice.button(self.control(key).values.index(self.settings[key])).setChecked(True)

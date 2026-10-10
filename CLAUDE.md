@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Status (2026-10-10): six chapters built, bilingual (English / Português), on `main`; chapters 1, 2, 4 and 5 redesigned. The user rewrote the design: a
+Status (2026-10-10): six chapters built, bilingual (English / Português), on `main`; chapters 1, 2, 3, 4 and 5 redesigned. The user rewrote the design: a
 **master directive** now governs the project, and each chapter is redesigned in its own Claude Code chat, guided by a
 chapter design guide. Private state and next steps: `CLAUDE.local.md`.
 
@@ -50,7 +50,7 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 |---|---|---|---|---|
 | 1 | Linear systems | `ch3_linear_systems` / `linear_systems` | LU with pivoting, Cholesky, conditioning | REDESIGNED (2026-10-10, branch `chapter-1-linear-systems`): one lab on a 2 × 2 system in three stages (understand: drag a line; methods: elimination played frame by frame, PA = LU and Cholesky with the factors reused; assess: the family A(ε), κ₂, the scaled residual on demand) + 3 fundamentals pages (Hilbert as an expandable of Conditioning) + FEA page (K u = F of a bar: supports, load cases, a weak spring); no Compare |
 | 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branches `chapter-2-roots`, `chapter-2-root-lab`): root lab (one method at a time, Newton first; x₀ dragged; a slider walks the run stage by stage, with Animate/Pause/Replay, the window narrowing by tens; Compare methods and Why does it work? as secondary accesses) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
-| 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
+| 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | REDESIGNED (2026-10-10, branch `chapter-3-least-squares`): approximation lab (x² on [0, 1] against a line moved by sliders, handles or keys; three free modes sharing the line: fit five points, approximate on the interval, explore the basis from canonical to orthogonal, with the coefficients and φ₂ on demand; no "Next" buttons) + 3 fundamentals pages (Gram, QR and conditioning inside Orthogonal bases) + FEA page (element stresses of a bar fitted by a nodal field); no Compare |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
 | 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (one plot, the rule chosen; the 3 errors at the same m in the strip) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
 | 6 | ODEs | `ch7_ode` / `ode` | Euler, Runge-Kutta, accuracy and stability | Euler; Runge-Kutta |
@@ -140,6 +140,18 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     really computed). A lab whose figure has a panel at the right says its alert and notice on the plot (`outside`, `framing`),
     since the view's own alert sits on the figure's top-right corner. `LabView.pace` scales the frames' durations (a test
     sets 0). `OverviewView` puts its cards one per row when the window is too narrow for them side by side (all chapters).
+    Added by chapter 3 (Least squares), whose guide asks for sliders and direct manipulation instead of "Next" buttons:
+    a slider whose setting lies between two of its values (a computed optimum, a value another control implies) stands at
+    the nearest one while its text shows the value itself (`lab_views.position`); `Control.ends` (the names of a
+    slider's two extremes, written at its sides), `Control.width` (its least width), `Control.alone` (a control on a line
+    of its own: the selector of modes above the controls of each mode; `FlowLayout` breaks the line after it);
+    `LabView.refresh` syncs the controls with the settings (a command or a hidden control may move them);
+    `Overview.title` (the Overview's own title, the chapter bar keeping the short name); `TitleRow` also carries the
+    plot commands and Restore of any titled lab (under the title in a narrow window) and arranges itself again when a
+    mode shows other commands. In
+    `explorers/least_squares.py`, reusable: `panels` (a main plot and a smaller panel, side by side or stacked),
+    `draw_parts`, `decimal` / `combination` (coefficients and combinations as text). A lab with several metrics keeps
+    its note short: the strip gives the note what the metrics leave.
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).
@@ -192,3 +204,5 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - New widgets of a page are not `isVisibleTo(window)` until the event loop runs: window tests call `processEvents()` first.
   A QTimer restarted in a loop (`setInterval`) never fires: wait for frames by time.
 - A note may name another case by its folder name; `test_notes_name_only_existing_cases` fails when a pruned case is still named. Case `order` values must increase within a chapter: renumber after adding or removing a case.
+- A text of a lab that takes parameters goes through `str.format`: write no literal braces in it ("{1, x}" is built in
+  the code). Text drawn on a figure is plain: a subscript is a Unicode one (σₕ), not `_h`.

@@ -40,6 +40,9 @@ class Control:
     check: bool = False
     tip: str = ""
     below: bool = False                             # under the figure, beside the lab's main command (a scrubber)
+    ends: tuple[str, ...] = ()                      # a lab's slider: the names of its two extremes, written at its sides
+    width: int = 0                                  # a lab's slider: its least width in pixels (0: the usual one)
+    alone: bool = False                             # a lab's control on a line of its own (modes, above their controls)
 
     @property
     def buttons(self) -> bool:

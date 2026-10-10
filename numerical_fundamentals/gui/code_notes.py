@@ -224,6 +224,32 @@ TOPIC_CODE = {
         part("Barycentric formula", "The same polynomial as Lagrange's form, n terms per point.",
              "numerator = numerator + w_i * y_i / (x - x_i)", "return numerator / denominator"),
     )),
+    "discrete": MethodCode((least_squares.discrete_inner_product, least_squares.weighted_inner_product,
+                            least_squares.normal_equations), (
+        part("Inner product of a table", "(u | v): the sum of u(x_i) v(x_i) over the points. Σ r_i² is (r | r).",
+             "return sum(u(x) * v(x) for x in points)"),
+        part("Weights", "Each point may count with its own weight w_i.", "return sum(w * u(x) * v(x) for x, w in zip(points, weights))"),
+        part("Normal matrix", "G_lk = (g_l | g_k), the entries of BᵀB: symmetric.", "G = np.array([[inner_product(g_l, g_k)"),
+        part("Right-hand side", "c_l = (g_l | f), the entries of Bᵀy.", "c = np.array([inner_product(g_l, f)"),
+        part("Cholesky", "G is symmetric positive definite when the g_k are independent on the points: G = LLᵀ, then two "
+                         "triangular systems (chapter 1).", "L = cholesky(G)", "return cholesky_solve(L, c)"),
+    )),
+    "continuous": MethodCode((least_squares.continuous_inner_product, least_squares.normal_equations), (
+        part("Points of the rule", "The Gauss-Legendre points of chapter 5, moved from [−1, 1] to [a, b].",
+             "xs = [((b - a) * z + a + b) / 2 for z in points]"),
+        part("Inner product of an interval", "(u | v) = ∫ u v dx as a weighted sum: exact for polynomial products up to degree 79.",
+             "return (b - a) / 2 * sum(w * u(x) * v(x)"),
+        part("Gram matrix", "G_lk = (g_l | g_k): the same normal system as for a table, with another inner product.",
+             "G = np.array([[inner_product(g_l, g_k)"),
+        part("Right-hand side", "c_l = (g_l | f).", "c = np.array([inner_product(g_l, f)"),
+        part("Cholesky", "G = LLᵀ, then two triangular systems (chapter 1).", "L = cholesky(G)", "return cholesky_solve(L, c)"),
+    )),
+    "orthogonal_basis": MethodCode((least_squares.orthogonal_coefficients, least_squares.normal_equations), (
+        part("One coefficient at a time", "With (g_l | g_k) = 0 for l ≠ k the system is diagonal: a_k = (g_k | f)/(g_k | g_k).",
+             "return [inner_product(g_k, f) / inner_product(g_k, g_k) for g_k in basis]"),
+        part("The general case", "Any basis: the whole Gram matrix, and a system to solve.", "G = np.array([[inner_product(g_l, g_k)",
+             "return cholesky_solve(L, c)"),
+    )),
     "fixed_point": MethodCode((roots.fixed_point_iteration,), (
         part("Start", "x_0 is the first iterate; the list keeps every one, for the table and the figure.", "iterates = [x]"),
         part("Residual test", "Stop at the first x_k with |f(x_k)| below the tolerance: the same test for every φ.",

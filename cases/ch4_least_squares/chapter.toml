@@ -2,26 +2,19 @@ title = "Least squares"
 
 [[topics]]
 name = "discrete"
-title = "Fitting a table"
-principle = "Among the functions g = a₀g₀ + … + a_m g_m, the best fit to a table minimizes the sum of the squared residuals. The family only has to be linear in the coefficients, not in x (a x + b cos x is allowed). At the minimum the residual is orthogonal to every gₖ, which gives the normal system Σₖ (g_l|gₖ) aₖ = (g_l|f)."
+title = "Fitting points"
+principle = "Among the functions g = c₀φ₀ + … + cₙφₙ, the best fit to a table minimizes the sum of the squared residuals rᵢ = yᵢ − g(xᵢ). The family only has to be linear in the coefficients, not in x (a x + b cos x is allowed). At the minimum the residual is orthogonal to every φⱼ, which gives the normal system BᵀB c = Bᵀy."
 example = "Regression_line"
 variants = ["Oscilloscope_signal"]
 
 [[topics]]
 name = "continuous"
-title = "Approximating a function"
-principle = "The same minimum with an integral as the inner product, (u|v) = ∫ u v dx: g is the orthogonal projection of f onto the span of the gₖ. This is the Galerkin method with another inner product: the finite element solution makes the error orthogonal to every shape function."
+title = "Approximating functions"
+principle = "The same minimum with an integral as the inner product, ⟨u, v⟩ = ∫ u v dx: g is the orthogonal projection of f onto the space spanned by the φⱼ, and the error f − g is orthogonal to that space."
 example = "Continuous_line_exp"
 
 [[topics]]
 name = "orthogonal_basis"
 title = "Orthogonal bases"
-principle = "Monomials 1, x, x², … look more and more alike as the degree grows, and their normal matrix (Hilbert's on [0, 1]) loses about one digit per degree. With an orthogonal basis, such as the Legendre polynomials, the normal matrix is diagonal: aₖ = (gₖ|f)/(gₖ|gₖ), each coefficient on its own."
+principle = "The Gram matrix G_ij = ⟨φᵢ, φⱼ⟩ couples the coefficients through its cross terms. With an orthogonal basis it is diagonal: cᵢ = ⟨f, φᵢ⟩/⟨φᵢ, φᵢ⟩, each coefficient on its own, and adding an orthogonal function keeps the coefficients already computed."
 example = "Legendre_sin"
-
-[compare]
-axes = ["conditioning"]
-
-[compare.conditioning]
-interval = [0, 1]
-degrees = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]

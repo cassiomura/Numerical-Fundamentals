@@ -1,7 +1,0 @@
-{
-  "compare.ls.monomials": "Monomials 1, x, …, xᵐ",
-  "compare.ls.legendre": "Legendre polynomials P₀, …, Pₘ",
-  "compare.ls.title": "Condition number of the normal system against the degree",
-  "compare.ls.degree": "degree m",
-  "compare.ls.note": "Continuous inner product on [{a}, {b}]. The monomials look more and more alike as the degree grows: their Gram matrix (Hilbert's on [0, 1]) loses about one digit per degree. An orthogonal basis makes the system diagonal, κ = 2m + 1."
-}

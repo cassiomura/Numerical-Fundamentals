@@ -103,3 +103,25 @@ def test_a_dependent_basis_stops_as_singular_without_a_warning():
         result = normal_equations(discrete(["1", "x", "2*x + 1"], [0, 1, 2], [1, 3, 2]))
     assert result.stop_reason == StopReason.SINGULAR
     assert result.value is None
+
+def test_a_weighted_inner_product_counts_each_point_with_its_weight():
+    product = least_squares.weighted_inner_product([0.0, 1.0, 2.0], [0.5, 1.0, 2.0])
+    assert product(lambda x: x, lambda x: x + 1) == 0.5 * 0 * 1 + 1.0 * 1 * 2 + 2.0 * 2 * 3
+    points = [0.1, 0.3, 0.5, 0.7, 0.9]
+    equal = least_squares.weighted_inner_product(points, [0.2] * 5)
+    plain = least_squares.discrete_inner_product(points)
+    assert equal(math.sin, math.cos) == pytest.approx(plain(math.sin, math.cos) / 5)
+    basis = [lambda x: 1.0, lambda x: x]
+    scaled = least_squares.normal_equations(basis, lambda x: x * x, equal)       # a common factor does not move the fit
+    assert list(scaled) == pytest.approx(list(least_squares.normal_equations(basis, lambda x: x * x, plain)))
+
+def test_an_orthogonal_basis_gives_each_coefficient_on_its_own():
+    product = least_squares.continuous_inner_product(0.0, 1.0)
+    basis = [lambda x: 1.0, lambda x: 2 * x - 1, lambda x: 6 * x * x - 6 * x + 1]
+    assert max(abs(product(basis[i], basis[j])) for i in range(3) for j in range(i)) < 1e-15
+    assert [product(g, g) for g in basis] == pytest.approx([1.0, 1 / 3, 1 / 5])
+    alone = least_squares.orthogonal_coefficients(basis, math.exp, product)
+    solved = least_squares.normal_equations(basis, math.exp, product)            # the same projection, by the whole system
+    assert alone == pytest.approx(list(solved), abs=1e-13)
+    assert least_squares.orthogonal_coefficients(basis[:2], math.exp, product) == alone[:2]      # earlier ones kept
+    assert alone[0] == pytest.approx(math.e - 1)                                 # the mean of e^x on [0, 1]

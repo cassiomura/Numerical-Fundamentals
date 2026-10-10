@@ -22,7 +22,6 @@ from matplotlib.figure import Figure
 from matplotlib.patches import FancyArrowPatch
 
 from numerical_fundamentals.i18n import get_text
-from numerical_fundamentals.least_squares import continuous_inner_product, discrete_inner_product, normal_equations
 from numerical_fundamentals.ode import euler
 from numerical_fundamentals.palette import BACKGROUND, BLUE, DARK_GREY, GOLD, GREY, PURPLE, RED, TEAL, WHITE, YELLOW
 
@@ -57,51 +56,6 @@ def _dot(ax, x, y, color=WHITE, size=6, zorder=5) -> None:
 def _arrow(ax, start, end, color=GOLD, width=1.6) -> None:
     ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=12, color=color, lw=width, zorder=4))
 
-# ------------------------------------------------------------------------------ least squares
-def _discrete(ax) -> None:
-    xs = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
-    ys = [1.3, 1.6, 3.1, 3.0, 4.6, 4.9]
-    table = dict(zip(xs, ys, strict=True))
-    a0, a1 = normal_equations([lambda x: 1.0, lambda x: x], lambda x: table[x], discrete_inner_product(xs))
-    _plane(ax, (-0.6, 5.6), (-0.3, 5.8))
-    line = np.array([-0.4, 5.4])
-    ax.plot(line, a0 + a1 * line, color=BLUE, lw=2.4)
-    for x, y in zip(xs, ys, strict=True):
-        ax.plot([x, x], [y, a0 + a1 * x], color=GOLD, lw=1.8)
-        _dot(ax, x, y, WHITE, 6)
-    _label(ax, 5.3, a0 + a1 * 5.3 - 0.75, r"$g(x)$", BLUE, 13, ha="right")
-    _label(ax, 2.1, 2.1, r"$r_i$", GOLD, 13)
-
-def _continuous(ax) -> None:
-    a0, a1 = normal_equations([lambda x: 1.0, lambda x: x], math.exp, continuous_inner_product(0.0, 1.5))
-    _plane(ax, (-0.15, 1.65), (-0.3, 4.8))
-    xs = np.linspace(0, 1.5, 200)
-    fx, gx = np.exp(xs), a0 + a1 * xs
-    ax.fill_between(xs, fx, gx, color=GOLD, alpha=0.3, lw=0)
-    ax.plot(xs, fx, color=WHITE, lw=2.2)
-    ax.plot(xs, gx, color=BLUE, lw=2.4)
-    _label(ax, 1.47, 4.4, r"$f(x)$", WHITE, 13, ha="right")
-    _label(ax, 1.55, a0 + a1 * 1.5 - 0.7, r"$g(x)$", BLUE, 13, ha="right")
-    _label(ax, 0.75, 2.85, r"$(f - g)^2$", GOLD, 12, ha="center")
-
-def _orthogonal_basis(ax) -> None:
-    _plane(ax, (-0.6, 3.4), (-0.5, 2.6), axes=False)
-    ax.set_aspect("equal")
-    g1 = np.array([math.cos(0.3), math.sin(0.3)])
-    g2 = np.array([-g1[1], g1[0]])
-    f = np.array([2.3, 1.9])
-    for g, name in ((g1, r"$g_1$"), (g2, r"$g_2$")):
-        _arrow(ax, (0, 0), tuple(3.0 * g if g is g1 else 2.3 * g), GREY, 1.2)
-        tip = 3.1 * g if g is g1 else 2.4 * g
-        _label(ax, tip[0], tip[1], name, GREY, 13, ha="center", va="center")
-    for g in (g1, g2):
-        projection = (f @ g) * g
-        ax.plot([f[0], projection[0]], [f[1], projection[1]], color=GREY, lw=1, ls=(0, (3, 3)))
-        _arrow(ax, (0, 0), tuple(projection), GOLD, 2.2)
-    _arrow(ax, (0, 0), tuple(f), BLUE, 2.4)
-    _label(ax, f[0] + 0.08, f[1] + 0.05, r"$f$", BLUE, 14)
-    p1 = (f @ g1) * g1
-    _label(ax, p1[0] + 0.05, p1[1] - 0.3, r"$a_1 g_1$", GOLD, 12)
 
 # ------------------------------------------------------------------------------ ordinary differential equations
 def _euler(ax) -> None:
@@ -145,9 +99,6 @@ def _runge_kutta(ax) -> None:
     _label(ax, h, 0.8, r"$t_l + h$", GREY, 12, ha="center")
 
 ILLUSTRATIONS = {
-    "discrete": Illustration("Minimize the squared residuals", r"$\min_a\ \sum_i\, \left(y_i - g(x_i)\right)^2$", _discrete),
-    "continuous": Illustration("Minimize the squared gap", r"$\min_a\ \int_a^b \left(f(x) - g(x)\right)^2\,dx$", _continuous),
-    "orthogonal_basis": Illustration("Project on each direction", r"$a_k = \dfrac{(f, g_k)}{(g_k, g_k)}$", _orthogonal_basis),
     "euler": Illustration("Follow the slope, step by step", r"$y_{l+1} = y_l + h\,F(t_l,\,y_l)$", _euler),
     "runge_kutta": Illustration("Four slopes in one step", r"$y_{l+1} = y_l + \dfrac{h}{6}\,(K_1 + 2K_2 + 2K_3 + K_4)$",
                                 _runge_kutta),

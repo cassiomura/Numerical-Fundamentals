@@ -32,36 +32,6 @@ class CoreCard:
     notes: tuple[tuple[str, tuple[str, ...]], ...] = ()   # extra asides before "In a finite element solver": (title, paragraphs)
 
 CORE_CARDS = {
-    4: CoreCard(4, "Least squares", (
-        CoreItem("discrete", "Minimize the squared residuals",
-                 "Fit a simple law to measured data that no curve of the family passes through exactly.",
-                 (r"$\sum_k (g_l,\,g_k)\,a_k = (g_l,\,y)$",),
-                 "Choose the coefficients that make the sum of the squared vertical distances rᵢ between the points and "
-                 "the curve as small as possible, the gold segments of the picture. The family only has to be linear in "
-                 "its coefficients (a x + b cos x is allowed); the minimum solves a small linear system, the normal "
-                 "equations.",
-                 leads_to="With as many functions as points the residual vanishes: the fit becomes interpolation (chapter 4)."),
-        CoreItem("continuous", "Minimize the squared gap",
-                 "Replace a complicated function by a simple one that stays close on a whole interval, not only at points.",
-                 (r"$(f - g,\,g_l) = 0,\qquad (f,\,g) = \int_a^b f(x)\,g(x)\,dx$",),
-                 "The same idea as for a table, with the sum replaced by an integral: make the squared gap between f and "
-                 "g as small as possible over the interval. At the minimum the error f − g is orthogonal to every "
-                 "function of the family: g is the projection of f.",
-                 leads_to="The integral inner product on [−1, 1] defines the Legendre polynomials (chapter 5)."),
-        CoreItem("orthogonal_basis", "Project on each direction",
-                 "Get each coefficient on its own, without solving an ill-conditioned system.",
-                 (r"$(g_k,\,g_l) = 0\ \ (k \neq l)$",),
-                 "When the basis functions are orthogonal, like perpendicular axes, the coefficient on each one is just "
-                 "the projection of f on it, as the picture shows. Monomials are nearly parallel on [0, 1] and give the "
-                 "ill-conditioned Hilbert matrix; Legendre polynomials make the system diagonal.",
-                 leads_to="Orthogonality is what will make Gauss's rule exact to degree 2n − 1 (chapter 5)."),
-    ), ("The Galerkin method is this chapter with another inner product: the finite element solution u_h makes the error "
-        "orthogonal to every shape function, a(u − u_h, N_i) = 0, and [K]{u} = {F} is its normal system, with "
-        "K_ij = a(N_j, N_i).",
-        "Least squares fits are also how results are smoothed and transferred, for example values known at integration "
-        "points fitted by a field known at the nodes."),
-        ("Quarteroni 4.1: the Galerkin approximation as an orthogonal projection in the energy norm; 10.2.1: the Legendre "
-         "series and its coefficients.",)),
     7: CoreCard(7, "Ordinary differential equations", (
         CoreItem("euler", "Follow the slope, step by step",
                  "Follow a system in time when its differential equation cannot be solved by hand.",

@@ -221,6 +221,7 @@ QFrame#LabCard QWidget#LabView, QFrame#LabCard QWidget#LabControl, QFrame#LabCar
 QLabel#LabTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 14pt; font-weight: 700; }}
 QLabel#LabQuestion {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10.5pt; }}
 QLabel#LabControlLabel {{ color: {t.muted}; font-size: 9.5pt; }}
+QLabel#LabControlEnd {{ color: {t.muted}; font-size: 9pt; }}
 QLabel#LabValue {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 11pt; min-width: 48px; }}
 QSlider#LabSlider {{ min-height: 20px; }}
 QSlider#LabSlider::groove:horizontal {{ height: 4px; background: {t.border}; border: none; border-radius: 2px; }}

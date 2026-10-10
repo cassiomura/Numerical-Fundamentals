@@ -13,14 +13,12 @@ The interactive views, without Qt (the window adds the controls and the mouse). 
 """
 from numerical_fundamentals.cases import Case
 from numerical_fundamentals.explorers import (integration, integration_fea, interpolation, interpolation_fea, least_squares,
-                                               linear_systems, linear_systems_fea, linear_systems_pages, ode, roots, roots_fea)
+                                               least_squares_fea, least_squares_pages, linear_systems, linear_systems_fea,
+                                               linear_systems_pages, ode, roots, roots_fea)
 from numerical_fundamentals.explorers.base import Exploration
 from numerical_fundamentals.explorers.lab import Lab
 
 EXPLORATIONS = {
-    "discrete": least_squares.DiscreteExploration,
-    "continuous": lambda case: least_squares.ContinuousExploration(case),
-    "orthogonal_basis": lambda case: least_squares.ContinuousExploration(case, orthogonal=True),
     "euler": ode.MarchExploration,
     "runge_kutta": ode.MarchExploration,
 }
@@ -36,6 +34,12 @@ LABS = {
     "roots.fixed_point": roots.FixedPointLab,
     "roots.newton": roots.NewtonLab,
     "roots.truss": roots_fea.TrussLab,
+    "least_squares.overview": least_squares.ApproximationLab,
+    "least_squares.fitting": least_squares_pages.FitLab,
+    "least_squares.sampling": least_squares_pages.SamplingLab,
+    "least_squares.coupling": least_squares_pages.CouplingLab,
+    "least_squares.enlarge": least_squares_pages.EnlargeLab,
+    "least_squares.recovery": least_squares_fea.RecoveryLab,
     "interpolation.overview": interpolation.InterpolationLab,
     "interpolation.basis": interpolation.BasisLab,
     "interpolation.shape": interpolation.ShapeLab,

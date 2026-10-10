@@ -29,6 +29,32 @@ All notable changes to this project are documented here. The format follows
   durations (`Lab.frame_time`), a figure that keeps its height (`Lab.stretch`), the secondary commands of a titled lab
   beside its title, and in `explorers/linear_systems.py` a panel laid out in pixels (`Sheet`, `Grid`, `Words`,
   `split_boxes`) and `Factors`, a factorization kept while its matrix stays the same.
+- Chapter 3, Least squares and orthogonal bases, redesigned after the master directive and its design guide: an
+  Overview with one approximation laboratory, f(x) = x² on [0, 1] against a line g(x) = a + bx moved by two sliders, by
+  two handles on the figure or by the arrow keys, in three modes of free access that share the line. "Fit points": five
+  data, the vertical residuals and S = Σ rᵢ²; "Show best fit" puts the line where the normal system puts it
+  (g = x − 0.17, S = 0.0224). "Approximate the function": the whole parabola and E = ∫ (f − g)² dx, the line kept from
+  the first mode (g = x − 1/6, E = 1/180 on demand). "Explore the basis": a slider turns the canonical basis {1, x}
+  into the orthogonal {1, 2x − 1} through real bases {1, (1 + t)x − t}; the line and E stay, the basis functions and
+  the coefficients change, and ⟨φ₀, φ₁⟩ is computed at every position; on demand the coefficients are moved one at a
+  time in either extreme, and φ₂ = 6x² − 6x + 1 is added to the best line with its coefficient from 0 to 1/6
+  (E = (1 − t)²/180), an experiment with its own state. No "Next" buttons. Three fundamentals pages: fitting points
+  (five dragged values, three families linear in their coefficients, the table of residuals, Bᵀr = 0 measured; the
+  normal system BᵀB c = Bᵀy), approximating functions (the midpoint sum Q_N against the integral E, the line fixed or,
+  said as such, recomputed for each N; space, inner product, projection) and orthogonal bases (the Gram matrix, the
+  level curves of E in the plane of the coefficients turning with the basis, the coefficients kept when an orthogonal
+  function is added; conditioning, κ₂(BᵀB) = κ₂(B)² and QR as a closing detail). An "FEA application" page: the
+  element stresses of a bar fitted by a continuous nodal field (data, space, weights, field, residuals), with the
+  quadrature weights or equal weights, measured against the exact stress; least squares in L² told apart from
+  Galerkin's orthogonality.
+- `least_squares.weighted_inner_product` (each point of a table with its own weight) and
+  `least_squares.orthogonal_coefficients` (with an orthogonal basis, each coefficient on its own).
+- Shared laboratory pieces (chapter 3): a slider may show a value between two of its positions (a computed optimum:
+  the slider stands beside it and the text shows the value itself), name its two extremes (`Control.ends`) and ask for
+  a width (`Control.width`); a control may keep a line to itself (`Control.alone`: the selector of modes above the
+  controls of each mode); the controls follow the settings after any command; an Overview may have its own title
+  (`Overview.title`) while the chapter bar keeps the short name; the commands beside a lab's title go under it in a
+  narrow window for every titled lab (they were clipped at the right edge).
 - Chapter 2, Roots of equations, redesigned after the master directive and its design guide: an Overview with one
   root laboratory, x³ − 2x − 5 = 0 from the same x₀ (2 first; 0, 0.8 and 3 offered) with the same residual test
   |f(x_k)| < 10⁻⁸, stepped one iteration at a time by the fixed-point iteration of φ₁(x) = ∛(2x + 5) (the cobweb between
@@ -218,6 +244,9 @@ All notable changes to this project are documented here. The format follows
 - For chapter 1 (Linear systems): its Compare page (the book's count for Cramer's rule stays in
   `records/linear_systems.cramer_operations`, still checked against Table 1.1), its old Overview card, its three
   pictures and explorers, and `linear_systems.inverse` and `infinity_norm`.
+- Least squares: its Compare page (the canonical and the orthogonal basis are compared on the same line in the
+  Overview's laboratory and on the Orthogonal bases page), its old Overview card, still pictures and interactive
+  views. The book's cases stay as the validation of the cores.
 - Roots of equations: the topic "Newton's method for systems" (now inside Newton's page; its book case is a variant of
   Newton), the Compare page (the comparison is the Overview's laboratory), the old Overview card, still pictures and
   interactive views of the chapter.

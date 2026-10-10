@@ -48,7 +48,12 @@ def test_cramer_counts_agree_with_table_1_1(n, s_n):
     from numerical_fundamentals.records.linear_systems import cramer_operations
     assert cramer_operations(n) == s_n
 
-@pytest.mark.parametrize("chapter", [4, 7])
+def test_least_squares_compares_inside_its_laboratories():
+    """The redesigned Least squares chapter (4) has no Compare page: the canonical and the orthogonal basis are compared
+    on the same line in the Overview's laboratory and on its Orthogonal bases page (tests/test_labs_least_squares.py)."""
+    assert compare_chapter(4) == ()
+
+@pytest.mark.parametrize("chapter", [7])
 def test_the_other_compare_views(chapter):
     (view,) = compare_chapter(chapter)
     assert all(len(s.x) == len(s.y) > 3 for s in view.series)

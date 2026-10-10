@@ -1,7 +1,0 @@
-{
-  "compare.ls.monomials": "Monômios 1, x, …, xᵐ",
-  "compare.ls.legendre": "Polinômios de Legendre P₀, …, Pₘ",
-  "compare.ls.title": "Número de condição do sistema normal em função do grau",
-  "compare.ls.degree": "grau m",
-  "compare.ls.note": "Produto interno contínuo em [{a}, {b}]. Os monômios se parecem cada vez mais à medida que o grau cresce: sua matriz de Gram (a de Hilbert em [0, 1]) perde cerca de um dígito por grau. Uma base ortogonal torna o sistema diagonal, κ = 2m + 1."
-}
