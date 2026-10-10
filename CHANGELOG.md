@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The cover: the window opens on the map of the project, a title, one sentence and six tiles in the order of the
+  journey (linear systems, roots, least squares, interpolation, numerical integration, ODEs). Each tile shows its
+  chapter's method at work in one picture, computed by the cores from the example of the chapter's own laboratory
+  (two lines crossing at the solution found by elimination; Newton's tangents on the cubic; five values of x² and
+  their least-squares line with its residuals; Runge's function and the polynomial through five of its values; the
+  trapezoids of the repeated rule under the square root; the exact decay with eight steps by Euler and by Runge-Kutta
+  4), then the chapter's number, its title and the fundamentals inside it, read from the titles of its pages. A click,
+  Enter on a tile reached with Tab or the arrow keys, or the keys 1 to 6 open the chapter; the "Cover" button at the
+  left of the chapter bar (Alt+Home) comes back, and the page left keeps its laboratories as they were. The tiles
+  answer on the press, are let go by dragging the pointer away, and move as critically damped springs from the value
+  on screen (at once when Windows' animations are off); three, two or one per row with the width of the window, the
+  whole map on the first screen of a usual desktop window. English and Português.
 - Chapter 1, Linear systems, redesigned after the master directive and its design guide: an Overview with one laboratory
   on a 2 × 2 system, each equation a line and the solution their crossing, in three stages. Understand the system: a
   line is dragged (or b₁, b₂ moved) and its right-hand side really changes. Explore the methods, one at a time on the

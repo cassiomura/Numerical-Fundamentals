@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Status (2026-10-10): six chapters built, bilingual (English / Português); all six redesigned (chapters 1 to 5 on `main`,
 chapter 6 merged into `main`). The older page kind (topic page with Run, numbered equations, theory panel, Overview
-card, pictures, Compare tabs, `ExplorerView`) was removed on branch `remove-old-page-kind`. The user rewrote the design: a
+card, pictures, Compare tabs, `ExplorerView`) was removed; the window opens on a cover, the map of the six
+chapters ("Architecture", "The cover"). The user rewrote the design: a
 **master directive** now governs the project, and each chapter is redesigned in its own Claude Code chat, guided by a
 chapter design guide. Since 2026-10-10 the directive's §14 gives the app its identity, an **interactive museum** whose
 main lab is the core of each chapter (see "The museum identity" below); the chapters were built before it and are
@@ -206,6 +207,23 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
   - The column: `TopicList.fill_design` (Overview, a numbered "Fundamentals" group, a rule, "FEA application").
   - The window: `MainWindow.show_page`; `lab_states` and `scroll_states` keep each page's labs and scroll between
     pages, chapters and languages. Every chapter is in `CHAPTER_DESIGNS`.
+  - The cover (2026-10-10, branch `cover-page`): the window opens on `gui/cover.CoverView`, the map of the project,
+    not on a chapter. `MainWindow.screens` stacks the cover and the chapter's splitter; `show_cover()` (the "Cover"
+    button at the left of the chapter bar, Alt+Home; its word is dropped under `COVER_WORD_WIDTH`) hides the chapter
+    buttons and keeps the page's state, `select_chapter` leaves the cover, `on_cover()` tells where the window is; no
+    chapter page is built before one is chosen (`page_view` is None on the cover: window tests start with
+    `select_chapter`). A `ChapterTile` paints itself (QPainter, no child widgets, so the whole card scales): the
+    picture of `numerical_fundamentals/cover.py` (no Qt: `Picture(window, marks)`, each `Mark` a line, an area or dots
+    with a role, reference / answer / second / guide / axis, one colour per role; computed by the cores from the
+    constants of the chapter's own lab, so a lab that changes its example changes its tile), the number, the title and
+    the fundamentals (the titles of `CHAPTER_DESIGNS[n].fundamentals`: the map cannot differ from the chapters; a line
+    breaks between two of them, never inside one). Motion: `cover.Spring`, critically damped and exact for any time
+    step (a new target keeps value and velocity), for the pointer over a tile, the press (answered on the press,
+    cancelled by dragging away) and the arrival of the tiles when the window opens; `style.motion_allowed()` off: at
+    once. `CoverView.arrange` chooses 3, 2 or 1 columns (`TILE_WIDTH`) and shares the first screen's height among the
+    rows; the keyboard reads `focusWidget()`, which works in an inactive window too, and the focus ring shows only
+    for a focus that came by the keyboard. The cover's style sheet is its own (`cover.sheet`), its texts are in
+    `locales/<language>/cover.json`.
   - Theme: `palette.BACKGROUND` (page), `palette.CARD` (lab cards and their figures), `palette.SLATE` (a reference
     curve, light and wide under the method's colour); surfaces told apart by tone, not borders (`palette.TRACK`, `HOVER`,
     `PRESSED`, `PILL`, `LIFT`, the aside tints); `style.redesign_sheet` styles the new widgets; `style.HEADING_FONT` is
@@ -255,3 +273,8 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - A scratch script must not have the name of a standard module (`numbers.py` broke `import numpy`).
 - A text of a lab that takes parameters goes through `str.format`: write no literal braces in it ("{1, x}" is built in
   the code). Text drawn on a figure is plain: a subscript is a Unicode one (σₕ), not `_h`.
+- An edit script that reads with `read_text` and writes the text back turns a CRLF working copy into LF (git still
+  stores LF, but the file differs from its neighbours): read the bytes, replace `\r\n` by `\n`, edit, and write
+  `\r\n` back.
+- `hasFocus()` and `focusInEvent` need the active window, which a test run in the background does not have: a test of
+  keyboard navigation reads `focusWidget()` and sends a `QFocusEvent` itself (`tests/test_cover.py`).

@@ -41,10 +41,11 @@ def window(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
     from numerical_fundamentals.gui.main_window import MainWindow
     w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
+    w.select_chapter(next(iter(CHAPTERS)))       # past the cover the window opens on (tests/test_cover.py)
     yield w
     w.close()
 
-def test_opens_on_the_overview_of_the_first_chapter(window):
+def test_the_first_chapter_opens_on_its_overview(window):
     from numerical_fundamentals.gui.page_views import OverviewView
     assert window.chapter == 3                                                       # Linear systems, chapter 1 of the story
     assert isinstance(window.page_view, OverviewView) and "linear.overview" in window.page_view.labs
