@@ -5,8 +5,8 @@
 # ==============================================================================
 """
 The pages of the Roots of equations chapter (the app's chapter 2, the book's chapter 2), after its design guide: the
-Overview with one laboratory stepping the fixed-point iteration and Newton side by side on the same equation, from the
-same start, with the same residual test; two fundamentals (the fixed-point iteration, Newton's method, with Newton for
+Overview with one laboratory, one method at a time on one large picture (the start dragged, a step played in stages),
+the two methods side by side from the same start and with the same residual test on demand; two fundamentals (the fixed-point iteration, Newton's method, with Newton for
 systems as a closing detail) read as observe, experiment, explain; and the FEA application page (nonlinear
 equilibrium, residual, tangent stiffness, increments and iterations, updated or frozen tangent). The central link of
 the chapter is Newton as a fixed-point iteration with phi_N'(r) = 0. English defaults of the texts; the Portuguese is in
@@ -17,11 +17,10 @@ from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card,
                                                       Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
-    lead="How does a sequence of approximations find a root? Two rules turn the same x₀ into x₁, x₂, … for the same "
-         "equation. Step through both and compare where they go and how fast.",
+    lead="x³ − 2x − 5 = 0 has one real root, r ≈ 2.0946. Two methods approach it by turning each guess into the next one.",
     lab="roots.overview",
-    lab_title="Root laboratory",
-    lab_question="Same equation, same start, same stopping test: how do the two sequences approach the root?",
+    lab_title="",
+    lab_question="",
     cards=(Card("fixed_point", "cobweb", "Fixed-point iteration",
                 "Rewrite f(x) = 0 as x = φ(x) and repeat. The slope of φ near the root decides."),
            Card("newton", "tangent", "Newton's method",

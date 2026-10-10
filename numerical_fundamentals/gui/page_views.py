@@ -16,7 +16,7 @@ The pages of a redesigned chapter (gui/chapter_pages.py) on screen, shared by ev
 Both keep their labs in `labs` (key -> LabView), so the window can take a snapshot of each before leaving the page and
 give it back when the reader returns (state preservation). Texts come through localize.page_text by key.
 """
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QToolButton,
                                QVBoxLayout, QWidget)
@@ -85,6 +85,8 @@ class PageScroll(QScrollArea):
             layout.addLayout(row)
         layout.addWidget(view, 1)
         self.labs[key] = view
+        if hasattr(self, "page_requested"):
+            view.page_requested.connect(self.page_requested.emit)
         if dominant:
             card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
         return card
@@ -147,8 +149,9 @@ class OverviewView(PageScroll):
         lead.setMaximumWidth(980)
         layout.addWidget(lead)
         layout.addSpacing(4)
-        self.lab_card = self.add_lab(overview.lab, snapshots.get(overview.lab), page_text(f"{base}.lab_title", overview.lab_title),
-                                     page_text(f"{base}.lab_question", overview.lab_question), dominant=True)
+        title = page_text(f"{base}.lab_title", overview.lab_title) if overview.lab_title else ""
+        question = page_text(f"{base}.lab_question", overview.lab_question) if overview.lab_question else ""
+        self.lab_card = self.add_lab(overview.lab, snapshots.get(overview.lab), title, question, dominant=True)
         layout.addWidget(self.lab_card, 1)
         layout.addSpacing(4)
         heading = QHBoxLayout()
@@ -174,10 +177,16 @@ class OverviewView(PageScroll):
         self.fit_timer = QTimer(self, singleShot=True, interval=0)
         self.fit_timer.timeout.connect(self.fit_first_screen)
         layout.addLayout(cards)
+        self.labs[overview.lab].installEventFilter(self)            # a lab whose content grows (a mode) fits again
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self.fit_timer.start()
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.LayoutRequest:
+            self.fit_timer.start()
+        return super().eventFilter(watched, event)
 
     def fit_first_screen(self) -> None:
         """The laboratory takes the height the first screen leaves after the header and the cards, never less than it

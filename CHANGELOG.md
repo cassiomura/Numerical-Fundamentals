@@ -18,13 +18,13 @@ All notable changes to this project are documented here. The format follows
   "FEA application" page: residual, tangent stiffness and the linear system of each iteration, and a shallow two-bar
   truss (geometric nonlinearity, limit load in closed form) solved in 1 to 8 load increments with the tangent updated
   (Newton-Raphson) or frozen per increment (modified Newton, a fixed-point iteration).
+- Shared laboratory pieces (chapter 2): commands under the figure (`Lab.commands_below`), secondary commands beside the
+  controls (`Action.top`), frames played by a command (`Action.motion` "step" or "run", `Lab.advance`, `Lab.at_rest`),
+  a sentence beside the controls (`Lab.lead`), a command that opens a page (`Lab.link`), commands shown per mode
+  (`Lab.offered`), a hand pointer over what can be dragged (`Lab.grabbable`), and an Overview card without a title.
 - `roots.fixed_point_iteration`, `roots.newton_phi` and `roots.newton_iteration`: the residual-tested cores of the
   chapter, Newton written as the fixed-point iteration of φ_N.
 - Shared laboratory pieces: a table beside the figure (`Lab.table_beside`); shortcut values written 2, not 2.0.
-
-### Fixed
-- The Overview's laboratory card shrinks to the first screen as intended: the figure's own size no longer counts in
-  its least height (chapters 2, 4 and 5).
 - Chapter 5, Numerical integration, redesigned after the master directive and its design guide: an Overview with one
   quadrature laboratory, one plot of the rule chosen (trapezoids, Simpson or Gauss-Legendre) against the exact integral
   written on it, at m = 3, 5, 9 or 15 points: composite rules on N = m − 1 subintervals, Gauss-Legendre with n = m
@@ -42,14 +42,6 @@ All notable changes to this project are documented here. The format follows
 - Shared laboratory pieces: a table under the results strip (`explorers.lab.Table`), metrics with the colour of their
   panel and a second line, controls and results that wrap in a narrow window (`gui/lab_views.FlowLayout`), and a figure
   height that can grow when its panels are stacked (`Lab.height_for`).
-
-### Removed
-- Roots of equations: the topic "Newton's method for systems" (now inside Newton's page; its book case is a variant of
-  Newton), the Compare page (the comparison is the Overview's laboratory), the old Overview card, still pictures and
-  interactive views of the chapter.
-- Numerical integration: the topic "Legendre polynomials and their roots" (its content moved into Gauss-Legendre; its
-  book case is now a variant of that topic), the Compare page (the comparison is the Overview's laboratory), the old
-  Overview card, still pictures and interactive views of the chapter.
 - Chapter 4, Interpolation, redesigned after the master directive and its design guide: an Overview with one unified
   laboratory (Runge's function through n = 3 to 21 nodes by a global Lagrange polynomial on equally spaced or Chebyshev
   nodes, lines in pieces, or cubic Hermite pieces with the analytic slopes; the largest error sampled on 2001 checking
@@ -126,6 +118,16 @@ All notable changes to this project are documented here. The format follows
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
 
 ### Changed
+- Roots of equations, the Overview's laboratory: one method at a time on one large picture, chosen by "Fixed point |
+  Newton" (Newton first), the same equation and start for both, each method keeping its own progress. The start x₀ is
+  dragged on the picture (or moved with ↑ ↓), and the first step is drawn at once; "Next step" plays one iteration in
+  three short stages, each said in one sentence (Newton: to the curve, the tangent, its crossing; fixed point:
+  vertically to y = φ(x), horizontally to y = x, the next input), "Animate" plays every step to the end and reads
+  "Pause" meanwhile, "Restart" goes back to x₀. Under the picture only the step's numbers (3.00 → 2.36), with as many
+  decimals as tell them apart. When the steps get short the window narrows by factors of 10 around the step, said on
+  the picture; a point beyond the window is marked on its edge and said; the end of the run is said with the residual,
+  not confused with the error. "Compare methods" shows both whole paths side by side with a short synthesis, and "Why
+  does it work?" opens the method's page. Newton from x₀ = −1.75 wanders to the limit of 50 iterations: shown as it is.
 - The redesigned pages in an Apple-style pass: choices on one dark track with a lighter pill that slides to the chosen
   one (interruptible, no overshoot, instant when Windows animations are off), pressed states shown on the press, cards
   and asides told apart by tone instead of borders, stronger titles, a calmer results strip, the scale notice in the
@@ -182,6 +184,12 @@ All notable changes to this project are documented here. The format follows
 - At most five cases per chapter, chosen for what they show about a finite element solver.
 
 ### Removed
+- Roots of equations: the topic "Newton's method for systems" (now inside Newton's page; its book case is a variant of
+  Newton), the Compare page (the comparison is the Overview's laboratory), the old Overview card, still pictures and
+  interactive views of the chapter.
+- Numerical integration: the topic "Legendre polynomials and their roots" (its content moved into Gauss-Legendre; its
+  book case is now a variant of that topic), the Compare page (the comparison is the Overview's laboratory), the old
+  Overview card, still pictures and interactive views of the chapter.
 - Interpolation: its Compare page (the comparison against n moved into the Reliability laboratory), its old Overview
   card, its three still pictures and its three topic explorers, replaced by the new pages. The book's cases are no
   longer shown on its pages; they remain as the validation of the cores against the book (tests).
@@ -193,6 +201,8 @@ All notable changes to this project are documented here. The format follows
   the enumeration of a floating-point system and the operations step by step.
 
 ### Fixed
+- The Overview's laboratory card shrinks to the first screen as intended: the figure's own size no longer counts in
+  its least height (chapters 2, 4 and 5).
 - "Stopped: Stopped: …" in the result panel.
 - Chapter references left from the old numbering: Newton's method is chapter 1 and linear systems chapter 2.
 - The count of agreeing digits stopped at the first rounding that differed: 2.500000000000011 against 2.5 showed 0

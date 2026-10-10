@@ -10,16 +10,18 @@ import math
 
 import numpy as np
 import pytest
+from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from numerical_fundamentals import i18n, roots
 from numerical_fundamentals.explorers import lab_for
-from numerical_fundamentals.explorers.roots import (EQUATIONS, ROOT, TOLERANCE, cubic, cubic_slope, frozen_phi, newton_run, phi_cbrt,
-                                                    phi_cube, phi_slope)
+from numerical_fundamentals.explorers.roots import (EQUATIONS, ROOT, TOLERANCE, X_WINDOW, cubic, cubic_slope, frozen_phi, newton_run,
+                                                    pair_text, phi_cbrt, phi_cube, phi_slope)
 from numerical_fundamentals.explorers.roots_fea import (LOAD, factorizations, internal_force, limit_point, solve,
                                                         tangent_stiffness)
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
+from numerical_fundamentals.palette import BLUE, YELLOW
 
 def figure(width: float = 12, height: float = 4.5) -> Figure:
     result = Figure(figsize=(width, height))
@@ -57,77 +59,181 @@ def test_the_reference_root_is_cardanos():
     assert abs(cubic(ROOT)) < 1e-14 and ROOT == pytest.approx(companion[np.isreal(companion)].real[0], abs=1e-14)
 
 # ------------------------------------------------------------------------------ the Overview
-def test_the_overview_opens_on_the_guides_example_after_one_iteration():
-    lab, _settings, s = state("roots.overview")
-    assert (s.x0, s.k) == (2.0, 1)
-    assert [c.key for c in lab.controls] == ["x0"] and lab.controls[0].shortcuts == (0.0, 0.8, 2.0, 3.0)
-    assert [a.key for a in lab.actions] == ["next", "end"] and not any(a.toggle for a in lab.actions)
-    assert s.fixed.iterates == tuple(roots.fixed_point_iteration(phi_cbrt, cubic, 2.0, TOLERANCE))
-    assert s.newton.iterates == tuple(roots.newton_iteration(cubic, cubic_slope, 2.0, TOLERANCE))
-    assert (s.fixed.last, s.newton.last, s.last) == (10, 3, 10) and s.fixed.met and s.newton.met
+def frames(lab, settings) -> list:
+    """Every state from the settings to the end of the run, one per frame (what Animate plays)."""
+    states = [lab.state(settings)]
+    while (settings := lab.advance(states[-1], settings)) is not None:
+        states.append(lab.state(settings))
+    return states
 
-def test_next_end_and_the_arrows_move_k_within_the_runs():
+def arrows(ax) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """(start, end) of every move drawn as an arrow on the axes, in data coordinates."""
+    return [(tuple(a.xyann), tuple(a.xy)) for a in ax.texts if getattr(a, "arrow_patch", None) is not None]
+
+def test_the_overview_opens_on_newton_from_a_visible_start():
+    lab, _settings, s = state("roots.overview")
+    assert (s.method, s.x0, s.k, s.phase, s.compare) == ("newton", 3.0, 0, 0, False)
+    assert [c.key for c in lab.controls] == ["method"] and lab.controls[0].values == ("fixed", "newton")
+    assert [(a.key, a.motion, a.toggle, a.top) for a in lab.actions] == [
+        ("next", "step", False, False), ("play", "run", False, False), ("restart", "", False, False),
+        ("compare", "", True, True), ("why", "", False, True)]
+    assert lab.commands_below and not lab.restore and lab.table(s, None) is None          # no table on the first screen
+    assert s.fixed.iterates == tuple(roots.fixed_point_iteration(phi_cbrt, cubic, 3.0, TOLERANCE))
+    assert s.newton.iterates == tuple(roots.newton_iteration(cubic, cubic_slope, 3.0, TOLERANCE))
+    assert (s.newton.last, s.fixed.last) == (5, 11) and s.newton.met and s.fixed.met
+    assert lab.lead(s) == "The tangent points to the next guess." and lab.stage(s) == "Drag the start, or take the next step."
+    assert [(m.title, m.value) for m in lab.metrics(s)] == [("x₀", "3.00")] and lab.note(s) == "" and lab.caption(s) == ""
+
+def test_a_step_is_one_iteration_shown_in_three_stages():
     lab, settings, s = state("roots.overview")
-    settings = lab.act("next", s, settings)
-    assert lab.state(settings).k == 2
-    settings = lab.act("end", lab.state(settings), settings)
+    states = [s]
+    for _stage in range(4):
+        settings = lab.advance(states[-1], settings)
+        states.append(lab.state(settings))
+    assert [(t.k, t.phase) for t in states] == [(0, 0), (0, 1), (0, 2), (0, 3), (1, 0)]
+    assert [lab.at_rest({"phase": t.phase}) for t in states] == [True, False, False, False, True]
+    assert [lab.stage(t) for t in states[1:4]] == ["Vertically to the curve: the point (x₀, f(x₀)).", "Draw the tangent at this point.",
+                                                   "Where the tangent crosses the axis is the next guess, x₁."]
+    assert [m.value for t in states[1:] for m in lab.metrics(t)] == [
+        "3.00  →  …", "3.00  →  …", f'3.00  →  <span style="color:{YELLOW}">2.36</span>', f'3.00  →  <span style="color:{BLUE}">2.36</span>']
+    fig = figure()
+    lab.draw(fig, states[3], None)                         # the whole construction of the step: computed, not drawn by hand
+    x0, x1 = 3.0, states[3].newton.iterates[1]
+    assert x1 == x0 - cubic(x0) / cubic_slope(x0)
+    assert arrows(fig.axes[0]) == [((x0, 0.0), (x0, cubic(x0))), ((x0, cubic(x0)), (x1, 0.0))]   # to the curve, along the tangent
+    assert ROOT != pytest.approx(x1, abs=0.1)                                         # the crossing is not the root
+
+def test_the_fixed_point_step_goes_up_to_the_curve_and_back_to_the_diagonal():
+    lab, settings, _s = state("roots.overview", method="fixed", phase=3)
     s = lab.state(settings)
-    assert s.k == 10 and not lab.enabled("next", s) and not lab.enabled("end", s)
-    assert lab.state(lab.press("left", s, settings)).k == 9
-    assert lab.state(lab.press("right", s, settings)).k == 10                        # never past the last iterate
-    assert s.shown(s.newton) == 3 and s.shown(s.fixed) == 10                         # each method shows its own
+    fig = figure()
+    lab.draw(fig, s, None)
+    x0, x1 = 3.0, s.fixed.iterates[1]
+    assert x1 == phi_cbrt(x0)
+    assert arrows(fig.axes[0]) == [((x0, x0), (x0, x1)), ((x0, x1), (x1, x1))]       # vertical to y = phi(x), horizontal to y = x
+    assert lab.stage(s) == "The result is the next input, x₁." and lab.lead(s) == "Use the result as the new input."
 
-def test_the_strip_says_when_each_method_stopped():
-    lab, _settings, s = state("roots.overview", k=3)
-    fixed, newton = (m for m in lab.metrics(s) if m.color)
-    assert newton.detail_kind == "ok" and "stopped at k = 3" in newton.detail
-    assert fixed.detail_kind == "plain" and "x<sub>3</sub>" in fixed.value
-    test = lab.metrics(s)[-1]
-    assert test.title == "Stopping test" and "10<sup>−8</sup>" in test.value and test.detail == "the same for both"
+def test_animate_plays_every_step_and_stops_at_the_test():
+    lab, settings, _s = state("roots.overview")
+    states = frames(lab, settings)
+    end = states[-1]
+    assert (end.k, end.phase) == (5, 0) and end.ended and end.newton.met
+    assert not lab.enabled("next", end) and not lab.enabled("play", end) and lab.enabled("restart", end)
+    assert len(states) == 1 + 4 * 4 + 1                    # four steps in stages; the fifth, shorter than a pixel, whole
+    assert lab.stage(end) == "Stopping test met at x₅." and "not the error" in lab.note(end)
+    restarted = lab.state(lab.act("restart", end, settings | {"k_newton": 5}))
+    assert (restarted.k, restarted.phase, restarted.x0) == (0, 0, 3.0)
+    fixed = frames(lab, settings | {"method": "fixed"})[-1]
+    assert (fixed.k, fixed.run.stop) == (11, "met")
 
-def test_the_history_holds_the_last_rows_with_the_computed_values():
-    lab, _settings, s = state("roots.overview", k=10)
-    table = lab.table(s, ("fixed", 9))
-    assert [row[0] for row in table.rows] == [str(k) for k in range(11)] and table.chosen == 9   # x0 = 2: the whole history
-    assert table.rows[-1][2].endswith("✓") and table.rows[-1][3] == ""             # Newton had stopped at k = 3
-    lab, _settings, s = state("roots.overview", k=3)
-    assert lab.table(s, None).rows[3][4].endswith("✓")
+def test_each_method_keeps_its_progress_and_both_keep_the_start():
+    lab, settings, _s = state("roots.overview", k_newton=2, phase=2)
+    settings = lab.adjust(settings | {"method": "fixed"}, "method", "newton")
+    s = lab.state(settings)
+    assert (s.method, s.x0, s.k, s.phase) == ("fixed", 3.0, 0, 0)
+    settings = lab.adjust(settings | {"method": "newton"}, "method", "fixed")
+    assert (lab.state(settings).k, lab.state(settings).phase) == (2, 0)
 
-def test_the_notes_compare_iterations_cost_and_robustness():
-    lab, _settings, s = state("roots.overview")
-    assert lab.note(s).startswith("Two pictures of one problem")
-    lab, _settings, s = state("roots.overview", k=50)
-    assert lab.note(s).startswith("Newton met the test in 3 iterations, the fixed point in 10") and "f′" in lab.note(s)
-    lab, _settings, s = state("roots.overview", k=50, x0=0.0)
-    assert (s.newton.last, s.fixed.last) == (18, 12) and lab.note(s).startswith("Newton needed 18 iterations")
-    assert "robustness" in lab.note(s)
+def test_a_new_start_begins_both_paths_and_shows_its_first_step_at_once():
+    lab, settings, s = state("roots.overview", k_newton=3, k_fixed=4)
+    moved = lab.start(settings, 1.2345)
+    t = lab.state(moved)
+    assert (t.x0, moved["k_newton"], moved["k_fixed"], t.phase) == (1.23, 0, 0, 3)  # to the hundredth, the first step drawn
+    assert t.window == X_WINDOW                                                      # still while dragged
+    assert lab.start(settings, 9.0)["x0"] == 3.5 and lab.start(settings, -9.0)["x0"] == -2.5
+    s = lab.state(settings | {"k_newton": 0})                                       # the start's window, the handle in it
+    fig = figure()
+    lab.draw(fig, s, None)
+    ax = fig.axes[0]
+    px, py = ax.transData.transform((3.0, 0.0))
+    event = MouseEvent("motion_notify_event", fig.canvas, px + 5, py - 5)
+    assert lab.hit(fig, s, event) == "handle" and lab.grab(fig, s, event) == "handle" and lab.grabbable("handle")
+    far = MouseEvent("motion_notify_event", fig.canvas, *ax.transData.transform((0.0, 20.0)))
+    assert lab.hit(fig, s, far) is None
+    dragged = lab.drag(fig, s, "handle", MouseEvent("motion_notify_event", fig.canvas, *ax.transData.transform((1.5, 0.0))), settings)
+    assert dragged["x0"] == pytest.approx(1.5, abs=0.011) and dragged["k_newton"] == 0
+    assert lab.press("up", s, settings)["x0"] == 3.1 and lab.press("right", s, settings)["k_newton"] == 1
+
+def test_the_window_narrows_by_tens_when_the_steps_get_short_and_says_so():
+    lab, settings, _s = state("roots.overview")
+    rests = [s for s in frames(lab, settings) if s.phase == 0]
+    assert [s.level for s in rests] == [0, 1, 2, 3, 3, 3]
+    for s in rests[:-1]:                                   # the step under way and r always inside the window
+        low, high = s.window
+        assert all(low < x < high for x in (s.newton.iterates[s.k], s.newton.iterates[s.k + 1], ROOT))
+        assert high - low == pytest.approx((X_WINDOW[1] - X_WINDOW[0]) / 10 ** s.level)
+    assert lab.stage(rests[1]) == "Zoom ×10 on the step. x₁ is the new guess."
+    fig = figure()
+    lab.draw(fig, rests[2], None)
+    assert any(t.get_text() == "Scale ×100" for t in fig.axes[0].texts)
+    assert lab.note(rests[4]).startswith("The next steps are too short to see")
 
 def test_a_point_outside_the_window_is_said_never_hidden():
-    lab, _settings, s = state("roots.overview", x0=0.8)
-    assert s.newton.iterates[1] == pytest.approx(-75.3) and not s.window[0] <= -75.3 <= s.window[1]
-    assert lab.alert(s).startswith("x₁ = −75.3 is outside the window")
-    assert "not outside the domain" in lab.note(s)
-    lab, _settings, s = state("roots.overview")
-    assert lab.alert(s) == "" and s.window[1] - s.window[0] >= 1.1                   # the curve keeps its shape at x0 = 2
-
-def test_the_window_does_not_move_while_stepping():
-    lab, settings, _s = state("roots.overview", x0=0.0)
-    windows = {lab.state(settings | {"k": k}).window for k in range(0, 19)}
-    assert len(windows) == 1
-
-def test_every_overview_start_computes_and_draws():
-    lab = lab_for("roots.overview")
+    lab, settings, _s = state("roots.overview")
+    s = lab.state(lab.start(settings, 0.8))
+    assert s.newton.iterates[1] == pytest.approx(-75.3, abs=0.05) and s.phase == 3
+    assert lab.outside(s).startswith("x₁ = −75.3 is outside the window") and lab.alert(s) == ""   # said on the picture
+    assert lab.note(s).startswith("f′(x₀) = −0.08: an almost horizontal tangent sends x₁ to −75.3")
     fig = figure()
-    for x0 in lab.controls[0].values[::5]:
-        for k in (0, 1, 5, 50):
-            s = lab.state(lab.settings() | {"x0": x0, "k": k})
-            lab.draw(fig, s, None)
-            lab.draw(fig, s, ("newton", s.shown(s.newton)))
-            assert lab.note(s) and lab.table(s, None).rows
+    lab.draw(fig, s, None)
+    assert any(t.get_text().startswith("▲  x₁ = −75.3") for t in fig.axes[0].texts)
+    later = lab.state(lab.start(settings, 0.8) | {"k_newton": 2, "phase": 0})
+    assert later.newton.iterates[2] < X_WINDOW[0] and lab.note(later).startswith("x₂ = ")
+    assert "still outside the window" in lab.note(later)
+
+def test_newton_may_wander_to_the_limit_and_the_lab_says_so():
+    lab, settings, _s = state("roots.overview")
+    end = frames(lab, lab.start(settings, -1.75))[-1]
+    assert (end.k, end.run.stop) == (50, "limit") and end.run.residuals[-1] >= TOLERANCE            # computed, not forced
+    assert lab.stage(end) == "Limit of steps reached at x₅₀." and lab.note(end).startswith("50 steps without")
+    assert frames(lab, lab.start(settings | {"method": "fixed"}, -1.75))[-1].run.met              # phi_1 contracts from there
+
+def test_every_ending_has_its_words_in_both_languages():
+    for language in ("en", "pt_BR"):
+        i18n.set_language(language)
+        for stop in ("met", "limit", "flat", "overflow", "cycle"):
+            for key in (f"lab.roots.stage.end.{stop}", f"lab.roots.note.{stop}"):
+                assert i18n.get_text(key, k="₃", x="1", r="1", e="1", limit=50) != key
+    i18n.set_language("en")
+
+def test_compare_shows_both_whole_runs_with_the_same_test():
+    lab, _settings, s = state("roots.overview", compare=True, x0=2.0)
+    assert [m.value for m in lab.metrics(s)] == ["10 steps", "3 steps"]               # the design guide's counts
+    assert lab.note(s).startswith("Newton met the test in 3 iterations, the fixed point in 10") and "f′" in lab.note(s)
+    assert "the residual, not the error" in lab.caption(s)
+    assert not lab.offered("next", {"compare": True}) and lab.offered("next", {"compare": False})
+    assert lab.advance(s, _settings) is None
+    lab, _settings, s = state("roots.overview", compare=True, x0=0.0)
+    assert (s.newton.last, s.fixed.last) == (18, 12) and "robustness" in lab.note(s)
+    fig = figure()
+    lab.draw(fig, s, None)
+    assert [ax.get_title(loc="left") for ax in fig.axes] == ["Fixed point: 12 steps", "Newton: 18 steps"]
     narrow = figure(5.0, 5.0)
-    lab.draw(narrow, lab.state(lab.settings()), None)
+    lab.draw(narrow, s, None)
     (left, right) = narrow.axes[:2]
     assert left.get_position().y0 > right.get_position().y1                          # stacked in a narrow window
+
+def test_why_opens_the_page_of_the_method_shown():
+    lab, _settings, s = state("roots.overview")
+    assert lab.link("why", s) == "newton" and lab.link("next", s) == ""
+    assert lab.link("why", state("roots.overview", method="fixed")[2]) == "fixed_point"
+
+def test_the_step_shows_as_many_digits_as_tell_the_guesses_apart():
+    assert pair_text(3.0, 2.36) == ("3.00", "2.36")
+    assert pair_text(2.0951, 2.0946) == ("2.0951", "2.0946")
+    assert pair_text(2.0945514816, 2.0945514815) == ("2.0945514816", "2.0945514815")
+
+def test_every_start_runs_to_its_end_and_draws():
+    lab = lab_for("roots.overview")
+    fig = figure()
+    for x0 in [round(-2.5 + 0.25 * i, 2) for i in range(25)] + [0.81, 0.82]:
+        for method in ("newton", "fixed"):
+            settings = lab.start(lab.settings() | {"method": method}, x0)
+            states = frames(lab, settings)
+            assert states[-1].ended and states[-1].run.stop in ("met", "limit")
+            for s in states[:: max(1, len(states) // 6)] + states[-1:]:
+                lab.draw(fig, s, "handle")
+                assert lab.stage(s) and lab.metrics(s)
 
 # ------------------------------------------------------------------------------ fundamentals 1
 def test_phi_1_satisfies_the_guarantee_on_2_3():
@@ -299,13 +405,21 @@ def test_the_truss_lab_draws_its_two_panels():
 # ------------------------------------------------------------------------------ Portuguese
 def test_the_labs_speak_portuguese():
     i18n.set_language("pt_BR")
-    lab, _settings, s = state("roots.overview", k=50)
+    lab, _settings, s = state("roots.overview", compare=True, x0=2.0)
     assert lab.note(s).startswith("Newton satisfez o teste em 3 iterações, o ponto fixo em 10")
-    assert [a.label for a in lab.actions] == ["Próxima iteração", "Até o fim"]
+    assert [a.label for a in lab.actions] == ["Próximo passo", "Animar", "Recomeçar", "Comparar métodos", "Por que funciona? →"]
+    assert next(a for a in lab.actions if a.key == "play").playing_label == "Pausar"
+    lab, settings, s = state("roots.overview")
+    assert lab.lead(s) == "A tangente aponta a próxima tentativa." and lab.stage(s) == "Arraste o início, ou dê o próximo passo."
+    s = lab.state(settings | {"phase": 3})
+    assert lab.stage(s) == "O cruzamento da tangente com o eixo é a próxima tentativa, x₁."
+    s = lab.state(settings | {"method": "fixed", "phase": 1})
+    assert lab.stage(s) == "Na vertical até a curva: y = φ(x₀)." and lab.lead(s) == "Use o resultado como nova entrada."
     lab, _settings, s = state("roots.newton", equation="cos", x0_cos=0.0)
     assert "horizontal" in lab.note(s) and "não está definido" in lab.note(s)
     lab, _settings, s = state("roots.truss", tangent="frozen")
     assert lab.note(s).startswith("Tangente congelada: uma iteração de ponto fixo")
 
 def test_newton_lab_runs_the_same_core_as_the_overview():
-    assert newton_run(EQUATIONS["cubic"], 2.0).iterates == lab_for("roots.overview").state(lab_for("roots.overview").settings()).newton.iterates
+    lab = lab_for("roots.overview")
+    assert newton_run(EQUATIONS["cubic"], 2.0).iterates == lab.state(lab.settings() | {"x0": 2.0}).newton.iterates

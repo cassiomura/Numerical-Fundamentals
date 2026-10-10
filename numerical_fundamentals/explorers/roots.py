@@ -6,9 +6,11 @@
 """
 Chapter 2, Roots of equations: its laboratories, without Qt (explorers/lab.py).
 
-- RootsLab, the Overview: f(x) = x^3 - 2x - 5 from the same x0, with the same residual test |f(x_k)| < 10^-8, by the
-  fixed-point iteration of phi_1(x) = cbrt(2x + 5) (the cobweb between y = phi(x) and y = x) and by Newton (the
-  tangents to f), one iteration at a time, on the same x axis; the history of both in a small table.
+- RootsLab, the Overview: f(x) = x^3 - 2x - 5, one method at a time on one large picture (Newton's tangents to f, or
+  the fixed-point iteration of phi_1(x) = cbrt(2x + 5) between y = phi(x) and y = x); the start dragged on it; one
+  step played in three short stages (Newton: to the curve, the tangent, its crossing; fixed point: vertically to
+  phi, horizontally to the diagonal, the next input), or every step to the end; both methods side by side, from the
+  same start and with the same residual test |f(x_k)| < 10^-8, on demand.
 - FixedPointLab, fundamentals 1: four rewritings x = phi(x) of the same equation (phi_1, phi_2, the slope frozen at x0,
   Newton's phi), the cobweb and the error |x_k - r|; the interval [2, 3] of the guarantee for phi_1 on demand.
 - NewtonLab, fundamentals 2: Newton on three functions (the Overview's cubic, cos x, x^3 - 2x + 2): convergence, a
@@ -29,13 +31,13 @@ from numerical_fundamentals.explorers.base import Control, nearest, number, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, short, sub
 from numerical_fundamentals.explorers.lab import Action, Lab, Metric, Table, box, fitted, lab_axes, legend
 from numerical_fundamentals.i18n import get_text
-from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, RED, SLATE, TEAL, WHITE, YELLOW
+from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
 TOLERANCE = 1e-8                    # the residual test of every laboratory: |f(x_k)| < 10^-8
 LIMIT = 50                          # iterations: the cores' default limit
 CURVE_SAMPLES = 601
 STACK_WIDTH = 760                   # pixels: narrower, the two panels are stacked
-OVERVIEW_STACK_WIDTH = 540          # the Overview's figure shares its row with the history
+OVERVIEW_STACK_WIDTH = 540          # the Overview's comparison: narrower, its two pictures are stacked
 EPS = 2.0 ** -52
 
 def cardano(p: float, q: float) -> float:
@@ -257,198 +259,454 @@ def x_text(k: int, x: float) -> str:
     return f"x{sub(k)} = {drawn(x, 6) if abs(x) < 1e4 else drawn(x, 3)}"
 
 # ------------------------------------------------------------------------------
-# The Overview: one equation, two rules, step by step
+# The Overview: one method at a time, one step at a time
 # ------------------------------------------------------------------------------
-OVERVIEW_STARTS = starts(EQUATIONS["cubic"])
-HISTORY_ROWS = 11                   # the history beside the figure: x0 = 2 fits whole
+METHODS = ("fixed", "newton")
+METHOD_COLORS = {"fixed": GOLD, "newton": BLUE}
+X_WINDOW = (-2.6, 3.6)              # the abscissae of both pictures at scale 1: fixed, so that a dragged start stays under the mouse
+DRAG = (-2.5, 3.5)                  # the starts a drag reaches, to the hundredth
+START = 3.0                         # the first start: far enough from r = 2.0946 for the first steps to be seen
+STAGES = 3                          # the stages of one step (phase 1, 2, 3; phase 0: at rest)
+ZOOM, ZOOMS = 10, 3                 # the window narrows by factors of 10 (at most 1000 times) when the steps get short
+FIT = 0.06                          # the share of the window kept free at its edges when choosing the scale
+TINY = 1 / 400                      # a step shorter than this share of the window is shown whole (its stages are invisible)
+GRAB_RADIUS = 22                    # pixels around the start's handle
+
+def clip(p: tuple[float, float], q: tuple[float, float], xlim: tuple[float, float],
+         ylim: tuple[float, float]) -> tuple[tuple[float, float], tuple[float, float]] | None:
+    """The part of the segment pq inside the window (Liang-Barsky), or None when none of it is."""
+    (x0, y0), (x1, y1) = p, q
+    if not all(math.isfinite(v) for v in (x0, y0, x1, y1)):
+        return None
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for pk, qk in ((-dx, x0 - xlim[0]), (dx, xlim[1] - x0), (-dy, y0 - ylim[0]), (dy, ylim[1] - y0)):
+        if pk == 0:
+            if qk < 0:
+                return None
+            continue
+        t = qk / pk
+        if pk < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+    if t0 > t1:
+        return None
+    return (x0 + t0 * dx, y0 + t0 * dy), (x0 + t1 * dx, y0 + t1 * dy)
+
+def arrow(ax, p, q, color: str, width: float = 2.0, alpha: float = 1.0, head: bool = True, dotted: bool = False) -> None:
+    """A move of the construction from p to q, cut at the window's edge (where the head then points out of it)."""
+    part = clip(p, q, ax.get_xlim(), ax.get_ylim())
+    if part is None or part[0] == part[1]:
+        return
+    ax.annotate("", xy=part[1], xytext=part[0], zorder=6,
+                arrowprops={"arrowstyle": "-|>" if head else "-", "color": color, "lw": width, "alpha": alpha, "shrinkA": 0,
+                            "shrinkB": 3 if head else 0, "mutation_scale": 15, "linestyle": (0, (2, 2)) if dotted else "-"})
+
+def edge_marks(ax, points: list[tuple[float, float]], color: str) -> None:
+    """A triangle on the window's edge for each point beyond it, pointing towards it."""
+    (xlo, xhi), (ylo, yhi) = ax.get_xlim(), ax.get_ylim()
+    for x, y in points:
+        if xlo <= x <= xhi and ylo <= y <= yhi:
+            continue
+        cy = min(max(y, ylo), yhi) if math.isfinite(y) else (yhi if y > 0 else ylo)
+        marker = "<" if x < xlo else ">" if x > xhi else "^" if y > yhi else "v"
+        ax.scatter([min(max(x, xlo), xhi)], [cy], marker=marker, s=80, color=color, zorder=9, clip_on=False, linewidths=0)
+
+def pair_text(a: float, b: float) -> tuple[str, str]:
+    """a and b with as many decimals as the step between them needs (2 to 10): few digits first, more as the steps shrink."""
+    if max(abs(a), abs(b)) >= 1e4:
+        return drawn(a, 4), drawn(b, 4)
+    digits = 2 if a == b else min(max(2, math.ceil(-math.log10(abs(b - a)))), 10)
+    while digits < 10 and f"{a:.{digits}f}" == f"{b:.{digits}f}":
+        digits += 1
+    return f"{a:.{digits}f}", f"{b:.{digits}f}"
+
+def framing(run: Run, k: int) -> tuple[int, tuple[float, float]]:
+    """The scale and the window of the step from x_k (of x_k alone at the end): X_WINDOW at scale 1; ZOOM^level times
+    narrower, centred on x_k, x_(k+1) and r, at the largest level that still holds the three away from its edges."""
+    points = [x for x in run.iterates[k:k + 2] if math.isfinite(x)] + [ROOT]
+    low, high = min(points), max(points)
+    span = X_WINDOW[1] - X_WINDOW[0]
+    level = 0
+    while level < ZOOMS and high - low <= (1 - 2 * FIT) * span / ZOOM ** (level + 1):
+        level += 1
+    if level == 0:
+        return 0, X_WINDOW
+    centre, half = (low + high) / 2, span / ZOOM ** level / 2
+    return level, (centre - half, centre + half)
 
 @dataclass(frozen=True)
-class RootsState:
+class StepState:
+    method: str                         # "fixed" or "newton": the picture shown
     x0: float
-    k: int                              # the iterations shown (each method shows at most its own)
+    k: int                              # the current method's accepted iterations: x_k is the current guess
+    phase: int                          # 0 at rest; 1, 2, 3: the stages of the step from x_k to x_(k+1)
+    compare: bool                       # both methods side by side, their whole runs
     fixed: Run
     newton: Run
+    level: int                          # the scale: the window is ZOOM^level times narrower than X_WINDOW
     window: tuple[float, float]
-    phi_window: tuple[float, float]
-    f_window: tuple[float, float]
+    f_window: tuple[float, float]       # Newton's ordinates (f), at this scale
     xs: tuple[float, ...]               # drawing samples (not iterates)
 
     @property
-    def last(self) -> int:
-        return max(self.fixed.last, self.newton.last)
+    def run(self) -> Run:
+        return self.newton if self.method == "newton" else self.fixed
 
-    def shown(self, run: Run) -> int:
-        return min(self.k, run.last)
+    @property
+    def ended(self) -> bool:
+        return self.phase == 0 and self.k >= self.run.last
+
+    @property
+    def tiny(self) -> bool:
+        """The step from x_k shorter than TINY of the window: too short to be seen in stages."""
+        it = self.run.iterates
+        return self.k + 1 < len(it) and abs(it[self.k + 1] - it[self.k]) < TINY * (self.window[1] - self.window[0])
 
 class RootsLab(Lab):
-    """Same equation, same start, same test: how do the two sequences approach the root?"""
+    """One method at a time on x^3 - 2x - 5 = 0: drag the start, play a step in stages, compare when wanted."""
 
     def __init__(self):
-        self.equation = EQUATIONS["cubic"]
-        self.controls = (Control("x0", get_text("lab.roots.start"), OVERVIEW_STARTS, OVERVIEW_STARTS.index(2.0),
-                                 lambda x: f"x₀ = {x:g}".replace("-", "−"), shortcuts=(0.0, 0.8, 2.0, 3.0),
-                                 tip=get_text("lab.roots.start_tip")),)
-        self.actions = (Action("next", get_text("lab.roots.next"), get_text("lab.roots.next_tip")),
-                        Action("end", get_text("lab.roots.end"), get_text("lab.roots.end_tip")))
-        self.data = {"k": 1}
-        self.height = 250
-        self.table_beside = True
+        names = tuple(get_text(f"lab.roots.method.{m}") for m in METHODS)
+        self.controls = (Control("method", "", METHODS, METHODS.index("newton"), names=names, tip=get_text("lab.roots.method_tip")),)
+        self.actions = (Action("next", get_text("lab.roots.next"), get_text("lab.roots.next_tip"), motion="step"),
+                        Action("play", get_text("lab.roots.play"), get_text("lab.roots.play_tip"), motion="run",
+                               playing_label=get_text("lab.roots.pause")),
+                        Action("restart", get_text("lab.roots.restart"), get_text("lab.roots.restart_tip")),
+                        Action("compare", get_text("lab.roots.compare"), get_text("lab.roots.compare_tip"), toggle=True, top=True),
+                        Action("why", get_text("lab.roots.why"), get_text("lab.roots.why_tip"), top=True))
+        self.data = {"x0": START, "k_fixed": 0, "k_newton": 0, "phase": 0, "compare": False}
+        self.height = 300
+        self.commands_below = True
+        self.restore = False
+        self.frame_ms = 650
         self.runs: dict[float, tuple[Run, Run]] = {}
+        self.samples: dict[tuple[float, float], tuple[tuple[float, ...], tuple[float, float]]] = {}
 
     def height_for(self, width: int) -> int:
         return self.height if width >= OVERVIEW_STACK_WIDTH else 2 * 230
+
+    @property
+    def equation(self) -> Equation:
+        return EQUATIONS["cubic"]
 
     def pair(self, x0: float) -> tuple[Run, Run]:
         if x0 not in self.runs:
             self.runs[x0] = (iterate(phi_cbrt, cubic, x0), newton_run(self.equation, x0))
         return self.runs[x0]
 
-    def state(self, settings: dict) -> RootsState:
-        x0, k = settings["x0"], max(0, settings["k"])
-        fixed, newton = self.pair(x0)
-        window = x_window([x0, ROOT] + list(fixed.iterates) + list(newton.iterates), ROOT, self.equation.reach, self.equation.least)
-        step = (window[1] - window[0]) / (CURVE_SAMPLES - 1)
-        xs = tuple(window[0] + i * step for i in range(CURVE_SAMPLES))
-        phi_window = fitted([phi_cbrt(x) for x in xs] + list(window), 0.04)
-        f_window = fitted([cubic(x) for x in xs] + [0.0], 0.08)
-        return RootsState(x0, min(k, max(fixed.last, newton.last)), fixed, newton, window, phi_window, f_window, xs)
+    def sampled(self, window: tuple[float, float]) -> tuple[tuple[float, ...], tuple[float, float]]:
+        """The drawing samples of the window, and the ordinates of f there."""
+        if window not in self.samples:
+            low, high = window
+            xs = tuple(low + i * (high - low) / (CURVE_SAMPLES - 1) for i in range(CURVE_SAMPLES))
+            self.samples[window] = (xs, fitted([cubic(x) for x in xs] + [0.0], 0.06))
+        return self.samples[window]
 
-    # ------------------------------------------------------------------ commands
-    def act(self, key: str, s: RootsState, settings: dict) -> dict:
-        if key == "next":
-            return settings | {"k": min(s.k + 1, s.last)}
-        if key == "end":
-            return settings | {"k": s.last}
-        return settings
+    def state(self, settings: dict) -> StepState:
+        fixed, newton = self.pair(settings["x0"])
+        method, compare = settings["method"], settings["compare"]
+        run = newton if method == "newton" else fixed
+        k = max(0, min(settings[f"k_{method}"], run.last))
+        phase = settings["phase"] if k < run.last and not compare else 0
+        level, window = (0, X_WINDOW) if compare or k == 0 else framing(run, k)    # the start's window stays still
+        xs, f_window = self.sampled(window)
+        return StepState(method, settings["x0"], k, phase, compare, fixed, newton, level, window, f_window, xs)
 
-    def enabled(self, key: str, s: RootsState) -> bool:
-        return s.k < s.last
+    # ------------------------------------------------------------------ commands and frames
+    def start(self, settings: dict, x0: float) -> dict:
+        """A new start: both paths begin again, and the picture shows the whole first step at once (stage 3)."""
+        x0 = round(min(max(x0, DRAG[0]), DRAG[1]), 2)
+        settings = settings | {"x0": x0, "k_fixed": 0, "k_newton": 0, "phase": 0}
+        s = self.state(settings)
+        return settings | {"phase": STAGES if not s.compare and s.run.last >= 1 and not s.tiny else 0}
 
-    def press(self, key: str, s: RootsState, settings: dict) -> dict | None:
-        if key in ("left", "right"):
-            return settings | {"k": max(0, min(s.last, s.k + (1 if key == "right" else -1)))}
+    def adjust(self, settings: dict, key: str, old) -> dict:
+        return settings | {"phase": 0} if key == "method" else settings
+
+    def advance(self, s: StepState, settings: dict) -> dict | None:
+        key = f"k_{s.method}"
+        if s.compare or s.ended:
+            return None
+        if s.phase == 0 and s.tiny:
+            return settings | {key: s.k + 1, "phase": 0}
+        if s.phase < STAGES:
+            return settings | {key: s.k, "phase": s.phase + 1}
+        return settings | {key: s.k + 1, "phase": 0}
+
+    def at_rest(self, settings: dict) -> bool:
+        return settings["phase"] == 0
+
+    def act(self, key: str, s: StepState, settings: dict) -> dict:
+        if key == "restart":
+            return settings | {f"k_{s.method}": 0, "phase": 0}
+        return super().act(key, s, settings) | {"phase": 0}
+
+    def enabled(self, key: str, s: StepState) -> bool:
+        if key in ("next", "play"):
+            return not s.ended
+        if key == "restart":
+            return s.k > 0 or s.phase > 0
+        return True
+
+    def offered(self, key: str, settings: dict) -> bool:
+        return not (settings["compare"] and key in ("next", "play", "restart"))
+
+    def link(self, key: str, s: StepState) -> str:
+        if key == "why":
+            return "newton" if s.method == "newton" else "fixed_point"
+        return ""
+
+    def press(self, key: str, s: StepState, settings: dict) -> dict | None:
+        """→ the next step whole, ← back one step, ↑ ↓ the start by 0.1."""
+        if key in ("up", "down"):
+            return self.start(settings, s.x0 + (0.1 if key == "up" else -0.1))
+        if s.compare:
+            return None
+        if key == "right":
+            return None if s.ended else settings | {f"k_{s.method}": s.k + 1, "phase": 0}
+        return settings | {f"k_{s.method}": max(0, s.k - (0 if s.phase else 1)), "phase": 0}
+
+    # ------------------------------------------------------------------ the mouse: the start is dragged
+    def handles(self, figure, s: StepState) -> list[tuple[object, tuple[float, float]]]:
+        """(axes, the start's handle in data coordinates) of each picture shown."""
+        if s.compare:
+            return list(zip(figure.axes[:2], [(s.x0, s.x0), (s.x0, 0.0)]))
+        return [(figure.axes[0], (s.x0, s.x0) if s.method == "fixed" else (s.x0, 0.0))] if figure.axes else []
+
+    def hit(self, figure, s: StepState, event):
+        for ax, point in self.handles(figure, s):
+            if event is not None and event.inaxes is ax and nearest(ax, [point], event, radius=GRAB_RADIUS) is not None:
+                return "handle"
         return None
 
-    # ------------------------------------------------------------------ drawing
-    def draw(self, figure, s: RootsState, hovered) -> None:
-        left, right = lab_axes(figure, panel_boxes(figure, stack=OVERVIEW_STACK_WIDTH), CARD)
-        chosen = hovered[1] if hovered is not None else None
-        fixed, newton = s.fixed, s.newton
-        a = s.shown(fixed)
-        left.plot(s.xs, s.xs, color=GREY, linewidth=1.0, linestyle=(0, (4, 3)), zorder=2, label="y = x")
-        left.plot(s.xs, [phi_cbrt(x) for x in s.xs], color=SLATE, linewidth=2.8, zorder=3, solid_capstyle="round",
-                  label=r"$y = \varphi(x) = \sqrt[3]{2x + 5}$")
-        cobweb(left, [(fixed.iterates[j], fixed.iterates[j + 1]) for j in range(a)], GOLD,
-               chosen if hovered is not None and hovered[0] == "fixed" else (a - 1 if a == s.k and a else None))
-        self.mark_iterates(left, fixed, a, [(x, x) for x in fixed.iterates], GOLD, hovered, "fixed")
-        left.axvline(ROOT, color=TEAL, linewidth=0.9, linestyle=(0, (1, 3)), zorder=1)
-        left.set_xlim(*s.window)
-        left.set_ylim(*s.phi_window)
-        legend(left, "upper left")
-        left.set_title(get_text("lab.roots.panel.fixed"), color=GOLD, fontsize=11.5, loc="left", pad=8, fontweight="bold")
+    def grabbable(self, hovered) -> bool:
+        return hovered == "handle"
 
-        b = s.shown(newton)
-        right.axhline(0, color=DARK_GREY, linewidth=0.8, zorder=1)
-        right.plot(s.xs, [cubic(x) for x in s.xs], color=SLATE, linewidth=2.8, zorder=3, solid_capstyle="round",
-                   label=rf"$f(x) = {self.equation.formula}$")
-        current = b - 1 if b == s.k and b else None
-        if current is not None:                                 # the tangent of this iteration, as a whole line
-            x = newton.iterates[current]
-            right.axline((x, cubic(x)), slope=cubic_slope(x), color=YELLOW, linewidth=1.0, alpha=0.55,
-                         linestyle=(0, (5, 4)), zorder=2)
-        tangent_path(right, cubic, newton.iterates, b, BLUE,
-                     chosen if hovered is not None and hovered[0] == "newton" else current)
-        self.mark_iterates(right, newton, b, [(x, residual_signed(cubic, x)) for x in newton.iterates], BLUE, hovered, "newton")
-        right.axvline(ROOT, color=TEAL, linewidth=0.9, linestyle=(0, (1, 3)), zorder=1)
-        right.set_xlim(*s.window)
-        right.set_ylim(*s.f_window)
-        legend(right, "upper left")
-        right.set_title(get_text("lab.roots.panel.newton"), color=BLUE, fontsize=11.5, loc="left", pad=8, fontweight="bold")
-        outside_marks(left, beyond(fixed.iterates, s.window, a), s.window, s.phi_window[0], GOLD)
-        outside_marks(right, beyond(newton.iterates, s.window, b), s.window, 0.0, BLUE)
-        if hovered is not None:
-            run, ax = (fixed, left) if hovered[0] == "fixed" else (newton, right)
-            j = hovered[1]
-            ax.text(0.98, 0.04, get_text("lab.roots.hover", x=x_text(j, run.iterates[j]), r=drawn(run.residuals[j], 3)),
-                    transform=ax.transAxes, ha="right", va="bottom", color=YELLOW, fontsize=9.5, zorder=10, bbox=HOVER_BOX)
+    def grab(self, figure, s: StepState, event):
+        return "handle" if self.hit(figure, s, event) else None
+
+    def drag(self, figure, s: StepState, handle, event, settings: dict) -> dict | None:
+        if event.xdata is None:
+            return None
+        moved = self.start(settings, event.xdata)
+        return moved if moved != settings else None
+
+    # ------------------------------------------------------------------ drawing
+    def draw(self, figure, s: StepState, hovered) -> None:
+        width = figure.get_figwidth() * figure.dpi
+        if s.compare:
+            left, right = lab_axes(figure, panel_boxes(figure, top=34, stack=OVERVIEW_STACK_WIDTH), CARD)
+            self.fixed_picture(left, s, s.fixed.last, 0, hovered, compact=True)
+            self.newton_picture(right, s, s.newton.last, 0, hovered, compact=True)
+            for ax, run, name in ((left, s.fixed, "fixed"), (right, s.newton, "newton")):
+                ax.set_title(get_text(f"lab.roots.panel.{name}", n=run.last), color=METHOD_COLORS[name], fontsize=11.5, loc="left",
+                             pad=8, fontweight="bold")
+            return
+        (ax,) = lab_axes(figure, [box(figure, top=14, bottom=30, left=58 if width >= 600 else 46, right=16)], CARD)
+        if s.method == "newton":
+            self.newton_picture(ax, s, s.k, s.phase, hovered)
+        else:
+            self.fixed_picture(ax, s, s.k, s.phase, hovered)
+        ax.text(0.015, 0.975, self.stage(s), transform=ax.transAxes, ha="left", va="top", color=WHITE, fontsize=12.5, zorder=10,
+                wrap=True)
+        corner = self.outside(s) or (get_text("lab.roots.zoom", factor=ZOOM ** s.level) if s.level else "")
+        if corner:                                              # a point beyond the window, or the scale: said on the picture
+            ax.text(0.985, 0.03, ("▲  " if self.outside(s) else "") + corner, transform=ax.transAxes, ha="right", va="bottom",
+                    color=GOLD if self.outside(s) else GREY, fontsize=10.5, zorder=10, bbox=HOVER_BOX)
 
     @staticmethod
-    def mark_iterates(ax, run: Run, upto: int, points: list[tuple[float, float]], color: str, hovered, name: str) -> None:
-        for j in range(upto + 1):
-            x, y = points[j]
-            current = j == upto
-            mine = hovered == (name, j)
-            ending = current and run.met and upto == run.last
-            face = YELLOW if mine or (current and not ending) else (TEAL if ending else color)
-            ax.scatter([x], [y], s=64 if current or mine else 30, color=face, edgecolors=CARD, linewidths=1.0, zorder=7)
+    def handle(ax, point: tuple[float, float], hovered, hint: bool, below: bool = True) -> None:
+        """The start: a ring that invites the mouse (larger under it), and a quiet hint beside it."""
+        grown = hovered == "handle"
+        ax.scatter([point[0]], [point[1]], s=380 if grown else 250, facecolors="none", edgecolors=WHITE,
+                   linewidths=1.7 if grown else 1.2, alpha=0.95 if grown else 0.6, zorder=8)
+        if hint:                                                # centred, or towards the inside near an edge
+            low, high = ax.get_xlim()
+            share = (point[0] - low) / (high - low)
+            side = "right" if share > 0.8 else "left" if share < 0.2 else "center"
+            ax.annotate(get_text("lab.roots.drag_hint"), point, xytext=({"right": 16, "left": -16, "center": 0}[side], -34 if below else 34),
+                        textcoords="offset points", ha=side, va="top" if below else "bottom", color=GREY, fontsize=9.5, zorder=10)
 
-    def hit(self, figure, s: RootsState, event):
-        if event is None or len(figure.axes) < 2 or event.inaxes not in figure.axes[:2]:
-            return None
-        if event.inaxes is figure.axes[0]:
-            j = nearest(event.inaxes, [(x, x) for x in s.fixed.iterates[:s.shown(s.fixed) + 1]], event, radius=12)
-            return ("fixed", j) if j is not None else None
-        points = [(x, residual_signed(cubic, x)) for x in s.newton.iterates[:s.shown(s.newton) + 1]]
-        j = nearest(event.inaxes, points, event, radius=12)
-        return ("newton", j) if j is not None else None
+    @staticmethod
+    def label(ax, point: tuple[float, float], text: str, color: str, above: bool, shift: float = 0.0) -> None:
+        """x_k beside its point: above or below it, shifted sideways (points) when another label is close."""
+        ax.annotate(text, point, xytext=(shift, 13 if above else -15), textcoords="offset points",
+                    ha="center" if not shift else ("left" if shift > 0 else "right"), va="bottom" if above else "top",
+                    color=color, fontsize=11, fontweight="bold", zorder=10)
+
+    @staticmethod
+    def apart(ax, a: float, b: float) -> float:
+        """The distance in pixels between two abscissae on the axes."""
+        return abs(ax.transData.transform((a, 0.0))[0] - ax.transData.transform((b, 0.0))[0])
+
+    def newton_picture(self, ax, s: StepState, k: int, phase: int, hovered, compact: bool = False) -> None:
+        it, color = s.newton.iterates, BLUE
+        window, (low, high) = s.window, s.f_window
+        ax.set_xlim(*window)
+        ax.set_ylim(low, high)
+        ax.axhline(0, color=GREY, linewidth=0.9, zorder=1)
+        ax.plot(s.xs, [cubic(x) for x in s.xs], color=SLATE, linewidth=2.8, zorder=3, solid_capstyle="round")
+        at = window[0] + 0.92 * (window[1] - window[0])
+        ax.annotate(rf"$f(x) = {self.equation.formula}$", (at, cubic(at)), xytext=(-14, 0), textcoords="offset points",
+                    ha="right", va="center", color=SLATE, fontsize=11.5, zorder=4)
+        ax.axvline(ROOT, color=GREEN, linewidth=0.9, linestyle=(0, (1, 3)), zorder=1)
+        ax.scatter([ROOT], [0.0], s=46, color=GREEN, edgecolors=CARD, linewidths=1.0, zorder=7)
+        ax.text(ROOT, low, "  r", color=GREEN, fontsize=11, ha="left", va="bottom", zorder=4)
+        faint = 0.85 if compact else 0.35
+        for j in range(k):                                      # the steps already taken, quiet
+            arrow(ax, (it[j], residual_signed(cubic, it[j])), (it[j + 1], 0.0), color, 1.3, faint, head=False)
+            arrow(ax, (it[j + 1], 0.0), (it[j + 1], residual_signed(cubic, it[j + 1])), color, 1.0, faint, head=False, dotted=True)
+        ax.scatter(it[:k], [0.0] * k, s=22, color=color, alpha=faint, linewidths=0, zorder=5)
+        x = it[k]
+        y = residual_signed(cubic, x)
+        nxt = it[k + 1] if k + 1 < len(it) else None
+        if phase >= 1:                                          # up (or down) to the curve
+            arrow(ax, (x, 0.0), (x, y), color, 1.8, dotted=True)
+            ax.scatter([x], [y], s=70, color=color, edgecolors=CARD, linewidths=1.0, zorder=8)
+        if phase >= 2 and nxt is not None:                      # the tangent, and along it to the axis
+            ax.axline((x, y), slope=cubic_slope(x), color=color, linewidth=1.0, alpha=0.45, linestyle=(0, (5, 4)), zorder=2)
+            arrow(ax, (x, y), (nxt, 0.0), color, 2.2)
+        ax.scatter([x], [0.0], s=80, color=color, edgecolors=CARD, linewidths=1.2, zorder=8)
+        if compact:
+            edge_marks(ax, [(v, 0.0) for v in it[:k + 1]], color)
+            self.handle(ax, (s.x0, 0.0), hovered, hint=False)
+            return
+        below = y > 0                                           # the labels away from the move to the curve
+        shift = 0.0
+        if phase >= 3 and nxt is not None:                      # the crossing: the next guess
+            ax.scatter([nxt], [0.0], s=170, facecolors="none", edgecolors=YELLOW, linewidths=2.0, zorder=9)
+            shift = 6.0 if self.apart(ax, x, nxt) < 44 else 0.0
+            self.label(ax, (nxt, 0.0), f"x{sub(k + 1)}", YELLOW, above=not below, shift=-shift if nxt < x else shift)
+        self.label(ax, (x, 0.0), f"x{sub(k)}", color, above=not below, shift=(shift if nxt is not None and nxt < x else -shift))
+        if s.ended and s.newton.stop == "flat":
+            flat_tangent(ax, cubic, x, window)
+        if s.level == 0:
+            edge_marks(ax, [(v, 0.0) for v in it[:k + 1]] + ([(nxt, 0.0)] if phase >= 2 and nxt is not None else []), color)
+        self.handle(ax, (s.x0, 0.0), hovered, hint=k == 0 and phase == 0, below=cubic(s.x0) > 0)
+
+    def fixed_picture(self, ax, s: StepState, k: int, phase: int, hovered, compact: bool = False) -> None:
+        it, color, window = s.fixed.iterates, GOLD, s.window
+        ax.set_xlim(*window)
+        ax.set_ylim(*window)
+        ax.plot(window, window, color=GREY, linewidth=1.1, linestyle=(0, (4, 3)), zorder=2)
+        ax.plot(s.xs, [phi_cbrt(x) for x in s.xs], color=SLATE, linewidth=2.8, zorder=3, solid_capstyle="round")
+        span = window[1] - window[0]
+        at = window[0] + 0.1 * span
+        ax.annotate("y = x", (at, at), xytext=(10, -4), textcoords="offset points", ha="left", va="top", color=GREY, fontsize=11,
+                    zorder=4)
+        at = window[0] + (0.3 if s.level == 0 else 0.72) * span       # zoomed: under the curve, away from the moves
+        ax.annotate(r"$y = \varphi(x) = \sqrt[3]{2x + 5}$", (at, phi_cbrt(at)), xytext=(0, 10 if s.level == 0 else -12),
+                    textcoords="offset points", ha="center", va="bottom" if s.level == 0 else "top", color=SLATE, fontsize=11.5, zorder=4)
+        ax.scatter([ROOT], [ROOT], s=46, color=GREEN, edgecolors=CARD, linewidths=1.0, zorder=7)
+        ax.annotate("r", (ROOT, ROOT), xytext=(-10, 4), textcoords="offset points", ha="right", va="bottom", color=GREEN, fontsize=11,
+                    zorder=4)
+        faint = 0.85 if compact else 0.35
+        for j in range(k):
+            arrow(ax, (it[j], it[j]), (it[j], it[j + 1]), color, 1.3, faint, head=False)
+            arrow(ax, (it[j], it[j + 1]), (it[j + 1], it[j + 1]), color, 1.3, faint, head=False)
+        ax.scatter(it[:k], it[:k], s=22, color=color, alpha=faint, linewidths=0, zorder=5)
+        x = it[k]
+        nxt = it[k + 1] if k + 1 < len(it) else None
+        if phase >= 1 and nxt is not None:                     # vertically to the curve: phi(x_k)
+            arrow(ax, (x, x), (x, nxt), color, 2.2)
+            ax.scatter([x], [nxt], s=70, color=color, edgecolors=CARD, linewidths=1.0, zorder=8)
+        if phase >= 2 and nxt is not None:                      # horizontally back to the diagonal
+            arrow(ax, (x, nxt), (nxt, nxt), color, 2.2)
+        ax.scatter([x], [x], s=80, color=color, edgecolors=CARD, linewidths=1.2, zorder=8)
+        if compact:
+            edge_marks(ax, [(v, v) for v in it[:k + 1]], color)
+            self.handle(ax, (s.x0, s.x0), hovered, hint=False)
+            return
+        above = x > ROOT                                        # phi(x) < x on the right of r: the move goes down
+        if phase >= 3 and nxt is not None:                      # the result is the next input
+            ax.scatter([nxt], [nxt], s=170, facecolors="none", edgecolors=YELLOW, linewidths=2.0, zorder=9)
+            self.label(ax, (nxt, nxt), f"x{sub(k + 1)}", YELLOW, above=not above)
+        self.label(ax, (x, x), f"x{sub(k)}", color, above=above)
+        if s.level == 0:
+            edge_marks(ax, [(v, v) for v in it[:k + 1]] + ([(nxt, nxt)] if phase >= 2 and nxt is not None else []), color)
+        self.handle(ax, (s.x0, s.x0), hovered, hint=k == 0 and phase == 0, below=s.x0 > ROOT)
 
     # ------------------------------------------------------------------ reading
-    def method_metric(self, name: str, run: Run, s: RootsState, color: str) -> Metric:
-        j = s.shown(run)
-        value = f"x<sub>{j}</sub> = {number(run.iterates[j], 10)}"
-        if run.met and j == run.last:
-            return Metric(get_text(f"lab.roots.metric.{name}"), value, "accent", get_text(f"lab.roots.metric.{name}_tip"), color,
-                          get_text("lab.roots.met", k=j, r=sci(run.residuals[j], 2)), "ok")
-        detail = get_text("lab.roots.residual", k=j, r=sci(run.residuals[j], 2))
-        if j == run.last and run.stop == "limit":
-            return Metric(get_text(f"lab.roots.metric.{name}"), value, "accent", get_text(f"lab.roots.metric.{name}_tip"), color,
-                          get_text("lab.roots.limit", limit=LIMIT), "warning")
-        return Metric(get_text(f"lab.roots.metric.{name}"), value, "accent", get_text(f"lab.roots.metric.{name}_tip"), color, detail)
+    def stage(self, s: StepState) -> str:
+        """The one sentence of what is happening now."""
+        k = s.k
+        if s.ended:
+            return get_text(f"lab.roots.stage.end.{s.run.stop}", k=sub(k))
+        if s.phase:
+            return get_text(f"lab.roots.stage.{s.method}.{s.phase}", k=sub(k), k1=sub(k + 1))
+        if k == 0:
+            return get_text("lab.roots.stage.start")
+        text = get_text(f"lab.roots.stage.{s.method}.rest", k=sub(k))
+        level, window = framing(s.run, k - 1)                   # the window changed with this step: said, not silent
+        if level != s.level:
+            return get_text("lab.roots.stage.zoom" if s.level else "lab.roots.stage.unzoom", factor=ZOOM ** s.level) + " " + text
+        if window != s.window:
+            return get_text("lab.roots.stage.pan") + " " + text
+        return text
 
-    def metrics(self, s: RootsState) -> list[Metric]:
-        return [self.method_metric("fixed", s.fixed, s, GOLD),
-                self.method_metric("newton", s.newton, s, BLUE),
-                Metric(get_text("lab.roots.metric.test"), "|f(x<sub>k</sub>)| &lt; 10<sup>−8</sup>", "plain",
-                       get_text("lab.roots.metric.test_tip"), detail=get_text("lab.roots.metric.test_detail"))]
+    def lead(self, s: StepState) -> str:
+        return get_text("lab.roots.lead.compare" if s.compare else f"lab.roots.lead.{s.method}")
 
-    def note(self, s: RootsState) -> str:
-        fixed, newton = s.fixed, s.newton
-        if s.k >= s.last and fixed.met and newton.met:
-            key = "lab.roots.note.done" if newton.last <= fixed.last else "lab.roots.note.done_wander"
-            return get_text(key, n=newton.last, m=fixed.last)
-        if newton.last >= 1 and s.k >= 1 and abs(newton.iterates[1] - s.x0) > 10:
-            return get_text("lab.roots.note.jump", x0=f"{s.x0:g}", slope=short(cubic_slope(s.x0), 3), x1=drawn(newton.iterates[1], 4))
-        if s.k <= 1:
-            return get_text("lab.roots.note.start")
-        return get_text("lab.roots.note.running")
+    def metrics(self, s: StepState) -> list[Metric]:
+        if s.compare:
+            return [Metric(get_text(f"lab.roots.metric.{name}"), get_text("lab.roots.metric.steps", n=run.last), "accent",
+                           get_text(f"lab.roots.metric.{name}_tip"), METHOD_COLORS[name],
+                           get_text("lab.roots.metric.stop", k=sub(run.last), x=pair_text(run.iterates[-1], run.iterates[-1])[0]),
+                           "ok" if run.met else "warning")
+                    for name, run in (("fixed", s.fixed), ("newton", s.newton))]
+        it, color = s.run.iterates, METHOD_COLORS[s.method]
+        if s.k == 0 and s.phase == 0:
+            return [Metric("x₀", f"{s.x0:.2f}", "accent", get_text("lab.roots.metric.start_tip"), color)]
+        if s.phase:
+            a, b = pair_text(it[s.k], it[s.k + 1])
+            value = f"{a}  →  " + (f'<span style="color:{YELLOW}">{b}</span>' if s.phase == STAGES else "…")
+            return [Metric(f"x{sub(s.k)} → x{sub(s.k + 1)}", value, "accent", get_text("lab.roots.metric.step_tip"), color)]
+        a, b = pair_text(it[s.k - 1], it[s.k])
+        return [Metric(f"x{sub(s.k - 1)} → x{sub(s.k)}", f'{a}  →  <span style="color:{color}">{b}</span>', "accent",
+                       get_text("lab.roots.metric.step_tip"), color)]
 
-    def caption(self, s: RootsState) -> str:
-        return get_text("lab.roots.caption", r=f"{ROOT:.10f}", limit=LIMIT)
+    def note(self, s: StepState) -> str:
+        if s.compare:
+            fixed, newton = s.fixed, s.newton
+            if fixed.met and newton.met:
+                key = "lab.roots.note.done" if newton.last <= fixed.last else "lab.roots.note.done_wander"
+                return get_text(key, n=newton.last, m=fixed.last)
+            return get_text("lab.roots.note.unequal", n=newton.last, m=fixed.last)
+        run, k = s.run, s.k
+        if s.ended:
+            x = run.iterates[k]
+            return get_text(f"lab.roots.note.{run.stop}", k=sub(k), x=pair_text(x, x)[0] if abs(x) < 1e4 else drawn(x, 4),
+                            r=drawn(run.residuals[k], 2), e=drawn(abs(x - ROOT), 2), limit=LIMIT)
+        j = k + (1 if s.phase >= 2 else 0)                      # the last point shown
+        if j >= 1 and not X_WINDOW[0] <= run.iterates[j] <= X_WINDOW[1]:
+            if X_WINDOW[0] <= run.iterates[j - 1] <= X_WINDOW[1] and s.method == "newton":     # the step that left the window
+                return get_text("lab.roots.note.jump", k=sub(j - 1), k1=sub(j), slope=short(cubic_slope(run.iterates[j - 1]), 3),
+                                x=drawn(run.iterates[j], 4))
+            return get_text("lab.roots.note.far", k=sub(j), x=drawn(run.iterates[j], 4))
+        if s.tiny and k >= 1:
+            return get_text("lab.roots.note.tiny")
+        return ""
 
-    def alert(self, s: RootsState) -> str:
-        return alert_text(beyond(s.newton.iterates, s.window, s.shown(s.newton)) + beyond(s.fixed.iterates, s.window, s.shown(s.fixed)))
+    def caption(self, s: StepState) -> str:
+        return get_text("lab.roots.caption", r=f"{ROOT:.10f}", limit=LIMIT) if s.compare else ""
 
-    def table(self, s: RootsState, hovered) -> Table:
-        first = max(0, s.k - HISTORY_ROWS + 1)
-        rows = []
-        for j in range(first, s.k + 1):
-            cells = [str(j)]
-            for run in (s.fixed, s.newton):
-                if j <= run.last:
-                    tick = " ✓" if run.met and j == run.last else ""
-                    cells += [number(run.iterates[j], 8), sci(run.residuals[j], 2) + tick]
-                else:
-                    cells += ["", ""]
-            rows.append(tuple(cells))
-        columns = ("k", f'<span style="color:{GOLD}">x<sub>k</sub></span>', "|f|", f'<span style="color:{BLUE}">x<sub>k</sub></span>',
-                   "|f|")
-        chosen = hovered[1] - first if hovered is not None and first <= hovered[1] <= s.k else None
-        return Table(columns, tuple(rows), (), chosen)
+    def outside(self, s: StepState) -> str:
+        """The points of the step under way beyond the window (the picture of one method says it in its corner)."""
+        upto = min(s.k + (1 if s.phase >= 2 else 0), s.run.last)
+        return alert_text([(j, x) for j, x in beyond(s.run.iterates, s.window, upto) if j >= s.k])
+
+    def alert(self, s: StepState) -> str:
+        if s.compare:
+            return alert_text(beyond(s.newton.iterates, X_WINDOW, s.newton.last) + beyond(s.fixed.iterates, X_WINDOW, s.fixed.last))
+        return ""
 
 # ------------------------------------------------------------------------------
 # Fundamentals 1: the fixed-point iteration, four rewritings of the same equation
 # ------------------------------------------------------------------------------
 PHIS = ("cbrt", "cube", "frozen", "newton")
+CUBIC_STARTS = starts(EQUATIONS["cubic"])
 INTERVAL = (2.0, 3.0)
 
 def phi_of(key: str, x0: float) -> Callable[[float], float]:
@@ -494,7 +752,7 @@ class FixedPointLab(Lab):
         self.controls = (
             Control("phi", get_text("lab.fp.phi"), PHIS, 0, names=tuple(get_text(f"lab.fp.phi.{k}") for k in PHIS),
                     tip=get_text("lab.fp.phi_tip")),
-            Control("x0", get_text("lab.roots.start"), OVERVIEW_STARTS, OVERVIEW_STARTS.index(2.0),
+            Control("x0", get_text("lab.roots.start"), CUBIC_STARTS, CUBIC_STARTS.index(2.0),
                     lambda x: f"x₀ = {x:g}".replace("-", "−"), shortcuts=(0.0, 2.0, 3.0)),
             Control("interval", get_text("lab.fp.interval"), (False, True), 0, check=True, tip=get_text("lab.fp.interval_tip"),
                     visible=lambda settings: settings["phi"] == "cbrt"))

@@ -17,10 +17,22 @@ Choices sit on one dark track; the chosen one is a lighter pill that slides to i
 pressed state on the press. The corner of the figure says when part of a curve is outside the window (a warning) or
 when the scale follows the curve (a notice).
 
+A lab with commands_below (the root lab) reads instead:
+
+    (Fixed point | Newton)                                             Compare methods   Why does it work? →
+    The tangent points to the next guess.
+    figure: the start dragged on it; one step played in short stages
+    x1 → x2   2.36 → 2.13                                       [Next step]  [Animate]  [Restart]
+    (i) the note (how the run ended)
+
+Frames: a command with motion "step" plays one step's frames and stops; one with motion "run" plays them to the end and
+reads Pause meanwhile; any other change (a control, a drag, a key, another command) stops them first. With Windows'
+animations off, a step is shown whole at once.
+
 The Lab computes and draws; this view only adds the controls, the mouse, the keyboard and the strip. Its state is a
 snapshot (the settings), which the window keeps while the reader visits other pages.
 """
-from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy,
                                QSlider, QVBoxLayout, QWidget)
@@ -192,6 +204,7 @@ class Segmented(QWidget):
 
 class LabView(QWidget):
     """One laboratory at work: its few controls, its figure under the mouse, and the strip of results below it."""
+    page_requested = Signal(str)                                    # a command that opens a fundamentals page
 
     def __init__(self, lab: Lab, snapshot: dict | None = None, tools_inside: bool = True, parent: QWidget | None = None):
         """tools_inside: the plot commands and Restore on a row of their own, above the controls, at the right;
@@ -211,20 +224,33 @@ class LabView(QWidget):
         self.choices: dict[str, QButtonGroup] = {}
         self.checks: dict[str, QCheckBox] = {}
         self.action_buttons: dict[str, QPushButton] = {}
+        self.motion: str | None = None                              # "step" or "run" while frames play
+        self.frame_timer = QTimer(self, interval=lab.frame_ms)
+        self.frame_timer.timeout.connect(self.next_frame)
 
         controls = FlowLayout(16, 8)                                # wraps in a narrow window
         for control in lab.controls:
             controls.addWidget(self.control_widget(control))
+        self.lead = QLabel("", objectName="LabLead", wordWrap=True)      # wraps, never widens the page
+        self.lead.setTextFormat(Qt.RichText)
+        self.lead.hide()
+        if not lab.commands_below:
+            controls.addWidget(self.lead)
         self.tools = QWidget(objectName="LabTools")
         tools = QHBoxLayout(self.tools)
         tools.setContentsMargins(0, 0, 0, 0)
         tools.setSpacing(8)
+        self.extras = QWidget(objectName="LabTools")                # secondary commands beside the controls
+        extras = QHBoxLayout(self.extras)
+        extras.setContentsMargins(0, 0, 0, 0)
+        extras.setSpacing(4)
         for action in lab.actions:
-            button = QPushButton(action.label, objectName="PlotAction", checkable=action.toggle)
+            above = lab.commands_below and action.top
+            button = QPushButton(action.label, objectName="Quiet" if above else "PlotAction", checkable=action.toggle)
             button.setCursor(Qt.PointingHandCursor)
             button.setToolTip(rich_tooltip(action.tip))
             button.clicked.connect(lambda _checked=False, key=action.key: self.act(key))
-            tools.addWidget(button)
+            (extras if above else tools).addWidget(button)
             self.action_buttons[action.key] = button
         self.reset_button = QPushButton(get_text("lab.reset"), objectName="Quiet")
         self.reset_button.setIcon(style.icon("reset", style.THEME.muted))
@@ -232,7 +258,10 @@ class LabView(QWidget):
         self.reset_button.setCursor(Qt.PointingHandCursor)
         self.reset_button.setToolTip(get_text("lab.reset_tip"))
         self.reset_button.clicked.connect(self.reset)
-        tools.addWidget(self.reset_button)
+        if lab.restore:
+            tools.addWidget(self.reset_button)
+        else:
+            self.reset_button.hide()
 
         self.plot = PlotCanvas()
         self.plot.setMinimumHeight(lab.height)
@@ -276,6 +305,28 @@ class LabView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
+        if lab.commands_below:                                      # controls and extras above, commands under the figure
+            top = QHBoxLayout()
+            top.setSpacing(12)
+            top.addLayout(controls)
+            top.addStretch(1)
+            top.addWidget(self.extras, 0, Qt.AlignTop)
+            layout.addLayout(top)
+            layout.addWidget(self.lead)                             # its own line: wraps in a narrow window
+            layout.addWidget(self.plot, 1)
+            strip.insertStretch(1, 1)                               # metrics at the left, the commands at the right
+            strip.removeWidget(self.note_icon)
+            strip.removeWidget(self.note)
+            strip.addWidget(self.tools, 0, Qt.AlignVCenter)
+            layout.addWidget(self.strip)
+            note_row = QHBoxLayout()
+            note_row.setSpacing(10)
+            note_row.addWidget(self.note_icon, 0, Qt.AlignTop)
+            note_row.addWidget(self.note, 1)
+            layout.addLayout(note_row)
+            layout.addWidget(self.caption)
+            self.refresh()
+            return
         if tools_inside and lab.tools_row:
             top = QHBoxLayout()
             top.addStretch(1)
@@ -363,6 +414,7 @@ class LabView(QWidget):
     def choose(self, key: str, value) -> None:
         if self.settings.get(key) == value:
             return
+        self.halt()
         old = self.settings.get(key)
         self.settings = self.lab.adjust(dict(self.settings) | {key: value}, key, old)
         self.refresh()
@@ -398,14 +450,77 @@ class LabView(QWidget):
 
     def reset(self) -> None:
         """The lab's initial state."""
+        self.halt()
         self.settings = self.lab.settings()
         self.sync_widgets()
         self.refresh()
 
     def act(self, key: str) -> None:
-        if self.state is not None:
+        if self.state is None:
+            return
+        page = self.lab.link(key, self.state)
+        if page:
+            self.halt()
+            self.page_requested.emit(page)
+            return
+        motion = next((a.motion for a in self.lab.actions if a.key == key), "")
+        if motion == "run" and self.motion == "run":                # Pause
+            self.halt()
+            self.refresh()
+        elif motion == "step" and self.motion is not None and not self.lab.at_rest(self.settings):
+            self.halt()                                             # impatient: the step under way, whole
+            self.finish_step()
+        elif motion:
+            self.halt()
+            self.play(motion)
+        else:
+            self.halt()
             self.settings = self.lab.act(key, self.state, dict(self.settings))
             self.refresh()
+
+    # ------------------------------------------------------------------ frames
+    def play(self, motion: str) -> None:
+        """One step's frames ("step") or every frame to the end ("run"); with animations off, whole steps at once."""
+        if motion == "step" and not style.motion_allowed():
+            self.finish_step()
+            return
+        self.motion = motion
+        self.next_frame()
+        if self.motion is not None:
+            self.frame_timer.start()
+
+    def next_frame(self) -> None:
+        if not style.motion_allowed():
+            self.finish_step()
+            if self.lab.advance(self.state, self.settings) is None:
+                self.halt()
+                self.refresh()
+            return
+        settings = self.lab.advance(self.state, self.settings)
+        if settings is None:
+            self.halt()
+            self.refresh()
+            return
+        self.settings = settings
+        if self.motion == "step" and self.lab.at_rest(settings):
+            self.halt()
+        self.refresh()
+
+    def finish_step(self) -> None:
+        """Every frame left of the step under way (or of the next one), shown at once."""
+        for _frame in range(64):
+            settings = self.lab.advance(self.state, self.settings)
+            if settings is None:
+                break
+            self.settings = settings
+            self.state = self.lab.state(settings)
+            if self.lab.at_rest(settings):
+                break
+        self.refresh()
+
+    def halt(self) -> None:
+        self.frame_timer.stop()
+        self.motion = None
 
     def snapshot(self) -> dict:
         return {"settings": dict(self.settings)}
@@ -419,6 +534,9 @@ class LabView(QWidget):
             self.note.setText(get_text("explorer.cannot", error=error))
             return
         self.hovered = None
+        lead = self.lab.lead(self.state)
+        self.lead.setText(minus(lead))
+        self.lead.setVisible(bool(lead))
         for control in self.lab.controls:
             self.groups[control.key].setVisible(self.lab.shown(control, self.settings))
         for key, label in self.shown.items():
@@ -444,10 +562,14 @@ class LabView(QWidget):
         repolish(self.alert)
         self.alert.setVisible(bool(alert or notice))
         self.place_alert()
-        for key, button in self.action_buttons.items():
-            button.setEnabled(self.lab.enabled(key, self.state))
+        for action in self.lab.actions:
+            button = self.action_buttons[action.key]
+            button.setVisible(self.lab.offered(action.key, self.settings))
+            button.setEnabled(self.lab.enabled(action.key, self.state) or (action.motion == "run" and self.motion == "run"))
+            if action.playing_label:
+                button.setText(action.playing_label if self.motion == "run" else action.label)
             if button.isCheckable():
-                button.setChecked(bool(self.settings.get(key)))
+                button.setChecked(bool(self.settings.get(action.key)))
         self.show_table()
         self.redraw()
 
@@ -498,6 +620,7 @@ class LabView(QWidget):
                 return
             settings = self.lab.drag(self.plot.figure, self.state, self.handle, event, dict(self.settings))
             if settings is not None:
+                self.halt()
                 self.settings = settings
                 self.sync_widgets()
                 self.refresh()
@@ -510,15 +633,23 @@ class LabView(QWidget):
         if self.state is None or event.inaxes is None:
             return
         self.handle = self.lab.grab(self.plot.figure, self.state, event)
+        if self.handle is not None and self.lab.grabbable(self.hovered):
+            self.plot.canvas.setCursor(Qt.ClosedHandCursor)
         if self.handle is not None:
             self.on_move(event)
 
     def on_release(self, _event) -> None:
+        if self.handle is not None and self.lab.grabbable(self.hovered):
+            self.plot.canvas.setCursor(Qt.OpenHandCursor)
         self.handle = None
 
     def set_hovered(self, hovered) -> None:
         if hovered != self.hovered:
             self.hovered = hovered
+            if self.lab.grabbable(hovered):
+                self.plot.canvas.setCursor(Qt.OpenHandCursor)
+            else:
+                self.plot.canvas.unsetCursor()
             self.show_table()
             self.redraw()
 
@@ -526,6 +657,7 @@ class LabView(QWidget):
         if watched is self.plot.canvas and event.type() == event.Type.KeyPress and event.key() in KEYS:
             settings = self.lab.press(KEYS[event.key()], self.state, dict(self.settings)) if self.state is not None else None
             if settings is not None:
+                self.halt()
                 self.settings = settings
                 self.sync_widgets()
                 self.refresh()

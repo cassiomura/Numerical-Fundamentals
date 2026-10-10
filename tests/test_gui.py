@@ -547,29 +547,50 @@ def test_the_roots_chapter_has_two_fundamentals_and_its_fea_page(window):
     window.page_view.fea_link.click()
     assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"roots.truss"}
 
-def test_the_root_lab_steps_and_keeps_its_progress(window):
+def test_the_root_lab_plays_steps_and_keeps_its_progress(window):
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QKeyEvent
     from PySide6.QtWidgets import QApplication
+
+    from numerical_fundamentals.gui import style
     window.select_chapter(2)
     view = window.page_view.labs["roots.overview"]
-    assert view.state.k == 1 and view.state.x0 == 2.0 and [b.text() for b in view.shortcuts["x0"]] == ["0", "0.8", "2", "3"]
+    assert (view.state.method, view.state.x0, view.state.k) == ("newton", 3.0, 0)
+    assert view.lead.text() == "The tangent points to the next guess." and not view.reset_button.isVisibleTo(window)
+    assert not view.action_buttons["restart"].isEnabled() and view.action_buttons["compare"].isVisibleTo(window)
+    view.frame_timer.setInterval(1)
+
+    def played() -> None:
+        for _ in range(5000):
+            if view.motion is None:
+                return
+            QApplication.processEvents()
     view.action_buttons["next"].click()
-    view.action_buttons["next"].click()
-    assert view.state.k == 3 and view.table.text().count("<tr") == 5               # heading and k = 0 ... 3
-    view.action_buttons["end"].click()
-    assert view.state.k == 10 and not view.action_buttons["next"].isEnabled()        # the fixed point needs 10, Newton 3
+    played()
+    assert (view.state.k, view.state.phase) == (1, 0)                                # one iteration, its stages played
+    view.action_buttons["play"].click()
+    if style.motion_allowed():
+        assert view.motion == "run" and view.action_buttons["play"].text() == "Pause"
+        view.action_buttons["play"].click()                                          # Pause
+        assert view.motion is None and view.action_buttons["play"].text() == "Animate"
+        view.action_buttons["play"].click()
+    played()
+    assert view.state.ended and view.state.k == 5 and not view.action_buttons["next"].isEnabled()
     QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Left, Qt.NoModifier))
-    assert view.state.k == 9
-    view.shortcuts["x0"][0].click()                                                  # x0 = 0
-    assert view.state.x0 == 0.0
-    window.topic_list.select("newton")
+    assert view.state.k == 4
+    view.choices["method"].button(0).click()                                         # Fixed point: its own progress
+    assert (view.state.method, view.state.k, view.state.x0) == ("fixed", 0, 3.0)
+    assert view.lead.text() == "Use the result as the new input."
+    view.action_buttons["why"].click()
+    assert window.page_view.page.name == "fixed_point"
     window.topic_list.select("overview")
     view = window.page_view.labs["roots.overview"]
-    assert (view.state.x0, view.state.k) == (0.0, 9)                                 # function, start and progress kept
+    assert (view.state.method, view.state.x0, view.settings["k_newton"]) == ("fixed", 3.0, 4)    # progress kept
+    view.action_buttons["compare"].click()
+    assert view.state.compare and not view.action_buttons["next"].isVisibleTo(window)
     window.change_language("pt_BR")
     view = window.page_view.labs["roots.overview"]
-    assert (view.state.x0, view.state.k) == (0.0, 9) and view.action_buttons["next"].text() == "Próxima iteração"
-    view.reset()
-    assert (view.state.x0, view.state.k) == (2.0, 1)
+    assert view.state.compare and view.action_buttons["compare"].text() == "Comparar métodos"
+    view.action_buttons["compare"].click()
+    assert view.action_buttons["next"].text() == "Próximo passo" and view.lead.text() == "Use o resultado como nova entrada."
 

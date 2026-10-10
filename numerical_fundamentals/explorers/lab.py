@@ -8,10 +8,15 @@ The laboratory of a redesigned chapter (master directive, sections 4 and 5), wit
 experiment of a chapter's Overview, and the smaller experiments of its fundamentals and "FEA application" pages. The
 window shows every Lab with one widget (gui/lab_views.LabView):
 
-    controls (few)                         [Fit to the curve]  [Restore]
+    controls (few)   lead sentence         [Fit to the curve]  [Restore]
     figure (mouse, drag, keyboard)                                  [alert]
     results strip: metric | metric | metric        note
     table (optional): the numbers behind the figure, the row under the mouse highlighted (or beside the figure)
+
+A lab may instead put its commands under the figure, beside the strip (commands_below), keep a few secondary commands
+beside the controls (Action.top), and play frames: a command with motion "step" plays the frames of one step, one with
+motion "run" plays them to the end and reads Pause while it plays (advance gives the next frame, at_rest says when a
+step is complete). Frames show stages of a computed construction, never values nobody computed.
 
 A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
 only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
@@ -57,6 +62,9 @@ class Action:
     label: str
     tip: str = ""
     toggle: bool = False
+    motion: str = ""                       # "step": plays one step's frames; "run": plays every frame to the end
+    playing_label: str = ""                # a "run" command's label while the frames play (Pause)
+    top: bool = False                      # a secondary command beside the controls when the commands are below
 
 class Lab:
     """The base of every laboratory; subclasses set the fields and override the methods they need."""
@@ -65,6 +73,9 @@ class Lab:
     height: int = 380                      # pixels: the least height of the figure
     tools_row: bool = False                # the plot commands and Restore on a row of their own (wide controls)
     table_beside: bool = False             # the table to the right of the figure (a short history), not under the strip
+    commands_below: bool = False           # the commands under the figure, beside the strip (Action.top ones stay above)
+    restore: bool = True                   # the Restore command (a lab may offer its own, e.g. Restart)
+    frame_ms: int = 600                    # milliseconds between two frames of a motion
     data: dict = {}                        # settings that are not controls (dragged values, the scale, ...)
 
     def height_for(self, width: int) -> int:
@@ -96,6 +107,10 @@ class Lab:
         """What a mouse press takes hold of (a point or a handle to drag), or None."""
         return None
 
+    def grabbable(self, hovered) -> bool:
+        """Whether what is under the mouse can be dragged (the pointer then becomes a hand)."""
+        return False
+
     def drag(self, figure, state, handle, event, settings: dict) -> dict | None:
         """The settings after moving what was grabbed to the mouse, or None to keep them."""
         return None
@@ -112,6 +127,26 @@ class Lab:
 
     def enabled(self, key: str, state) -> bool:
         return True
+
+    def offered(self, key: str, settings: dict) -> bool:
+        """Whether the command `key` is shown for these settings."""
+        return True
+
+    def link(self, key: str, state) -> str:
+        """The page the command `key` opens (a fundamentals page), or "" for a command that changes the settings."""
+        return ""
+
+    def advance(self, state, settings: dict) -> dict | None:
+        """The settings one frame later, or None when there is nothing more to show."""
+        return None
+
+    def at_rest(self, settings: dict) -> bool:
+        """True between steps: every frame of the last step shown."""
+        return True
+
+    def lead(self, state) -> str:
+        """One short sentence beside the controls: what the chosen method does."""
+        return ""
 
     def metrics(self, state) -> list[Metric]:
         return []

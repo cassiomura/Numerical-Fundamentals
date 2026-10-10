@@ -49,7 +49,7 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 | App | Chapter | Folder / core / explorer | Fundamentals in the directive (§8) | Current topics (before the redesign) |
 |---|---|---|---|---|
 | 1 | Linear systems | `ch3_linear_systems` / `linear_systems` | LU with pivoting, Cholesky, conditioning | same three |
-| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branch `chapter-2-roots`): root lab (fixed point φ₁ and Newton stepped side by side, same test) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
+| 2 | Roots of equations | `ch2_roots` / `roots` | fixed point, Newton | REDESIGNED (2026-10-09, branches `chapter-2-roots`, `chapter-2-root-lab`): root lab (one method at a time, Newton first; x₀ dragged; a step played in three stages, Animate/Pause, the window narrowing by tens; Compare methods and Why does it work? as secondary accesses) + 2 fundamentals pages (Newton for systems inside Newton) + FEA page (two-bar truss, updated or frozen tangent); no Compare |
 | 3 | Least squares | `ch4_least_squares` / `least_squares` | fitting points, approximating functions and projection, orthogonal bases | same three |
 | 4 | Interpolation | `ch5_interpolation` / `interpolation` | polynomial interpolation, error and reliability, Hermite | REDESIGNED (2026-10-08, branch `chapter-4-interpolation`): Overview lab + 3 fundamentals pages + FEA page; no Compare |
 | 5 | Numerical integration | `ch6_integration` / `integration` | trapezoids and Simpson, Gauss-Legendre (Legendre theory inside it) | REDESIGNED (2026-10-09, branch `chapter-5-integration`): quadrature lab (one plot, the rule chosen; the 3 errors at the same m in the strip) + 2 fundamentals pages (Legendre inside Gauss) + FEA page (Q4 element, reduced integration); no Compare |
@@ -116,6 +116,14 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     the strip); shortcut values labelled with `:g` (2, not 2.0); `OverviewView.fit_first_screen` discounts the figure's
     own size from the card's least height (matplotlib's size hint is the figure's current size, which kept the card
     from shrinking: the cards now reach the first screen at 1440 × 900 for chapters 2 and 4).
+    Then, for the one-method root lab: `Lab.commands_below` (the commands under the figure, beside the strip; the note
+    on its own line), `Action.top` (secondary commands beside the controls), `Lab.lead` (one sentence on its own line
+    under the controls), frames (`Action.motion` "step" plays one step's frames, "run" plays to the end and reads its
+    `playing_label`; `Lab.advance`, `Lab.at_rest`, `Lab.frame_ms`; `LabView` plays them with a QTimer, stops them on any
+    other change and shows a step whole when Windows animations are off), `Lab.link` (a command that opens a page:
+    `LabView.page_requested`, connected by the page views), `Lab.offered` (commands shown per mode), `Lab.grabbable`
+    (hand pointer), `Lab.restore` (hide Restore). An Overview may leave `lab_title`/`lab_question` empty (no title row),
+    and `OverviewView` fits the card again when its lab's layout changes (a mode that adds lines).
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).
@@ -128,7 +136,8 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
     Segoe UI. Apple-style pass (skill apple-design, approved 2026-10-08): `lab_views.Segmented` (a track, the chosen
     segment a pill that slides from where it is, `style.motion_allowed()` honours Windows' "Show animations"), pressed
     states on the press, `Lab.notice` for a neutral remark in the figure's corner, drags keep the grab offset (`grip`).
-    No animation of computed curves: intermediate frames would be curves nobody computed (directive §11).
+    No animation of computed curves: intermediate frames would be curves nobody computed (directive §11). Frames
+    that reveal the stages of one computed construction (a tangent, then its crossing) are fine: every frame is exact.
 
 ## Rules
 - No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference: directive §10). NumPy/SciPy routines appear only in `tests/` and in `library.py`, the industrial comparison: each case solved again by the NumPy/SciPy routine doing the same job (SAME: must agree to rounding; REFERENCE: the difference is our method's own error), tested for every case; SciPy is optional at run time. Never form an explicit inverse to solve a system.

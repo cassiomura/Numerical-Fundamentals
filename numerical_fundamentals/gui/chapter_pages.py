@@ -101,7 +101,7 @@ class Card:
 class Overview:
     lead: str                          # one or two sentences of purpose, under the title
     lab: str                           # the key of the dominant laboratory
-    lab_title: str
+    lab_title: str                     # "" when the laboratory needs no title (its own controls say what it is)
     lab_question: str
     cards: tuple[Card, ...]
     fea: str                           # the line that leads to the FEA page
@@ -141,7 +141,8 @@ def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
     overview = design.overview
     base = f"page.{n}.overview"
     for name in ("lead", "lab_title", "lab_question", "fea"):
-        add(f"{base}.{name}", getattr(overview, name))
+        if getattr(overview, name):
+            add(f"{base}.{name}", getattr(overview, name))
     for card in overview.cards:
         add(f"{base}.card.{card.page}.title", card.title)
         add(f"{base}.card.{card.page}.text", card.text)
