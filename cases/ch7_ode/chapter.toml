@@ -2,20 +2,14 @@ title = "Ordinary differential equations"
 
 [[topics]]
 name = "euler"
-title = "Euler's method"
-principle = "Follow the slope for one step: y_{n+1} = y_n + h F(t_n, y_n), the Taylor series cut after y′. Each step started on the solution misses it by about h², and the (t_F − t₀)/h steps add up to a global error of order h. From the second step on the slope is taken at the numerical state, not on the exact solution."
 example = "Euler_decay"
 
 [[topics]]
 name = "runge_kutta"
-title = "Runge-Kutta methods"
-principle = "Several slopes inside the step, each at a state predicted with the ones before it, weighted to match the Taylor series without derivatives of F: Heun (order 2) averages the slopes at the start and at the predicted end; the classical method (order 4) uses four. A higher-order equation, such as M ü + K u = F(t), is a first-order system in (u, u̇)."
 example = "Runge_Kutta4_decay"
 variants = ["Heun_decay"]
 
 [[topics]]
 name = "stability"
-title = "Accuracy and stability"
-principle = "On y′ = λy each step multiplies the solution by the amplification factor R(hλ) of the method. Stability asks |R| ≤ 1; accuracy asks how close R is to e^(hλ). They are different questions: a bounded trajectory can be far from the solution, and a step too large creates growth or oscillation that the solution does not have. Euler amplifies every undamped oscillation."
 example = "Oscillator_runge_kutta4"
 variants = ["Oscillator_euler"]

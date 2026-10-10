@@ -12,21 +12,20 @@ import pytest
 from numerical_fundamentals import i18n
 from numerical_fundamentals.cases import CHAPTERS
 from numerical_fundamentals.gui.localize import collect_keys
-from numerical_fundamentals.illustrations import ILLUSTRATIONS
 
 from conftest import TRANSLATED_CHAPTERS
 PACKAGE = Path(i18n.__file__).resolve().parents[1]
 
 def test_the_language_starts_in_english_and_falls_back():
     assert i18n.current_language() == "en"
-    assert i18n.get_text("topic.run") == "Run"
+    assert i18n.get_text("app.language") == "Language"
     assert i18n.get_text("no.such.key") == "[no.such.key]"
     assert i18n.get_text("no.such.key", "the default") == "the default"
-    assert i18n.get_text("page.compare_title", title="Linear systems") == "Compare: Linear systems"
+    assert i18n.get_text("chapter.heading", label="1", title="Linear systems") == "Chapter 1: Linear systems"
     i18n.set_language("pt_BR")
-    assert i18n.get_text("topic.run") == "Executar"
-    assert i18n.get_text("topic.3.cholesky.principle", "x").startswith("Para uma matriz real")   # a content key, translated
-    assert i18n.get_text("core.9.none.goal", "the English default") == "the English default"   # untranslated: its default
+    assert i18n.get_text("app.language") == "Idioma"
+    assert i18n.get_text("page.3.overview.lead", "x") != "x"                   # a content key, translated
+    assert i18n.get_text("page.9.none.lead", "the English default") == "the English default"   # untranslated: its default
     with pytest.raises(ValueError):
         i18n.set_language("fr")
 
@@ -52,7 +51,6 @@ def test_no_text_of_the_catalogs_is_left_without_a_use():
     for chapter in TRANSLATED_CHAPTERS:
         allowed |= set(collect_keys(chapter)) | set(collect_keys(chapter, required=False))
     allowed |= {f"chapter.{n}.title" for n in CHAPTERS}
-    allowed |= {f"illustration.{topic}.{part}" for topic in ILLUSTRATIONS for part in ("title", "caption")}
     assert sorted(set(i18n.catalog("pt_BR")) - allowed) == []
 
 def test_every_chapter_has_its_title_in_portuguese():
@@ -93,7 +91,7 @@ def literal_texts(path: Path) -> list[tuple[int, str]]:
                 found.append((node.lineno, argument.value))
     return found
 
-@pytest.mark.parametrize("name", ["main_window.py", "widgets.py", "explorer_views.py"])
+@pytest.mark.parametrize("name", ["main_window.py", "widgets.py", "page_views.py", "lab_views.py"])
 def test_the_widgets_hold_no_text_of_their_own(name):
     assert literal_texts(PACKAGE / "gui" / name) == []
 
@@ -117,5 +115,4 @@ def test_every_key_the_code_asks_for_exists():
     english = set(i18n.catalog("en"))
     literal, prefixes = keys_asked_for()
     assert sorted(key for key, has_default in literal if key not in english and not has_default) == []
-    assert sorted(p for p in prefixes if not any(k.startswith(p) for k in english) and not p.startswith(("core.", "case.", "topic.",
-           "theory.", "equation.", "code.", "method.", "illustration.", "compare.", "stop.", "chapter."))) == []
+    assert sorted(p for p in prefixes if not any(k.startswith(p) for k in english) and not p.startswith(("code.", "chapter.", "page.", "card."))) == []

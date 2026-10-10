@@ -2,19 +2,13 @@ title = "Least squares"
 
 [[topics]]
 name = "discrete"
-title = "Fitting points"
-principle = "Among the functions g = c₀φ₀ + … + cₙφₙ, the best fit to a table minimizes the sum of the squared residuals rᵢ = yᵢ − g(xᵢ). The family only has to be linear in the coefficients, not in x (a x + b cos x is allowed). At the minimum the residual is orthogonal to every φⱼ, which gives the normal system BᵀB c = Bᵀy."
 example = "Regression_line"
 variants = ["Oscilloscope_signal"]
 
 [[topics]]
 name = "continuous"
-title = "Approximating functions"
-principle = "The same minimum with an integral as the inner product, ⟨u, v⟩ = ∫ u v dx: g is the orthogonal projection of f onto the space spanned by the φⱼ, and the error f − g is orthogonal to that space."
 example = "Continuous_line_exp"
 
 [[topics]]
 name = "orthogonal_basis"
-title = "Orthogonal bases"
-principle = "The Gram matrix G_ij = ⟨φᵢ, φⱼ⟩ couples the coefficients through its cross terms. With an orthogonal basis it is diagonal: cᵢ = ⟨f, φᵢ⟩/⟨φᵢ, φᵢ⟩, each coefficient on its own, and adding an orthogonal function keeps the coefficients already computed."
 example = "Legendre_sin"

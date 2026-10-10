@@ -4,21 +4,14 @@
 #                            Title: explorers
 # ==============================================================================
 """
-The interactive views, without Qt (the window adds the controls and the mouse). Two kinds:
-
-- EXPLORATIONS: one Exploration per topic of a chapter not yet redesigned, built from the example open
-  (gui/explorer_views.py); a topic's variants share its view when they share its method.
-- LABS: the laboratories of a redesigned chapter (explorers/lab.py, gui/lab_views.py), by key
-  "<chapter folder's subject>.<name>": the Overview's lab and the experiments of its fundamentals and FEA pages.
+The interactive views, without Qt (the window adds the controls and the mouse): LABS, the laboratories of the
+chapters (explorers/lab.py, gui/lab_views.py), by key "<chapter's subject>.<name>": the Overview's lab and the
+experiments of its fundamentals and FEA pages.
 """
-from numerical_fundamentals.cases import Case
 from numerical_fundamentals.explorers import (integration, integration_fea, interpolation, interpolation_fea, least_squares,
                                                least_squares_fea, least_squares_pages, linear_systems, linear_systems_fea,
                                                linear_systems_pages, ode, ode_fea, ode_pages, roots, roots_fea)
-from numerical_fundamentals.explorers.base import Exploration
 from numerical_fundamentals.explorers.lab import Lab
-
-EXPLORATIONS: dict = {}                    # every chapter is redesigned: none is left
 
 LABS = {
     "linear.overview": linear_systems.SystemsLab,
@@ -61,8 +54,3 @@ LABS = {
 def lab_for(key: str) -> Lab:
     """A new laboratory (its texts in the language chosen)."""
     return LABS[key]()
-
-def exploration_for(topic: str, case: Case) -> Exploration | None:
-    """The interactive view of a topic's example, or None when the topic has none yet."""
-    build = EXPLORATIONS.get(topic)
-    return build(case) if build is not None else None

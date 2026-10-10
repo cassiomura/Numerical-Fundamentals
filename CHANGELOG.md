@@ -273,6 +273,15 @@ All notable changes to this project are documented here. The format follows
 - Every chapter is now redesigned: the window tests of the older page kind show chapter 6 that way through a fixture.
 
 ### Removed
+- The older page kind, which no chapter reached any more: the topic page (the method with its numbered equations, an
+  example and Run, its figure, the book's table, the result with its agreeing digits and the comparison with the
+  library), the theory panel and the note panel, the Overview card and the still pictures, the Compare tabs and the
+  generic interactive view (`gui/explorer_views`, `explorers.base.Exploration`, `figures`, `illustrations`,
+  `gui/equations`, `gui/theory`, `gui/summaries`, `gui/core`, `analysis.compare_chapter`). The window now shows only
+  the Overview, the fundamentals and the FEA page of each chapter, with the code of a page in the Details panel
+  (`code_notes.TOPIC_CODE`; the per-method `METHOD_CODE` is gone). A topic in `chapter.toml` is its name, its example
+  case and its variants: the titles and principles it carried were shown only by the older page. The texts of the
+  interface and of the content that only it used left the catalogs, and so did the icons of the result badges.
 - For chapter 1 (Linear systems): its Compare page (the book's count for Cramer's rule stays in
   `records/linear_systems.cramer_operations`, still checked against Table 1.1), its old Overview card, its three
   pictures and explorers, and `linear_systems.inverse` and `infinity_norm`.

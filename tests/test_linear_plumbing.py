@@ -8,7 +8,6 @@ from pathlib import Path
 
 from numerical_fundamentals.analysis import check_answer_key
 from numerical_fundamentals.cases import AnswerKey, build_problem, read_case
-from numerical_fundamentals.gui.summaries import format_number
 from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem
 from numerical_fundamentals.results import (Column, HypothesisCheck, IterationTable, MethodResult, StopReason)
 
@@ -51,10 +50,6 @@ def test_informative_checks_do_not_fail_a_method():
     result = MethodResult("m", None, IterationTable("t", (), ()), StopReason.PRECISION_REACHED, hypotheses=(sufficient,))
     assert not result.failed
     assert StopReason.SINGULAR.failure and "det" in StopReason.SINGULAR.text
-
-def test_format_number_of_vectors_and_matrices():
-    assert format_number((F("0.69"), F("-0.46"))) == "(0.69, -0.46)"
-    assert format_number(((F(1), F(0)), (F(0), F(1)))) == "((1, 0), (0, 1))"
 
 def test_nonlinear_system_vectors_must_match_the_variables():
     import pytest

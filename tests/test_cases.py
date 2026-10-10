@@ -98,14 +98,8 @@ TOPICS = '''
 title = "Roots"
 [[topics]]
 name = "newton"
-title = "Newton"
-principle = "The root of the tangent."
 example = "Case_A"
-[[topics]]
-name = "later"
-title = "Later"
-principle = "Not yet."
-status = "planned"
+variants = []
 '''
 
 def test_topics_name_the_cases_of_their_chapter(tmp_path):
@@ -114,12 +108,15 @@ def test_topics_name_the_cases_of_their_chapter(tmp_path):
     (folder / "Case_A" / "case.toml").write_text(GOOD, encoding="utf-8")
     (folder / "chapter.toml").write_text(TOPICS, encoding="utf-8")
     topics = load_topics(2, root=tmp_path)
-    assert [(t.name, t.example, t.planned) for t in topics] == [("newton", "Case_A", False), ("later", None, True)]
+    assert [(t.name, t.example, t.variants) for t in topics] == [("newton", "Case_A", ())]
     (folder / "chapter.toml").write_text(TOPICS.replace('example = "Case_A"', 'example = "Case_B"'), encoding="utf-8")
     with pytest.raises(CaseError, match="Case_B"):
         load_topics(2, root=tmp_path)
     (folder / "chapter.toml").write_text(TOPICS.replace('example = "Case_A"\n', ""), encoding="utf-8")
-    with pytest.raises(CaseError, match="needs an example"):
+    with pytest.raises(CaseError, match="example"):
+        load_topics(2, root=tmp_path)
+    (folder / "chapter.toml").write_text(TOPICS.replace('variants = []', 'title = "Newton"'), encoding="utf-8")
+    with pytest.raises(CaseError, match="title"):                   # a key that names nothing is refused
         load_topics(2, root=tmp_path)
 
 def test_every_chapter_has_topics_and_every_case_belongs_to_one():
@@ -128,7 +125,7 @@ def test_every_chapter_has_topics_and_every_case_belongs_to_one():
         cases = load_cases(chapter)
         topics = load_topics(chapter, cases=cases)
         assert topics, f"chapter {chapter} has no topics"
-        shown = [name for t in topics for name in ((t.example,) if t.example else ()) + t.variants]
+        shown = [name for t in topics for name in (t.example, *t.variants)]
         assert sorted(shown) == sorted(c.name for c in cases), chapter
         assert len({t.name for t in topics}) == len(topics)
 

@@ -2,20 +2,14 @@ title = "Linear systems"
 
 [[topics]]
 name = "lu_factorization"
-title = "LU with pivoting"
-principle = "Elimination kept as factors: the multipliers form L, the triangular system is U and the row exchanges are recorded in P, so PA = LU. Partial pivoting takes the entry of largest absolute value in each active column as pivot. For a dense matrix the factorization takes about 2n³/3 operations once; each new right-hand side takes two triangular substitutions, about 2n²."
 example = "LU_permutation"
 variants = ["Gauss_partial_pivoting"]
 
 [[topics]]
 name = "cholesky"
-title = "Cholesky"
-principle = "For a real, symmetric, positive definite matrix one triangular factor is enough: A = LLᵀ, column by column, each diagonal entry a square root. No row exchange and, for a dense matrix, about n³/3 operations. A number that is not positive under a root means that the hypotheses were not confirmed, not necessarily that the matrix is singular."
 example = "Cholesky_second_difference"
 variants = ["Cholesky_free_ends"]
 
 [[topics]]
 name = "conditioning"
-title = "Conditioning"
-principle = "The condition number κ₂(A) = ‖A‖₂ ‖A⁻¹‖₂ = σ_max / σ_min bounds how much a relative change of b can grow in the solution, whatever the method; the amplification depends on the direction of the change. A small residual guarantees a small error only when κ₂ is moderate."
 example = "Hilbert_eight"

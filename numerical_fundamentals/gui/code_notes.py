@@ -4,11 +4,10 @@
 #                            Title: code_notes.py
 # ==============================================================================
 """
-The code of each method as the Code tab shows it: the readable cores that run, in
-the order they are read, and a short description of their parts. Each part is
-anchored to a piece of a line of the code, never to a line number, so the
-descriptions follow the code when it changes (a test checks every anchor). The
-code is shown without its docstrings: it has to explain itself. Plain data: no Qt.
+The code of each page as its "Python code" button shows it: the readable cores that run, in the order they are read,
+and a short description of their parts. Each part is anchored to a piece of a line of the code, never to a line
+number, so the descriptions follow the code when it changes (a test checks every anchor). The code is shown without
+its docstrings: it has to explain itself. Plain data: no Qt.
 """
 import ast
 import inspect
@@ -34,19 +33,6 @@ class MethodCode:
 def part(name: str, text: str, *anchors: str) -> CodePart:
     return CodePart(anchors, name, text)
 
-STOP = part("Stopping test", "Stop when two iterates are within the precision δ.", "<= precision")
-HISTORY = part("History", "Every iterate is kept: the book's table and the figure are built from them.", "iterates.append(")
-ELIMINATION = (
-    part("Augmented matrix", "[A | b]: the right-hand side rides along with the rows.", "M = np.column_stack([A, b])"),
-    part("Partial pivoting", "The pivot row has the largest |a_ik| of the column, so no multiplier exceeds 1 in size.",
-         'p = max(range(k, n), key=lambda i: abs(M[i, k]))'),
-    part("Zero pivot", "Only zeros on and below the diagonal: det(A) = 0, no unique solution.", "raise SingularMatrixError(f\"no pivot in column {k"),
-    part("Row exchange", "Rows k and p change places.", "M[[k, p]] = M[[p, k]]"),
-    part("Elimination", "Row i loses m_ik times the pivot row: the solution does not change.",
-         "m = M[i, k] / M[k, k]", "M[i, k:] = M[i, k:] - m * M[k, k:]"),
-    part("Multiplier kept", "m_ik is stored where the zero appears: these are the entries of L.", "M[i, k] = m"),
-    part("Back substitution", "The triangular system from the last equation up.", "x[i] = (c[i] - sum(U[i, j] * x[j]"),
-)
 MARCH = part("March in time", "N equal steps. Each instant is t₀ + n (t_F − t₀)/N, not a sum of rounded steps; the stages of "
              "every step are kept.", "h = (tF - t0) / N", "t = t0 + (n + 1) * (tF - t0) / N", "solution.append((t, y))",
              "stages.append(evaluated)")
@@ -68,118 +54,7 @@ RK4_PARTS = (
     part("Weighted step", "Weights 1, 2, 2, 1: Simpson's rule when F does not depend on y.",
          "y_next = y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)"))
 
-METHOD_CODE = {
-    "fixed_point": MethodCode((roots.fixed_point,), (
-        part("Iteration", "Apply φ to the last iterate.", "x_new = phi(x)"),
-        part("Corollary 3.1", "With k = max|φ′| < 1 the error is at most k/(1 − k) times the last step.",
-             "error_bound = k / (1 - k) * abs(x_new - x)"),
-        part("Stopping test", "Stop when that bound reaches the precision δ.", "if error_bound <= precision"),
-        HISTORY,
-    )),
-    "newton": MethodCode((roots.newton,), (
-        part("Newton step", "The root of the tangent at x: the first-order Taylor expansion f(x) + f′(x)(x_new − x) = 0.",
-             "x_new = x - f(x) / df(x)"),
-        STOP, HISTORY,
-    )),
-    "secant": MethodCode((roots.secant,), (
-        part("Two starting points", "The secant needs two points and evaluates f once at each.", "f_old, fx = f(x0), f(x1)"),
-        part("Slope of the secant", "The divided difference takes the place of f′(x).", "slope = (fx - f_old) / (x - x_old)"),
-        part("Step", "The root of the secant line.", "x_new = x - fx / slope"),
-        part("One evaluation per step", "Only the new point needs f.", "x, fx = x_new, f(x_new)"),
-        STOP, HISTORY,
-    )),
-    "newton_system": MethodCode((roots.newton_system,), (
-        part("Linear system", "J(x) Δ = −F(x) solved by Gaussian elimination: the Jacobian in place of f′, never inverted.",
-             "delta = gaussian_elimination(J(x), -F(x))"),
-        part("Update", "x^(k+1) = x^(k) + Δ.", "x_new = x + delta"),
-        part("Stopping test", "Stop when no component moves more than δ.", "if max(abs(x_new - x)) <= precision"),
-        HISTORY,
-    )),
-    "gaussian_elimination": MethodCode((linear_systems.triangularize, linear_systems.back_substitution,
-                                        linear_systems.gaussian_elimination), ELIMINATION),
-    "lu_decomposition": MethodCode((linear_systems.lu_decomposition, linear_systems.forward_substitution,
-                                    linear_systems.back_substitution, linear_systems.lu_solve), (
-        part("Partial pivoting", "The largest |u_ik| of the column; the exchange is recorded in P and in the multipliers already in L.",
-             "p = max(range(k, n), key=lambda i: abs(U[i, k]))", "P[[k, p]] = P[[p, k]]", "L[[k, p], :k] = L[[p, k], :k]"),
-        part("Multipliers into L", "l_ik = u_ik / u_kk.", "L[i, k] = U[i, k] / U[k, k]"),
-        part("Elimination", "Row i of U loses l_ik times the pivot row.", "U[i, k + 1:] = U[i, k + 1:] - L[i, k] * U[k, k + 1:]"),
-        part("Forward substitution", "Ly = Pb, from the first equation down.", "y[i] = (b[i] - sum(L[i, j] * y[j]"),
-        part("Back substitution", "Ux = y, from the last equation up.", "x[i] = (c[i] - sum(U[i, j] * x[j]"),
-        part("Reuse", "A new right-hand side costs only the two triangular systems.", "y = forward_substitution(L, P @ b)"),
-    )),
-    "cholesky": MethodCode((linear_systems.cholesky, linear_systems.forward_substitution, linear_systems.back_substitution,
-                            linear_systems.cholesky_solve), (
-        part("Diagonal", "l_jj: the square root of what the earlier columns leave of a_jj; positive when A is positive definite.",
-             "L[j, j] = math.sqrt(A[j, j] - sum(L[j, k] ** 2 for k in range(j)))"),
-        part("Below the diagonal", "l_ij from a_ij and the columns already computed, divided by the new l_jj.",
-             "L[i, j] = (A[i, j] - sum(L[i, k] * L[j, k] for k in range(j))) / L[j, j]"),
-        part("Forward substitution", "Ly = b, from the first equation down.", "y[i] = (b[i] - sum(L[i, j] * y[j]"),
-        part("Back substitution", "Lᵀx = y, from the last equation up.", "x[i] = (c[i] - sum(U[i, j] * x[j]"),
-        part("Reuse", "L is computed once; each new b costs only the two triangular systems.", "y = forward_substitution(L, b)"),
-    )),
-    "vandermonde": MethodCode((interpolation.vandermonde, interpolation.horner), (
-        part("Size", "One unknown coefficient per condition: a value at each node, plus each given slope.",
-             "size = len(nodes) + sum(1 for s in given_slopes if s is not None)"),
-        part("Value row", "p(x_i) = a_0 + a_1 x_i + … + a_n x_i^n = y_i.", "X.append([x ** j for j in range(size)])"),
-        part("Slope row (Hermite)", "p′(x_i) = a_1 + 2 a_2 x_i + … = y′_i.", "X.append([j * x ** (j - 1) if j > 0 else 0.0"),
-        part("Solve", "The linear system Xa = y by Gaussian elimination.", "return gaussian_elimination(np.array(X), np.array(y))"),
-        part("Horner", "p(x) by nested multiplication: n products for degree n.", "p = p * x + coefficient"),
-    )),
-    "lagrange": MethodCode((interpolation.lagrange_basis, interpolation.lagrange), (
-        part("Basis polynomial", "L_i(x): a factor (x − x_j)/(x_i − x_j) for every other node, so L_i(x_j) = δ_ij.",
-             "L = L * (x - nodes[j]) / (nodes[i] - nodes[j])"),
-        part("Lagrange's form", "The values weight the basis: no system to solve.",
-             "return sum(values[i] * lagrange_basis(nodes, i, x) for i in range(len(nodes)))"),
-    )),
-    "trapezoidal": MethodCode((integration.trapezoidal,), (
-        part("Step", "h = (b − a)/n.", "h = (b - a) / n"),
-        part("Ends", "f(a) and f(b) count once.", "total = f(a) + f(b)"),
-        part("Inner points", "Every inner point belongs to two trapezoids: weight 2.", "total = total + 2 * f(a + i * h)"),
-        part("Rule", "h/2 times the weighted sum.", "return h / 2 * total"),
-    )),
-    "simpson": MethodCode((integration.simpson,), (
-        part("Ends", "f(a) and f(b) count once.", "total = f(a) + f(b)"),
-        part("Weights 4, 2, 4, …", "Odd points are midpoints of a parabola (4); even inner points join two parabolas (2).",
-             "weight = 4 if i % 2 == 1 else 2"),
-        part("Rule", "h/3 times the weighted sum.", "return h / 3 * total"),
-    )),
-    "legendre_roots": MethodCode((integration.legendre, integration.legendre_guess, roots.newton, integration.legendre_rule), (
-        part("Legendre recurrence", "k P_k = (2k − 1) z P_(k−1) − (k − 1) P_(k−2): P_n and P_n′ without coefficients.",
-             "previous, current = current, ((2 * k - 1)"),
-        part("Starting guess", "cos(π(i + 3/4)/(n + 1/2)) lies close to the i-th root.", "math.cos(math.pi * (i + 0.75) / (n + 0.5))"),
-        part("Newton's step (chapter 2)", "The root of the tangent: the method of chapter 2, unchanged.", "x_new = x - f(x) / df(x)"),
-        part("One root per guess", "Newton on P_n from each guess finds the n roots.",
-             "z = newton(P, dP, legendre_guess(n, i), precision, max_iterations)[-1]"),
-        part("Weight", "w_i = 2 / ((1 − z_i²) P_n′(z_i)²).", "weights.append(2 / ((1 - z * z) * dP(z) ** 2))"),
-    )),
-    "gauss_legendre": MethodCode((integration.legendre, integration.legendre_guess, integration.legendre_rule,
-                                  integration.gauss_points, integration.gauss_legendre), (
-        part("Legendre recurrence", "k P_k = (2k − 1) z P_(k−1) − (k − 1) P_(k−2).", "previous, current = current, ((2 * k - 1)"),
-        part("Starting guess", "Near the i-th root of P_n.", "math.cos(math.pi * (i + 0.75) / (n + 0.5))"),
-        part("Newton on P_n", "The points are the roots of P_n, found by Newton's method of chapter 2.",
-             "z = newton(P, dP, legendre_guess(n, i), precision, max_iterations)[-1]"),
-        part("Weight", "w_i = 2 / ((1 − z_i²) P_n′(z_i)²).", "weights.append(2 / ((1 - z * z) * dP(z) ** 2))"),
-        part("Change of variables", "x_i = (a + b)/2 + (b − a)/2 z_i moves [−1, 1] to [a, b].",
-             "xs = [(a + b) / 2 + (b - a) / 2 * z for z in points]"),
-        part("Weights on [a, b]", "dx = (b − a)/2 dz: W_i = (b − a)/2 w_i.", "Ws = [(b - a) / 2 * w for w in weights]"),
-        part("Rule", "Σ W_i f(x_i): n evaluations of f.", "total = total + W * f(x)"),
-    )),
-    "normal_equations": MethodCode((least_squares.discrete_inner_product, least_squares.continuous_inner_product,
-                                    least_squares.normal_equations), (
-        part("Discrete inner product", "A sum over the points of the table.", "return sum(u(x) * v(x) for x in points)"),
-        part("Continuous inner product", "An integral over [a, b], by Gauss-Legendre.", "return (b - a) / 2 * sum(w * u(x) * v(x)"),
-        part("Normal matrix", "G_lk = (g_l | g_k): symmetric.", "G = np.array([[inner_product(g_l, g_k)"),
-        part("Right-hand side", "c_l = (g_l | f).", "c = np.array([inner_product(g_l, f)"),
-        part("Cholesky", "G is symmetric positive definite: G = LLᵀ, then two triangular systems (chapter 1).",
-             "L = cholesky(G)", "return cholesky_solve(L, c)"),
-    )),
-    "euler": MethodCode((ode.euler_step, ode.march), EULER_PARTS),
-    "heun": MethodCode((ode.heun_step, ode.march), (
-        part("Slope at the start", "k₁ = F(t_n, y_n).", "k1 = F(t, y)"), *HEUN_PARTS, MARCH)),
-    "runge_kutta4": MethodCode((ode.runge_kutta4_step, ode.march), (*RK4_PARTS, MARCH)),
-}
-
-# A topic whose idea lives in other functions than its example's method
+# The readable cores of each page of the fundamentals, with their described parts
 TOPIC_CODE = {
     "lu_factorization": MethodCode((linear_systems.lu_decomposition, linear_systems.forward_substitution,
                                     linear_systems.back_substitution, linear_systems.lu_solve), (
@@ -329,9 +204,6 @@ TOPIC_CODE = {
              "y_next = newton(g, dg, y, precision)[-1]"),
     )),
 }
-
-def code_for(method: str, topic: str | None = None) -> MethodCode:
-    return TOPIC_CODE.get(topic) or METHOD_CODE[method]
 
 def without_docstring(function) -> str:
     """The source of a function with its docstring removed and its indentation undone."""

@@ -27,7 +27,7 @@ class CaseError(ValueError):
 
 @dataclass(frozen=True)
 class Chapter:
-    number: int                 # the chapter of the book: the folder's number and the key of CORE_CARDS
+    number: int                 # the chapter of the book: the folder's number and the key of CHAPTER_DESIGNS
     folder: str
     title: str
     label: str                  # what the chapter bar shows before the title
@@ -70,12 +70,10 @@ class Case:
 
 @dataclass(frozen=True)
 class Topic:
-    name: str
-    title: str
-    principle: str                       # the idea that governs the topic, in two to four sentences
-    example: str | None                  # case folder name of the main example (None while planned)
+    """A page of the chapter's fundamentals as the cases see it: the case that validates its idea and the others."""
+    name: str                            # the page's name (gui/chapter_pages.py) and the key of its code (code_notes.TOPIC_CODE)
+    example: str                         # case folder name of the main example
     variants: tuple[str, ...]            # other cases that show something new about the topic
-    planned: bool                        # announced (it is in the course syllabus) but not built yet
 
 METHOD_PROBLEMS = {"fixed_point": "root",
                    "newton": "root", "secant": "root", "newton_system": "nonlinear_system",
@@ -117,7 +115,7 @@ PROBLEM_KEYS = {"root": {"kind", "variable", "f", "df", "d2f", "phi", "dphi", "i
                 "ode": {"kind", "variables", "F", "interval", "y0", "exact", "eigenvalues"}}
 ANSWER_KEYS = {"columns", "rows", "value", "tolerance", "complete"}
 NOTE_KEYS = {"kind", "summary", "details"}
-TOPIC_KEYS = {"name", "title", "principle", "example", "variants", "status"}
+TOPIC_KEYS = {"name", "example", "variants"}
 
 def number(value) -> float:
     """A number from a case: a TOML number, or a text without variables such as "pi/4" or "sqrt(5)"."""
@@ -325,18 +323,12 @@ def load_topics(chapter: int, root: Path = CASES_DIR, cases: list[Case] | None =
     for index, table in enumerate(read_chapter(chapter, root).get("topics", []), start=1):
         try:
             _unknown(table, TOPIC_KEYS, f"topic {index}")
-            status = table.get("status", "built")
-            if status not in ("built", "planned"):
-                raise ValueError(f"topic {index}: status must be built or planned, not {status!r}")
-            planned = status == "planned"
-            example = table.get("example")
+            example = table["example"]
             variants = tuple(table.get("variants", ()))
-            if not planned and example is None:
-                raise ValueError(f"topic {table['name']}: a built topic needs an example")
-            missing = [name for name in ((example,) if example else ()) + variants if name not in names]
+            missing = [name for name in (example, *variants) if name not in names]
             if missing:
                 raise ValueError(f"topic {table['name']}: no case named {', '.join(missing)}")
-            topics.append(Topic(str(table["name"]), str(table["title"]), str(table["principle"]), example, variants, planned))
+            topics.append(Topic(str(table["name"]), str(example), variants))
         except KeyError as error:
             raise CaseError(f"{path}: topic {index}: missing key {error}") from None
         except ValueError as error:

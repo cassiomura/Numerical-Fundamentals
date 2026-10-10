@@ -7,12 +7,9 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from numerical_fundamentals.cases import CHAPTERS, load_topics
+from numerical_fundamentals.cases import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
-from numerical_fundamentals.gui.core import CORE_CARDS, CoreCard, CoreItem
-from numerical_fundamentals.results import Column, IterationTable
-
 
 pytestmark = pytest.mark.gui
 
@@ -28,42 +25,16 @@ def test_every_icon_renders(qt_app):
         assert not style.icon(name, style.THEME.text).isNull()
     assert not style.window_icon().isNull()
 
-def test_stepper_moves_and_emits(qt_app):
-    from numerical_fundamentals.gui.widgets import Stepper
-    stepper = Stepper()
-    seen = []
-    stepper.step_changed.connect(seen.append)
-    stepper.set_range(5)
-    assert stepper.step == 4 and seen == []
-    stepper.buttons["first"].click()
-    stepper.buttons["next"].click()
-    assert seen == [0, 1] and stepper.buttons["first"].isEnabled()
-
-def test_book_table_and_overview(qt_app):
-    from numerical_fundamentals.gui.widgets import BookTable, CoreView
-    table = BookTable()
-    table.set_table(IterationTable("t", (Column("i", "i"), Column("x", "x_i")), ((0, 2.5), (1, 2.25))))
-    table.highlight_row(1)
-    assert table.rowCount() == 2 and table.item(1, 1).text() == "2.25" and table.currentRow() == 1
-    view = CoreView()
-    topics = load_topics(7)                              # no chapter has an old card any more: one made here, of its topics
-    assert CORE_CARDS == {}
-    card = CoreCard(7, "Ordinary differential equations",
-                    tuple(CoreItem(t.name, t.title, "Why the topic exists.", (r"$y' = F(t, y)$",), "Its idea in plain words.")
-                          for t in topics), ("In a solver.",), ("Next.",))
-    view.show_card(card, "Chapter 6", {t.name: t.title for t in topics}, style.THEME.text, ())
-    assert view.column.layout().count() > 10
-
 def test_the_code_is_coloured_as_in_vs_code(qt_app):
     from PySide6.QtGui import QColor
-    from numerical_fundamentals.gui.code_notes import METHOD_CODE
+    from numerical_fundamentals.gui.code_notes import TOPIC_CODE
     from numerical_fundamentals.gui.widgets import DetailsPanel
     panel = DetailsPanel()
-    panel.show_code(METHOD_CODE["newton"], "Newton", style.CODE_COLORS["line"])
-    first = panel.source.document().firstBlock().layout().formats()        # def newton(...): def, newton, f, df, ...
-    colors = {panel.source.document().firstBlock().text()[f.start:f.start + f.length]: f.format.foreground().color()
-              for f in first}
-    assert colors["def"] == QColor(style.CODE_COLORS["keyword"]) and colors["newton"] == QColor(style.CODE_COLORS["function"])
+    panel.show_code(TOPIC_CODE["newton"], "Newton", style.CODE_COLORS["line"])
+    first = panel.source.document().firstBlock()                           # def <function>(...): def, the name, its parameters
+    colors = {first.text()[f.start:f.start + f.length]: f.format.foreground().color() for f in first.layout().formats()}
+    name = first.text().split("(")[0].removeprefix("def ")
+    assert colors["def"] == QColor(style.CODE_COLORS["keyword"]) and colors[name] == QColor(style.CODE_COLORS["function"])
 
 @pytest.fixture
 def window(qt_app, tmp_path):
@@ -73,17 +44,9 @@ def window(qt_app, tmp_path):
     yield w
     w.close()
 
-@pytest.fixture
-def old_window(window, monkeypatch):
-    """Every chapter is redesigned. The older page kind (a topic with its method, its equations, its example and Run) is
-    still in the window: here chapter 7 is shown that way, by taking it out of the registered designs."""
-    monkeypatch.delitem(CHAPTER_DESIGNS, 7)
-    return window
-
 def test_opens_on_the_overview_of_the_first_chapter(window):
-    from numerical_fundamentals.gui.main_window import PAGE_DESIGN
     from numerical_fundamentals.gui.page_views import OverviewView
-    assert window.chapter == 3 and window.stack.currentIndex() == PAGE_DESIGN        # Linear systems, chapter 1 of the story
+    assert window.chapter == 3                                                       # Linear systems, chapter 1 of the story
     assert isinstance(window.page_view, OverviewView) and "linear.overview" in window.page_view.labs
     assert list(window.chapter_actions) == [3, 2, 4, 5, 6, 7]
     assert window.chapter_actions[3].text().startswith("1  Linear systems")
@@ -91,98 +54,21 @@ def test_opens_on_the_overview_of_the_first_chapter(window):
 def test_every_chapter_is_redesigned(window):
     assert set(CHAPTER_DESIGNS) == set(CHAPTERS)
 
-def test_the_column_of_an_older_page_lists_overview_and_topics(old_window):
-    from numerical_fundamentals.gui.widgets import TopicList
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
-    keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
-    assert keys[1] == TopicList.OVERVIEW and TopicList.COMPARE not in keys and TopicList.FEA not in keys   # no chapter has a Compare
-    assert [k for k in keys if k not in (None, TopicList.OVERVIEW)] == [t.name for t in load_topics(7)]
-
-def test_every_example_of_an_older_page_opens_with_run(old_window):
-    """No topic has an interactive view of the old kind any more (they became laboratories): the example waits for Run,
-    which computes its table and its result."""
-    from numerical_fundamentals.gui.main_window import OUTPUT_RESULT, PAGE_TOPIC
-    window = old_window
+def test_the_code_of_a_page_opens_in_the_details_with_a_width_and_another_entry_closes_it(window, qt_app):
+    window.show()
     window.select_chapter(7)
-    for topic in window.topics:
-        window.topic_list.select(topic.name)
-        assert window.stack.currentIndex() == PAGE_TOPIC and window.topic is topic
-        for case in window.examples:
-            window.open_example(case)
-            assert window.explorer is None and not window.run_button.isHidden() and window.output.isHidden(), case.name
-            window.run()
-            assert window.output.currentIndex() == OUTPUT_RESULT and window.table.rowCount() > 1 and not window.note_badge.isHidden()
-
-def test_the_code_button_shows_the_core_that_runs(old_window):
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
     window.topic_list.select("euler")
-    window.code_button.click()
-    assert not window.details.isHidden() and window.details.kind == "code"
-    assert "y_next = y + h * k1" in window.details.source.toPlainText() and "def march" in window.details.source.toPlainText()
-    assert '"""' not in window.details.source.toPlainText()                    # the code explains itself: no docstring
+    window.page_view.code_requested.emit("euler", "Euler's method")
+    qt_app.processEvents()
+    assert not window.details.isHidden() and window.splitter.sizes()[2] > 0
+    source = window.details.source.toPlainText()
+    assert "y_next = y + h * k1" in source and "def march" in source and '"""' not in source    # the code explains itself
     window.details.mark_part(window.details.parts[0])
     assert window.details.source.extraSelections()
-    window.select_chapter(3)                                                    # a redesigned page: its topic's own code
-    window.topic_list.select("conditioning")
-    window.show_page_code("conditioning", "Conditioning")
-    assert "def condition_number" in window.details.source.toPlainText() and "def singular_values" in window.details.source.toPlainText()
-
-def test_the_topic_page_of_an_older_chapter_shows_its_principle(old_window):
-    from PySide6.QtWidgets import QLabel
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
-    window.core_view.topic_requested.emit("runge_kutta")                         # the link of an Overview block
-    assert window.topic is not None and window.topic.name == "runge_kutta" and window.topic_picture is None
-    texts = [window.hero.itemAt(i).widget().text() for i in range(window.hero.count()) if isinstance(window.hero.itemAt(i).widget(), QLabel)]
-    assert any("Several slopes inside the step" in text for text in texts)
-
-def test_theory_and_note(old_window):
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
-    from numerical_fundamentals.gui.widgets import Illustration
-    window.topic_list.select("euler")
-    window.show_theory("euler")
-    assert not window.details.isHidden() and window.details.kind == "theory"
-    assert not window.details.findChildren(Illustration)       # the topic's picture already stands beside the equations
-    window.run()
-    window.show_note()
-    assert window.details.title.text() == "Verified"
-
-def test_the_details_panel_opens_with_a_width(old_window, qt_app):
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
-    window.show()
-    window.topic_list.select("euler")
-    window.show_theory("euler")
-    qt_app.processEvents()
-    assert window.splitter.sizes()[2] > 0
-
-def test_another_entry_closes_the_details(old_window):
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
-    window.topic_list.select("euler")
-    window.show_theory("euler")
+    window.show_page_code("conditioning", "Conditioning")                       # the code of a page of another chapter
+    assert "def condition_number" in window.details.source.toPlainText()
     window.topic_list.select("runge_kutta")
     assert window.details.isHidden()
-
-def test_a_bad_case_file_is_logged_not_fatal(qt_app, tmp_path):
-    from PySide6.QtCore import QSettings
-    from numerical_fundamentals.gui.main_window import MainWindow
-    bad = tmp_path / "cases" / "ch2_roots" / "Bad"
-    bad.mkdir(parents=True)
-    (bad / "case.toml").write_text("order = ", encoding="utf-8")
-    worse = tmp_path / "cases" / "ch2_roots" / "Worse"                       # a number that cannot be computed
-    worse.mkdir(parents=True)
-    worse_text = ("order = 2\ntitle = \"t\"\n[problem]\nkind = \"root\"\nf = \"x\"\ndf = \"1\"\nx0 = 1\nexact = \"1/0\"\n"
-                  "[method]\nname = \"newton\"\nprecision = 0.1\n[note]\nkind = \"verified\"\nsummary = \"s\"\n")
-    (worse / "case.toml").write_text(worse_text, encoding="utf-8")
-    (tmp_path / "cases" / "ch2_roots" / "chapter.toml").write_text('title = "t"\n[[topics]]\nname = "x"\n', encoding="utf-8")
-    w = MainWindow(settings=QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat), cases_root=tmp_path / "cases")
-    w.select_chapter(2)                                                      # the window opens on chapter 3, absent here
-    assert w.log_view.toPlainText().count("error") >= 3 and w.topics == []
-    w.close()
 
 def test_the_composite_lab_answers_the_shortcuts_the_mouse_and_the_keys(window):
     from matplotlib.backend_bases import MouseEvent
@@ -205,14 +91,6 @@ def test_the_composite_lab_answers_the_shortcuts_the_mouse_and_the_keys(window):
 
 
 # ------------------------------------------------------------------------------ the language
-def _visible_texts(window) -> list[str]:
-    """Every text on the page and in the column, the tooltips of the equations included."""
-    from PySide6.QtWidgets import QLabel, QToolButton
-    texts = [label.text() for label in window.findChildren(QLabel) if label.isVisibleTo(window)]     # not the ones deleted later
-    texts += [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
-    texts += [button.toolTip() for button in window.findChildren(QToolButton)]
-    return texts
-
 def test_the_language_box_offers_both_and_starts_in_english(window):
     from numerical_fundamentals import i18n
     assert [window.language_box.itemText(i) for i in range(window.language_box.count())] == ["English", "Português (Brasil)"]
@@ -222,7 +100,7 @@ def test_choosing_portuguese_changes_the_window_at_once(window):
     window.change_language("pt_BR")
     assert window.chapter_actions[3].text().startswith("1  Sistemas lineares")
     assert window.chapter_actions[2].text().startswith("2  Raízes de equações")
-    assert window.run_button.text() == "Executar" and window.language_label.text() == "Idioma"
+    assert window.language_label.text() == "Idioma"
     entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
     assert "Visão geral" in entries and "Aplicação em MEF" in entries and any("Cholesky" in e for e in entries)
     window.select_chapter(7)
@@ -230,7 +108,7 @@ def test_choosing_portuguese_changes_the_window_at_once(window):
     assert "Visão geral" in entries and "Aplicação em MEF" in entries and "03   Precisão e estabilidade" in entries
     assert window.chapter_actions[7].text().startswith("6  Equações diferenciais ordinárias")
     window.change_language("en")
-    assert window.chapter_actions[3].text().startswith("1  Linear systems") and window.run_button.text() == "Run"
+    assert window.chapter_actions[3].text().startswith("1  Linear systems") and window.language_label.text() == "Language"
 
 def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
@@ -249,63 +127,11 @@ def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
     broken.setValue("language", "klingon")                 # a setting that names no language: English
     assert MainWindow(settings=broken).language_box.currentData() == "en"
 
-def test_the_topic_and_the_variant_stay_when_the_language_changes(old_window):
-    from numerical_fundamentals import i18n
-    window = old_window
-    window.select_chapter(7)                                                    # an older page: differential equations
-    window.topic_list.select("stability")
-    variant = next(c for c in window.examples if c.name == "Oscillator_euler")
-    window.open_example(variant)
-    window.change_language("pt_BR")
-    assert window.topic.name == "stability" and window.case.name == "Oscillator_euler"
-    title = i18n.get_text("case.Oscillator_euler.title")
-    assert not title.startswith("[") and window.example_box.currentText() == "Variante: " + title
-    assert window.method_heading.label.text() == "Método: " + i18n.get_text("method.euler")
-    assert window.view_title.title.text() == i18n.get_text("topic.7.stability.title") == "Precisão e estabilidade"
-    assert title in window.view_title.subtitle.text()
-
-@pytest.mark.parametrize("chapter", [7])
-def test_every_page_of_a_translated_chapter_reads_in_portuguese(old_window, chapter):
-    """Every page, example, theory, code and note of a chapter shown as the older page kind: no key shown instead of a
-    text, none of the English sentences of the interface left."""
-    import re
-    from numerical_fundamentals.gui.widgets import EquationRow
-    window = old_window
-    window.change_language("pt_BR")
-    window.select_chapter(chapter)
-    left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
-    english = ("Overview", "Example", "Method:", "Run", "Open the topic", "Next in Quarteroni", "In a finite element solver",
-               "Click for the theory", "Move the mouse")
-    entries = [window.topic_list.key(window.topic_list.item(r)) for r in range(window.topic_list.count())]
-    for key in [k for k in entries if k]:
-        window.topic_list.select(key)
-        pages = [_visible_texts(window)]
-        for case in (window.examples if window.topic is not None else ()):
-            window.open_example(case)
-            pages.append(_visible_texts(window))
-            for layout in (window.method_equations, window.problem_equations):
-                for i in range(layout.count()):
-                    row = layout.itemAt(i).widget()
-                    assert isinstance(row, EquationRow)
-                    window.show_theory(row.equation.key)
-                    pages.append(_visible_texts(window) + [window.details.title.text()])
-            window.code_button.click()
-            pages.append(_visible_texts(window))
-            window.show_note()
-            pages.append(_visible_texts(window) + [window.details.title.text()])
-        for texts in pages:
-            for text in texts:
-                assert not left_over.search(text), (key, text)
-                assert not any(re.match(re.escape(sentence) + r"(?![A-Za-zÀ-ÿ])", text) for sentence in english), (key, text)
-    assert key == "stability"                                                   # the last entry: no chapter has a Compare page
-
-
 # ------------------------------------------------------------------------------ a redesigned chapter (Interpolation)
 def _design_entries(window) -> list[str | None]:
     return [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
 
 def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(window):
-    from numerical_fundamentals.gui.main_window import PAGE_DESIGN
     from numerical_fundamentals.gui.page_views import OverviewView
     from numerical_fundamentals.gui.widgets import TopicList
     window.select_chapter(5)
@@ -314,15 +140,8 @@ def test_a_redesigned_chapter_has_fundamentals_and_an_fea_page_in_its_column(win
     texts = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
     assert "FUNDAMENTALS" in texts and "01   Polynomial interpolation" in texts and "FEA application" in texts
     assert "Separator" in [window.topic_list.item(r).data(0x0101) for r in range(window.topic_list.count())]
-    assert window.stack.currentIndex() == PAGE_DESIGN and isinstance(window.page_view, OverviewView)
-    assert window.view_title.isHidden() and window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
-
-def test_a_chapter_out_of_the_registered_designs_keeps_the_older_pages(old_window):
-    from numerical_fundamentals.gui.main_window import PAGE_OVERVIEW
-    old_window.select_chapter(7)
-    assert not old_window.view_title.isHidden() and old_window.stack.currentIndex() == PAGE_OVERVIEW
-    old_window.select_chapter(5)                                         # and the others their new ones
-    assert old_window.view_title.isHidden()
+    assert isinstance(window.page_view, OverviewView)
+    assert window.topic_list.key(window.topic_list.currentItem()) == TopicList.OVERVIEW
 
 def test_the_overview_cards_and_the_fea_link_open_their_pages(window):
     from numerical_fundamentals.gui.page_views import DocumentView
@@ -405,7 +224,7 @@ def test_a_fundamentals_page_shows_its_code_and_its_details(window):
     window.topic_list.select("hermite")
     page = window.page_view
     page.code_requested.emit("hermite", page.title)
-    assert not window.details.isHidden() and window.details.kind == "code"
+    assert not window.details.isHidden()
     assert "def cubic_hermite" in window.details.source.toPlainText()
     for block in page.expandables:
         block.button.click()

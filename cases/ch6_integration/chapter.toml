@@ -2,14 +2,10 @@ title = "Numerical integration"
 
 [[topics]]
 name = "newton_cotes"
-title = "Trapezoids and Simpson"
-principle = "Interpolate f at equally spaced points and integrate the interpolant, piece by piece: Q = Σ Wᵢ f(xᵢ), with Wᵢ the integral of the Lagrange basis. The composite trapezoidal rule integrates exactly every polynomial of degree 1 and errs like h²; Simpson's, with N even, integrates exactly up to degree 3 and errs like h⁴ for smooth f."
 example = "Trapezoids_log10"
 variants = ["Simpson_log10"]
 
 [[topics]]
 name = "gauss_legendre"
-title = "Gauss-Legendre"
-principle = "Choose the points as well as the weights: the n roots of the Legendre polynomial Pₙ, orthogonal on [−1, 1] to every polynomial of lower degree, with wᵢ = 2/((1 − zᵢ²) Pₙ′(zᵢ)²). The n points integrate exactly every polynomial of degree up to 2n − 1; moved to [a, b] by x = (a + b)/2 + (b − a)/2 z, the weights scale by (b − a)/2."
 example = "Gauss_four_points_exp"
 variants = ["Gauss_degree_limit", "Legendre_roots_P4"]

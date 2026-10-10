@@ -2,13 +2,9 @@ title = "Roots of equations"
 
 [[topics]]
 name = "fixed_point"
-title = "Fixed-point iteration"
-principle = "Write f(x) = 0 as x = φ(x) and repeat x_{k+1} = φ(x_k), stopping when the residual |f(x_k)| is small. Near a fixed point r the error is multiplied by about φ′(r) at every step: |φ′(r)| < 1 attracts, |φ′(r)| > 1 repels, φ′(r) = 0 converges faster than linearly. On an interval I with φ(I) ⊆ I and |φ′| ≤ q < 1, every start in I converges."
 example = "Fixed_point_two_over_x_plus_one"
 
 [[topics]]
 name = "newton"
-title = "Newton's method"
-principle = "Replace f by its tangent at x_k and take the root of the tangent: x_{k+1} = x_k − f(x_k)/f′(x_k). Newton is the fixed-point iteration of φ_N(x) = x − f(x)/f′(x), whose slope vanishes at a simple root, so near it the error is squared at every step; far from it the method may jump, wander, cycle or reach another root. For systems, J(x_k) Δx = −F(x_k)."
 example = "Newton_exp_minus_two"
 variants = ["Newton_bad_start", "Secant_two_x_minus_cos", "Newton_system_circle_hyperbola"]

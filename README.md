@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: on the left the topics of the chapter; in the centre the principle of Newton's method, its numbered equations and the example, its picture, then the tangents over the table of iterates, beside the result with its agreeing digits and the comparison with SciPy; on the right the Python code of the method with its parts.">
+  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: on the left the chapter's pages (its overview, its fundamentals and its finite element application); in the centre the laboratory of the chapter, a figure moved with sliders and the mouse over a strip of computed results and a sentence that reads them, then the cards of the fundamentals.">
 </p>
 
 ## Overview
@@ -24,11 +24,11 @@ Numerical Fundamentals revisits a first course in numerical methods for someone 
 
 Less is more: each topic is kept because the idea it shows is at work inside a finite element solver (Newton-Raphson, the LU of the stiffness matrix, its condition number, shape functions as interpolation, Gauss points, time stepping). Everything runs in IEEE double, as Quarteroni and a solver do.
 
-The window follows the chapters; in each one the left column offers:
+The window follows the chapters; each one has the same three kinds of page, listed in the left column:
 
-- **Overview**: a picture of each topic's idea, side by side for a quick recall; the few principles that govern the chapter, as formulas, each linked to its topics; where the chapter is at work inside a finite element solver; and where the same idea returns in Quarteroni.
-- **Topics**: the principle of a method in a few sentences beside a picture of its idea, its numbered equations (each "?" opens the derivation), its **Python code** and one example, with a variant or two where they show something new. Each topic ends with a "Next" line saying what it leads to. The example opens as an interactive view: a slider or buttons with the book's choice (and a reset to the book's example), the mouse reading the piece of the picture under it, and readouts with the exact value, the method's value, its error and the law of the method measured live (h², h⁴, correct digits doubling, κ times the data). Where it teaches, the data can be dragged.
-- **Compare**: the chapter's methods on the same problems: convergence, cost, robustness or conditioning, as each chapter needs.
+- **Overview**: one laboratory that shows the chapter's method at work, with few controls (sliders, a click on the figure, the arrow keys), a compact strip of computed results and one sentence that reads them, then the cards of the fundamentals.
+- **Fundamentals**: two or three pages (observe, experiment, explain) with their own small laboratories, the formulation, the hypotheses, the error, cost or stability, and the limits of each method. Each page has a **Python code** button: the cores that run, coloured as in VS Code, with their parts described.
+- **FEA application**: where the chapter's idea takes part in a finite element analysis, as a chain from the field to the interpreted result, with a small experiment (a bar, a truss, a Q4 element, an oscillator).
 
 The window speaks **English** and **Português (Brasil)**, changed at any time with the box at the right end of the chapter bar (English is the default, and the choice is remembered). All the chapters are translated, with the vocabulary of Humes.
 
@@ -55,7 +55,7 @@ Every example carries a note, shown in the window, and a test checks that the co
 - **Expected failure** (3 examples): the method fails where the theory says it may: Newton's method from a bad starting point, Cholesky on a singular matrix (a zero pivot), and Euler's method on an undamped oscillation, which it amplifies at every step.
 - **Known difference** (5 examples): the result differs from the book's, and the note says why. Three of the book's tables were computed with 3 or 8 significant digits; in Example 3.1 of the least squares chapter the book takes cos 4.5 as positive, so its fit is 0.9861 x + 1.64 cos x instead of 1.004 x + 1.013 cos x; and on the Hilbert matrix H₈ the error of order 10⁻⁷ is the condition number at work, shared by numpy.linalg.solve.
 
-The examples live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the answer key and the note; each chapter's `chapter.toml` lists its topics and their Compare views.
+The examples live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the answer key and the note; each chapter's `chapter.toml` lists its pages and the cases that validate them.
 
 ## Getting started
 

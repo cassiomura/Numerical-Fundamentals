@@ -4,26 +4,21 @@
 #                            Title: analysis.py
 # ==============================================================================
 """
-Runs the cases and builds the Compare views of each chapter, for the window, the
-tests and scripts alike: run_case gives the MethodResult of a case (the record of
-its method), note_consistency checks it against the case's note and answer key,
-and compare_chapter gives the views that put the chapter's methods side by side.
+Runs the cases, for the tests and scripts alike: run_case gives the MethodResult of a case (the record of its method),
+and note_consistency and check_answer_key check it against the case's note and answer key: the validation of the
+cores against the book.
 """
 from collections.abc import Callable
-from dataclasses import dataclass
 from fractions import Fraction
-from pathlib import Path
 
-
-from numerical_fundamentals.cases import CASES_DIR, Case, read_chapter
-from numerical_fundamentals.i18n import get_text
+from numerical_fundamentals.cases import Case
 from numerical_fundamentals.records import integration as integration_records
 from numerical_fundamentals.records import interpolation as interpolation_records
 from numerical_fundamentals.records import least_squares as least_squares_records
 from numerical_fundamentals.records import linear_systems as linear_records
 from numerical_fundamentals.records import ode as ode_records
 from numerical_fundamentals.records import roots as root_records
-from numerical_fundamentals.results import IterationTable, MethodResult
+from numerical_fundamentals.results import MethodResult
 
 METHODS: dict[str, Callable] = {
     "fixed_point": root_records.fixed_point, "newton": root_records.newton, "secant": root_records.secant,
@@ -34,17 +29,6 @@ METHODS: dict[str, Callable] = {
     "gauss_legendre": integration_records.gauss_legendre,
     "legendre_roots": integration_records.legendre_roots, "normal_equations": least_squares_records.normal_equations,
     "euler": ode_records.euler, "heun": ode_records.heun, "runge_kutta4": ode_records.runge_kutta4}
-METHOD_TITLES = {
-    "fixed_point": "Fixed-point iteration", "newton": "Newton's method", "secant": "Secant method",
-    "newton_system": "Newton's method for systems", "gaussian_elimination": "Gaussian elimination",
-    "lu_decomposition": "PA = LU", "cholesky": "Cholesky, A = LLᵀ", "vandermonde": "Vandermonde system",
-    "lagrange": "Lagrange's form", "trapezoidal": "Repeated trapezoidal rule", "simpson": "Repeated Simpson rule",
-    "gauss_legendre": "Gauss-Legendre", "legendre_roots": "Roots of Pₙ by Newton's method", "normal_equations": "Normal equations", "euler": "Euler's method",
-    "heun": "Heun's method (Runge-Kutta 2)", "runge_kutta4": "Runge-Kutta 4"}
-
-def method_label(name: str) -> str:
-    """The title of a method in the language chosen."""
-    return get_text(f"method.{name}", METHOD_TITLES[name])
 
 def run_case(case: Case, **overrides) -> MethodResult:
     return METHODS[case.method](case.problem, **{**case.parameters, **overrides})
@@ -132,34 +116,3 @@ def note_consistency(case: Case, result: MethodResult) -> str | None:
         if not mismatches:
             return "known_difference, but the answer key matches: make it verified"
     return None
-
-# ------------------------------------------------------------------------------
-# Compare views
-# ------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Series:
-    label: str
-    x: tuple[float, ...]
-    y: tuple[float, ...]
-
-@dataclass(frozen=True)
-class CompareView:
-    axis: str                       # "convergence", "cost", "robustness" or "conditioning"
-    title: str
-    kind: str                       # "lines", "loglog", "bars" or "table"
-    xlabel: str = ""
-    ylabel: str = ""
-    log_y: bool = False
-    series: tuple[Series, ...] = ()
-    table: IterationTable | None = None
-    note: str = ""
-
-def compare_chapter(chapter: int, root: Path = CASES_DIR) -> tuple[CompareView, ...]:
-    """The Compare views of a chapter. Since the redesign every chapter compares its methods inside its laboratories, so
-    no chapter.toml has a [compare] table and none has a builder here."""
-    spec = read_chapter(chapter, root).get("compare")
-    if not spec:
-        return ()
-    return BUILDERS[chapter](spec)
-
-BUILDERS: dict[int, Callable] = {}
