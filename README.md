@@ -24,7 +24,7 @@ Numerical Fundamentals revisits a first course in numerical methods for someone 
 
 Less is more: each topic is kept because the idea it shows is at work inside a finite element solver (Newton-Raphson, the LU of the stiffness matrix, its condition number, shape functions as interpolation, Gauss points, time stepping). Everything runs in IEEE double, as Quarteroni and a solver do.
 
-The window follows the chapters; each one has the same three kinds of page, listed in the left column:
+The window opens on a cover, the map of the six chapters as one journey: each card shows its chapter's method at work in a picture computed by the app. A chapter has the same three kinds of page, listed in the left column:
 
 - **Overview**: one laboratory that shows the chapter's method at work, with few controls (sliders, a click on the figure, the arrow keys), a compact strip of computed results (a lamp gives the sentence that reads them, "Measures" says what each one is), a link to the page that explains what is on screen, then the cards of the fundamentals.
 - **Fundamentals**: two or three pages (observe, experiment, explain) with their own small laboratories, the formulation, the hypotheses, the error, cost or stability, and the limits of each method. Each page has a **Python code** button: the cores that run, coloured as in VS Code, with their parts described.
@@ -32,7 +32,7 @@ The window follows the chapters; each one has the same three kinds of page, list
 
 The window speaks **English** and **Português (Brasil)**, changed at any time with the box at the right end of the chapter bar (English is the default, and the choice is remembered). All the chapters are translated, with the vocabulary of Humes.
 
-The look follows 3Blue1Brown's videos: a dark screen and the colours of manim, each with one meaning (blue the function, yellow what is being computed, teal the solution, red an error). The code a topic shows is the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. The bookkeeping around it (the book's table, the figure's steps, the checks) lives elsewhere. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each case again as an independent check, with the difference shown beside the result.
+The look is a dark screen in charcoal tones with cyan as the accent and, in the plots, the hues of 3Blue1Brown's manim, each with one meaning in a chapter (blue the function or the main object, yellow what is being computed, teal the solution, red an error, slate a reference). The code a page shows is the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each example of the book again as an independent check, in the tests.
 
 ## Chapters
 
@@ -43,19 +43,19 @@ The chapters tell the mathematical journey to a finite element solver: linear sy
 | 1. Linear systems | a 2 × 2 system as two lines: elimination, PA = LU and Cholesky with the factors reused, the sensitivity of the solution; LU with pivoting; Cholesky; conditioning (κ₂, residual and error, the Hilbert matrices); K u = F of a bar with its supports and load cases |
 | 2. Roots of equations | fixed-point iteration (four rewritings of one equation, the guarantee on an interval); Newton's method as a fixed-point iteration, its failures, and Newton for systems; a nonlinear truss solved with an updated or a frozen tangent |
 | 3. Least squares | fitting points (residuals, the normal system); approximating functions (inner product, projection); orthogonal bases (the Gram matrix, each coefficient on its own); a stress field fitted to sampled values |
-| 4. Interpolation | polynomial interpolation (Lagrange, Vandermonde); the interpolation error and Runge; Hermite |
-| 5. Numerical integration | trapezoids and Simpson (integrate the interpolant); Legendre polynomials and their roots by Newton's method; Gauss-Legendre for any n |
-| 6. Ordinary differential equations | Euler's method; Runge-Kutta methods (Heun and the classical order 4), for one equation or a system; accuracy and stability of the time step |
+| 4. Interpolation | polynomial interpolation (the Lagrange basis, the barycentric form); the interpolation error, Runge and the Chebyshev nodes; Hermite; a tapered bar and a cantilever beam built from shape functions |
+| 5. Numerical integration | trapezoids and Simpson (integrate the interpolant); Gauss-Legendre for any n, with the Legendre polynomials and their roots by Newton's method; the stiffness of a four-node element, full and reduced integration |
+| 6. Ordinary differential equations | Euler's method; Runge-Kutta methods (Heun and the classical order 4), for one equation or a system; accuracy and stability of the time step; M ü + C u̇ + K u = f in time, one vibration mode under four integrators |
 
 ## Validation
 
-Every example carries a note, shown in the window, and a test checks that the computation agrees with it. A number printed in the book is matched digit by digit: the result, rounded to the printed decimals, must be the printed number.
+The cores are checked against the worked examples of the book. Every example carries a note, and a test checks that the computation agrees with it. A number printed in the book is matched digit by digit: the result, rounded to the printed decimals, must be the printed number.
 
 - **Verified** (21 examples): the answer key matches, the method stops normally and every error bound holds.
 - **Expected failure** (3 examples): the method fails where the theory says it may: Newton's method from a bad starting point, Cholesky on a singular matrix (a zero pivot), and Euler's method on an undamped oscillation, which it amplifies at every step.
 - **Known difference** (5 examples): the result differs from the book's, and the note says why. Three of the book's tables were computed with 3 or 8 significant digits; in Example 3.1 of the least squares chapter the book takes cos 4.5 as positive, so its fit is 0.9861 x + 1.64 cos x instead of 1.004 x + 1.013 cos x; and on the Hilbert matrix H₈ the error of order 10⁻⁷ is the condition number at work, shared by numpy.linalg.solve.
 
-The examples live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the answer key and the note; each chapter's `chapter.toml` lists its pages and the cases that validate them.
+The examples live in [`cases/`](cases), one folder per case with a `case.toml` that holds the problem, the method, the answer key and the note; each chapter's `chapter.toml` lists its pages and the cases that validate them. The code that reads, runs and checks them is [`numerical_fundamentals/validation/`](numerical_fundamentals/validation); the window does not show the cases and never loads that package.
 
 ## Getting started
 
@@ -68,11 +68,13 @@ python -m pip install -e ".[dev]"     # the package and its test tools (editable
 python -m numerical_fundamentals      # opens the window
 ```
 
-The same cases run from a script, without the window:
+Without a terminal, on Windows: download the repository and double-click `Abrir Numerical Fundamentals.bat` (or open [`run_app.py`](run_app.py) in VS Code and press Run). The first run prepares a private Python environment with what the window needs, which takes a few minutes and an internet connection; the next ones open the window at once.
+
+The book's examples run from a script, without the window:
 
 ```python
-from numerical_fundamentals.analysis import run_case
-from numerical_fundamentals.cases import load_cases
+from numerical_fundamentals.validation.analysis import run_case
+from numerical_fundamentals.validation.cases import load_cases
 
 case = next(c for c in load_cases(2) if c.name == "Newton_exp_minus_two")
 result = run_case(case)
@@ -89,6 +91,17 @@ newton(lambda x: x * x - 2, lambda x: 2 * x, 1.0, 1e-12)[-1]   # 1.4142135623730
 ```
 
 Tests and lint: `python -m pytest` (add `-m "not gui"` to skip the window tests) and `python -m ruff check .`.
+
+## The code
+
+| Where | What |
+|---|---|
+| `numerical_fundamentals/roots.py`, `linear_systems.py`, `least_squares.py`, `interpolation.py`, `integration.py`, `ode.py` | the readable cores: one plain function per method, the code the window shows; they depend on nothing but each other |
+| `numerical_fundamentals/explorers/` | the laboratories, without Qt: what each one computes from the cores, draws and measures |
+| `numerical_fundamentals/gui/` | the window (PySide6): the pages of each chapter as data, the views that show them, the cover, the style |
+| `numerical_fundamentals/i18n/` | the texts, in English and Português (Brasil) |
+| `numerical_fundamentals/validation/` | the book's examples read from `cases/`, run and checked against their answer keys, and solved again by NumPy and SciPy; used by the tests, never by the window |
+| `tests/` | the cores against the book, every number a page quotes against its laboratory, the window, the translation, and the rules above (only `gui/` imports Qt; the window never loads the validation) |
 
 ## Reference
 

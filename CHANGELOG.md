@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Tests that keep the architecture: only `gui/` imports Qt, the cores depend on nothing but each other (and NumPy),
+  and the window never loads the validation of the cores.
+- A double-click way into the window, without a terminal: `Abrir Numerical Fundamentals.bat` and `run_app.py` prepare
+  a private Python environment on the first run (the requirements are read from `pyproject.toml`) and open the
+  window from it.
 - Contextual access in the six main laboratories: beside what the laboratory shows, a link named after the concept
   opens its page and changes with the mode or method on screen ("How does LU work?", "How does Cholesky work?",
   "Understand conditioning", "Understand Newton", "Understand the fixed point", "Understand the fit of points",
@@ -236,6 +241,19 @@ All notable changes to this project are documented here. The format follows
   `Lab.clickable` (a pointing hand over what answers a click).
 
 ### Changed
+- Code and architecture audit. The package now reads as two halves. What the window shows: the readable cores, the
+  laboratories (`explorers/`), the pages and the views (`gui/`), the texts (`i18n/`). What checks the cores: the new
+  subpackage `validation/` (the case reader, the problems, the expression parser, the records, the results, the
+  analysis, the comparison with NumPy and SciPy, the observed order), which only the tests and scripts use; the
+  scripts that imported `numerical_fundamentals.analysis` or `.cases` now import `numerical_fundamentals.validation.analysis`
+  and `.validation.cases`. The list of the six chapters has its own module, `chapters.py`, so the window no longer
+  loads the case reader to know their names. The window is the same, pixel by pixel, on every page in both languages.
+- Names that came from earlier designs say what they are now: the right column is `CodePanel` (it was `DetailsPanel`,
+  with "Theory" object names), a control's first value is `Control.initial` (it was `book`), the style sheet of the
+  pages is `pages_sheet`. The constructor of the laboratory view (180 lines) is a short one and six named parts; the
+  card and the round button of the cover share one base, `Pressable`.
+- The tests of the window destroy each test's window instead of only closing it: a closed window stayed alive and
+  every later one styled it again, so the suite grew slower from test to test (19 minutes; now 1).
 - Final content audit, every chapter. Each of the 16 fundamentals pages now opens from what the main laboratory showed
   (what was done, what was seen, with the numbers of its opening state, and the question that raises) before the
   formulation; a lab on a page that leaves the laboratory's example says so and why.
@@ -335,6 +353,9 @@ All notable changes to this project are documented here. The format follows
 - Every chapter is now redesigned: the window tests of the older page kind show chapter 6 that way through a fixture.
 
 ### Removed
+- Leftovers of earlier designs: fourteen fields of the theme that nothing read, the style rules of widgets that no
+  longer exist (a status bar, a progress bar), the badge of an icon, five interface texts of pages that are gone
+  (in both languages), a colour of the palette, a signal nobody listened to.
 - The citations of sections of the reference book inside the prose (they are on the About sheet), the name of the
   structural dynamics book and the numbers of its equations on the FEA page and in the code notes of chapter 6 (the
   attribution returns when this app is joined to the finite element one), the expandable on the barycentric form
@@ -376,6 +397,14 @@ All notable changes to this project are documented here. The format follows
   interactive views, which no chapter has any more.
 
 ### Fixed
+- An error that nothing handled no longer passes in silence when the window runs without a console: its traceback
+  goes to the log, which opens by itself under the cover or the chapter (Ctrl+Shift+L closes it), and the window goes
+  on.
+- Two timers could call a widget that was gone when a page was replaced in the same turn of the event loop (the
+  restored scroll of a page, the arrival of a card of the cover); each timer now belongs to its widget and ends with
+  it. The redraw that matplotlib queues with a timer of its own is cancelled when its canvas is destroyed.
+- Settings of a laboratory that cannot be computed are said on the figure. The message was the laboratory's note,
+  which since the content audit is only the tooltip of the lamp.
 - Chapter 2, FEA page: "an approximate tangent converges at best linearly" was too strong; it holds for a fixed matrix,
   and a matrix updated by a quasi-Newton formula can be faster than linear.
 - Chapter 4: the Chebyshev-Lobatto nodes are written xᵢ = −cos(iπ/(n − 1)), the order in which the text lists them.
