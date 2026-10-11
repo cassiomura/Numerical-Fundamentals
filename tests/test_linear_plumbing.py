@@ -6,10 +6,10 @@
 from fractions import Fraction as F
 from pathlib import Path
 
-from numerical_fundamentals.analysis import check_answer_key
-from numerical_fundamentals.cases import AnswerKey, build_problem, read_case
-from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem
-from numerical_fundamentals.results import (Column, HypothesisCheck, IterationTable, MethodResult, StopReason)
+from numerical_fundamentals.validation.analysis import check_answer_key
+from numerical_fundamentals.validation.cases import AnswerKey, build_problem, read_case
+from numerical_fundamentals.validation.problems import LinearSystemProblem, NonlinearSystemProblem
+from numerical_fundamentals.validation.results import (Column, HypothesisCheck, IterationTable, MethodResult, StopReason)
 
 def test_linear_system_entries_may_be_written_as_fractions():
     problem = build_problem({"kind": "linear_system", "A": [[0.47, 0.27], ["1/3", 2]], "b": [0.20, "2/3"],

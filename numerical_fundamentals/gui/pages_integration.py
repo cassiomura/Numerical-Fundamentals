@@ -4,8 +4,7 @@
 #                       Title: pages_integration.py
 # ==============================================================================
 """
-The pages of the Numerical integration chapter (the app's chapter 5, the book's chapter 6), after its design guide and
-the master directive's section 14: the Overview with the quadrature laboratory (one function, three rules, the same
+The pages of the Numerical integration chapter (the app's chapter 5, the book's chapter 6): the Overview with the quadrature laboratory (one function, three rules, the same
 number of points), two fundamentals, each opening from what that laboratory showed and read as observe, experiment,
 explain (trapezoids and Simpson; Gauss-Legendre, with the Legendre polynomials and their roots inside it), and the FEA
 application page (reference element, Jacobian, Gauss points per direction, full and reduced integration). English

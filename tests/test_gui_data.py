@@ -5,7 +5,8 @@
 # ==============================================================================
 import inspect
 
-from numerical_fundamentals.cases import CHAPTERS, load_topics
+from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.validation.cases import load_topics
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, anchor_lines, readable_source

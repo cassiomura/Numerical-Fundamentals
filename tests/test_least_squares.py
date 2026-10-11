@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 
 from numerical_fundamentals import least_squares
-from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.records.least_squares import normal_equations
-from numerical_fundamentals.problems import LeastSquaresProblem
+from numerical_fundamentals.validation.expressions import parse
+from numerical_fundamentals.validation.records.least_squares import normal_equations
+from numerical_fundamentals.validation.problems import LeastSquaresProblem
 
 def discrete(basis, x, y) -> LeastSquaresProblem:
     return LeastSquaresProblem(tuple(parse(g, ("x",)) for g in basis), x=tuple(map(float, x)), y=tuple(map(float, y)))
@@ -96,7 +96,7 @@ def test_a_dependent_basis_stops_as_singular_without_a_warning():
     """1, x, 2x + 1 on three points: the Gram matrix is singular, a zero pivot in Cholesky (no exception, no warning)."""
     import warnings
 
-    from numerical_fundamentals.results import StopReason
+    from numerical_fundamentals.validation.results import StopReason
 
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)

@@ -7,8 +7,9 @@ import dataclasses
 
 import pytest
 
-from numerical_fundamentals.analysis import _matches, check_answer_key, decimals, note_consistency, run_case
-from numerical_fundamentals.cases import CHAPTERS, AnswerKey, load_cases
+from numerical_fundamentals.validation.analysis import _matches, check_answer_key, decimals, note_consistency, run_case
+from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.validation.cases import AnswerKey, load_cases
 
 ALL_CASES = [case for chapter in CHAPTERS for case in load_cases(chapter)]
 
@@ -37,7 +38,7 @@ def test_a_wrong_answer_key_is_reported():
 def test_cramer_counts_agree_with_table_1_1(n, s_n):
     """Book Table 1.1 where it is consistent. It prints M_8 = 62280 for 8 + 8 * 8659 = 69280 (its own Delta_8 = 109599
     needs 69280) and carries the slip into n = 9, 10, 20; Delta_5 = 224 and S_5 = 1349 should be 324 and 1949."""
-    from numerical_fundamentals.records.linear_systems import cramer_operations
+    from numerical_fundamentals.validation.records.linear_systems import cramer_operations
     assert cramer_operations(n) == s_n
 
 def test_hilbert_eight_loses_the_digits_kappa_predicts():

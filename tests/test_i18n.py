@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from numerical_fundamentals import i18n
-from numerical_fundamentals.cases import CHAPTERS
+from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui.localize import collect_keys
 
 from conftest import TRANSLATED_CHAPTERS

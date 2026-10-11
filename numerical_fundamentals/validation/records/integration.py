@@ -6,8 +6,8 @@
 """Records of chapter 6: the cores of integration.py run on a case, with the table of points, coefficients and
 values, and the book's error bounds (1.12) and (1.21) against the real error."""
 from numerical_fundamentals import integration, roots
-from numerical_fundamentals.problems import IntegrationProblem, LegendreProblem
-from numerical_fundamentals.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.problems import IntegrationProblem, LegendreProblem
+from numerical_fundamentals.validation.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
 
 RULE_COLUMNS = (Column("i", "i"), Column("x", r"x_i"), Column("f", r"f(x_i)"), Column("c", r"c_i"), Column("cf", r"c_i\,f(x_i)"))
 

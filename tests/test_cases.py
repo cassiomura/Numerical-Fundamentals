@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from numerical_fundamentals.cases import CHAPTERS, CaseError, load_cases, load_topics, number, read_case
-from numerical_fundamentals.problems import LinearSystemProblem, NonlinearSystemProblem, RootProblem
+from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.validation.cases import CaseError, load_cases, load_topics, number, read_case
+from numerical_fundamentals.validation.problems import LinearSystemProblem, NonlinearSystemProblem, RootProblem
 
 def test_every_case_of_the_built_chapters_loads():
     for chapter in CHAPTERS:
@@ -24,7 +25,7 @@ def test_problem_kinds():
 
 def test_floating_point_is_not_in_the_app():
     """The user removed the floating point appendix (2026-10-03): no folder, no method, no problem kind."""
-    from numerical_fundamentals.cases import CASES_DIR, METHOD_PROBLEMS, PROBLEM_KEYS
+    from numerical_fundamentals.validation.cases import CASES_DIR, METHOD_PROBLEMS, PROBLEM_KEYS
     assert not (CASES_DIR / "ch1_floating_point").exists()
     assert not {"represent_in_base", "exponential_series"} & set(METHOD_PROBLEMS)
     assert not {"representation", "series"} & set(PROBLEM_KEYS)
@@ -140,7 +141,7 @@ def test_notes_name_only_existing_cases():
     import re
     from pathlib import Path
 
-    from numerical_fundamentals.cases import CASES_DIR
+    from numerical_fundamentals.validation.cases import CASES_DIR
     names = {p.parent.name for p in Path(CASES_DIR).glob("*/*/case.toml")}
     for path in Path(CASES_DIR).glob("*/*/case.toml"):
         for name in re.findall(r"\b([A-Z][a-z]+(?:_[A-Za-z0-9]+)+)\b", path.read_text(encoding="utf-8")):

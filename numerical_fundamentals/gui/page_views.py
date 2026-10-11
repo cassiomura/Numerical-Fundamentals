@@ -4,7 +4,7 @@
 #                           Title: page_views.py
 # ==============================================================================
 """
-The pages of a redesigned chapter (gui/chapter_pages.py) on screen, shared by every chapter that registers a design:
+The pages of a chapter (gui/chapter_pages.py) on screen, the same views for every chapter:
 
 - OverviewView: header (overline, title, one sentence) -> the laboratory card, wide (its title, the LabView) ->
   "Explore the fundamentals": one card per fundamentals page, with the page's number, icon and name (side by side, or
@@ -12,7 +12,7 @@ The pages of a redesigned chapter (gui/chapter_pages.py) on screen, shared by ev
   places the chapter in the journey of the six.
 - DocumentView: a fundamentals page or the FEA application page: header (overline, title, question), its sections in
   the order observe -> experiment -> explain (a fundamentals page), each made of prose, formulas, labs, expandable
-  details, asides, a process chain and the readable code (opened in the Details panel); links to the previous and next
+  details, asides, a process chain and the readable code (opened in the code panel); links to the previous and next
   pages at the end.
 
 Both keep their labs in `labs` (key -> LabView), so the window can take a snapshot of each before leaving the page and
@@ -23,7 +23,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
                                QToolButton, QVBoxLayout, QWidget)
 
-from numerical_fundamentals.cases import CHAPTERS
+from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui import style
@@ -136,6 +136,13 @@ class PageScroll(QScrollArea):
 
     def snapshots(self) -> dict[str, dict]:
         return {key: view.snapshot() for key, view in self.labs.items()}
+
+    def scroll_to(self, value: int) -> None:
+        """Back where the page was left, once its layout is known (the next turn of the event loop). The timer is the
+        page's own: a page replaced before that turn takes it along."""
+        self.scroll_timer = QTimer(self, singleShot=True, interval=0)
+        self.scroll_timer.timeout.connect(lambda: self.verticalScrollBar().setValue(value))
+        self.scroll_timer.start()
 
 # ------------------------------------------------------------------------------
 # The Overview
@@ -279,7 +286,7 @@ class ExpandableBlock(QFrame):
         self.button.setText(("▾  " if opened else "▸  ") + self.title)
 
 class DocumentView(PageScroll):
-    """A page of a redesigned chapter: its header, its sections, its neighbours."""
+    """A fundamentals page or the FEA application page: its header, its sections, its neighbours."""
     page_requested = Signal(str)
     code_requested = Signal(str, str)        # topic, title
 

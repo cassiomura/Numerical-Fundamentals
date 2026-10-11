@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "numerical-fundamentals"
 dynamic = ["version"]   # read from numerical_fundamentals.__version__
-description = "Didactic review of undergraduate numerical methods: every method written by hand, step by step, as in the book"
+description = "An interactive laboratory of undergraduate numerical methods: every method written by hand, in readable Python, and seen at work"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -22,7 +22,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "scipy>=1.11"]   # scipy: an independent check in the tests
-library = ["scipy>=1.11"]                          # the library comparison in the window (library.py)
+library = ["scipy>=1.11"]                          # the comparison with NumPy and SciPy (validation/library.py)
 
 [project.gui-scripts]
 numerical-fundamentals = "numerical_fundamentals.__main__:main"

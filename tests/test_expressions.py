@@ -7,7 +7,7 @@ import math
 
 import pytest
 
-from numerical_fundamentals.expressions import ExpressionError, parse
+from numerical_fundamentals.validation.expressions import ExpressionError, parse
 
 def test_double_value():
     assert parse("x^2 - 5").value(x=3) == 4.0

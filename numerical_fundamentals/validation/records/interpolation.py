@@ -11,8 +11,8 @@ import numpy as np
 
 from numerical_fundamentals import interpolation
 from numerical_fundamentals.linear_systems import SingularMatrixError, condition_number
-from numerical_fundamentals.problems import InterpolationProblem
-from numerical_fundamentals.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.problems import InterpolationProblem
+from numerical_fundamentals.validation.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
 
 def polynomial(problem: InterpolationProblem, values=None):
     """p(x) as a function: Lagrange's form for a table of values, the Vandermonde coefficients when slopes are given."""

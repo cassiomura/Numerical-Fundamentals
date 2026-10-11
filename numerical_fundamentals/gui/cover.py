@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushBut
                                QWidget)
 
 from numerical_fundamentals import __version__, cover, palette
-from numerical_fundamentals.cases import CHAPTERS
+from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, page_text
@@ -174,16 +174,77 @@ class Motion(QWidget):
     def moved(self) -> None:
         self.update()
 
+class Pressable(Motion):
+    """A widget that answers the hand as a button does: lit under the pointer (`hover`), pressed on the press and
+    not on the release (`press`), released without opening when the pointer leaves before the button does, opened by
+    Enter or Space too, and with a focus ring (`ring`) only for a focus that came by the keyboard. `open` is what it
+    does."""
+
+    def __init__(self, hover: float, press: float, parent: QWidget | None = None):
+        """hover, press: the response times, in seconds, of the two springs."""
+        super().__init__(parent)
+        self.hover, self.press = self.spring(0.0, hover), self.spring(0.0, press)
+        self.held = False                               # the button went down on this widget and is still down
+        self.ring = False                               # the focus came by the keyboard: shown
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def open(self) -> None:
+        raise NotImplementedError
+
+    def enterEvent(self, event) -> None:
+        self.aim(self.hover, 1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self.aim(self.hover, 0.0)
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton:
+            self.held = True
+            self.aim(self.press, 1.0)                               # the answer to the press is on the press
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        if self.held:                                               # dragged away: released; dragged back: pressed again
+            self.aim(self.press, 1.0 if self.rect().contains(event.position().toPoint()) else 0.0)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton and self.held:
+            self.held = False
+            self.aim(self.press, 0.0)
+            if self.rect().contains(event.position().toPoint()):
+                self.open()
+        super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.open()
+        else:
+            super().keyPressEvent(event)                            # the arrows and the digits: the cover's
+
+    def focusInEvent(self, event) -> None:
+        self.ring = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason)
+        self.update()
+        super().focusInEvent(event)
+
+    def focusOutEvent(self, event) -> None:
+        self.ring = False
+        self.update()
+        super().focusOutEvent(event)
+
 # ------------------------------------------------------------------------------
 # A chapter's card on the thread
 # ------------------------------------------------------------------------------
-class ChapterTile(Motion):
+class ChapterTile(Pressable):
     """One chapter on the cover: its node on the thread, and its card with the picture, the title, the sentence of
     the story and the fundamentals; it opens the chapter."""
     clicked = Signal(int)
 
     def __init__(self, chapter: int, parent: QWidget | None = None):
-        super().__init__(parent)
+        super().__init__(0.35, 0.16, parent)
         self.chapter = chapter
         self.picture = cover.picture(chapter)
         self.label, self.title, self.role = "", "", ""
@@ -191,11 +252,9 @@ class ChapterTile(Motion):
         self.first = self.last = False                  # the thread begins at the first node and ends at the last
         self.heights = (0.0, 0.0, 0.0)                  # title, sentence and fundamentals: the largest of the journey
         self.own = (0.0, 0.0, 0.0)                      # the same, of this card
-        self.hover, self.press, self.appear = self.spring(0.0, 0.35), self.spring(0.0, 0.16), self.spring(1.0, 0.45)
-        self.held = False                               # the button went down on this tile and is still down
-        self.ring = False                               # the focus came by the keyboard: shown
-        self.setCursor(Qt.PointingHandCursor)
-        self.setFocusPolicy(Qt.StrongFocus)
+        self.appear = self.spring(1.0, 0.45)            # the arrival of the card when the window opens
+        self.arrival = QTimer(self, singleShot=True)    # its turn to arrive: the tile's own timer, which ends with it
+        self.arrival.timeout.connect(self.come)
         self.setMinimumWidth(RAIL + 160)
 
     # ------------------------------------------------------------------ texts
@@ -268,8 +327,12 @@ class ChapterTile(Motion):
         return QSize(RAIL + 560, round(2 * EDGE + 2 * PAD_Y + max(self.text_block(), 70)))
 
     # ----------------------------------------------------------------- motion
+    def come(self) -> None:
+        self.aim(self.appear, 1.0)
+
     def rest(self) -> None:
         """At rest and whole, at once: the cover comes back as it was left."""
+        self.arrival.stop()
         self.timer.stop()
         self.held = False
         self.hover.snap(1.0 if self.underMouse() else 0.0)
@@ -280,49 +343,6 @@ class ChapterTile(Motion):
     # ------------------------------------------------------------------ input
     def open(self) -> None:
         self.clicked.emit(self.chapter)
-
-    def enterEvent(self, event) -> None:
-        self.aim(self.hover, 1.0)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event) -> None:
-        self.aim(self.hover, 0.0)
-        super().leaveEvent(event)
-
-    def mousePressEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton:
-            self.held = True
-            self.aim(self.press, 1.0)                               # the answer to the press is on the press
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event) -> None:
-        if self.held:                                               # dragged away: released; dragged back: pressed again
-            self.aim(self.press, 1.0 if self.rect().contains(event.position().toPoint()) else 0.0)
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton and self.held:
-            self.held = False
-            self.aim(self.press, 0.0)
-            if self.rect().contains(event.position().toPoint()):
-                self.open()
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event) -> None:
-        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
-            self.open()
-        else:
-            super().keyPressEvent(event)                            # the arrows and the digits: the cover's
-
-    def focusInEvent(self, event) -> None:
-        self.ring = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason)
-        self.update()
-        super().focusInEvent(event)
-
-    def focusOutEvent(self, event) -> None:
-        self.ring = False
-        self.update()
-        super().focusOutEvent(event)
 
     # ------------------------------------------------------------------ paint
     def paintEvent(self, _event) -> None:
@@ -402,61 +422,21 @@ class ChapterTile(Motion):
 # ------------------------------------------------------------------------------
 # The discreet button and the sheet of the author and the literature
 # ------------------------------------------------------------------------------
-class AboutButton(Motion):
+class AboutButton(Pressable):
     """A small ring with an "i" at the cover's top right corner: quiet until the hand arrives."""
     clicked = Signal()
 
     def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.hover, self.press = self.spring(0.0, 0.3), self.spring(0.0, 0.14)
+        super().__init__(0.3, 0.14, parent)
         self.active = False                             # the sheet is open
-        self.held = False
-        self.ring = False
         self.setFixedSize(BUTTON + 8, BUTTON + 8)
-        self.setCursor(Qt.PointingHandCursor)
-        self.setFocusPolicy(Qt.StrongFocus)
 
     def set_active(self, active: bool) -> None:
         self.active = active
         self.update()
 
-    def enterEvent(self, event) -> None:
-        self.aim(self.hover, 1.0)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event) -> None:
-        self.aim(self.hover, 0.0)
-        super().leaveEvent(event)
-
-    def mousePressEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton:
-            self.held = True
-            self.aim(self.press, 1.0)
-        super().mousePressEvent(event)
-
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton and self.held:
-            self.held = False
-            self.aim(self.press, 0.0)
-            if self.rect().contains(event.position().toPoint()):
-                self.clicked.emit()
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event) -> None:
-        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
-            self.clicked.emit()
-        else:
-            super().keyPressEvent(event)
-
-    def focusInEvent(self, event) -> None:
-        self.ring = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason)
-        self.update()
-        super().focusInEvent(event)
-
-    def focusOutEvent(self, event) -> None:
-        self.ring = False
-        self.update()
-        super().focusOutEvent(event)
+    def open(self) -> None:
+        self.clicked.emit()
 
     def paintEvent(self, _event) -> None:
         t = style.THEME
@@ -789,7 +769,7 @@ class CoverView(QScrollArea):
             return
         for index, tile in enumerate(self.tiles):
             tile.appear.snap(0.0)
-            QTimer.singleShot(STAGGER_MS * index, lambda t=tile: t.aim(t.appear, 1.0))
+            tile.arrival.start(STAGGER_MS * index)
 
     def arrive(self, chapter: int | None = None) -> None:
         """Back from a chapter: every tile at rest, and the arrow keys start from the chapter that was open."""

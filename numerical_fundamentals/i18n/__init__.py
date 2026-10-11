@@ -7,11 +7,12 @@
 The language of what the reader reads (the interface and the explanations), without Qt.
 Everything else, the code, its names and its comments, stays in English.
 
-A text is asked for by key: get_text("button.run"). The catalogs are JSON files,
+A text is asked for by key: get_text("lab.reset"). The catalogs are JSON files,
 locales/<language>/*.json, merged per language, with flat keys ("chapter.3.title").
-The English text of the long explanations lives where the data lives (core.py,
-theory.py, chapter.toml...), and is the default of the key: a language only needs
-the keys it translates, and an untranslated key shows its English text.
+The English text of the long explanations lives where the data lives (the pages of
+gui/pages_<chapter>.py, the parts of gui/code_notes.py), and is the default of the
+key: a language only needs the keys it translates, and an untranslated key shows its
+English text.
 
 Order of lookup for a key: the language chosen, English, the default given, "[key]".
 Parameters fill the {name} places of the text (str.format) and are optional.

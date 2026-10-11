@@ -4,8 +4,7 @@
 #                       Title: pages_linear_systems.py
 # ==============================================================================
 """
-The pages of the Linear systems chapter (the app's chapter 1, the book's chapter 3), after its design guide and the
-master directive's section 14: the Overview with one laboratory in three stages on a 2 x 2 system (understand the
+The pages of the Linear systems chapter (the app's chapter 1, the book's chapter 3): the Overview with one laboratory in three stages on a 2 x 2 system (understand the
 system, explore the methods, assess the solution); three fundamentals, each opening from what that laboratory showed
 and read as observe, experiment, explain (LU with pivoting: factor and reuse; Cholesky: use the structure of the
 matrix; conditioning: assess the sensitivity, with the Hilbert matrices as an advanced, optional example); and the FEA

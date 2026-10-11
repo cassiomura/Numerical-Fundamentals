@@ -11,8 +11,8 @@ import numpy as np
 
 from numerical_fundamentals import least_squares
 from numerical_fundamentals.linear_systems import SingularMatrixError, condition_number
-from numerical_fundamentals.problems import LeastSquaresProblem
-from numerical_fundamentals.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.problems import LeastSquaresProblem
+from numerical_fundamentals.validation.results import Column, ErrorBound, IterationTable, MethodResult, StopReason
 
 def inner_product_of(problem: LeastSquaresProblem):
     if problem.discrete:

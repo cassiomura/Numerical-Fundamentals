@@ -7,29 +7,25 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from numerical_fundamentals.cases import CHAPTERS
+from conftest import discard
+from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 
 pytestmark = pytest.mark.gui
 
-@pytest.fixture(scope="session")
-def qt_app():
-    from PySide6.QtWidgets import QApplication
-    app = QApplication.instance() or QApplication([])
-    style.apply_style(app)
-    yield app
-
 def test_every_icon_renders(qt_app):
-    for name in style.ICON_NAMES:
+    names = sorted(path.stem for path in style.ICON_DIR.glob("*.svg"))
+    assert len(names) >= 20
+    for name in names:
         assert not style.icon(name, style.THEME.text).isNull()
     assert not style.window_icon().isNull()
 
 def test_the_code_is_coloured_as_in_vs_code(qt_app):
     from PySide6.QtGui import QColor
     from numerical_fundamentals.gui.code_notes import TOPIC_CODE
-    from numerical_fundamentals.gui.widgets import DetailsPanel
-    panel = DetailsPanel()
+    from numerical_fundamentals.gui.widgets import CodePanel
+    panel = CodePanel()
     panel.show_code(TOPIC_CODE["newton"], "Newton", style.CODE_COLORS["line"])
     first = panel.source.document().firstBlock()                           # def <function>(...): def, the name, its parameters
     colors = {first.text()[f.start:f.start + f.length]: f.format.foreground().color() for f in first.layout().formats()}
@@ -43,7 +39,7 @@ def window(qt_app, tmp_path):
     w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
     w.select_chapter(next(iter(CHAPTERS)))       # past the cover the window opens on (tests/test_cover.py)
     yield w
-    w.close()
+    discard(w)
 
 def test_the_first_chapter_opens_on_its_overview(window):
     from numerical_fundamentals.gui.page_views import OverviewView
@@ -61,15 +57,15 @@ def test_the_code_of_a_page_opens_in_the_details_with_a_width_and_another_entry_
     window.topic_list.select("euler")
     window.page_view.code_requested.emit("euler", "Euler's method")
     qt_app.processEvents()
-    assert not window.details.isHidden() and window.splitter.sizes()[2] > 0
-    source = window.details.source.toPlainText()
+    assert not window.code_panel.isHidden() and window.splitter.sizes()[2] > 0
+    source = window.code_panel.source.toPlainText()
     assert "y_next = y + h * k1" in source and "def march" in source and '"""' not in source    # the code explains itself
-    window.details.mark_part(window.details.parts[0])
-    assert window.details.source.extraSelections()
+    window.code_panel.mark_part(window.code_panel.parts[0])
+    assert window.code_panel.source.extraSelections()
     window.show_page_code("conditioning", "Conditioning")                       # the code of a page of another chapter
-    assert "def condition_number" in window.details.source.toPlainText()
+    assert "def condition_number" in window.code_panel.source.toPlainText()
     window.topic_list.select("runge_kutta")
-    assert window.details.isHidden()
+    assert window.code_panel.isHidden()
 
 def test_the_composite_lab_answers_the_shortcuts_the_mouse_and_the_keys(window):
     from matplotlib.backend_bases import MouseEvent
@@ -225,13 +221,13 @@ def test_a_fundamentals_page_shows_its_code_and_its_details(window):
     window.topic_list.select("hermite")
     page = window.page_view
     page.code_requested.emit("hermite", page.title)
-    assert not window.details.isHidden()
-    assert "def cubic_hermite" in window.details.source.toPlainText()
+    assert not window.code_panel.isHidden()
+    assert "def cubic_hermite" in window.code_panel.source.toPlainText()
     for block in page.expandables:
         block.button.click()
     assert all(not block.body.isHidden() for block in page.expandables)
     window.topic_list.select("polynomial")
-    assert window.details.isHidden()                                       # another page closes the Details panel
+    assert window.code_panel.isHidden()                                       # another page closes the code panel
 
 @pytest.mark.parametrize("chapter", [2, 4, 5, 6, 7])
 def test_every_redesigned_page_reads_in_portuguese(window, chapter):
@@ -316,7 +312,7 @@ def test_the_gauss_rule_table_follows_the_pointer(window):
     assert "bgcolor" in view.table.text()
     page = window.page_view
     page.code_requested.emit("gauss_legendre", page.title)
-    assert "def gauss_points" in window.details.source.toPlainText()
+    assert "def gauss_points" in window.code_panel.source.toPlainText()
 
 # ------------------------------------------------------------------------------ a redesigned chapter (Roots of equations)
 def test_the_roots_chapter_has_two_fundamentals_and_its_fea_page(window):
@@ -334,7 +330,7 @@ def test_the_roots_chapter_has_two_fundamentals_and_its_fea_page(window):
     assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == "newton"
     assert set(window.page_view.labs) == {"roots.newton"}
     window.page_view.code_requested.emit("newton", window.page_view.title)
-    assert "def newton_phi" in window.details.source.toPlainText()
+    assert "def newton_phi" in window.code_panel.source.toPlainText()
     window.topic_list.select("overview")
     window.page_view.fea_link.click()
     assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"roots.truss"}
@@ -437,8 +433,8 @@ def test_the_linear_systems_chapter_has_three_fundamentals_and_its_fea_page(wind
         assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == page
         assert set(window.page_view.labs) == labs
         window.page_view.code_requested.emit(page, window.page_view.title)
-        assert not window.details.isHidden() and "def " in window.details.source.toPlainText()
-    assert "def singular_values" in window.details.source.toPlainText() and "linalg" not in window.details.source.toPlainText()
+        assert not window.code_panel.isHidden() and "def " in window.code_panel.source.toPlainText()
+    assert "def singular_values" in window.code_panel.source.toPlainText() and "linalg" not in window.code_panel.source.toPlainText()
     window.topic_list.select("overview")
     window.page_view.fea_link.click()
     assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"linear.bar"}
@@ -572,6 +568,9 @@ def test_the_overview_cards_stack_in_a_narrow_window_instead_of_being_clipped(wi
     if chapter == 3:                                                           # three cards with long titles: one per row
         assert page.cards_layout.direction() == QBoxLayout.TopToBottom
     page = settled(1500, 900)
+    patience = time.monotonic() + 3.0                                          # the cards go back side by side at the page's
+    while page.cards_layout.direction() != QBoxLayout.LeftToRight and time.monotonic() < patience:      # next fit
+        QApplication.processEvents()
     assert page.cards_layout.direction() == QBoxLayout.LeftToRight and page.body.width() <= page.viewport().width()
 # ------------------------------------------------------------------------------ a redesigned chapter (Least squares)
 def test_the_least_squares_chapter_has_three_fundamentals_and_its_fea_page(window):
@@ -593,7 +592,7 @@ def test_the_least_squares_chapter_has_three_fundamentals_and_its_fea_page(windo
     assert isinstance(window.page_view, DocumentView) and window.page_view.page.name == "orthogonal_basis"
     assert set(window.page_view.labs) == {"least_squares.coupling", "least_squares.enlarge"}
     window.page_view.code_requested.emit("orthogonal_basis", window.page_view.title)
-    assert "def orthogonal_coefficients" in window.details.source.toPlainText()
+    assert "def orthogonal_coefficients" in window.code_panel.source.toPlainText()
     window.topic_list.select("discrete")
     assert set(window.page_view.labs) == {"least_squares.fitting"} and "<tr" in window.page_view.labs["least_squares.fitting"].table.text()
     window.topic_list.select("continuous")
@@ -682,13 +681,13 @@ def test_the_ode_chapter_has_three_fundamentals_and_its_fea_page(window):
     cards[1].clicked.emit(cards[1].page)
     assert isinstance(window.page_view, DocumentView) and set(window.page_view.labs) == {"ode.slopes", "ode.order"}
     window.page_view.code_requested.emit("runge_kutta", window.page_view.title)
-    assert "def runge_kutta4_step" in window.details.source.toPlainText() and "def heun_step" in window.details.source.toPlainText()
+    assert "def runge_kutta4_step" in window.code_panel.source.toPlainText() and "def heun_step" in window.code_panel.source.toPlainText()
     window.topic_list.select("euler")
     assert set(window.page_view.labs) == {"ode.refinement"}
     window.topic_list.select("stability")
     assert set(window.page_view.labs) == {"ode.stability"}
     window.page_view.code_requested.emit("stability", window.page_view.title)
-    assert "def implicit_euler_step" in window.details.source.toPlainText()
+    assert "def implicit_euler_step" in window.code_panel.source.toPlainText()
     window.topic_list.select("overview")
     window.page_view.fea_link.click()
     assert window.page_view.page.name == "fea" and set(window.page_view.labs) == {"ode.oscillator"}
@@ -786,3 +785,53 @@ def test_the_chapter_column_is_large_and_names_its_chapter(window):
     heading = column.item(0)
     assert heading.text() == "Capítulo 1" and heading.data(ROLE_TITLE) == "Sistemas lineares"
     assert heading.data(ROLE_NOTE).startswith("O sistema global K u = F")
+
+def test_settings_that_cannot_be_computed_are_said_on_the_figure(qt_app):
+    """The note of a lab is a tooltip: a state that fails must not fail in silence."""
+    from numerical_fundamentals.explorers import lab_for
+    from numerical_fundamentals.gui.lab_views import LabView
+    view = LabView(lab_for("integration.gauss_rule"))
+    assert view.alert.isHidden()
+
+    def fails(settings):
+        raise ZeroDivisionError("division by zero")
+    view.lab.state = fails
+    view.refresh()
+    assert not view.alert.isHidden() and "division by zero" in view.alert.text()
+    assert view.alert.property("kind") == "warning"
+
+def test_an_error_nothing_handled_opens_the_log_and_the_window_goes_on(window):
+    import sys
+    assert window.log_view.isHidden()
+    try:
+        raise RuntimeError("a lab went wrong")
+    except RuntimeError:
+        window.report_error(*sys.exc_info())
+    assert not window.log_view.isHidden()
+    assert window.log_view.parentWidget() is window.centralWidget()     # under the cover too, not inside a chapter
+    assert "[error]" in window.log_view.toPlainText() and "RuntimeError: a lab went wrong" in window.log_view.toPlainText()
+    window.select_chapter(2)                                            # the window still answers
+    assert window.chapter == 2
+
+def test_a_laboratory_destroyed_before_its_redraw_fails_nowhere(qt_app):
+    """matplotlib queues a redraw with a timer of its own, which outlives the canvas: the redraw must give up."""
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from numerical_fundamentals.explorers import lab_for
+    from numerical_fundamentals.gui.lab_views import LabView
+    view = LabView(lab_for("integration.gauss_rule"))
+    canvas = view.plot.canvas
+    view.redraw()
+    assert canvas._draw_pending                                         # what widgets.forget_pending_draw relies on
+    view.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+    assert not canvas._draw_pending
+    qt_app.processEvents()                                              # the timer fires on a canvas that is gone
+
+def test_a_page_replaced_at_once_takes_its_timers_along(window, qt_app):
+    """Two pages chosen in the same turn of the event loop: the first is gone before its scroll is restored."""
+    window.select_chapter(5)
+    window.topic_list.select("polynomial")
+    window.topic_list.select("hermite")
+    window.topic_list.select("overview")
+    qt_app.processEvents()
+    assert window.page_key == "5.overview" and window.log_view.isHidden()

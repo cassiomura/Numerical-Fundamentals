@@ -4,8 +4,7 @@
 #                           Title: pages_roots.py
 # ==============================================================================
 """
-The pages of the Roots of equations chapter (the app's chapter 2, the book's chapter 2), after its design guide and the
-master directive's section 14: the Overview with one laboratory, one method at a time on one large picture (the start
+The pages of the Roots of equations chapter (the app's chapter 2, the book's chapter 2): the Overview with one laboratory, one method at a time on one large picture (the start
 dragged, a step played in stages), the two methods side by side from the same start and with the same residual test on
 demand; two fundamentals (the fixed-point iteration, Newton's method, with Newton for systems as a closing detail),
 each opening from what that laboratory showed and read as observe, experiment, explain; and the FEA application page

@@ -8,7 +8,7 @@ Building blocks of the main window:
 
 - TopicList:      the left column: the chapter's Overview, the numbered "Fundamentals" group and, after a rule, the
                   "FEA application" page;
-- DetailsPanel:   the right column: the Python code of a page (coloured as VS Code does) with its parts;
+- CodePanel:      the right column: the Python code of a page (coloured as VS Code does) with its parts;
 - formula_label / prose_label: a formula typeset in Computer Modern, a paragraph with its notation typeset;
 - PlotCanvas:     a matplotlib figure inside the window.
 """
@@ -80,7 +80,7 @@ def formula_label(latex: str, ink: str, pixel_ratio: float) -> QLabel:
         label.setText(latex)
     return label
 
-def prose_label(text: str, name: str = "Prose") -> QLabel:
+def prose_label(text: str, name: str) -> QLabel:
     """A paragraph of explanation: its notation typeset (prose.py), a reading font and a book's leading."""
     label = QLabel(prose_html(text), objectName=name, wordWrap=True)
     label.setTextFormat(Qt.RichText)
@@ -289,35 +289,34 @@ class TopicList(QListWidget):
                 self.setCurrentRow(row)
                 return
 
-class DetailsPanel(QFrame):
+class CodePanel(QFrame):
     """
     The right column, opened by a page's "Python code" button: the readable cores of the page as they run, with a
     description of their parts (hovering a part marks its lines in the code).
     """
-    closed = Signal()
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        self.setObjectName("TheoryPanel")
+        self.setObjectName("CodePanel")
         self.setMinimumWidth(CODE_PANEL_WIDTH)
 
         header = QHBoxLayout()
-        self.icon = QLabel(objectName="TheoryIcon")
+        self.icon = QLabel(objectName="CodeIcon")
         header.addWidget(self.icon)
-        self.chip = QLabel("", objectName="TheoryChip")
+        self.chip = QLabel("", objectName="CodeChip")
         header.addWidget(self.chip)
-        self.title = QLabel("", objectName="TheoryTitle", wordWrap=True)
+        self.title = QLabel("", objectName="CodeTitle", wordWrap=True)
         header.addWidget(self.title, 1)
-        self.close_button = QToolButton(objectName="CloseTheory", text="✕")
+        self.close_button = QToolButton(objectName="CloseCode", text="✕")
         self.close_button.setToolTip(get_text("panel.close"))
-        self.close_button.clicked.connect(self.close_panel)
+        self.close_button.clicked.connect(self.hide)
         header.addWidget(self.close_button)
 
-        body = QWidget(objectName="TheoryBody")
+        body = QWidget(objectName="CodeBody")
         self.body_layout = QVBoxLayout(body)
         self.body_layout.setContentsMargins(0, 0, 8, 0)
         self.body_layout.setSpacing(8)
-        self.scroll = QScrollArea(objectName="TheoryScroll", widgetResizable=True)
+        self.scroll = QScrollArea(objectName="CodeScroll", widgetResizable=True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.scroll.setWidget(body)
 
@@ -341,7 +340,7 @@ class DetailsPanel(QFrame):
         lines = self.source_text.count("\n") + 1
         self.source.setFixedHeight(self.source.fontMetrics().lineSpacing() * (lines + 1) + 14)
         self.body_layout.addWidget(self.source)
-        self.body_layout.addWidget(QLabel(get_text("panel.parts"), objectName="StepHeading"))
+        self.body_layout.addWidget(QLabel(get_text("panel.parts"), objectName="PartsHeading"))
         self.parts = []
         for code_part in code.parts:
             row = PartRow(code_part.name, code_part.text, code_part.anchors)
@@ -388,10 +387,6 @@ class DetailsPanel(QFrame):
                   + margins.left() + margins.right() + 2 * self.scroll.frameWidth())
         self.setMinimumWidth(max(least, needed))
 
-    def close_panel(self) -> None:
-        self.hide()
-        self.closed.emit()
-
 class PartRow(QLabel):
     """One part of a method's code: its name and one sentence; hovering or clicking it marks its lines."""
     hovered = Signal(object)
@@ -412,6 +407,12 @@ class PartRow(QLabel):
         self.hovered.emit(self)
         super().mousePressEvent(event)
 
+def forget_pending_draw(canvas) -> None:
+    """matplotlib asks for a redraw (draw_idle, also on every resize) with a timer of its own, which fires even when
+    the canvas was destroyed meanwhile (a page replaced in the same turn of the event loop) and then fails on a widget
+    that is gone. Its redraw gives up when nothing is pending: say so when the canvas goes."""
+    canvas._draw_pending = False
+
 class PlotCanvas(QWidget):
     """A matplotlib figure inside the window (QtAgg backend); a laboratory draws on self.figure."""
 
@@ -421,6 +422,7 @@ class PlotCanvas(QWidget):
         from matplotlib.figure import Figure
         self.figure = Figure(figsize=(6, 4))
         self.canvas = FigureCanvasQTAgg(self.figure)
+        self.canvas.destroyed.connect(lambda _gone=None, canvas=self.canvas: forget_pending_draw(canvas))
         self.canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

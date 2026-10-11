@@ -9,11 +9,11 @@ import pytest
 from scipy.optimize import brentq
 
 from numerical_fundamentals import roots
-from numerical_fundamentals.analysis import _matches
-from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.problems import RootProblem
-from numerical_fundamentals.records.roots import contraction_constant, fixed_point
-from numerical_fundamentals.results import StopReason
+from numerical_fundamentals.validation.analysis import _matches
+from numerical_fundamentals.validation.expressions import parse
+from numerical_fundamentals.validation.problems import RootProblem
+from numerical_fundamentals.validation.records.roots import contraction_constant, fixed_point
+from numerical_fundamentals.validation.results import StopReason
 
 QUARTER_PI = math.pi / 4
 COS_HALF = RootProblem(parse("2*x - cos(x)"), phi=parse("cos(x)/2"), dphi=parse("-sin(x)/2"), interval=(0, QUARTER_PI),

@@ -4,8 +4,7 @@
 #                       Title: pages_least_squares.py
 # ==============================================================================
 """
-The pages of the Least squares chapter (the app's chapter 3, the book's chapter 4), after its design guide and the
-master directive's section 14: the Overview with one laboratory in three free modes that share one line (fit five
+The pages of the Least squares chapter (the app's chapter 3, the book's chapter 4): the Overview with one laboratory in three free modes that share one line (fit five
 points, approximate x^2 on the interval, explore the basis); three fundamentals, each opening from what that laboratory
 showed and read as observe, experiment, explain (fitting points; approximating functions as a projection; orthogonal
 bases, with conditioning as an expandable detail); and the FEA application page (element stresses of a bar fitted by a

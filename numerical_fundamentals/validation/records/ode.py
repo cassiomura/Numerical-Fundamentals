@@ -10,8 +10,8 @@ from collections.abc import Callable
 import numpy as np
 
 from numerical_fundamentals import ode
-from numerical_fundamentals.problems import ODEProblem
-from numerical_fundamentals.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.problems import ODEProblem
+from numerical_fundamentals.validation.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
 
 COLUMNS = (Column("n", "n"), Column("t", r"t_n"), Column("y", r"y_n"), Column("error", r"\max_i |y_i(t_n) - y_{n,i}|"))
 CORES = {"euler": ode.euler, "heun": ode.heun, "runge_kutta4": ode.runge_kutta4}

@@ -7,7 +7,7 @@
 The main window. The chapter bar on top; on the left the chapter's column (its Overview, the numbered "Fundamentals"
 group, a rule and the "FEA application" entry); in the centre the page chosen (gui/page_views.py): the Overview with
 its dominant laboratory and the cards of the fundamentals, a fundamentals page or the FEA page, each declared as data
-in gui/chapter_pages.py; on the right, opened by a "Python code" button, the details panel with the readable cores of
+in gui/chapter_pages.py; on the right, opened by a "Python code" button, the code panel with the readable cores of
 the page. The window only presents: the numbers come from the cores through the laboratories (explorers/).
 
 The state of every laboratory (and the scroll of each page) is kept while the reader moves between pages and
@@ -15,24 +15,25 @@ languages.
 
 The window opens on the cover (gui/cover.py), the map of the chapters: a card opens its chapter, and the "Home"
 button at the left of the chapter bar comes back to it. The chapter bar is the same on the cover and in a chapter; there
-is no status bar (the log opens with Ctrl+Shift+L).
+is no status bar: the log opens with Ctrl+Shift+L, and by itself when an error was not handled (report_error).
 """
 import sys
+import traceback
 
-from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (QApplication, QComboBox, QLabel, QMainWindow, QPlainTextEdit, QSizePolicy, QSplitter, QStackedWidget,
                                QToolBar, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
-from numerical_fundamentals.cases import CHAPTERS
+from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, FEA
 from numerical_fundamentals.gui.cover import CoverView
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, code_of, page_text
 from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
-from numerical_fundamentals.gui.widgets import DetailsPanel, TopicList, clear_layout
+from numerical_fundamentals.gui.widgets import CodePanel, TopicList, clear_layout
 from numerical_fundamentals.i18n import LANGUAGES, get_text
 
 TOPIC_LIST_WIDTH = 300         # the chapter's column in a window of at least COVER_WORD_WIDTH pixels
@@ -79,7 +80,6 @@ class MainWindow(QMainWindow):
             action.triggered.connect(lambda _checked=False, n=number: self.select_chapter(n))
             group.addAction(action)
             bar.addAction(action)
-            bar.widgetForAction(action).setObjectName("ChapterButton")
             self.chapter_actions[number] = action
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
@@ -101,19 +101,10 @@ class MainWindow(QMainWindow):
         self.design_holder = QWidget()                 # the page on screen, rebuilt at each visit
         self.design_layout = QVBoxLayout(self.design_holder)
         self.design_layout.setContentsMargins(0, 0, 0, 0)
-        self.log_view = QPlainTextEdit(readOnly=True)
-        self.log_view.setMaximumHeight(90)
-        self.log_view.setVisible(False)
-        centre = QWidget()
-        centre_layout = QVBoxLayout(centre)
-        centre_layout.setContentsMargins(0, 0, 0, 0)
-        centre_layout.setSpacing(0)
-        centre_layout.addWidget(self.design_holder, 1)
-        centre_layout.addWidget(self.log_view)
 
-        self.details = DetailsPanel()
+        self.code_panel = CodePanel()
         self.splitter = QSplitter(Qt.Horizontal)
-        for widget in (self.topic_list, centre, self.details):
+        for widget in (self.topic_list, self.design_holder, self.code_panel):
             self.splitter.addWidget(widget)
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
@@ -123,7 +114,16 @@ class MainWindow(QMainWindow):
         self.screens = QStackedWidget()                # the cover, or the chapter open
         self.screens.addWidget(self.cover)
         self.screens.addWidget(self.splitter)
-        self.setCentralWidget(self.screens)
+        self.log_view = QPlainTextEdit(readOnly=True)   # under the cover and the chapters alike
+        self.log_view.setMaximumHeight(90)
+        self.log_view.setVisible(False)
+        whole = QWidget()
+        whole_layout = QVBoxLayout(whole)
+        whole_layout.setContentsMargins(0, 0, 0, 0)
+        whole_layout.setSpacing(0)
+        whole_layout.addWidget(self.screens, 1)
+        whole_layout.addWidget(self.log_view)
+        self.setCentralWidget(whole)
 
         self.log_action = QAction(self)                 # no status bar: the log is for whoever looks for it
         self.log_action.setShortcut("Ctrl+Shift+L")
@@ -142,7 +142,7 @@ class MainWindow(QMainWindow):
         self.cover.retranslate()
         self.language_label.setText(get_text("app.language"))
         self.language_box.setToolTip(get_text("app.language_tip"))
-        self.details.retranslate()
+        self.code_panel.retranslate()
 
     def change_language(self, language: str) -> None:
         """Another language, at once: the words of the window, and the page open shown again with its state."""
@@ -163,13 +163,22 @@ class MainWindow(QMainWindow):
     def log(self, message: str, level: str = "info") -> None:
         self.log_view.appendPlainText(f"[{level}] {message}")
 
+    def report_error(self, kind, error, trace) -> None:
+        """An error that nothing handled (run_application makes this the excepthook): its traceback goes to the log,
+        which opens, and the window goes on. Without it a window started with no console fails in silence."""
+        sys.__excepthook__(kind, error, trace)
+        if self.log_view.isHidden():
+            self.log("An error was not handled. The window goes on; Ctrl+Shift+L closes this log.")
+            self.log_view.setVisible(True)
+        self.log("".join(traceback.format_exception(kind, error, trace)).rstrip(), "error")
+
     def on_cover(self) -> bool:
         return self.screens.currentWidget() is self.cover
 
     def show_cover(self) -> None:
         """The cover: the map of the chapters, with the chapter bar still above it; the page left keeps its state."""
         self.save_page_state()
-        self.details.hide()
+        self.code_panel.hide()
         self.cover_action.setChecked(True)             # the chapter buttons let go: the window is on the cover
         self.screens.setCurrentWidget(self.cover)
         self.cover.arrive(self.chapter)
@@ -178,7 +187,7 @@ class MainWindow(QMainWindow):
         self.screens.setCurrentWidget(self.splitter)
         self.chapter = chapter
         self.chapter_actions[chapter].setChecked(True)
-        self.details.hide()
+        self.code_panel.hide()
         self.design = CHAPTER_DESIGNS[chapter]
         pages = [(page.name, page_text(f"page.{chapter}.{page.name}.title", page.title),
                   page_text(f"page.{chapter}.{page.name}.question", page.question)) for page in self.design.fundamentals]
@@ -192,11 +201,11 @@ class MainWindow(QMainWindow):
         if key is None:
             return
         self.save_page_state()
-        self.details.hide()
+        self.code_panel.hide()
         self.show_page(key)
 
     def save_page_state(self) -> None:
-        """Keep the laboratories of the page on screen (their settings, Details open or not) and its scroll."""
+        """Keep the laboratories of the page on screen (their settings) and its scroll."""
         if self.page_view is None or self.page_key is None:
             return
         self.lab_states.setdefault(self.page_key, {}).update(self.page_view.snapshots())
@@ -215,17 +224,16 @@ class MainWindow(QMainWindow):
         view.page_requested.connect(self.topic_list.select)
         self.page_view = view
         self.design_layout.addWidget(view)
-        scroll = self.scroll_states.get(self.page_key, 0)
-        QTimer.singleShot(0, lambda: view.verticalScrollBar().setValue(scroll))
+        view.scroll_to(self.scroll_states.get(self.page_key, 0))
 
     def show_page_code(self, topic: str, title: str) -> None:
-        """The readable cores of a page (code_notes.TOPIC_CODE) in the Details panel."""
-        self.details.show_code(code_of(topic), title, style.CODE_COLORS["line"])
+        """The readable cores of a page (code_notes.TOPIC_CODE) in the code panel."""
+        self.code_panel.show_code(code_of(topic), title, style.CODE_COLORS["line"])
 
     # ------------------------------------------------------------------ look
     def apply_theme(self) -> None:
         style.apply_style(QApplication.instance(), self.theme)
-        self.details.set_icon(style.icon("theory", self.theme.muted))
+        self.code_panel.set_icon(style.icon("book", self.theme.muted))
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -245,5 +253,6 @@ def run_application() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("Numerical Fundamentals")
     window = MainWindow()
+    sys.excepthook = window.report_error
     window.show()
     return app.exec()

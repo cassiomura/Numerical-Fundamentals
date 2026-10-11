@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 
 from numerical_fundamentals import ode as cores
-from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.records.ode import euler, heun, runge_kutta4
-from numerical_fundamentals.problems import ODEProblem
+from numerical_fundamentals.validation.expressions import parse
+from numerical_fundamentals.validation.records.ode import euler, heun, runge_kutta4
+from numerical_fundamentals.validation.problems import ODEProblem
 
 def ode(F_texts, names, t0, tf, y0, exact=None, eigenvalues=None) -> ODEProblem:
     variables = ("t",) + tuple(names)

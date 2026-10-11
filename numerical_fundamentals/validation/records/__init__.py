@@ -5,10 +5,9 @@
 # ==============================================================================
 """
 The bookkeeping around the readable numerical cores. A record function takes a case's problem, runs the core of its
-method and builds what the window and the tests need (results.MethodResult): the table the book prints, what the
-figure needs at each step, why the method stopped, the hypotheses of its theorem, the error bounds against the real
-error and how many times f was evaluated. The cores never see any of this: what the window shows as the method's
-code is the core alone.
+method and builds what a check needs (results.MethodResult): the table the book prints, what each step computed, why
+the method stopped, the hypotheses of its theorem, the error bounds against the real error and how many times f was
+evaluated. The cores never see any of this: what the window shows as the method's code is the core alone.
 
 Failures are read here, not tested inside the cores: an evaluation outside the domain of f or an overflow becomes
 nan (Guarded), a division by zero or a singular matrix stops the core with an exception (attempt), and iterates that

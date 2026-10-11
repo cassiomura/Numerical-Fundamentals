@@ -10,7 +10,8 @@ import math
 import pytest
 
 from numerical_fundamentals import cover, i18n, integration
-from numerical_fundamentals.cases import CHAPTERS
+from conftest import discard
+from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 
 def marks(picture: cover.Picture, kind: str, role: str) -> list[cover.Mark]:
@@ -137,15 +138,6 @@ def test_a_spring_arrives_without_overshoot_and_is_redirected_without_a_jump():
 # ------------------------------------------------------------------------------
 # The cover in the window
 # ------------------------------------------------------------------------------
-@pytest.fixture(scope="module")
-def qt_app():
-    pytest.importorskip("PySide6")
-    from PySide6.QtWidgets import QApplication
-    from numerical_fundamentals.gui import style
-    app = QApplication.instance() or QApplication([])
-    style.apply_style(app)
-    yield app
-
 @pytest.fixture
 def window(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
@@ -155,7 +147,7 @@ def window(qt_app, tmp_path):
     w.show()
     qt_app.processEvents()
     yield w
-    w.close()
+    discard(w)
 
 def at(tile):
     from PySide6.QtCore import QPoint

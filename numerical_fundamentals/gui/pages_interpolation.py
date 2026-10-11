@@ -4,8 +4,7 @@
 #                       Title: pages_interpolation.py
 # ==============================================================================
 """
-The pages of the Interpolation chapter (the app's chapter 4, the book's chapter 5), after its design guide and the
-master directive's section 14: the Overview with the dominant laboratory on Runge's function, three fundamentals, each
+The pages of the Interpolation chapter (the app's chapter 4, the book's chapter 5): the Overview with the dominant laboratory on Runge's function, three fundamentals, each
 opening from what that laboratory showed and read as observe, experiment, explain (polynomial interpolation, the
 reliability of interpolation, Hermite; their labs start from the laboratory's own values of Runge's function), and the
 FEA application page, which holds every link to finite elements. English defaults of the texts; the Portuguese is in

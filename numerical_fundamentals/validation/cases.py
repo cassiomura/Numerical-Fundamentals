@@ -16,35 +16,23 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from numerical_fundamentals.expressions import ExpressionError, parse
-from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
+from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.validation.expressions import ExpressionError, parse
+from numerical_fundamentals.validation.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
                                              LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
-CASES_DIR = Path(__file__).resolve().parents[1] / "cases"
+CASES_DIR = Path(__file__).resolve().parents[2] / "cases"      # beside the package, in the repository
 
 class CaseError(ValueError):
     """A case file that cannot be used, with its path and the reason."""
-
-@dataclass(frozen=True)
-class Chapter:
-    number: int                 # the chapter of the book: the folder's number and the key of CHAPTER_DESIGNS
-    folder: str
-    title: str
-    label: str                  # what the chapter bar shows before the title
-
-# the window's order: the story of the mathematics (CLAUDE.md, "The north"), not the book's
-CHAPTERS = {c.number: c for c in (
-    Chapter(3, "ch3_linear_systems", "Linear systems", "1"), Chapter(2, "ch2_roots", "Roots of equations", "2"),
-    Chapter(4, "ch4_least_squares", "Least squares", "3"), Chapter(5, "ch5_interpolation", "Interpolation", "4"),
-    Chapter(6, "ch6_integration", "Numerical integration", "5"), Chapter(7, "ch7_ode", "Ordinary differential equations", "6"))}
 
 NOTE_KINDS = ("verified", "known_difference", "expected_failure")
 
 @dataclass(frozen=True)
 class CaseNote:
     kind: str
-    summary: str                 # one sentence (status bar tooltip)
-    details: tuple[str, ...]     # paragraphs (theory panel)
+    summary: str                 # one sentence
+    details: tuple[str, ...]     # paragraphs: the reasons, for whoever reads the case file
 
 @dataclass(frozen=True)
 class AnswerKey:

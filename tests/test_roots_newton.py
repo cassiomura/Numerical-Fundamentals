@@ -9,12 +9,12 @@ import numpy as np
 import pytest
 
 from numerical_fundamentals import roots
-from numerical_fundamentals.analysis import _matches
-from numerical_fundamentals.convergence import errors, method_order, observed_order
-from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.problems import NonlinearSystemProblem, RootProblem
-from numerical_fundamentals.records.roots import newton, newton_system, secant
-from numerical_fundamentals.results import StopReason
+from numerical_fundamentals.validation.analysis import _matches
+from numerical_fundamentals.validation.convergence import errors, method_order, observed_order
+from numerical_fundamentals.validation.expressions import parse
+from numerical_fundamentals.validation.problems import NonlinearSystemProblem, RootProblem
+from numerical_fundamentals.validation.records.roots import newton, newton_system, secant
+from numerical_fundamentals.validation.results import StopReason
 
 ROOT = 0.45018361129487355
 F2X = RootProblem(parse("2*x - cos(x)"), df=parse("2 + sin(x)"), x0=math.pi / 8, x1=math.pi / 4, exact=ROOT)

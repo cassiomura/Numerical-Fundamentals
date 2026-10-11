@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 The "FEA application" page of the Interpolation chapter: two small structural examples computed by the app from the
-chain field -> shape functions -> element matrices -> global system -> interpreted result (master directive, section 7).
+chain field -> shape functions -> element matrices -> global system -> interpreted result.
 No product is imitated; the numbers come from the readable cores: the shape functions of interpolation.py, the
 Gauss-Legendre points of integration.legendre_rule for the element integrals, Cholesky of linear_systems for K u = F.
 

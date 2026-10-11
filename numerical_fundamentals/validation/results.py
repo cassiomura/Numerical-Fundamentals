@@ -4,11 +4,11 @@
 #                             Title: results.py
 # ==============================================================================
 """
-What every method returns: the value, the table the book would print, what the
-figure needs at each step, why it stopped, the hypotheses of the theorem that
-guarantees it, the error bounds against the real error, and how many times f was
-evaluated. Built by records.py around the readable numerical cores: a failure is
-reported as a stop reason, never raised to the window.
+What the record of a method returns for a case: the value, the table the book
+would print, what each step computed, why it stopped, the hypotheses of the
+theorem that guarantees it, the error bounds against the real error, and how many
+times f was evaluated. Built by records/ around the readable numerical cores: a
+failure is reported as a stop reason, never raised.
 """
 from dataclasses import dataclass
 from enum import Enum

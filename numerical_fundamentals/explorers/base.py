@@ -28,7 +28,7 @@ class Control:
     key: str
     label: str
     values: tuple
-    book: int                                       # index of the book's choice (a lab: of the initial state)
+    initial: int                                    # the index of its value in the lab's initial state
     show: Callable[[Any], str] = str                # the text beside the slider for a value
     names: tuple[str, ...] | None = None            # buttons, one per value
     shortcuts: tuple = ()                           # the values offered first, as buttons; the slider is then small
@@ -72,7 +72,7 @@ def nearest(ax, points, event, radius: float = HIT_RADIUS) -> int | None:
     return i if distance[i] <= radius else None
 
 # ------------------------------------------------------------------------------
-# Numbers as the side panel writes them
+# Numbers as the laboratories write them
 # ------------------------------------------------------------------------------
 def sci(value: float, digits: int = 3) -> str:
     """An error: 1.234e-05 written 1.234 × 10⁻⁵ (rich text)."""

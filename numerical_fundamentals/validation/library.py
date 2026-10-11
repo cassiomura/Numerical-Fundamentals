@@ -13,7 +13,7 @@ Two kinds of check:
 - REFERENCE: the library gives an accurate reference (an adaptive integrator, a bracketing root finder): the
   difference is our method's own error, which the case's exact solution also measures.
 
-This is the only module of the application that uses SciPy (optional: without it the window says so).
+This is the only module of the package that uses SciPy (optional: without it there is no library check).
 """
 import warnings
 from dataclasses import dataclass
@@ -21,8 +21,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from numerical_fundamentals import linear_systems
-from numerical_fundamentals.cases import Case
-from numerical_fundamentals.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
+from numerical_fundamentals.validation.cases import Case
+from numerical_fundamentals.validation.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
                                              LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
 SAME, REFERENCE = "same", "reference"
@@ -50,10 +50,6 @@ class LibraryCheck:
         """For a reference check: our error against the exact solution, which the difference should reproduce."""
         return None if self.exact_value is None else _distance(self.our_value, self.exact_value)
 
-    @property
-    def library_error(self) -> float | None:
-        return None if self.exact_value is None else _distance(self.library_value, self.exact_value)
-
 def _flat(value) -> list[float]:
     if isinstance(value, (tuple, list, np.ndarray)):
         return [x for v in value for x in _flat(v)]
@@ -75,8 +71,8 @@ def library_check(case: Case) -> LibraryCheck | None:
     builder = CHECKS.get(case.method)
     if builder is None or not scipy_available():
         return None
-    from numerical_fundamentals.analysis import final_value, run_case
-    ours = final_value(run_case(case))
+    from numerical_fundamentals.validation.analysis import run_case
+    ours = run_case(case).value
     if ours is None:
         return None
     return builder(case, case.problem, _plain(ours))
@@ -252,7 +248,7 @@ CHECKS = {"fixed_point": _root, "newton": _root, "secant": _root, "newton_system
           "euler": _ode, "heun": _ode, "runge_kutta4": _ode}
 
 def describe(check: LibraryCheck) -> list[tuple[str, str]]:
-    """The lines that show the comparison under a result."""
+    """The comparison in words: the library call, and how the difference is to be read."""
     if check.kind == SAME and check.allowance > 1e-9 * max(1.0, check.scale):
         verdict = (f"{check.difference:.2g} (same mathematics on an ill-conditioned matrix: both lose about log10 κ digits; "
                    f"agreement to n κ u = {check.allowance:.1g} is expected)")

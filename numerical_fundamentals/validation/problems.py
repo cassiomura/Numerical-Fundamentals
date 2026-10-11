@@ -6,7 +6,7 @@
 """The data of each kind of problem, as read from a case (immutable, IEEE double)."""
 from dataclasses import dataclass
 
-from numerical_fundamentals.expressions import Expression
+from numerical_fundamentals.validation.expressions import Expression
 
 @dataclass(frozen=True)
 class RootProblem:

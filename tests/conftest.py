@@ -18,6 +18,24 @@ def pytest_collection_modifyitems(config, items):
         if ON_CI and item.get_closest_marker("gui"):
             item.add_marker(pytest.mark.skip(reason="no display on CI"))
 
+@pytest.fixture(scope="session")
+def qt_app():
+    """The one QApplication of a test run, with the window's style."""
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication
+    from numerical_fundamentals.gui import style
+    app = QApplication.instance() or QApplication([])
+    style.apply_style(app)
+    yield app
+
+def discard(window) -> None:
+    """Close a window and destroy it at once. A closed window stays alive (its own signals hold it), and every window
+    made after it styles it again: left alone, each test of the window would be slower than the one before."""
+    from PySide6.QtCore import QCoreApplication, QEvent
+    window.close()
+    window.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+
 @pytest.fixture(autouse=True)
 def english():
     """The language is a global of the package: every test starts, and ends, in English."""

@@ -4,7 +4,7 @@
 #                              Title: lab.py
 # ==============================================================================
 """
-The laboratory of a redesigned chapter (master directive, sections 4 and 5), without Qt: the dominant interactive
+The laboratory of a chapter, without Qt: the dominant interactive
 experiment of a chapter's Overview, and the smaller experiments of its fundamentals and "FEA application" pages. The
 window shows every Lab with one widget (gui/lab_views.LabView):
 
@@ -99,7 +99,7 @@ class Lab:
 
     def settings(self) -> dict:
         """The initial state: every control at its initial value, and the initial data."""
-        return {c.key: c.values[c.book] for c in self.controls} | {k: v for k, v in self.data.items()}
+        return {c.key: c.values[c.initial] for c in self.controls} | {k: v for k, v in self.data.items()}
 
     def adjust(self, settings: dict, key: str, old: Any) -> dict:
         """The settings after the control `key` changed from `old` (a lab may keep track of what was shown before)."""

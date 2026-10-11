@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from matplotlib.mathtext import MathTextParser
 
 from numerical_fundamentals import i18n, interpolation
-from numerical_fundamentals.cases import load_topics
+from numerical_fundamentals.validation.cases import load_topics
 from numerical_fundamentals.explorers import LABS, lab_for
 from numerical_fundamentals.explorers.interpolation import (CHECK_POINTS, COUNTS, REFERENCE_WINDOW, RELIABILITY, InterpolantCache,
                                                             check_grid, runge, runge_slope)

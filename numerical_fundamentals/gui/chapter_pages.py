@@ -4,7 +4,7 @@
 #                          Title: chapter_pages.py
 # ==============================================================================
 """
-The pages of a redesigned chapter (master directive, sections 2 to 7), as plain data: no Qt here.
+The pages of a chapter, as plain data: no Qt here.
 
 A ChapterDesign has an Overview (title, one sentence, the dominant lab, one card per fundamentals page with the
 page's own name and icon, a line to the FEA page, a line that places the chapter in the journey of the six) and its
@@ -16,7 +16,7 @@ application to finite elements lives on the FEA page. Sections are made of Block
     Bullets(id, items)         a short list
     Formula(latex, id)         a display formula (mathtext); an id only when it has words to translate
     Lab(key)                   a laboratory of explorers.LABS, shown by gui/lab_views.LabView
-    Code(topic)                a button that opens the readable cores of gui/code_notes.TOPIC_CODE in the Details panel
+    Code(topic)                a button that opens the readable cores of gui/code_notes.TOPIC_CODE in the code panel
     Chain(id, steps)           a process drawn as steps joined by arrows
     Expandable(id, title, ..)  a closed section of specialist details, opened on demand
     Aside(id, kind, title, ..) a marked block: "fea" (the link to finite elements), "caution", "bridge" (another chapter)
@@ -26,9 +26,8 @@ Every text has a stable key, page.<chapter>.<page>.<section id>.<block id>[.<i>]
 words, never positions, so inserting a block never shifts another block's translation.
 
 How a chapter plugs in: write its design (gui/pages_<chapter>.py), register it in CHAPTER_DESIGNS, give its labs to
-explorers.LABS and its topic code to code_notes.TOPIC_CODE. The window (gui/main_window.py) then shows the new
-Overview, the sidebar with "Fundamentals" and "FEA application", and these pages; a chapter not registered keeps its
-older pages.
+explorers.LABS and the code of its pages to code_notes.TOPIC_CODE. The window (gui/main_window.py) then shows its
+Overview, its column with "Fundamentals" and "FEA application", and these pages.
 """
 from dataclasses import dataclass, field
 

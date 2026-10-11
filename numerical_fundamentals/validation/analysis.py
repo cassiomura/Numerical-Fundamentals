@@ -11,14 +11,14 @@ cores against the book.
 from collections.abc import Callable
 from fractions import Fraction
 
-from numerical_fundamentals.cases import Case
-from numerical_fundamentals.records import integration as integration_records
-from numerical_fundamentals.records import interpolation as interpolation_records
-from numerical_fundamentals.records import least_squares as least_squares_records
-from numerical_fundamentals.records import linear_systems as linear_records
-from numerical_fundamentals.records import ode as ode_records
-from numerical_fundamentals.records import roots as root_records
-from numerical_fundamentals.results import MethodResult
+from numerical_fundamentals.validation.cases import Case
+from numerical_fundamentals.validation.records import integration as integration_records
+from numerical_fundamentals.validation.records import interpolation as interpolation_records
+from numerical_fundamentals.validation.records import least_squares as least_squares_records
+from numerical_fundamentals.validation.records import linear_systems as linear_records
+from numerical_fundamentals.validation.records import ode as ode_records
+from numerical_fundamentals.validation.records import roots as root_records
+from numerical_fundamentals.validation.results import MethodResult
 
 METHODS: dict[str, Callable] = {
     "fixed_point": root_records.fixed_point, "newton": root_records.newton, "secant": root_records.secant,
@@ -36,9 +36,6 @@ def run_case(case: Case, **overrides) -> MethodResult:
 # ------------------------------------------------------------------------------
 # Answer keys and notes
 # ------------------------------------------------------------------------------
-def final_value(result: MethodResult):
-    return result.value
-
 def _is_number(value) -> bool:
     try:
         Fraction(str(value))
@@ -89,7 +86,7 @@ def check_answer_key(case: Case, result: MethodResult) -> list[str]:
     if key.rows and key.complete and len(result.table.rows) != len(key.rows):
         problems.append(f"{len(result.table.rows)} rows, the answer key has {len(key.rows)}")
     if key.value is not None:
-        value = final_value(result)
+        value = result.value
         if value is None or not _matches(key.value, value, key.tolerance):
             problems.append(f"value: expected {key.value}, got {None if value is None else _text(value)}")
     return problems

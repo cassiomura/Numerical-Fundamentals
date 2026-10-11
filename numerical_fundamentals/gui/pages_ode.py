@@ -4,8 +4,7 @@
 #                           Title: pages_ode.py
 # ==============================================================================
 """
-The pages of the Ordinary differential equations chapter (the app's chapter 6, the book's chapter 7), after its design
-guide and the master directive's section 14: the Overview with the time evolution laboratory (y' = -lambda y by Euler
+The pages of the Ordinary differential equations chapter (the app's chapter 6, the book's chapter 7): the Overview with the time evolution laboratory (y' = -lambda y by Euler
 and RK4 on one plot); three fundamentals, each opening from what that laboratory showed and read as observe,
 experiment, explain (Euler; Runge-Kutta, with Heun as an extra example between the two; accuracy and stability, with
 stiffness and the implicit Euler method as an extra example); and the FEA application page (the equation of motion as a

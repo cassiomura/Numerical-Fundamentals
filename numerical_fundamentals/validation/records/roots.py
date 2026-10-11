@@ -8,9 +8,9 @@ conditions of Newton's method and the sign-change certificate."""
 import numpy as np
 
 from numerical_fundamentals import roots
-from numerical_fundamentals.problems import NonlinearSystemProblem, RootProblem
-from numerical_fundamentals.records import Guarded, attempt, evaluate, keeps_sign, usable_prefix, values_on_grid
-from numerical_fundamentals.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.problems import NonlinearSystemProblem, RootProblem
+from numerical_fundamentals.validation.records import Guarded, attempt, evaluate, keeps_sign, usable_prefix, values_on_grid
+from numerical_fundamentals.validation.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
 
 def _opposite(u, v) -> bool:
     """f(u) and f(v) of opposite signs, compared sign by sign: the product of two tiny values underflows to 0."""

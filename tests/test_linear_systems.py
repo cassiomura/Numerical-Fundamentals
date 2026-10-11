@@ -10,12 +10,12 @@ import pytest
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.linear_systems import SingularMatrixError
-from numerical_fundamentals.problems import LinearSystemProblem
-from numerical_fundamentals.records.linear_systems import cholesky as cholesky_record
-from numerical_fundamentals.records.linear_systems import (cholesky_factor_operations, cholesky_solve_operations,
+from numerical_fundamentals.validation.problems import LinearSystemProblem
+from numerical_fundamentals.validation.records.linear_systems import cholesky as cholesky_record
+from numerical_fundamentals.validation.records.linear_systems import (cholesky_factor_operations, cholesky_solve_operations,
                                                            elimination_operations, gaussian_elimination, lu_decomposition,
                                                            lu_factor_operations, lu_solve_operations, positive_definite)
-from numerical_fundamentals.results import StopReason
+from numerical_fundamentals.validation.results import StopReason
 
 def system(A, b, exact=None, x0=None) -> LinearSystemProblem:
     return LinearSystemProblem(tuple(tuple(float(v) for v in row) for row in A), tuple(float(v) for v in b), exact, x0)

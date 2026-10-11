@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 
 from numerical_fundamentals import integration
-from numerical_fundamentals.analysis import _matches
-from numerical_fundamentals.expressions import parse
+from numerical_fundamentals.validation.analysis import _matches
+from numerical_fundamentals.validation.expressions import parse
 from numerical_fundamentals.integration import legendre_rule
-from numerical_fundamentals.records.integration import gauss_legendre, simpson, trapezoidal
-from numerical_fundamentals.problems import IntegrationProblem
+from numerical_fundamentals.validation.records.integration import gauss_legendre, simpson, trapezoidal
+from numerical_fundamentals.validation.problems import IntegrationProblem
 
 def integral(f, a, b, exact=None, max_derivative=None) -> IntegrationProblem:
     return IntegrationProblem(parse(f, ("x",)), (float(a), float(b)), exact, max_derivative)
@@ -107,8 +107,8 @@ def test_legendre_rule_uses_newton_of_chapter_2():
 
 def test_legendre_roots_reproduce_the_book_table():
     """Humes 6.2, Table 2.1, four points: the roots of P_4 and their weights, every printed digit."""
-    from numerical_fundamentals.problems import LegendreProblem
-    from numerical_fundamentals.records.integration import legendre_roots
+    from numerical_fundamentals.validation.problems import LegendreProblem
+    from numerical_fundamentals.validation.records.integration import legendre_roots
     result = legendre_roots(LegendreProblem(4))
     assert [round(z, 8) for z in result.table.column("z")] == [-0.86113631, -0.33998104, 0.33998104, 0.86113631]
     assert [round(w, 8) for w in result.table.column("w")] == [0.34785485, 0.65214515, 0.65214515, 0.34785485]

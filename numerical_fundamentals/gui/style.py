@@ -6,7 +6,7 @@
 """
 Look of the main window: Qt "Fusion" style, a palette and a style sheet built
 from the Theme. Every colour is defined here once, including the colours of the
-Python code (CODE_COLORS; the figures take theirs from palette.py). One dark look (master directive, section 4): charcoal tones with a
+Python code (CODE_COLORS; the figures take theirs from palette.py). One dark look: charcoal tones with a
 cool tint, cyan the main accent, the hues of manim as discreet extra colours, thin
 borders, generous spacing. Interface text and headings use the system face (Segoe
 UI); long explanations a reading serif (Cambria); equations stay in Computer
@@ -26,102 +26,81 @@ from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 APP_ICON_PATH = ASSETS_DIR / "app_icon.svg"         # a curve crossing the axis at its root
-ICON_DIR = ASSETS_DIR / "icons"                     # 16x16 line icons drawn with currentColor (+ badge.svg, a dot)
-ICON_NAMES = ("theory", "overview", "fea", "reset", "idea", "values", "reliability", "slopes")
+ICON_DIR = ASSETS_DIR / "icons"                     # 16x16 line icons drawn with currentColor
 ICON_SIZES = (16, 32)                               # 32 px keeps them sharp on scaled screens (150%, 200%)
 
 @dataclass(frozen=True)
 class Theme:
-    name: str
-    window: str              # side panel, status bar, menus
-    surface: str             # step bodies, theory panel
-    raised: str              # inputs, chips, code box
-    border: str              # separators, input borders
+    window: str              # the chapter bar and the chapter's column
+    surface: str             # the pages and the code panel
+    raised: str              # buttons, chips, a row of the column under the pointer
+    border: str              # separators
     text: str                # text and equations
     prose: str               # paragraphs of explanation: a softer white for long reading
     muted: str               # labels, secondary text
     disabled: str
-    heading: str             # view title, welcome title
-    accent: str              # equation numbers, highlight bar, open "?", links
-    on_accent: str           # text on the accent color
-    highlight: str           # row of the equation behind the result on screen
-    bar_current: str         # title bar of the current step
-    bar_done: str            # title bar of a finished step
-    bar_locked: str          # title bar of a step not available yet
-    bar_text: str
-    bar_locked_text: str
-    primary: str             # Solve button
-    primary_hover: str
-    primary_text: str
-    primary_disabled: str
-    primary_disabled_text: str
-    progress: str
+    heading: str             # titles
+    accent: str              # where the window is, links, the main command of a laboratory
+    accent_hover: str        # a link or a main command under the pointer
+    on_accent: str           # text on the accent colour
+    highlight: str           # the page chosen in the column, the lines of the part of the code under the mouse
     tooltip: str
     tooltip_text: str
     ok: str
     warning: str
     error: str
-    brand: str               # the orange of the application icon: Experimental on, Known difference
-    failure: str             # expected failure badge
-    toolbar: str             # background of the mode toolbar
     radius: int              # blocks and panels
     button_radius: int
     card: str = manim.CARD   # a raised card: the laboratories, the fundamentals cards
 
 THEME = Theme(                                         # charcoal and cyan
-    name="charcoal", window="#14171A", surface=manim.BACKGROUND, raised="#24292E", border="#2D343A",
+    window="#14171A", surface=manim.BACKGROUND, raised="#24292E", border="#2D343A",
     text=manim.WHITE, prose="#D5DADE", muted="#949DA6", disabled="#5A6168", heading="#F5F7F9",
-    accent=manim.BLUE, on_accent="#0E1418", highlight="#17323B",
-    bar_current="#353C43", bar_done="#2A3036", bar_locked="#16191C", bar_text=manim.WHITE, bar_locked_text="#6E767E",
-    primary=manim.BLUE, primary_hover="#7fd3e6", primary_text="#0E1418", primary_disabled="#2D343A",
-    primary_disabled_text="#78808A", progress=manim.BLUE, tooltip="#262B30", tooltip_text=manim.WHITE,
-    ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, brand=manim.GOLD, toolbar="#14171A", radius=8,
-    button_radius=6, failure=manim.MAROON)
+    accent=manim.BLUE, accent_hover="#7fd3e6", on_accent="#0E1418", highlight="#17323B",
+    tooltip="#262B30", tooltip_text=manim.WHITE, ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, radius=8,
+    button_radius=6)
 
 CODE_COLORS = {"background": "#1E1E1E", "default": "#D4D4D4", "keyword": "#569CD6", "control": "#C586C0",
                "function": "#DCDCAA", "class": "#4EC9B0", "variable": "#9CDCFE", "number": "#B5CEA8",
                "string": "#CE9178", "comment": "#6A9955", "line": "#2a3a40"}   # VS Code's Dark+ (Pylance's semantic colours)
 
 HEADING_FONT = "Segoe UI"             # the system face of Windows: headings by weight and size, not by another face
-NUMBER_FONT = "Cambria"               # the digits of results and book tables
+NUMBER_FONT = "Cambria"               # the digits of the results
 PROSE_FONT = "Cambria"                # the explanations: a serif made for reading on screen, beside Computer Modern
 
 def style_sheet(t: Theme) -> str:
     return f"""
-QMainWindow, QStatusBar {{ background: {t.window}; }}
-QScrollArea#TheoryScroll {{ border: none; }}
+QMainWindow {{ background: {t.window}; }}
+QScrollArea#CodeScroll {{ border: none; }}
 QListWidget#TopicList {{ background: {t.window}; border: none; border-right: 1px solid {t.border}; padding: 4px 0px; outline: 0; }}
-QLabel#Prose, QLabel#CodePart {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
-QLabel#CodePart {{ font-size: 11pt; padding: 6px 6px; border-left: 3px solid transparent; border-bottom: 1px solid {t.border}; }}
+QLabel#CodePart {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 11pt; padding: 6px 6px;
+                  border-left: 3px solid transparent; border-bottom: 1px solid {t.border}; }}
 QLabel#CodePart:hover, QLabel#CodePart[current="true"] {{ background: {t.highlight}; border-left: 3px solid {t.accent}; }}
 QLabel#Muted {{ color: {t.muted}; }}
-QFrame#TheoryPanel, QWidget#TheoryBody {{ background: {t.surface}; }}
-QFrame#TheoryPanel {{ border-left: 1px solid {t.border}; }}
-QLabel#TheoryChip {{ color: {t.muted}; background: {t.raised}; border: 1px solid {t.border}; border-radius: 9px; padding: 1px 8px; font-size: 8pt; }}
-QLabel#TheoryTitle {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
-QLabel#StepHeading {{ color: {t.text}; font-weight: 600; }}
+QFrame#CodePanel, QWidget#CodeBody {{ background: {t.surface}; }}
+QFrame#CodePanel {{ border-left: 1px solid {t.border}; }}
+QLabel#CodeChip {{ color: {t.muted}; background: {t.raised}; border: 1px solid {t.border}; border-radius: 9px; padding: 1px 8px; font-size: 8pt; }}
+QLabel#CodeTitle {{ color: {t.text}; font-family: "{HEADING_FONT}"; font-size: 12pt; font-weight: 600; }}
+QLabel#PartsHeading {{ color: {t.text}; font-weight: 600; }}
 QPlainTextEdit#CodeSource {{ background: {CODE_COLORS["background"]}; color: {CODE_COLORS["default"]}; border: 1px solid {t.border}; border-radius: {t.radius}px;
                              font-family: Consolas; font-size: 10pt; }}
-QToolButton#CloseTheory {{ border: none; color: {t.muted}; font-size: 11pt; }}
-QToolButton#CloseTheory:hover {{ color: {t.text}; }}
+QToolButton#CloseCode {{ border: none; color: {t.muted}; font-size: 11pt; }}
+QToolButton#CloseCode:hover {{ color: {t.text}; }}
 QPushButton {{ padding: 5px 12px; color: {t.text}; border: 1px solid {t.border}; border-radius: {t.button_radius}px; background: {t.raised}; }}
 QPushButton:hover {{ background: {t.highlight}; }}
 QPushButton:disabled {{ color: {t.disabled}; background: {t.window}; }}
-QProgressBar {{ border: none; border-radius: 2px; background: {t.border}; max-height: 4px; }}
-QProgressBar::chunk {{ background: {t.progress}; border-radius: 2px; }}
 QPlainTextEdit {{ background: {t.surface}; color: {t.text}; border: none; border-top: 1px solid {t.border}; font-family: Consolas; font-size: 9pt; }}
 QToolTip {{ background: {t.tooltip}; color: {t.tooltip_text}; border: none; padding: 6px; }}
 QSplitter::handle {{ background: {t.border}; }}
-QToolBar#ModeBar {{ background: {t.toolbar}; border: none; border-bottom: 1px solid {t.border}; spacing: 6px; padding: 4px 8px; }}
+QToolBar#ModeBar {{ background: {t.window}; border: none; border-bottom: 1px solid {t.border}; spacing: 6px; padding: 4px 8px; }}
 QToolBar#ModeBar QToolButton {{ color: {t.muted}; padding: 4px 10px 3px 10px; border: none; border-bottom: 2px solid transparent;
                                 font-family: "{HEADING_FONT}"; font-size: 10pt; }}
 QToolBar#ModeBar QToolButton:hover {{ color: {t.text}; background: {t.highlight}; }}
 QToolBar#ModeBar QToolButton:checked {{ color: {t.accent}; border-bottom-color: {t.accent}; font-weight: 600; }}
-QToolBar#ModeBar QToolButton#ChapterButton:disabled {{ color: {t.disabled}; }}
-""" + redesign_sheet(t)
+""" + pages_sheet(t)
 
-def redesign_sheet(t: Theme) -> str:
-    """The pages of a redesigned chapter (gui/page_views.py) and their laboratories (gui/lab_views.py)."""
+def pages_sheet(t: Theme) -> str:
+    """The pages of a chapter (gui/page_views.py) and their laboratories (gui/lab_views.py)."""
     return f"""
 QScrollArea#PageScroll, QWidget#PageBody {{ background: {t.surface}; border: none; }}
 QLabel#PageOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 9pt; font-weight: 600; }}
@@ -168,7 +147,7 @@ QPushButton#Segment:focus {{ color: {t.accent}; }}
 QPushButton#Quiet:focus, QPushButton#PlotAction:focus, QPushButton#ToolChip:focus {{ border: 1px solid {t.accent}; }}
 QPushButton#PrimaryAction {{ color: {t.on_accent}; background: {t.accent}; border: 1px solid {t.accent}; border-radius: 25px;
                              padding: 10px 38px; font-size: 14pt; font-weight: 700; }}
-QPushButton#PrimaryAction:hover {{ background: {t.primary_hover}; border-color: {t.primary_hover}; }}
+QPushButton#PrimaryAction:hover {{ background: {t.accent_hover}; border-color: {t.accent_hover}; }}
 QPushButton#PrimaryAction:pressed {{ background: {t.muted}; border-color: {t.muted}; }}
 QPushButton#PrimaryAction:disabled {{ color: {t.disabled}; background: {manim.TRACK}; border-color: {manim.TRACK}; }}
 QPushButton#ToolChip {{ color: {t.prose}; background: {manim.TRACK}; border: 1px solid {manim.TRACK}; border-radius: 17px;
@@ -223,19 +202,19 @@ QLabel#CardTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size
 QLabel#CardArrow {{ color: {t.muted}; font-size: 14pt; }}
 QPushButton#LabLink {{ color: {t.accent}; background: transparent; border: 1px solid transparent; border-radius: 12px;
                        padding: 5px 10px; font-size: 10pt; }}
-QPushButton#LabLink:hover {{ color: {t.primary_hover}; background: {manim.HOVER}; }}
+QPushButton#LabLink:hover {{ color: {t.accent_hover}; background: {manim.HOVER}; }}
 QPushButton#LabLink:pressed {{ color: {t.muted}; }}
 QPushButton#LabLink:focus {{ border: 1px solid {t.accent}; }}
 QPushButton#FeaLink, QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
                                                                        padding: 4px 2px; text-align: left; font-size: 10pt; }}
-QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.primary_hover}; }}
+QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.accent_hover}; }}
 QPushButton#FeaLink:pressed, QPushButton#PageNavigation:pressed, QPushButton#CodeLink:pressed {{ color: {t.muted}; }}
 QPushButton#FeaLink:focus, QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
 QPushButton#CodeLink {{ font-family: Consolas; }}
 QFrame#PageFooter {{ border: none; border-top: 1px solid {t.border}; }}
 QToolButton#Expander {{ color: {t.accent}; background: transparent; border: none; padding: 4px 0px; font-family: "{HEADING_FONT}";
                         font-size: 11pt; font-weight: 600; }}
-QToolButton#Expander:hover, QToolButton#Expander:focus {{ color: {t.primary_hover}; }}
+QToolButton#Expander:hover, QToolButton#Expander:focus {{ color: {t.accent_hover}; }}
 QWidget#ExpandBody {{ border-left: none; }}
 QFrame#Aside {{ background: {manim.FEA_TINT}; border: none; border-radius: 12px; }}
 QFrame#Aside[kind="caution"] {{ background: {manim.CAUTION_TINT}; }}
@@ -280,7 +259,7 @@ def motion_allowed() -> bool:
 def apply_style(app: QApplication, theme: Theme = THEME) -> None:
     app.setStyle("Fusion")
     app.setPalette(palette(theme))
-    app.setFont(QFont("Segoe UI", 9))
+    app.setFont(QFont(HEADING_FONT, 9))
     app.setStyleSheet(style_sheet(theme))
 
 def window_icon() -> QIcon:
@@ -295,27 +274,23 @@ def svg_renderer(name: str, color: str) -> QSvgRenderer:
         raise ValueError(f"{path.name} is not a valid SVG.")
     return renderer
 
-def icon_pixmap(name: str, color: str, size: int, badge: str | None = None, badge_color: str | None = None) -> QPixmap:
-    # SVGs read before painting: an error raised while a QPainter is active on the pixmap crashes Qt
-    renderer = svg_renderer(name, color)
-    badge_renderer = svg_renderer(badge, badge_color or color) if badge is not None else None
+def icon_pixmap(name: str, color: str, size: int) -> QPixmap:
+    renderer = svg_renderer(name, color)        # read before painting: an error raised while a QPainter is active crashes Qt
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.transparent)
     painter = QPainter(pixmap)
     renderer.render(painter, QRectF(0, 0, size, size))
-    if badge_renderer is not None:  # a small second icon at the lower right (the dot of an experimental mode)
-        badge_renderer.render(painter, QRectF(0.45 * size, 0.45 * size, 0.55 * size, 0.55 * size))
     painter.end()
     return pixmap
 
 @cache
-def icon(name: str, color: str, on_color: str | None = None, badge: str | None = None, badge_color: str | None = None) -> QIcon:
-    """A line icon of assets/icons in a color of the theme, at 16 and 32 px. on_color: its color when checked
-    (a mode button on the slate background); badge: a small second icon at the lower right, in badge_color."""
+def icon(name: str, color: str, on_color: str | None = None) -> QIcon:
+    """A line icon of assets/icons in a colour of the theme, at 16 and 32 px. on_color: its colour when it is the
+    entry chosen (the Overview in the chapter's column)."""
     result = QIcon()
     for size in ICON_SIZES:
-        result.addPixmap(icon_pixmap(name, color, size, badge, badge_color), QIcon.Normal, QIcon.Off)
+        result.addPixmap(icon_pixmap(name, color, size), QIcon.Normal, QIcon.Off)
         if on_color is not None:
-            result.addPixmap(icon_pixmap(name, on_color, size, badge, badge_color), QIcon.Normal, QIcon.On)
+            result.addPixmap(icon_pixmap(name, on_color, size), QIcon.Normal, QIcon.On)
     return result
 

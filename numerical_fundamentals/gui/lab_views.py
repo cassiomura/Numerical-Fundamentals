@@ -4,7 +4,7 @@
 #                            Title: lab_views.py
 # ==============================================================================
 """
-The window's side of a laboratory (explorers/lab.py): one widget for every Lab of every redesigned chapter.
+The window's side of a laboratory (explorers/lab.py): one widget for every Lab of every chapter.
 
     Nodes (5 11 21) ─● n = 5   (Global  Lines  Hermite)   (Uniform  Chebyshev)        (Fit to the curve)  ↺ Restore
     figure: hover, click, drag; arrow keys when it has the focus       [▲ part of the curve is outside the window]
@@ -39,7 +39,6 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLa
                                QToolButton, QToolTip, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import palette
-
 from numerical_fundamentals.explorers.base import Control, minus
 from numerical_fundamentals.explorers.lab import Lab, Table
 from numerical_fundamentals.gui import style
@@ -150,6 +149,7 @@ def table_html(table: Table) -> str:
     if table.total:
         lines.append(row(table.total, palette.WHITE, bold=True, rule=True))
     return '<table cellspacing="0" cellpadding="4" width="100%">' + "".join(lines) + "</table>"
+
 SLIDE_MS = 240                         # the pill reaches its segment without overshoot (a critically damped feel)
 
 class Segmented(QWidget):
@@ -243,6 +243,23 @@ class LabView(QWidget):
         self.frame_timer = QTimer(self, interval=lab.frame_ms)
         self.frame_timer.timeout.connect(self.next_frame)
 
+        controls = self.build_controls()
+        self.build_commands()
+        self.build_figure()
+        self.build_strip()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        if lab.commands_below:
+            self.arrange_commands_below(layout, controls, extras_inside)
+        else:
+            self.arrange(layout, controls, tools_inside)
+        self.refresh()
+
+    # ------------------------------------------------------------------ the parts of the view
+    def build_controls(self) -> FlowLayout:
+        """The lab's controls in a row that wraps; those it wants under the figure wait in `scrub`."""
+        lab = self.lab
         controls = FlowLayout(16, 8)                                # wraps in a narrow window
         scrub = []                                                  # the controls that sit under the figure
         for control in lab.controls:
@@ -257,6 +274,11 @@ class LabView(QWidget):
         self.lead.hide()
         if not lab.commands_below:
             controls.addWidget(self.lead)
+        return controls
+
+    def build_commands(self) -> None:
+        """`tools`: the lab's commands and Restore; `extras`: the secondary commands of a lab with its commands below."""
+        lab = self.lab
         self.tools = QWidget(objectName="LabTools")
         commands = [action for action in lab.actions if not (lab.commands_below and action.top)]
         wraps = len(commands) > MANY_COMMANDS or any(action.quiet for action in commands)
@@ -294,6 +316,9 @@ class LabView(QWidget):
         else:
             self.reset_button.hide()
 
+    def build_figure(self) -> None:
+        """The figure, the alert on its corner, and what its canvas answers to (mouse, keys, resizing)."""
+        lab = self.lab
         self.plot = PlotCanvas()
         self.plot.setMinimumHeight(lab.height)
         if not lab.stretch:
@@ -318,6 +343,8 @@ class LabView(QWidget):
         self.resize_timer = QTimer(self, singleShot=True, interval=90)
         self.resize_timer.timeout.connect(self.redraw)
 
+    def build_strip(self) -> None:
+        """The strip of results with the lamp and "Measures", then the caption and the table."""
         self.strip = QFrame(objectName="LabStrip")
         strip = QHBoxLayout(self.strip)
         strip.setContentsMargins(0, 10, 0, 0)
@@ -347,34 +374,34 @@ class LabView(QWidget):
         self.table.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.table.hide()
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
-        if lab.commands_below:                                      # controls and extras above, commands under the figure
-            if extras_inside:
-                top = QHBoxLayout()
-                top.setSpacing(12)
-                top.addLayout(controls)
-                top.addStretch(1)
-                top.addWidget(self.extras, 0, Qt.AlignTop)
-                layout.addLayout(top)
-            else:                                                   # the page shows the extras beside the lab's title
-                layout.addLayout(controls)
-            layout.addWidget(self.lead)                             # its own line: wraps in a narrow window
-            layout.addWidget(self.plot, 1)
-            if self.scrub:                                          # the main command and the slider under the figure
-                moving = QHBoxLayout()
-                moving.setSpacing(18)
-                moving.addWidget(self.tools, 0, Qt.AlignVCenter)
-                for group in self.scrub:
-                    moving.addWidget(group, 1)
-                layout.addLayout(moving)
-            else:
-                strip.insertWidget(1, self.tools, 0, Qt.AlignVCenter)     # metrics at the left, the commands at the right
-            layout.addWidget(self.strip)
-            layout.addWidget(self.caption)
-            self.refresh()
-            return
+    def arrange_commands_below(self, layout: QVBoxLayout, controls: FlowLayout, extras_inside: bool) -> None:
+        """Controls and extras above the figure, the commands under it (a lab with commands_below)."""
+        if extras_inside:
+            top = QHBoxLayout()
+            top.setSpacing(12)
+            top.addLayout(controls)
+            top.addStretch(1)
+            top.addWidget(self.extras, 0, Qt.AlignTop)
+            layout.addLayout(top)
+        else:                                                       # the page shows the extras beside the lab's title
+            layout.addLayout(controls)
+        layout.addWidget(self.lead)                                 # its own line: wraps in a narrow window
+        layout.addWidget(self.plot, 1)
+        if self.scrub:                                              # the main command and the slider under the figure
+            moving = QHBoxLayout()
+            moving.setSpacing(18)
+            moving.addWidget(self.tools, 0, Qt.AlignVCenter)
+            for group in self.scrub:
+                moving.addWidget(group, 1)
+            layout.addLayout(moving)
+        else:
+            self.strip.layout().insertWidget(1, self.tools, 0, Qt.AlignVCenter)     # metrics at the left, commands at the right
+        layout.addWidget(self.strip)
+        layout.addWidget(self.caption)
+
+    def arrange(self, layout: QVBoxLayout, controls: FlowLayout, tools_inside: bool) -> None:
+        """Controls and commands above the figure; the strip, the table (or the table beside the figure) and the caption under it."""
+        lab = self.lab
         if tools_inside and lab.tools_row:
             top = QHBoxLayout()
             top.addStretch(1)
@@ -397,7 +424,6 @@ class LabView(QWidget):
             layout.addWidget(self.strip)
             layout.addWidget(self.table)
         layout.addWidget(self.caption)
-        self.refresh()
 
     # ------------------------------------------------------------------ controls
     def control_widget(self, control: Control) -> QWidget:
@@ -408,7 +434,7 @@ class LabView(QWidget):
         row.setSpacing(8)
         if control.tip:
             group.setToolTip(rich_tooltip(control.tip))
-        value = self.settings.get(control.key, control.values[control.book])
+        value = self.settings.get(control.key, control.values[control.initial])
         if control.check:
             box = QCheckBox(control.label, objectName="LabCheck")
             box.setCursor(Qt.PointingHandCursor)
@@ -589,8 +615,8 @@ class LabView(QWidget):
         """A new state for the settings: the controls that apply, the strip, the note and the figure."""
         try:
             self.state = self.lab.state(self.settings)
-        except (ArithmeticError, ValueError, OverflowError) as error:
-            self.set_note(get_text("explorer.cannot", error=error))
+        except (ArithmeticError, ValueError) as error:              # said on the figure: the note is only a tooltip
+            self.show_alert(get_text("explorer.cannot", error=error), warning=True)
             return
         self.hovered = None
         for key, slider in self.sliders.items():                    # a slider whose range depends on the state
@@ -618,12 +644,7 @@ class LabView(QWidget):
         self.caption.setText(minus(self.lab.caption(self.state)))
         self.show_caption()
         alert = self.lab.alert(self.state)
-        notice = "" if alert else self.lab.notice(self.state)
-        self.alert.setText(("▲  " + minus(alert)) if alert else minus(notice))
-        self.alert.setProperty("kind", "warning" if alert else "info")
-        repolish(self.alert)
-        self.alert.setVisible(bool(alert or notice))
-        self.place_alert()
+        self.show_alert(alert or self.lab.notice(self.state), warning=bool(alert))
         for action in self.lab.actions:
             button = self.action_buttons[action.key]
             button.setVisible(self.lab.offered(action.key, self.settings))
@@ -660,6 +681,15 @@ class LabView(QWidget):
         self.table.setVisible(table is not None)
         if table is not None:
             self.table.setText(minus(table_html(table)))
+
+    def show_alert(self, text: str, warning: bool) -> None:
+        """A remark on the figure's corner: a warning (part of a curve outside the window, settings that cannot be
+        computed) or a neutral notice (the scale follows the curve); none when there is no text."""
+        self.alert.setText(("▲  " if warning else "") + minus(text))
+        self.alert.setProperty("kind", "warning" if warning else "info")
+        repolish(self.alert)
+        self.alert.setVisible(bool(text))
+        self.place_alert()
 
     def place_alert(self) -> None:
         """The alert sits on the figure's top-right corner, above the axes."""

@@ -7,3 +7,6 @@
 *.pdf  binary
 *.png  binary
 *.ico  binary
+
+# Windows launcher: CRLF so that cmd reads it well.
+*.bat text eol=crlf

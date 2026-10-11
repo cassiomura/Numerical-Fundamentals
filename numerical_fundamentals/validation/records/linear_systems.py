@@ -9,8 +9,8 @@ import numpy as np
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.linear_systems import SingularMatrixError
-from numerical_fundamentals.problems import LinearSystemProblem
-from numerical_fundamentals.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.problems import LinearSystemProblem
+from numerical_fundamentals.validation.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
 
 def _arrays(problem: LinearSystemProblem) -> tuple[np.ndarray, np.ndarray]:
     return np.array(problem.A, dtype=float), np.array(problem.b, dtype=float)

@@ -5,8 +5,8 @@
 # ==============================================================================
 import pytest
 
-from numerical_fundamentals.convergence import errors, observed_order, observed_orders
-from numerical_fundamentals.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
+from numerical_fundamentals.validation.convergence import errors, observed_order, observed_orders
+from numerical_fundamentals.validation.results import Column, ErrorBound, HypothesisCheck, IterationTable, MethodResult, StopReason
 
 def test_stop_reasons_have_text_and_failure_flag():
     assert StopReason.PRECISION_REACHED.failure is False

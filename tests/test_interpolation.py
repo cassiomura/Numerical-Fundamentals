@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 
 from numerical_fundamentals import interpolation
-from numerical_fundamentals.analysis import _matches
-from numerical_fundamentals.expressions import parse
-from numerical_fundamentals.problems import InterpolationProblem
-from numerical_fundamentals.records.interpolation import lagrange, vandermonde
+from numerical_fundamentals.validation.analysis import _matches
+from numerical_fundamentals.validation.expressions import parse
+from numerical_fundamentals.validation.problems import InterpolationProblem
+from numerical_fundamentals.validation.records.interpolation import lagrange, vandermonde
 
 def table(nodes, values, point, slopes=None, f=None, max_derivative=None) -> InterpolationProblem:
     return InterpolationProblem(tuple(map(float, nodes)), tuple(map(float, values)), float(point),

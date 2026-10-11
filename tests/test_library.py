@@ -5,8 +5,9 @@
 # ==============================================================================
 import pytest
 
-from numerical_fundamentals.cases import CHAPTERS, load_cases
-from numerical_fundamentals.library import SAME, library_check
+from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.validation.cases import load_cases
+from numerical_fundamentals.validation.library import SAME, library_check
 
 ALL_CASES = [case for chapter in CHAPTERS for case in load_cases(chapter)]
 CHECKED = [case for case in ALL_CASES if library_check(case) is not None]
@@ -40,7 +41,7 @@ def test_gauss_legendre_points_agree_with_numpy():
 def test_library_linear_solve_and_the_allowance_of_an_ill_conditioned_matrix():
     import numpy as np
 
-    from numerical_fundamentals.library import linear_solve
+    from numerical_fundamentals.validation.library import linear_solve
     H = np.array([[1 / (i + j + 1) for j in range(8)] for i in range(8)])
     assert linear_solve(H, H @ np.ones(8)) == pytest.approx(np.ones(8), abs=1e-5)
 
@@ -49,7 +50,7 @@ def test_a_method_that_stopped_has_nothing_to_compare():
     assert library_check(case) is None
 
 def test_the_ill_conditioned_case_states_its_allowance():
-    from numerical_fundamentals.library import describe
+    from numerical_fundamentals.validation.library import describe
     case = next(c for c in ALL_CASES if c.name == "Hilbert_eight")
     check = library_check(case)
     assert check.allowance > 1e-9 and check.difference <= check.allowance

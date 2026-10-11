@@ -11,7 +11,8 @@ words in it). Plain data: no Qt here.
 
 Keys (the language catalogs repeat them):
     chapter.<n>.title
-    page.<n>.overview.<field> | card.<page>.title | text       page.<n>.<page>.title | question | <section>.<...>
+    page.<n>.overview.<field>           (title, lead, lab_title, journey, fea)
+    page.<n>.<page>.title | question | <section>.<...>
                                         (the pages of a chapter, gui/chapter_pages.py)
     code.topic.<topic>.<i>.name | text  (the parts of the code of a page, gui/code_notes.py)
 
@@ -20,7 +21,7 @@ English text: what a translation of that chapter has to have (tests/test_i18n.py
 """
 from dataclasses import replace
 
-from numerical_fundamentals.cases import CHAPTERS, Chapter
+from numerical_fundamentals.chapters import CHAPTERS, Chapter
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, Code, page_texts, walk
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, CodePart, MethodCode
 from numerical_fundamentals.i18n import get_text

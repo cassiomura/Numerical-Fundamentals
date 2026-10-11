@@ -6,9 +6,9 @@
 """
 Chapter 3, linear systems Ax = b (Humes et al. 1984, chapter 3): the readable numerical cores. Gaussian elimination
 with the multipliers kept below the diagonal (2b), with partial pivoting (4), PA = LU, the Cholesky factorization A = LLᵀ
-and the condition number (both beyond the book; Quarteroni 3.1). Each function is
-the method as the book states it; the window's tables, checks and pictures are built around them in records.py. NumPy
-is only the container of the matrices: no routine of numpy.linalg is used.
+and the condition number (both beyond the book; Quarteroni 3.1). Each function is the method as the book states it;
+the book's tables and the checks are built around them in validation/records. NumPy is only the container of the
+matrices: no routine of numpy.linalg is used.
 """
 import math
 

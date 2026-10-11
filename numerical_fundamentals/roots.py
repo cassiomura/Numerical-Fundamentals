@@ -5,8 +5,8 @@
 # ==============================================================================
 """
 Chapter 2, roots of equations f(x) = 0 (Humes et al. 1984, chapter 2): the readable numerical cores. Each function
-is the method as the book states it and returns the whole sequence of iterates; records.py turns it into the book's
-table, checks the hypotheses of the theorems and reads the failures (a zero derivative, a divergence).
+is the method as the book states it and returns the whole sequence of iterates; validation/records turns it into the
+book's table, checks the hypotheses of the theorems and reads the failures (a zero derivative, a divergence).
 
 Two families: fixed_point_iteration and newton_iteration stop on the residual |f(x_k)|, the same test for both, and
 Newton is written as the fixed-point iteration of phi_N (the chapter's laboratories); fixed_point, newton, secant and
