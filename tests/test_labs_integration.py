@@ -20,7 +20,7 @@ from numerical_fundamentals.explorers.integration import EVALUATIONS, piece_erro
 from numerical_fundamentals.explorers.integration_fea import SHAPES, exact_bending_energy, pattern_energy, stiffness
 
 GUIDE_M3 = {"trapezoidal": (1.753931092464825, 3.5649264e-2), "simpson": (1.718861151876593, 5.7932342e-4),
-            "gauss_legendre": (1.718281004372522, 8.2408652e-7)}         # the design guide's reference, m = 3
+            "gauss_legendre": (1.718281004372522, 8.2408652e-7)}         # the reference values of the chapter's design, m = 3
 
 def figure(width: float = 9, height: float = 5) -> Figure:
     result = Figure(figsize=(width, height))

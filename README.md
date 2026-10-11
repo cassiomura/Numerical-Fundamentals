@@ -5,7 +5,7 @@
 <h1 align="center">Numerical Fundamentals</h1>
 
 <p align="center">
-  A review of undergraduate numerical methods, topic by topic: every method written by hand in readable Python, run step by step and checked against the theory.
+  An interactive laboratory of the numerical methods behind a finite element solver: six chapters to explore, every method written by hand in readable Python and seen at work.
 </p>
 
 <p align="center">
@@ -15,7 +15,11 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" alt="The Numerical Fundamentals window: on the left the chapter's pages (its overview, its fundamentals and its finite element application); in the centre the laboratory of the chapter, a figure moved with sliders and the mouse over a strip of computed results and a sentence that reads them, then the cards of the fundamentals.">
+  <img src=".github/readme/cover.webp" alt="The cover of Numerical Fundamentals: the six chapters as one journey, from linear systems to ordinary differential equations, each with a picture of its method computed by the app, one sentence about the problem it answers and the names of its fundamentals.">
+</p>
+
+<p align="center">
+  <img src=".github/readme/window.webp" alt="A chapter of Numerical Fundamentals: on the left its pages (the overview, the fundamentals and the finite element application); in the centre the laboratory of the chapter, a figure moved with sliders and the mouse over a strip of computed results, with a link to the page that explains what is on screen.">
 </p>
 
 ## Overview
@@ -59,7 +63,11 @@ The examples live in [`cases/`](cases), one folder per case with a `case.toml` t
 
 ## Getting started
 
-Requires **Python 3.11 or newer**.
+Requires **Windows** and **Python 3.11 or newer** from [python.org](https://www.python.org/downloads/) (the window uses the fonts of Windows; other systems were not tried. The Python of the Microsoft Store keeps its files in a folder too long for the libraries of the window: the launcher says so and stops).
+
+**To use it, without a terminal**: download the repository as a ZIP, extract it and double-click `Abrir Numerical Fundamentals.bat` (or open [`run_app.py`](run_app.py) in VS Code and press Run). The first run prepares a private Python environment with what the window needs (NumPy, matplotlib and PySide6: about 110 MB to download, 360 MB in `%LOCALAPPDATA%\NumericalFundamentals`), which takes a few minutes and an internet connection; the next ones open the window at once. Nothing is installed in your own Python, and deleting that folder removes everything.
+
+**To work on it**:
 
 ```bash
 git clone https://github.com/cassiomura/Numerical-Fundamentals.git
@@ -68,7 +76,7 @@ python -m pip install -e ".[dev]"     # the package and its test tools (editable
 python -m numerical_fundamentals      # opens the window
 ```
 
-Without a terminal, on Windows: download the repository and double-click `Abrir Numerical Fundamentals.bat` (or open [`run_app.py`](run_app.py) in VS Code and press Run). The first run prepares a private Python environment with what the window needs, which takes a few minutes and an internet connection; the next ones open the window at once.
+Checked on Python 3.11 and 3.12, from NumPy 1.26, matplotlib 3.8 and PySide6 6.7 to the newest of October 2026 (NumPy 2.5, matplotlib 3.11, PySide6 6.12).
 
 The book's examples run from a script, without the window:
 
@@ -101,7 +109,8 @@ Tests and lint: `python -m pytest` (add `-m "not gui"` to skip the window tests)
 | `numerical_fundamentals/gui/` | the window (PySide6): the pages of each chapter as data, the views that show them, the cover, the style |
 | `numerical_fundamentals/i18n/` | the texts, in English and Português (Brasil) |
 | `numerical_fundamentals/validation/` | the book's examples read from `cases/`, run and checked against their answer keys, and solved again by NumPy and SciPy; used by the tests, never by the window |
-| `tests/` | the cores against the book, every number a page quotes against its laboratory, the window, the translation, and the rules above (only `gui/` imports Qt; the window never loads the validation) |
+| `tests/` | the cores against the book, every number a page quotes against its laboratory, the window, the translation, and the rules above (only `gui/` imports Qt; the window never loads the validation; no library routine replaces a method; the window never reaches the network) |
+| `AGENTS.md` | the rules of the project, written for coding agents and useful as a map for a person (`CLAUDE.md` only imports it) |
 
 ## Reference
 

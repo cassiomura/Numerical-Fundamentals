@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The job only reads the repository: its token can change nothing in it.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: windows-latest
@@ -22,5 +26,5 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Lint (ruff)
         run: python -m ruff check .
-      - name: Tests (the window tests are skipped: no display on CI)
+      - name: "Tests (the window tests are skipped: no display on CI)"
         run: python -m pytest

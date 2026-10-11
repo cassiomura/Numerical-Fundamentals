@@ -4,12 +4,15 @@
 #                           Title: test_gui_data.py
 # ==============================================================================
 import inspect
+import re
 
+from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.validation.cases import load_topics
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, anchor_lines, readable_source
+from numerical_fundamentals.gui.localize import collect_keys
 
 def test_every_chapter_says_where_the_story_goes_next():
     """The story of the mathematics: a redesigned chapter says it in a "bridge" aside of one of its pages."""
@@ -36,6 +39,23 @@ def test_every_topic_has_its_code_and_every_code_is_shown_by_a_page():
              for block, _prefix in cp.walk(section.blocks, "") if isinstance(block, cp.Code)}
     assert topics <= set(TOPIC_CODE) and set(TOPIC_CODE) == shown
     assert shown - topics == {"dynamics"}
+
+def window_texts() -> dict[str, str]:
+    """Every text the window can show, by key: the English ones (catalogs and the defaults of the data) and the Portuguese."""
+    texts = dict(i18n.catalog("en"))
+    for chapter in CHAPTERS:
+        texts |= collect_keys(chapter) | collect_keys(chapter, required=False)
+    return texts | {f"pt_BR: {key}": text for key, text in i18n.catalog("pt_BR").items()}
+
+def test_what_the_window_never_says():
+    """Three rules of the content: no commercial product is named (a claim about one needs a verifiable reference), the
+    structural dynamics book is not named in the window, and no page points at another by its position."""
+    refused = re.compile(r"\b(Ansys|Abaqus|Nastran|COMSOL|SolidWorks|Alves|Avelino)\b|\b(page|p.gina) \d", re.IGNORECASE)
+    texts = window_texts()
+    assert len(texts) > 2000
+    for key, text in texts.items():
+        found = refused.search(text)
+        assert not found, f"{key}: {found.group()!r}"
 
 def test_the_cores_take_no_arithmetic():
     """IEEE double only: no core has an arithmetic parameter, none imports the removed arithmetic module."""

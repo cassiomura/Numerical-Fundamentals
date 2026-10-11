@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `AGENTS.md`, the rules of the project as one text for every coding agent; `CLAUDE.md` only imports it. The procedure
+  for the Portuguese texts (`.claude/skills/translate-topic/SKILL.md`) is published with it, rewritten for the present
+  layout of the texts.
+- Tests that keep what was only written as a rule (`tests/test_repository.py` and additions to `test_package.py` and
+  `test_gui_data.py`): the private material stays out of the repository and is not named by the published files;
+  no path of a machine, address or secret is published; the instructions are short enough to be read whole and
+  name only files that exist; every text file is opened with its encoding; the window never reaches the network and
+  writes no file; the laboratories never load the window; no routine of NumPy or SciPy replaces a method outside the
+  independent check; the window names no commercial product and no page by its position.
+- The cover in the README, beside a chapter, both taken from the window as it is.
 - Tests that keep the architecture: only `gui/` imports Qt, the cores depend on nothing but each other (and NumPy),
   and the window never loads the validation of the cores.
 - A double-click way into the window, without a terminal: `Abrir Numerical Fundamentals.bat` and `run_app.py` prepare
@@ -43,7 +53,7 @@ All notable changes to this project are documented here. The format follows
   answer on the press, are let go by dragging the pointer away, and move as critically damped springs from the value
   on screen (at once when Windows' animations are off); three, two or one per row with the width of the window, the
   whole map on the first screen of a usual desktop window. English and Português.
-- Chapter 1, Linear systems, redesigned after the master directive and its design guide: an Overview with one laboratory
+- Chapter 1, Linear systems, redesigned: an Overview with one laboratory
   on a 2 × 2 system, each equation a line and the solution their crossing, in three stages. Understand the system: a
   line is dragged (or b₁, b₂ moved) and its right-hand side really changes. Explore the methods, one at a time on the
   same A and b: elimination (E₂ ← E₂ − α E₁ played frame by frame, every frame a real equivalent system whose solution
@@ -66,7 +76,7 @@ All notable changes to this project are documented here. The format follows
   durations (`Lab.frame_time`), a figure that keeps its height (`Lab.stretch`), the secondary commands of a titled lab
   beside its title, and in `explorers/linear_systems.py` a panel laid out in pixels (`Sheet`, `Grid`, `Words`,
   `split_boxes`) and `Factors`, a factorization kept while its matrix stays the same.
-- Chapter 3, Least squares and orthogonal bases, redesigned after the master directive and its design guide: an
+- Chapter 3, Least squares and orthogonal bases, redesigned: an
   Overview with one approximation laboratory, f(x) = x² on [0, 1] against a line g(x) = a + bx moved by two sliders, by
   two handles on the figure or by the arrow keys, in three modes of free access that share the line. "Fit points": five
   data, the vertical residuals and S = Σ rᵢ²; "Show best fit" puts the line where the normal system puts it
@@ -92,7 +102,7 @@ All notable changes to this project are documented here. The format follows
   controls of each mode); the controls follow the settings after any command; an Overview may have its own title
   (`Overview.title`) while the chapter bar keeps the short name; the commands beside a lab's title go under it in a
   narrow window for every titled lab (they were clipped at the right edge).
-- Chapter 2, Roots of equations, redesigned after the master directive and its design guide: an Overview with one
+- Chapter 2, Roots of equations, redesigned: an Overview with one
   root laboratory, x³ − 2x − 5 = 0 from the same x₀ (2 first; 0, 0.8 and 3 offered) with the same residual test
   |f(x_k)| < 10⁻⁸, stepped one iteration at a time by the fixed-point iteration of φ₁(x) = ∛(2x + 5) (the cobweb between
   y = φ(x) and y = x) and by Newton (the tangents to f) on the same x axis, the history of both beside the figure, the
@@ -111,7 +121,7 @@ All notable changes to this project are documented here. The format follows
 - `roots.fixed_point_iteration`, `roots.newton_phi` and `roots.newton_iteration`: the residual-tested cores of the
   chapter, Newton written as the fixed-point iteration of φ_N.
 - Shared laboratory pieces: a table beside the figure (`Lab.table_beside`); shortcut values written 2, not 2.0.
-- Chapter 5, Numerical integration, redesigned after the master directive and its design guide: an Overview with one
+- Chapter 5, Numerical integration, redesigned: an Overview with one
   quadrature laboratory, one plot of the rule chosen (trapezoids, Simpson or Gauss-Legendre) against the exact integral
   written on it, at m = 3, 5, 9 or 15 points: composite rules on N = m − 1 subintervals, Gauss-Legendre with n = m
   points; four integrands (eˣ on [0, 1] first, Runge's function, √x, sin 5x), the evaluations counted while each core
@@ -128,7 +138,7 @@ All notable changes to this project are documented here. The format follows
 - Shared laboratory pieces: a table under the results strip (`explorers.lab.Table`), metrics with the colour of their
   panel and a second line, controls and results that wrap in a narrow window (`gui/lab_views.FlowLayout`), and a figure
   height that can grow when its panels are stacked (`Lab.height_for`).
-- Chapter 4, Interpolation, redesigned after the master directive and its design guide: an Overview with one unified
+- Chapter 4, Interpolation, redesigned: an Overview with one unified
   laboratory (Runge's function through n = 3 to 21 nodes by a global Lagrange polynomial on equally spaced or Chebyshev
   nodes, lines in pieces, or cubic Hermite pieces with the analytic slopes; the largest error sampled on 2001 checking
   points; a stable scale, a "Fit to the curve" toggle and a visible alert when the curve leaves the window; the
@@ -202,7 +212,7 @@ All notable changes to this project are documented here. The format follows
   law of the method measured live (h², h⁴, correct digits doubling, κ times the data). Draggable data where it
   teaches: the points of a least squares fit, Hermite's slopes, the start of Newton for systems. Jacobi beside
   Gauss-Seidel and linear pieces beside one polynomial, for contrast.
-- Chapter 6, Ordinary differential equations, redesigned after the master directive and its design guide: an Overview
+- Chapter 6, Ordinary differential equations, redesigned: an Overview
   with one time evolution laboratory, y′ = −λy, y(0) = 1 on [0, 4] against e^(−λt), built by the general integrators
   with Euler and the classical RK4 on one plot: a click on a curve, or on its name in the legend, examines that method
   (the other fades; a click again returns to both), and the equation is written large above the plot. Two sliders
@@ -241,6 +251,11 @@ All notable changes to this project are documented here. The format follows
   `Lab.clickable` (a pointing hand over what answers a click).
 
 ### Changed
+- The requirements carry the range that was tested (`numpy>=1.26,<3`, `matplotlib>=3.8,<4`,
+  `PySide6-Essentials>=6.7,<7`): from the versions the application was developed on to the newest ones of October
+  2026 (NumPy 2.5, matplotlib 3.11, PySide6 6.12), checked on a clean copy with Python 3.11 and 3.12. A next major
+  version stays out until it is tried.
+- The workflow of the tests gives its token read access only.
 - Code and architecture audit. The package now reads as two halves. What the window shows: the readable cores, the
   laboratories (`explorers/`), the pages and the views (`gui/`), the texts (`i18n/`). What checks the cores: the new
   subpackage `validation/` (the case reader, the problems, the expression parser, the records, the results, the
@@ -397,6 +412,16 @@ All notable changes to this project are documented here. The format follows
   interactive views, which no chapter has any more.
 
 ### Fixed
+- The tests could not start with NumPy 2.4 or newer: the comparison with the library called `numpy.trapz`, a name
+  NumPy removed. It now calls `numpy.trapezoid` where it exists. The window was not affected.
+- The workflow of the tests was not valid YAML (a colon inside the name of a step): GitHub would have refused it on
+  the first push.
+- The launcher no longer starts an installation that cannot finish: the Python of the Microsoft Store keeps what it
+  installs in a private folder so long that the files of PySide6 pass the 260 characters Windows allows in a path.
+  `run_app.py` now says so and asks for the Python of python.org (it goes on when Windows accepts long paths).
+- A test claimed that Cholesky factors the normal matrix of the monomials up to degree 12, where rounding decides
+  (κ beyond 1/ε_mach): it failed on Python 3.12, whose `sum()` is more accurate. It now requires success while
+  ε_mach κ is below 1 (degree 10) and accepts beyond it the stop at a negative number under the root.
 - An error that nothing handled no longer passes in silence when the window runs without a console: its traceback
   goes to the log, which opens by itself under the cover or the chapter (Ctrl+Shift+L closes it), and the window goes
   on.

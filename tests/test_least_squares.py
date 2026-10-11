@@ -82,13 +82,20 @@ def monomial(k):
     return lambda x: x ** k
 
 
-def test_cholesky_solves_the_monomial_normal_systems_up_to_degree_12():
-    """Monomials on [0, 1] give Hilbert-like normal matrices (kappa about 1e16 at degree 12): Cholesky still succeeds
-    (checked when this plan was written); the explorer goes only to degree 7."""
+def test_cholesky_solves_the_monomial_normal_systems_while_double_precision_allows():
+    """Monomials on [0, 1] give Hilbert normal matrices, of order m + 1 for degree m. While eps_mach * kappa is below 1
+    (up to degree 10, kappa about 5e14; the explorer goes only to degree 7) Cholesky must succeed. Beyond that the
+    matrix is not positive definite to rounding, and the order of the additions decides: the factorization reaches
+    degree 13 with the sum() of Python 3.11 and stops at degree 12 with the more accurate one of Python 3.12. Both are
+    right; what the core owes is to stop at the negative number under the root, never to return numbers silently."""
     inner = least_squares.continuous_inner_product(0.0, 1.0)
     for m in range(13):
         basis = [monomial(k) for k in range(m + 1)]
-        a = least_squares.normal_equations(basis, math.exp, inner)
+        try:
+            a = least_squares.normal_equations(basis, math.exp, inner)
+        except ValueError:
+            assert m > 10, m
+            continue
         assert len(a) == m + 1 and all(math.isfinite(v) for v in a)
 
 

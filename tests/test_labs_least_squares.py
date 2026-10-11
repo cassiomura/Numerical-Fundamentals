@@ -4,7 +4,7 @@
 #                     Title: test_labs_least_squares.py
 # ==============================================================================
 """The laboratories of the redesigned Least squares chapter (the app's chapter 3), without Qt: the validation list of
-its design guide (the discrete and the continuous best line, the change of basis that keeps the curve and the error, the
+the chapter's design (the discrete and the continuous best line, the change of basis that keeps the curve and the error, the
 orthogonal extreme, x^2 in the orthogonal basis, the error of the closing experiment, the coefficients kept when a
 function is added, the weighted sum against the integral), the state each mode keeps, and the numbers the pages quote."""
 import math

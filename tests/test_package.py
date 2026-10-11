@@ -36,6 +36,23 @@ def test_the_cores_depend_on_nothing_but_each_other():
         for name in imports_of(PACKAGE / f"{core}.py"):
             assert name in allowed or name.rpartition(".")[0] in allowed, (core, name)
 
+def test_the_laboratories_never_load_the_window():
+    """gui -> explorers -> cores, one way: a laboratory computes and draws without knowing who shows it."""
+    for path in (PACKAGE / "explorers").rglob("*.py"):
+        assert not any(name.startswith("numerical_fundamentals.gui") for name in imports_of(path)), path
+
+def test_no_library_routine_replaces_a_method():
+    """No black boxes: outside validation/library.py (the independent check) NumPy is a container. Its linear algebra,
+    its polynomials, its interpolation and its quadrature are never called, and SciPy is never imported."""
+    routines = {"linalg", "polynomial", "polyfit", "polyval", "poly1d", "vander", "interp", "trapz", "trapezoid", "roots"}
+    for path in PACKAGE.rglob("*.py"):
+        if path.relative_to(PACKAGE).as_posix() == "validation/library.py":
+            continue
+        assert not any(name.split(".")[0] == "scipy" for name in imports_of(path)), path
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in ("np", "numpy"):
+                assert node.attr not in routines, f"{path}:{node.lineno}: numpy.{node.attr}"
+
 def test_the_window_never_loads_the_validation_of_the_cores():
     """Two halves: what the window shows (cores, laboratories, pages) and what checks the cores (validation/)."""
     for folder in ("gui", "explorers", "i18n"):

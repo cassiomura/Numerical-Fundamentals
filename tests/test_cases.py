@@ -121,11 +121,13 @@ def test_topics_name_the_cases_of_their_chapter(tmp_path):
         load_topics(2, root=tmp_path)
 
 def test_every_chapter_has_topics_and_every_case_belongs_to_one():
-    """Each case is the example or a variant of exactly one topic: no case is left unreachable from the window."""
+    """Each case is the example or a variant of exactly one topic: no case validates a core without belonging to a
+    page, and no chapter keeps more than five."""
     for chapter in CHAPTERS:
         cases = load_cases(chapter)
         topics = load_topics(chapter, cases=cases)
         assert topics, f"chapter {chapter} has no topics"
+        assert len(cases) <= 5, chapter
         shown = [name for t in topics for name in (t.example, *t.variants)]
         assert sorted(shown) == sorted(c.name for c in cases), chapter
         assert len({t.name for t in topics}) == len(topics)

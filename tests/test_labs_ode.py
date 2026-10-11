@@ -4,7 +4,7 @@
 #                          Title: test_labs_ode.py
 # ==============================================================================
 """The laboratories of the redesigned Ordinary differential equations chapter (the app's chapter 6), without Qt: the
-validation list of its design guide, and the numbers its pages quote."""
+validation list of the chapter's design, and the numbers its pages quote."""
 import itertools
 import math
 
@@ -39,7 +39,7 @@ def overview(**changes):
 
 # ------------------------------------------------------------------------------ the guide's reference case
 def test_the_reference_case_of_the_guide():
-    """lambda = 1, h = 0.5, T = 4: the values of the design guide, used as a check and never written in the interface."""
+    """lambda = 1, h = 0.5, T = 4: the reference values of the chapter's design, used as a check and never written in the interface."""
     euler, rk4 = run("euler", 1.0, 8), run("rk4", 1.0, 8)
     assert exact(1.0, T_END) == pytest.approx(0.01831563888873418, rel=1e-15)
     assert euler.values[-1] == 0.00390625

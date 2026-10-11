@@ -21,3 +21,9 @@ prototypes/
 Knowledge/
 CLAUDE.local.md
 .superpowers/
+
+# Agent tooling of this machine: only the project's own translation procedure is published
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/translate-topic/

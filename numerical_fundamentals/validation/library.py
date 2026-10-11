@@ -207,8 +207,9 @@ def _integration(case, problem: IntegrationProblem, ours):
     xs = np.linspace(a, b, n + 1)
     ys = np.array([f(x) for x in xs])
     if case.method == "trapezoidal":
-        return LibraryCheck("numpy.trapz(y, x)", "The repeated trapezoidal rule on the same points.", SAME,
-                            float(np.trapz(ys, xs)), ours)
+        trapezoid = getattr(np, "trapezoid", None) or np.trapz     # NumPy 2.0 renamed trapz, NumPy 2.4 removed the old name
+        return LibraryCheck("numpy.trapezoid(y, x)", "The repeated trapezoidal rule on the same points.", SAME,
+                            float(trapezoid(ys, xs)), ours)
     return LibraryCheck("scipy.integrate.simpson(y, x=x)", "The repeated Simpson rule on the same points (an even number of "
                         "subintervals).", SAME, float(integrate.simpson(ys, x=xs)), ours)
 

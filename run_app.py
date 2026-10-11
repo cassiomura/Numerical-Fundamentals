@@ -59,6 +59,20 @@ def has_modules() -> bool:
 def inside_venv() -> bool:
     return Path(sys.prefix).resolve() == VENV.resolve()
 
+def from_the_store() -> bool:
+    """The Python of the Microsoft Store keeps what it writes under %LOCALAPPDATA% in a private folder of its own, so
+    long that the files of PySide6 pass the 260 characters Windows allows in a path: the installation stops half way."""
+    return sys.platform == "win32" and "WindowsApps" in Path(sys.base_prefix).parts
+
+def long_paths() -> bool:
+    """Windows set to accept long paths (off unless someone turned it on): then the Store's Python installs too."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\FileSystem") as key:
+            return winreg.QueryValueEx(key, "LongPathsEnabled")[0] == 1
+    except (OSError, ImportError):
+        return False
+
 def venv_executable(windowed: bool) -> Path:
     if sys.platform == "win32":
         return VENV / "Scripts" / ("pythonw.exe" if windowed else "python.exe")
@@ -87,6 +101,11 @@ def main() -> None:
     if inside_venv():
         install(sys.executable)
         open_window()
+        return
+    if from_the_store() and not long_paths():
+        tell("Numerical Fundamentals", "This Python came from the Microsoft Store: the folder where it keeps what it "
+             "installs is too long for the libraries of the window (Windows allows 260 characters in a path). Install "
+             f"Python {LEAST_PYTHON[0]}.{LEAST_PYTHON[1]} or newer from python.org and open this file again.")
         return
     if not venv_executable(windowed=False).exists():
         print(f"Creating the private environment {VENV} ...")

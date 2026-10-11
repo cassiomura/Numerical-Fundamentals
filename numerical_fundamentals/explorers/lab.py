@@ -24,6 +24,11 @@ only for the settings where they apply), computes a state for the settings, draw
 mouse, and says what to read: compact metrics, a short note tied to the mode, a caption that defines the measures, an
 alert when part of the result is outside the window, and a notice when the scale follows the curve. Settings are a plain dict, so the window can keep them while
 the reader visits other pages (state preservation) and give them back.
+
+Two things about room on the figure. The view writes its own alert on the figure's top-right corner: a lab whose figure
+has a panel at the right says its alert and its notice on the plot instead. A legend at the top needs a top margin of
+32 px (44 px with a titled panel at the right). And a new hook must not take the name of a helper some lab already has
+(RootsLab.label existed: the hook is naming).
 """
 from dataclasses import dataclass
 from typing import Any

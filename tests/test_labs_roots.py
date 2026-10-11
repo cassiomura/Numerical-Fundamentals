@@ -43,7 +43,7 @@ def test_newton_is_the_fixed_point_iteration_of_phi_n():
     assert roots.newton_iteration(cubic, cubic_slope, 2.0, TOLERANCE) == roots.fixed_point_iteration(phi, cubic, 2.0, TOLERANCE)
 
 def test_the_counts_of_the_guide_come_from_the_cores():
-    """x0 = 2, |f(x_k)| < 10^-8: Newton in 3 iterations, phi_1(x) = cbrt(2x + 5) in 10 (the design guide's reference)."""
+    """x0 = 2, |f(x_k)| < 10^-8: Newton in 3 iterations, phi_1(x) = cbrt(2x + 5) in 10 (the reference of the chapter's design)."""
     newton = roots.newton_iteration(cubic, cubic_slope, 2.0, 1e-8)
     fixed = roots.fixed_point_iteration(phi_cbrt, cubic, 2.0, 1e-8)
     assert (len(newton) - 1, len(fixed) - 1) == (3, 10)
@@ -208,7 +208,7 @@ def test_every_ending_has_its_words_in_both_languages():
 
 def test_compare_shows_both_whole_runs_with_the_same_test():
     lab, _settings, s = state("roots.overview", compare=True, x0=2.0)
-    assert [m.value for m in lab.metrics(s)] == ["10 steps", "3 steps"]               # the design guide's counts
+    assert [m.value for m in lab.metrics(s)] == ["10 steps", "3 steps"]               # the counts of the chapter's design
     assert lab.note(s).startswith("Newton met the test in 3 iterations, the fixed point in 10") and "f′" in lab.note(s)
     assert "the residual, not the error" in lab.caption(s)
     assert not lab.offered("play", {"compare": True}) and lab.offered("play", {"compare": False})

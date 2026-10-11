@@ -6,6 +6,7 @@
 *.pptx binary
 *.pdf  binary
 *.png  binary
+*.webp binary
 *.ico  binary
 
 # Windows launcher: CRLF so that cmd reads it well.
