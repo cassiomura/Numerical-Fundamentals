@@ -9,9 +9,11 @@ The window's side of a laboratory (explorers/lab.py): one widget for every Lab o
     Nodes (5 11 21) ─● n = 5   (Global  Lines  Hermite)   (Uniform  Chebyshev)        (Fit to the curve)  ↺ Restore
     figure: hover, click, drag; arrow keys when it has the focus       [▲ part of the curve is outside the window]
     ─────────────────────────────────────────────────────────────────────────────────────────────────────
-    Nodes        Strategy          Data          Largest sampled error      (i) the note of the mode
+    Nodes        Strategy          Data          Largest sampled error            (lamp)  (i) Measures
     n = 5        Global …          5 values      0.438
-    caption: what the measures are
+
+The strip keeps the numbers in sight and the words on demand: the lamp carries the note of the present state as its
+tooltip (a click or Enter shows it too, for the keyboard), and "Measures" opens the caption, what each measure is.
 
 Choices sit on one dark track; the chosen one is a lighter pill that slides to it (Segmented). Every control shows its
 pressed state on the press. The corner of the figure says when part of a curve is outside the window (a warning) or
@@ -22,8 +24,7 @@ A lab with commands_below (the root lab) reads instead:
     (Fixed point | Newton)                                             Compare methods   Why does it work? →
     The tangent points to the next guess.
     figure: the start dragged on it; one step played in short stages
-    x1 → x2   2.36 → 2.13                                       [Next step]  [Animate]  [Restart]
-    (i) the note (how the run ended)
+    x1 → x2   2.36 → 2.13                         [Next step]  [Animate]  [Restart]  (lamp)  (i) Measures
 
 Frames: a command with motion "step" plays one step's frames and stops; one with motion "run" plays them to the end and
 reads Pause meanwhile; any other change (a control, a drag, a key, another command) stops them first. With Windows'
@@ -34,8 +35,8 @@ snapshot (the settings), which the window keeps while the reader visits other pa
 """
 from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QPainter, QPalette
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy,
-                               QSlider, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSlider,
+                               QToolButton, QToolTip, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import palette
 
@@ -272,7 +273,8 @@ class LabView(QWidget):
         extras.setSpacing(4)
         for action in lab.actions:
             above = lab.commands_below and action.top
-            name = "PrimaryAction" if action.primary else "Quiet" if action.quiet else "ToolChip" if lab.commands_below else "PlotAction"
+            name = ("LabLink" if action.opens else "PrimaryAction" if action.primary else "Quiet" if action.quiet
+                    else "ToolChip" if lab.commands_below else "PlotAction")
             button = QPushButton(action.label, objectName=name, checkable=action.toggle)
             if lab.commands_below:
                 button.setMinimumHeight(52 if action.primary else 36)
@@ -307,7 +309,7 @@ class LabView(QWidget):
         backdrop.setColor(QPalette.Window, QColor(palette.CARD))
         canvas.setPalette(backdrop)
         canvas.setFocusPolicy(Qt.StrongFocus)
-        canvas.setToolTip(get_text("lab.figure_tip"))
+        canvas.setToolTip(lab.tip or get_text("lab.figure_tip"))
         canvas.mpl_connect("motion_notify_event", self.on_move)
         canvas.mpl_connect("figure_leave_event", lambda _event: self.set_hovered(None))
         canvas.mpl_connect("button_press_event", self.on_press)
@@ -321,18 +323,25 @@ class LabView(QWidget):
         strip.setContentsMargins(0, 10, 0, 0)
         strip.setSpacing(0)
         self.metrics_layout = FlowLayout(0, 10)
-        strip.addLayout(self.metrics_layout)
-        self.note_icon = QLabel(objectName="LabNoteIcon")
-        self.note_icon.setPixmap(style.icon("idea", style.THEME.accent).pixmap(QSize(18, 18), self.devicePixelRatioF()))
-        self.note = QLabel("", objectName="LabNote", wordWrap=True)
-        self.note.setTextFormat(Qt.RichText)
-        self.note.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        strip.addSpacing(18)
-        strip.addWidget(self.note_icon, 0, Qt.AlignVCenter)
-        strip.addSpacing(10)
-        strip.addWidget(self.note, 1)
+        strip.addLayout(self.metrics_layout, 1)
+        self.note = QLabel("", self)                                # the note's text; the page shows it as a tooltip only
+        self.note.hide()
+        self.note_button = QToolButton(objectName="LabNoteButton")  # the lamp: the note of the present state, on demand
+        self.note_button.setIcon(style.icon("idea", style.THEME.accent))
+        self.note_button.setIconSize(QSize(18, 18))
+        self.note_button.setCursor(Qt.PointingHandCursor)
+        self.note_button.setAccessibleName(get_text("lab.note"))
+        self.note_button.clicked.connect(self.show_note)
+        self.info_button = QPushButton(get_text("lab.measures"), objectName="Quiet", checkable=True)
+        self.info_button.setCursor(Qt.PointingHandCursor)
+        self.info_button.setToolTip(get_text("lab.measures_tip"))
+        self.info_button.toggled.connect(lambda _on: self.show_caption())
+        strip.addSpacing(12)
+        strip.addWidget(self.note_button, 0, Qt.AlignVCenter)
+        strip.addWidget(self.info_button, 0, Qt.AlignVCenter)
         self.caption = QLabel("", objectName="LabCaption", wordWrap=True)
         self.caption.setTextFormat(Qt.RichText)
+        self.caption.hide()
         self.table = QLabel("", objectName="LabTable")
         self.table.setTextFormat(Qt.RichText)
         self.table.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -353,8 +362,6 @@ class LabView(QWidget):
                 layout.addLayout(controls)
             layout.addWidget(self.lead)                             # its own line: wraps in a narrow window
             layout.addWidget(self.plot, 1)
-            strip.removeWidget(self.note_icon)
-            strip.removeWidget(self.note)
             if self.scrub:                                          # the main command and the slider under the figure
                 moving = QHBoxLayout()
                 moving.setSpacing(18)
@@ -363,14 +370,8 @@ class LabView(QWidget):
                     moving.addWidget(group, 1)
                 layout.addLayout(moving)
             else:
-                strip.insertStretch(1, 1)                           # metrics at the left, the commands at the right
-                strip.addWidget(self.tools, 0, Qt.AlignVCenter)
+                strip.insertWidget(1, self.tools, 0, Qt.AlignVCenter)     # metrics at the left, the commands at the right
             layout.addWidget(self.strip)
-            note_row = QHBoxLayout()
-            note_row.setSpacing(10)
-            note_row.addWidget(self.note_icon, 0, Qt.AlignTop)
-            note_row.addWidget(self.note, 1)
-            layout.addLayout(note_row)
             layout.addWidget(self.caption)
             self.refresh()
             return
@@ -589,7 +590,7 @@ class LabView(QWidget):
         try:
             self.state = self.lab.state(self.settings)
         except (ArithmeticError, ValueError, OverflowError) as error:
-            self.note.setText(get_text("explorer.cannot", error=error))
+            self.set_note(get_text("explorer.cannot", error=error))
             return
         self.hovered = None
         for key, slider in self.sliders.items():                    # a slider whose range depends on the state
@@ -613,13 +614,9 @@ class LabView(QWidget):
             if k:
                 self.metrics_layout.addWidget(QFrame(objectName="StripRule", frameShape=QFrame.VLine))
             self.metrics_layout.addWidget(self.metric_widget(metric))
-        note = self.lab.note(self.state)
-        self.note.setText(minus(note))
-        self.note.setVisible(bool(note))
-        self.note_icon.setVisible(bool(note))
-        caption = self.lab.caption(self.state)
-        self.caption.setText(minus(caption))
-        self.caption.setVisible(bool(caption))
+        self.set_note(self.lab.note(self.state))
+        self.caption.setText(minus(self.lab.caption(self.state)))
+        self.show_caption()
         alert = self.lab.alert(self.state)
         notice = "" if alert else self.lab.notice(self.state)
         self.alert.setText(("▲  " + minus(alert)) if alert else minus(notice))
@@ -639,6 +636,23 @@ class LabView(QWidget):
                 button.setChecked(bool(self.settings.get(action.key)))
         self.show_table()
         self.redraw()
+
+    def set_note(self, note: str) -> None:
+        """The note of the present state: the lamp's tooltip (rich text, so that Qt wraps it)."""
+        self.note.setText(minus(note))
+        self.note_button.setToolTip(f"<p>{minus(note)}</p>" if note else "")
+        self.note_button.setVisible(bool(note))
+
+    def show_note(self) -> None:
+        """The note at once, under the lamp: what a click or Enter on it does (a tooltip alone needs the mouse)."""
+        place = self.note_button.mapToGlobal(QPoint(0, self.note_button.height() + 4))
+        QToolTip.showText(place, self.note_button.toolTip(), self.note_button)
+
+    def show_caption(self) -> None:
+        """The caption, what the measures are, is open only while "Measures" is on."""
+        written = bool(self.caption.text())
+        self.info_button.setVisible(written)
+        self.caption.setVisible(written and self.info_button.isChecked())
 
     def show_table(self) -> None:
         """The lab's table, if it has one, with the row of the item under the mouse highlighted."""

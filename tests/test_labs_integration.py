@@ -38,7 +38,10 @@ def test_the_quadrature_lab_opens_on_e_to_the_x_with_one_plot_and_four_choices_o
     assert (s.item.key, s.method, s.m, s.view) == ("exp", "trapezoidal", 5, "rules")
     assert [c.key for c in lab.controls] == ["integrand", "method", "m"] and lab.controls[2].values == (3, 5, 9, 15)
     assert lab.controls[1].values == ("trapezoidal", "simpson", "gauss_legendre") and lab.controls[2].label == "Points m"
-    assert [(a.key, a.toggle) for a in lab.actions] == [("errors", True)]
+    assert [(a.key, a.toggle) for a in lab.actions] == [("why", False), ("errors", True)]
+    assert (lab.link("why", s), lab.naming("why", s)) == ("newton_cotes", "Understand trapezoids and Simpson  →")
+    gauss = lab.state(lab.settings() | {"method": "gauss_legendre"})
+    assert (lab.link("why", gauss), lab.naming("why", gauss)) == ("gauss_legendre", "Why these points?  →")
     assert s.item.exact == math.e - 1 and (s.item.a, s.item.b) == (0.0, 1.0)
 
 def test_the_reference_values_of_the_guide_for_three_evaluations():
@@ -246,5 +249,5 @@ def test_the_integration_labs_speak_portuguese():
     i18n.set_language("pt_BR")
     lab, _settings, s = quadrature()
     assert lab.controls[2].label == "Pontos m"
-    assert lab.note(s).startswith("Mesmos pontos") and lab.metrics(s)[0].title == "Erro · Trapézios"
+    assert lab.note(s).startswith("O mesmo número de pontos") and lab.metrics(s)[0].title == "Erro · Trapézios"
     assert lab_for("integration.element").controls[0].label == "Pontos de Gauss"

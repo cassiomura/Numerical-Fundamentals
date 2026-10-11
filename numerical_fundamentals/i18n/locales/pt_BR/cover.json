@@ -2,7 +2,7 @@
   "cover.title": "Numerical Fundamentals",
   "cover.purpose": "Um laboratório interativo de métodos numéricos",
   "cover.lead": "Os métodos numéricos por trás de um solver de elementos finitos, em seis capítulos: de resolver K u = F a acompanhá-lo no tempo. Comece pelo primeiro ou entre por onde quiser.",
-  "cover.button": "Home",
+  "cover.button": "Início",
   "cover.button_tip": "Voltar à página inicial, o mapa dos seis capítulos (Alt+Home)",
   "cover.role.3": "O sistema global K u = F: como resolvê-lo e quanto confiar na resposta.",
   "cover.role.2": "Quando K depende de u: Newton troca o problema não linear por um sistema linear a cada passo.",
@@ -26,5 +26,6 @@
   "cover.book_authors": "Ana Flora Pereira de Castro Humes et al.",
   "cover.book_edition": "McGraw-Hill do Brasil, 1984",
   "cover.book_note": "O livro de referência desta aplicação: seus exemplos resolvidos validam os métodos numéricos implementados aqui, e o texto em português segue seu vocabulário.",
-  "cover.version": "Versão {version}"
+  "cover.version": "Versão {version}",
+  "cover.book_cited": "Resultados que as páginas tiram dele, na numeração do próprio livro: 2.3 (Teorema 3.1 e Corolário 3.1), a convergência da iteração de ponto fixo em um intervalo; 2.5, o método de Newton para sistemas; 5.1 (Proposição 1.1), a unicidade do polinômio interpolador; 6.1, os termos de erro das regras dos trapézios e de Simpson."
 }

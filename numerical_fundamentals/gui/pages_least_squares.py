@@ -4,46 +4,46 @@
 #                       Title: pages_least_squares.py
 # ==============================================================================
 """
-The pages of the Least squares chapter (the app's chapter 3, the book's chapter 4), after its design guide: the
-Overview with one laboratory in three modes (fit five points, approximate the function on the interval, explore the
-basis), three fundamentals (fitting points; approximating functions, with the inner product and the projection;
-orthogonal bases, with the Gram matrix, QR and conditioning inside it) read as observe, experiment, explain, and the
-FEA application page (a stress field recovered by a least squares fit, and what separates such a fit from Galerkin's
-orthogonality). English defaults of the texts; the Portuguese is in locales/pt_BR/content_least_squares.json. Numbers
-quoted in the prose are computed by the labs and checked by tests/test_labs_least_squares.py. Plain data: no Qt here.
+The pages of the Least squares chapter (the app's chapter 3, the book's chapter 4), after its design guide and the
+master directive's section 14: the Overview with one laboratory in three free modes that share one line (fit five
+points, approximate x^2 on the interval, explore the basis); three fundamentals, each opening from what that laboratory
+showed and read as observe, experiment, explain (fitting points; approximating functions as a projection; orthogonal
+bases, with conditioning as an expandable detail); and the FEA application page (element stresses of a bar fitted by a
+nodal field). Notation: S the sum of the squared residuals at the points, ||f - g||^2 the integrated squared error (E is
+kept for Young's modulus in the whole app). English defaults of the texts; the Portuguese is in
+locales/pt_BR/content_least_squares.json. Numbers quoted in the prose are computed by the labs and checked by
+tests/test_labs_least_squares.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
     title="Least squares and orthogonal bases",
-    lead="Find an approximation of least error and discover how the basis organizes the computation.",
+    lead="f(x) = x² on [0, 1] against a line g(x) = a + bx: find the line of least error, and see how the basis organizes "
+         "the computation.",
     lab="least_squares.overview",
     lab_title="Approximation laboratory",
-    lab_question="f(x) = x² on [0, 1], approximated by a line g(x) = a + bx.",
-    cards=(Card("discrete", "residuals", "Fitting points: least squares",
-                "Among the curves of a family, the one whose squared residuals add up to the least."),
-           Card("continuous", "projection", "Approximating functions: linear combinations and projection",
-                "The same idea on a whole interval: the closest function of a space, for an inner product."),
-           Card("orthogonal_basis", "orthogonal", "Orthogonal bases: simplifying the coefficients",
-                "The basis describes the space; an orthogonal one gives each coefficient on its own.")),
+    journey="Comes from chapter 1: the normal system is solved by Cholesky. Leads to chapter 4, where the curve has to pass "
+            "through the data, and to chapter 5, whose points are the roots of orthogonal polynomials.",
     fea="a stress field fitted to sampled values: data, space, weights and residuals of a least squares fit in a finite "
         "element analysis.")
 
 DISCRETE = Page("discrete", "Fitting points", "Within a family of curves, which one best represents the data?", (
     Section("observe", "observe", "Residuals, and a criterion to weigh them", (
-        Prose("residuals", "Five points and a line g(x) = a + bx, as in the Overview. No line passes through all of them: "
-                           "each point keeps a vertical residual rᵢ = yᵢ − g(xᵢ)."),
-        Prose("criterion", "To choose one line we need one number that measures all the residuals. Their plain sum fails: "
-                           "positive and negative residuals cancel, and a poor line can score zero. Squaring removes the "
-                           "sign, makes large residuals count more and leads to linear equations. It is a choice, not the "
-                           "only one: the sum of |rᵢ| or the largest |rᵢ| define other best lines."),
+        Prose("lab", "In the laboratory, five points of x² stood against a line, and moving the line shrank some residuals "
+                     "while others grew: with a = 0 and b = 1 their squares added up to S = 0.1669. 'Show best fit' put "
+                     "the line at x − 0.17, where S = 0.0224 and any move raises it. What makes that line the best, and "
+                     "how is it found without trying?"),
+        Prose("criterion", "To choose one line we need one number that measures all the residuals rᵢ = yᵢ − g(xᵢ). Their "
+                           "plain sum fails: positive and negative residuals cancel, and a poor line can score zero. "
+                           "Squaring removes the sign, makes large residuals count more and leads to linear equations. It "
+                           "is a choice, not the only one: the sum of |rᵢ| or the largest |rᵢ| define other best lines."),
         Formula(r"$g(x) = \sum_j c_j\,\varphi_j(x),\qquad S(c) = \sum_i r_i^2,\qquad r_i = y_i - g(x_i)$"),
     )),
     Section("experiment", "experiment", "Drag the data, change the family", (
         Lab("least_squares.fitting"),
-        Prose("try", "Drag a point and watch the fit answer to all five. Then change the family: linear refers to the "
-                     "coefficients cⱼ, the basis functions φⱼ need not be lines."),
+        Prose("try", "The laboratory's five points again, now free: drag one and watch the fit answer to all five. Then "
+                     "change the family: linear refers to the coefficients cⱼ, the basis functions φⱼ need not be lines."),
     )),
     Section("explain", "explain", "From the criterion to a linear system", (
         Prose("matrix", "Put the values of the basis functions at the points in a matrix B, one row per point and one "
@@ -64,10 +64,10 @@ DISCRETE = Page("discrete", "Fitting points", "Within a family of curves, which 
             "data.",
             "A small residual is a statement about the points used. It does not guarantee the quality of g between them or "
             "beyond them.")),
-        Aside("local", "bridge", "Not Newton's tangent", (
-            Prose("tangent", "Both replace a function by a simpler one, with different criteria: the tangent of chapter 2 "
-                             "is the best line near one point; least squares balances an error accumulated over all the "
-                             "data."),
+        Aside("local", "bridge", "Link with chapter 2", (
+            Prose("tangent", "Newton's tangent and this line both replace a function by a simpler one, with different "
+                             "criteria: the tangent is the best line near one point; least squares balances an error "
+                             "accumulated over all the data."),
         )),
         Code("discrete"),
     )),
@@ -75,13 +75,16 @@ DISCRETE = Page("discrete", "Fitting points", "Within a family of curves, which 
 
 CONTINUOUS = Page("continuous", "Approximating functions", "How does the idea carry over to a function on a whole interval?", (
     Section("observe", "observe", "From a weighted sum to an integral", (
+        Prose("lab", "In the laboratory, the second mode measured the error along the whole interval: a shaded band between "
+                     "x² and the line, and one number, the integral of its square. 'Show best approximation' moved the "
+                     "line to x − 1/6, close to the x − 0.17 of the five points and not equal to it, and left 1/180. Why "
+                     "did the best line change with the measure?"),
         Prose("sampling", "Sample f(x) = x² at N midpoints xᵢ = (i − 1/2)/N and give each sample the weight 1/N. For a "
                           "fixed line g, the weighted sum approaches an integral as N grows:"),
         Formula(r"$Q_N(g) = \frac{1}{N}\sum_{i=1}^{N} \left[f(x_i) - g(x_i)\right]^2 \ \longrightarrow\ "
-                r"E(g) = \int_0^1 \left[f(x) - g(x)\right]^2 dx$"),
+                r"\|f - g\|^2 = \int_0^1 \left[f(x) - g(x)\right]^2 dx$"),
         Prose("five", "With N = 5 these are the five points of the laboratory and Q₅ = S/5: the factor does not move the "
-                      "best line, it makes the sum an approximation of the integral. The criterion is part of the "
-                      "problem: the best line is x − 0.17 for the five points and x − 1/6 for the interval."),
+                      "best line, it makes the sum an approximation of the integral. The criterion is part of the problem."),
     )),
     Section("experiment", "experiment", "Refine the sampling", (
         Lab("least_squares.sampling"),
@@ -103,12 +106,12 @@ CONTINUOUS = Page("continuous", "Approximating functions", "How does the idea ca
         Bullets("words", (
             "Target: f(x) = x². Space: the lines on [0, 1].",
             "Basis: {1, x} or {1, 2x − 1}, two descriptions of that space. Coefficients: they belong to the basis.",
-            "Approximation: g(x) = x − 1/6, the same in every basis. Criterion: E, here with minimum 1/180; another "
+            "Approximation: g(x) = x − 1/6, the same in every basis. Criterion: ‖f − g‖², here with minimum 1/180; another "
             "criterion gives another g.")),
         Expandable("objective", "The objective of this example", (
-            Formula(r"$E(a, b) = \frac{1}{5} - \frac{2a}{3} - \frac{b}{2} + a^2 + ab + \frac{b^2}{3}$"),
-            Prose("minimum", "Setting ∂E/∂a = 0 and ∂E/∂b = 0 gives a + b/2 = 1/3 and a/2 + b/3 = 1/4, that is a = −1/6, "
-                             "b = 1 and E = 1/180."),
+            Formula(r"$\|f - g\|^2 = \frac{1}{5} - \frac{2a}{3} - \frac{b}{2} + a^2 + ab + \frac{b^2}{3}$"),
+            Prose("minimum", "Setting its derivatives with respect to a and to b to zero gives a + b/2 = 1/3 and "
+                             "a/2 + b/3 = 1/4, that is a = −1/6, b = 1 and ‖f − g‖² = 1/180."),
         )),
         Prose("quadrature", "These inner products are integrals. The app computes them by the Gauss-Legendre rule, exact "
                             "for these polynomials; how such rules are built is the subject of chapter 5."),
@@ -119,28 +122,31 @@ CONTINUOUS = Page("continuous", "Approximating functions", "How does the idea ca
 ORTHOGONAL = Page("orthogonal_basis", "Orthogonal bases", "How does the choice of the basis organize the computation of the "
                                                          "coefficients?", (
     Section("observe", "observe", "One line, two systems", (
-        Prose("gram", "Write g = Σ cⱼφⱼ in the orthogonality condition: the coefficients solve a linear system whose "
-                      "matrix G, the Gram matrix, holds the inner products of the basis functions."),
+        Prose("lab", "In the laboratory's third mode the slider took φ₁ from x to 2x − 1 and the line did not move: only "
+                     "the numbers that describe it changed, for the best line from −1/6 and 1 to 1/3 and 1/2. With "
+                     "'Manipulate coefficients', in the first basis the best value of one coefficient depended on where "
+                     "the other stood; in the second, each had its own. What does the basis change, if not the line?"),
+        Prose("gram", "Write g = Σ cⱼφⱼ in the orthogonality condition of the projection: the coefficients solve a linear "
+                      "system whose matrix G, the Gram matrix, holds the inner products of the basis functions. Its "
+                      "off-diagonal entries, the cross terms, couple the coefficients: none can be found without the "
+                      "others."),
         Formula(r"$G\,c = d,\qquad G_{ij} = \langle \varphi_i, \varphi_j\rangle,\qquad d_i = \langle f, \varphi_i\rangle$"),
-        Prose("coupling", "G is symmetric, and positive definite when the basis functions are linearly independent. Its "
-                          "off-diagonal entries, the cross terms, couple the coefficients: none can be found without "
-                          "the others. For the two bases of the laboratory:"),
         Formula(r"$\{1,\ x\}:\ \ G = \genfrac{[}{]}{0}{0}{1 \quad\ \frac{1}{2}}{\frac{1}{2} \quad\ \frac{1}{3}}"
                 r"\qquad\qquad \{1,\ 2x - 1\}:\ \ G = \genfrac{[}{]}{0}{0}{1 \quad\ 0}{0 \quad\ \frac{1}{3}}$"),
     )),
     Section("experiment", "experiment", "Uncouple the coefficients, then add a function", (
         Lab("least_squares.coupling"),
-        Prose("try", "Move the basis from canonical to orthogonal: the line stays, and the level curves of E turn until "
-                     "their axes are those of the plane. Each coefficient then has a best value that does not depend on "
-                     "the other."),
+        Prose("try", "Move the basis from canonical to orthogonal: the line stays, and the level curves of ‖f − g‖² turn "
+                     "until their axes are those of the plane. Each coefficient then has a best value that does not "
+                     "depend on the other."),
         Lab("least_squares.enlarge"),
         Prose("enlarge", "With φ₂(x) = 6x² − 6x + 1 the space contains x² itself. In the orthogonal basis the "
                          "coefficients 1/3 and 1/2 stay when the third function arrives; with the monomials every "
                          "coefficient changes."),
     )),
     Section("explain", "explain", "What orthogonality gives, and what it does not", (
-        Prose("diagonal", "With an orthogonal basis G is diagonal and the system falls apart into one equation per "
-                          "coefficient:"),
+        Prose("diagonal", "G is symmetric, and positive definite when the basis functions are linearly independent. With an "
+                          "orthogonal basis it is diagonal, and the system falls apart into one equation per coefficient:"),
         Formula(r"$c_i = \frac{\langle f, \varphi_i\rangle}{\langle \varphi_i, \varphi_i\rangle}$"),
         Bullets("facts", (
             "Orthogonal: G is diagonal. Orthonormal: G is the identity.",
@@ -151,14 +157,11 @@ ORTHOGONAL = Page("orthogonal_basis", "Orthogonal bases", "How does the choice o
             "Adding an orthogonal function keeps the earlier coefficients, as long as f, the inner product and the earlier "
             "functions are kept.")),
         Expandable("conditioning", "Conditioning and stability", (
-            Prose("errors", "Four different errors meet here: the approximation error, what V cannot represent; the effect "
-                            "of perturbed data; the quadrature error of the inner products; and rounding in the algorithm "
-                            "that solves the system."),
             Formula(r"$\kappa_2(B^T B) = \kappa_2(B)^2$"),
             Prose("normal", "For B of full column rank. The normal equations are the natural derivation, but forming BᵀB "
                             "squares the condition number of chapter 1: a problem that was only delicate can become "
-                            "ill-conditioned. The QR factorization B = QR, with orthonormal columns in Q, solves "
-                            "R c = Qᵀy without forming BᵀB."),
+                            "ill conditioned, which is why libraries work on B itself, with an orthogonal "
+                            "factorization such as QR."),
             Bullets("cautions", (
                 "Orthogonality removes the coupling, not the approximation error.",
                 "A diagonal matrix can still be ill-conditioned when its entries have very different sizes: scaling and "
@@ -166,9 +169,9 @@ ORTHOGONAL = Page("orthogonal_basis", "Orthogonal bases", "How does the choice o
                 "A basis orthogonal for the integral is not automatically orthogonal for a sum over sample points: the "
                 "points and the weights matter.")),
         )),
-        Aside("next", "bridge", "Next: interpolation, then Gauss's points", (
-            Prose("interpolation", "In the next chapter the requirement changes: instead of minimizing the error on the "
-                                   "data, we build an approximation that passes through them. With distinct nodes and a "
+        Aside("next", "bridge", "Links with chapters 4 and 5", (
+            Prose("interpolation", "Interpolation (chapter 4) changes the requirement: instead of minimizing the error on "
+                                   "the data, the approximation passes through them. With distinct nodes and a "
                                    "polynomial space whose dimension equals the number of data, the interpolant is the "
                                    "fit of zero residual; other families give no such guarantee. Orthogonal polynomials "
                                    "return in chapter 5: their roots are the points of Gauss's rule."),
@@ -192,9 +195,9 @@ FEA_PAGE = Page(FEA, "FEA application", "Where does a least squares fit enter a 
             "Gram matrix of the shape functions.")),
     )),
     Section("example", "", "A bar, its element stresses, a fitted field", (
-        Prose("setting", "A bar with E A = 1, fixed at x = 0, under the axial load q(x) = 2x: the exact stress is "
-                         "σ(x) = 1 − x². Linear elements give one constant stress per element. In this example the nodal "
-                         "displacements are exact, so each element stress is the mean of the exact stress over its "
+        Prose("setting", "A bar of axial stiffness EA = 1, fixed at x = 0, under the axial load q(x) = 2x: the exact stress "
+                         "is σ(x) = 1 − x². Linear elements give one constant stress per element. In this example the "
+                         "nodal displacements are exact, so each element stress is the mean of the exact stress over its "
                          "element."),
         Lab("least_squares.recovery"),
         Bullets("reading", (

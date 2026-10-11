@@ -6,9 +6,9 @@
 """
 The pages of a redesigned chapter (master directive, sections 2 to 7), as plain data: no Qt here.
 
-A ChapterDesign has an Overview (title, one sentence of purpose, the dominant lab with its question, a short context,
-one card per fundamentals page, a line to the FEA page) and its Pages: two or three fundamentals, then the
-"FEA application" page. A Page is a header (overline, title, question) and Sections. A fundamentals page reads
+A ChapterDesign has an Overview (title, one sentence, the dominant lab, one card per fundamentals page with the
+page's own name and icon, a line to the FEA page, a line that places the chapter in the journey of the six) and its
+Pages: two or three fundamentals, then the "FEA application" page. A Page is a header (overline, title, question) and Sections. A fundamentals page reads
 observe -> experiment -> explain, short enough for the whole chapter to take a professional 5 to 10 minutes; every
 application to finite elements lives on the FEA page. Sections are made of Blocks:
 
@@ -91,19 +91,11 @@ class Page:
     icon: str = ""
 
 @dataclass(frozen=True)
-class Card:
-    page: str
-    icon: str
-    title: str
-    text: str
-
-@dataclass(frozen=True)
 class Overview:
-    lead: str                          # one or two sentences of purpose, under the title
+    lead: str                          # the one sentence above the laboratory: the problem of the chapter
     lab: str                           # the key of the dominant laboratory
     lab_title: str                     # "" when the laboratory needs no title (its own controls say what it is)
-    lab_question: str
-    cards: tuple[Card, ...]
+    journey: str                       # one line at the foot: where the chapter comes from and where it leads
     fea: str                           # the line that leads to the FEA page
     title: str = ""                    # the Overview's own title when it says more than the chapter's name
 
@@ -141,12 +133,9 @@ def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
 
     overview = design.overview
     base = f"page.{n}.overview"
-    for name in ("title", "lead", "lab_title", "lab_question", "fea"):
+    for name in ("title", "lead", "lab_title", "journey", "fea"):
         if getattr(overview, name):
             add(f"{base}.{name}", getattr(overview, name))
-    for card in overview.cards:
-        add(f"{base}.card.{card.page}.title", card.title)
-        add(f"{base}.card.{card.page}.text", card.text)
     for page in design.pages:
         prefix = f"page.{n}.{page.name}"
         add(f"{prefix}.title", page.title)

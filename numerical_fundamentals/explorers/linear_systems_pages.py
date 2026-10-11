@@ -33,7 +33,7 @@ from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, nearest
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, sub
 from numerical_fundamentals.explorers.lab import LEGEND_INK, Action, Lab, Metric, box, lab_axes
-from numerical_fundamentals.explorers.linear_systems import (UNIT_ROUNDOFF, Factors, Grid, Sheet, Words, cholesky_factors, column, family,
+from numerical_fundamentals.explorers.linear_systems import (MACHINE_EPSILON, Factors, Grid, Sheet, Words, cholesky_factors, column, family,
                                                              lu_factors, lu_steps, num, pair, percent, quality, quality_text, table)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, RED, SLATE, TEAL, WHITE, YELLOW
@@ -720,7 +720,7 @@ class HilbertLab(Lab):
     def draw(self, figure, s: HilbertState, hovered) -> None:
         (ax,) = lab_axes(figure, [box(figure, top=62, bottom=40, left=62, right=16)], CARD)
         sizes = list(HILBERT_SIZES)
-        ax.semilogy(sizes, [r.kappa * UNIT_ROUNDOFF for r in s.runs], color=GREY, linewidth=1.5, linestyle=(0, (5, 4)),
+        ax.semilogy(sizes, [r.kappa * MACHINE_EPSILON for r in s.runs], color=GREY, linewidth=1.5, linestyle=(0, (5, 4)),
                     label=get_text("lab.hilb.legend.heuristic"), zorder=2)
         ax.semilogy(sizes, [max(r.lu_error, FLOOR) for r in s.runs], color=BLUE, linewidth=1.8, marker="o", markersize=5,
                     label=get_text("lab.hilb.legend.lu"), zorder=4)
@@ -758,7 +758,7 @@ class HilbertLab(Lab):
 
     def note(self, s: HilbertState) -> str:
         r = s.run
-        if r.kappa * UNIT_ROUNDOFF >= 1:
+        if r.kappa * MACHINE_EPSILON >= 1:
             return get_text("lab.hilb.note.beyond", n=r.n)
         return get_text("lab.hilb.note.regular", n=r.n, eta="0" if r.lu_eta == 0 else drawn(r.lu_eta, 2), error=drawn(r.lu_error, 2))
 

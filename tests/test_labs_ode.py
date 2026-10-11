@@ -54,8 +54,14 @@ def test_the_overview_opens_on_both_methods_with_the_step_and_the_rate_of_the_gu
     assert (s.selected.rate, s.selected.N, s.selected.h) == (1.0, 8, 0.5)
     assert not s.inspect and not s.fit and s.window == Y_WINDOW
     assert [c.key for c in lab.controls if lab.shown(c, settings)] == ["N", "rate"]       # no selector: a click chooses the method
-    assert [(a.key, a.toggle, a.quiet) for a in lab.actions] == [("inspect", True, False), ("accuracy", False, True),
-                                                                 ("stability", False, True), ("fit", True, True)]
+    assert [(a.key, a.toggle, a.quiet) for a in lab.actions] == [("why", False, False), ("inspect", True, False),
+                                                                 ("accuracy", False, True), ("stability", False, True),
+                                                                 ("fit", True, True)]
+    assert (lab.link("why", s), lab.naming("why", s)) == ("stability", "Understand accuracy and stability  →")
+    for focus, page, words in (("euler", "euler", "Understand Euler  →"), ("rk4", "runge_kutta", "Understand RK4  →")):
+        one = lab.state(settings | {"focus": focus})
+        assert (lab.link("why", one), lab.naming("why", one)) == (page, words)
+    assert lab.tip.startswith("Click a curve, or its name in the legend")              # said by the figure, not by the caption
     both = lab.metrics(s)
     assert [m.title for m in both] == ["Euler: largest error at the instants", "RK4: largest error at the instants",
                                        "Euler: observed behaviour", "RK4: observed behaviour"]
@@ -542,7 +548,8 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     assert next(c for c in lab.controls if c.key == "N").ends == ("Passos menores", "Passos maiores")
     assert [m.title for m in lab.metrics(s)] == ["Euler: erro máximo nos instantes", "RK4: erro máximo nos instantes",
                                                  "Euler: comportamento observado", "RK4: comportamento observado"]
-    assert [a.label for a in lab.actions] == ["Examinar um passo", "Explorar precisão", "Explorar estabilidade", "Ajustar à trajetória"]
+    assert [a.label for a in lab.actions[1:]] == ["Examinar um passo", "Explorar precisão", "Explorar estabilidade", "Ajustar à trajetória"]
+    assert lab.naming("why", s) == "Entender precisão e estabilidade  →"
     assert lab.note(s) == "Os métodos usam o mesmo passo, mas RK4 faz quatro avaliações por avanço."
     unstable = lab.state(lab.act("stability", s, settings))
     assert lab.note(unstable) == ("Euler cresce embora a referência decaia: o passo ultrapassou o seu limite de estabilidade. RK4 "
@@ -552,4 +559,4 @@ def test_the_labs_of_the_chapter_speak_portuguese():
                                "método.")
     assert lab.note(lab.state(lab.act("inspect", s, settings))) == "Euler mantém a inclinação inicial durante este avanço."
     assert lab.metrics(s)[2].value == "Decai sem alternância" and lab.metrics(s)[0].value == "0.1179"       # the decimal point stays
-    assert "Clique em uma curva" in lab.caption(s)
+    assert lab.tip.startswith("Clique em uma curva") and "e<sub>max</sub>" in lab.caption(s)

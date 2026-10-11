@@ -102,7 +102,7 @@ def test_the_cover_holds_no_text_of_its_own():
     assert literal_texts(PACKAGE / "gui" / "cover.py") == []
     assert i18n.get_text("cover.title") == "Numerical Fundamentals"
     i18n.set_language("pt_BR")
-    assert i18n.get_text("cover.title") == "Numerical Fundamentals" and i18n.get_text("cover.button") == "Home"
+    assert i18n.get_text("cover.title") == "Numerical Fundamentals" and i18n.get_text("cover.button") == "Início"
 
 # ------------------------------------------------------------------------------
 # The spring (no window)
@@ -305,10 +305,10 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
     assert [tile.title for tile in window.cover.tiles][:2] == ["Sistemas lineares", "Raízes de equações"]
     assert window.cover.tiles[0].topics == ("LU com pivoteamento", "Cholesky", "Condicionamento")
     assert "seis capítulos" in window.cover.lead.text() and window.cover.tiles[1].role.startswith("Quando K depende de u")
-    assert window.cover_action.text() == "Home" and window.cover_action.isChecked()
+    assert window.cover_action.text() == "Início" and window.cover_action.isChecked()
     window.cover.tiles[1].open()
     qt_app.processEvents()
-    assert window.chapter == 2 and window.cover_action.text() == "Home"
+    assert window.chapter == 2 and window.cover_action.text() == "Início"
     labels = [label.text() for label in window.page_view.findChildren(type(window.cover.title)) if label.isVisibleTo(window)]
     assert "Raízes de equações" in labels
 

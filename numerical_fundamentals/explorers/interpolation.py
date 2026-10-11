@@ -23,8 +23,8 @@ from dataclasses import dataclass
 
 from numerical_fundamentals import interpolation
 from numerical_fundamentals.explorers.base import Control, nearest, sci
-from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, Action, Lab, Metric, box, fitted, lab_axes, legend,
-                                                  mark_clipping, outside, segment)
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, fitted, lab_axes,
+                                                  legend, mark_clipping, outside, page_link, segment)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -154,9 +154,23 @@ class InterpolationLab(Lab):
             Control("distribution", get_text("lab.interp.distribution"), DISTRIBUTIONS, 0,
                     names=tuple(distribution_name(d) for d in DISTRIBUTIONS), visible=lambda s: s["strategy"] == "lagrange",
                     tip=get_text("lab.interp.distribution_tip")))
-        self.actions = (fit_action(),)
+        self.actions = (page_link(), fit_action())
         self.data = {"fit": False}
         self.height = 240
+
+    @staticmethod
+    def topic(s: OverviewState) -> str:
+        """The fundamentals page of what is on screen: one polynomial on equally spaced nodes is the construction
+        itself; other nodes, or pieces, are the two decisions of the reliability page."""
+        if s.strategy == "hermite":
+            return "hermite"
+        return "polynomial" if s.strategy == "lagrange" and s.distribution == "uniform" else "interpolation_error"
+
+    def naming(self, key: str, s: OverviewState) -> str:
+        return get_text(f"lab.interp.why.{self.topic(s)}") if key == LINK else ""
+
+    def link(self, key: str, s: OverviewState) -> str:
+        return self.topic(s) if key == LINK else ""
 
     def state(self, settings: dict) -> OverviewState:
         n, strategy = settings["n"], settings["strategy"]
@@ -264,9 +278,10 @@ class InterpolationLab(Lab):
 # ------------------------------------------------------------------------------
 # Fundamentals 1: the Lagrange basis
 # ------------------------------------------------------------------------------
-BASIS_NODES = (0.0, 1.0, 2.2, 3.0)
-BASIS_VALUES = (1.0, 2.2, 1.3, 2.4)
-BASIS_WINDOW = (-1.0, 4.0)
+BASIS_NODES = tuple(interpolation.equally_spaced_nodes(5, -1.0, 1.0))    # the Overview's opening: five equally spaced nodes
+BASIS_VALUES = tuple(runge(x) for x in BASIS_NODES)                      # with Runge's values, free to be dragged from there
+BASIS_WINDOW = REFERENCE_WINDOW
+BASIS_SPAN = (-1.08, 1.08)
 BASIS_SAMPLES = 301
 
 @dataclass(frozen=True)
@@ -291,18 +306,21 @@ def actual_degree(nodes, values) -> int:
     return degree
 
 class BasisLab(Lab):
-    """Four nodes, the values dragged: p = sum of y_i L_i, and the basis polynomial L_i chosen."""
+    """The Overview's five nodes and values of Runge's function, the values dragged from there: p = sum of y_i L_i,
+    and the basis polynomial L_i chosen."""
 
     def __init__(self):
         n = len(BASIS_NODES)
         self.nodes = BASIS_NODES
-        self.controls = (Control("chosen", get_text("lab.basis.chosen"), tuple(range(n)), 1,
+        self.controls = (Control("chosen", get_text("lab.basis.chosen"), tuple(range(n)), n // 2,
                                  names=tuple(f"L{chr(0x2080 + i)}" for i in range(n)), tip=get_text("lab.basis.chosen_tip")),)
         self.actions = (Action("align", get_text("lab.basis.align"), get_text("lab.basis.align_tip")),)
         self.data = {"values": BASIS_VALUES}
         self.grip = 0.0
         self.height = 360
-        self.xs = tuple(-0.3 + 3.6 * k / (BASIS_SAMPLES - 1) for k in range(BASIS_SAMPLES))
+        low, high = BASIS_SPAN
+        self.xs = tuple(low + (high - low) * k / (BASIS_SAMPLES - 1) for k in range(BASIS_SAMPLES))
+        self.reference = tuple(runge(x) for x in self.xs)
 
     def state(self, settings: dict) -> BasisState:
         values = tuple(settings["values"])
@@ -316,6 +334,8 @@ class BasisLab(Lab):
         top, bottom = lab_axes(figure, ((0.07, 0.42, 0.91, 0.5), (0.07, 0.09, 0.91, 0.25)), CARD)
         i = s.chosen
         top.axhline(0, color=DARK_GREY, linewidth=0.8)
+        top.plot(s.xs, self.reference, color=SLATE, linewidth=2.8, zorder=2, solid_capstyle="round",
+                 label=get_text("lab.interp.legend.reference"))
         top.plot(s.xs, s.p, color=BLUE, linewidth=2.3, zorder=4, label=get_text("lab.basis.legend.p"))
         top.plot(s.xs, [s.values[i] * L for L in s.basis[i]], color=YELLOW, linewidth=1.4, linestyle=(0, (5, 3)), zorder=3,
                  label=get_text("lab.basis.legend.share", i=i))
@@ -324,10 +344,10 @@ class BasisLab(Lab):
         if hovered is not None:
             top.scatter([self.nodes[hovered]], [s.values[hovered]], s=180, facecolors="none", edgecolors=WHITE, linewidths=1.2,
                         zorder=8)
-        top.set_xlim(-0.3, 3.3)
+        top.set_xlim(*BASIS_SPAN)
         top.set_ylim(*BASIS_WINDOW)
         mark_clipping(top, s.marks, *BASIS_WINDOW, BLUE)
-        legend(top, "upper left", 3)
+        legend(top, "upper left", 2)
         for j, L in enumerate(s.basis):
             if j != i:
                 bottom.plot(s.xs, L, color=GREY, linewidth=0.9, alpha=0.55)
@@ -338,7 +358,7 @@ class BasisLab(Lab):
             mine = j == i
             bottom.scatter([x], [1.0 if mine else 0.0], s=40, zorder=5, facecolors=YELLOW if mine else CARD,
                            edgecolors=YELLOW, linewidths=1.4)
-        bottom.set_xlim(-0.3, 3.3)
+        bottom.set_xlim(*BASIS_SPAN)
         bottom.set_ylim(-0.9, 1.6)
         bottom.set_ylabel(f"L{chr(0x2080 + i)}(x)", color=GREY, fontsize=9)
 
@@ -381,7 +401,8 @@ class BasisLab(Lab):
                 Metric(get_text("lab.basis.metric.partition"), sci(s.partition, 2), "ok", get_text("lab.basis.metric.partition_tip"))]
 
     def note(self, s: BasisState) -> str:
-        return get_text("lab.basis.note_low" if s.degree < len(self.nodes) - 1 else "lab.basis.note")
+        most = len(self.nodes) - 1
+        return get_text("lab.basis.note_low", most=most) if s.degree < most else get_text("lab.basis.note")
 
     def caption(self, s: BasisState) -> str:
         return get_text("lab.basis.caption")
@@ -616,13 +637,13 @@ class ReliabilityLab(Lab):
 # ------------------------------------------------------------------------------
 # Fundamentals 3: Hermite, values and slopes
 # ------------------------------------------------------------------------------
-ONE_NODES = (0.0, 2.0)                  # h = 2: the factor h of the slopes is not 1
-ONE_VALUES = (0.4, 1.2)
-ONE_SLOPES = (1.2, -0.6)
-TWO_NODES = (0.0, 1.0, 2.5)             # two pieces of different lengths, h = 1 and h = 1.5
-TWO_VALUES = (0.2, 1.0, 0.5)
-TWO_SLOPES = (1.5, 0.4, -0.8)
-HERMITE_WINDOW = (-1.0, 2.5)
+ONE_NODES = (0.0, 0.5)                  # a piece of the Overview's cubic Hermite with 5 nodes; h = 0.5, not 1
+ONE_VALUES = tuple(runge(x) for x in ONE_NODES)
+ONE_SLOPES = tuple(runge_slope(x) for x in ONE_NODES)
+TWO_NODES = (0.0, 0.5, 1.0)             # that piece and its neighbour: not mirror images, so that p'' jumps where they meet
+TWO_VALUES = tuple(runge(x) for x in TWO_NODES)
+TWO_SLOPES = tuple(runge_slope(x) for x in TWO_NODES)
+HERMITE_WINDOW = REFERENCE_WINDOW
 HANDLE_PIXELS = 46
 
 @dataclass(frozen=True)
@@ -659,7 +680,8 @@ class HermiteState:
     marks: tuple[tuple[float, float], ...]
 
 class HermiteLab(Lab):
-    """A cubic from two values and two slopes; two pieces that share the middle value, and its slope or not."""
+    """A cubic from two values and two slopes, starting as a piece of the Overview's Hermite interpolant of Runge's
+    function; two pieces that share the middle value, and its slope or not."""
 
     def __init__(self):
         self.controls = (
@@ -718,6 +740,9 @@ class HermiteLab(Lab):
         top.set_xlim(low - margin, high + margin)
         top.set_ylim(*HERMITE_WINDOW)
         top.axhline(0, color=DARK_GREY, linewidth=0.8)
+        span = tuple(interpolation.equally_spaced_nodes(201, low - margin, high + margin))
+        top.plot(span, [runge(x) for x in span], color=SLATE, linewidth=2.8, zorder=2, solid_capstyle="round",
+                 label=get_text("lab.interp.legend.reference"))
         for k, piece in enumerate(s.pieces):
             xs = piece.samples()
             top.plot(xs, [piece.value(x) for x in xs], color=GREEN, linewidth=2.4, zorder=4,
@@ -736,7 +761,7 @@ class HermiteLab(Lab):
                         linewidths=1.6, zorder=8)
         mark_clipping(top, s.marks, *HERMITE_WINDOW, GREEN)
         top.plot([], [], color=GOLD, linewidth=2.4, label=get_text("lab.hermite.legend.slopes"))
-        legend(top, "upper left", 3)
+        legend(top, "upper left", 2)
         if s.mode == "two":
             self.draw_curvature(axes[1], s)
             top.tick_params(labelbottom=False)

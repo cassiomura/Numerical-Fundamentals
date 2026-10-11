@@ -31,7 +31,10 @@ from typing import Any
 import numpy as np
 
 from numerical_fundamentals.explorers.base import Control, style_axes
+from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BACKGROUND
+
+LINK = "why"                               # the key of the command that opens the page of what the lab shows
 
 @dataclass(frozen=True)
 class Metric:
@@ -68,6 +71,13 @@ class Action:
     top: bool = False                      # a secondary command beside the controls when the commands are below
     primary: bool = False                  # the lab's main command: large, filled with the accent, first under the figure
     quiet: bool = False                    # a discreet command (grey text, like Restore): what is pressed once to land somewhere
+    opens: bool = False                    # a command that opens a page (Lab.link), drawn as a link and named by Lab.naming
+
+def page_link() -> Action:
+    """Contextual access: the command beside what the lab shows that opens its fundamentals page. Lab.link gives the
+    page for the present state and Lab.naming its words, the concept's own name ("Understand Euler"); the lab keeps
+    its state while the reader is away."""
+    return Action(LINK, get_text("lab.link"), get_text("lab.link_tip"), top=True, opens=True)
 
 class Lab:
     """The base of every laboratory; subclasses set the fields and override the methods they need."""
@@ -81,6 +91,7 @@ class Lab:
     stretch: bool = True                   # the figure takes the height the page gives it; False: it keeps height_for(width)
     frame_ms: int = 600                    # milliseconds between two frames of a motion
     data: dict = {}                        # settings that are not controls (dragged values, the scale, ...)
+    tip: str = ""                          # what the figure answers to (a click on a curve): its tooltip; "": the usual one
 
     def height_for(self, width: int) -> int:
         """The least height of the figure, in pixels, for a figure `width` pixels wide (panels stacked when narrow)."""

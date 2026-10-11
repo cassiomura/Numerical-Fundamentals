@@ -29,8 +29,8 @@ from matplotlib.patches import ConnectionPatch
 
 from numerical_fundamentals import integration, interpolation, roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci
-from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, Action, Lab, Metric, Table, box, fitted, lab_axes,
-                                                  legend)
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, Table, box, fitted,
+                                                  lab_axes, legend, page_link)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, WHITE, YELLOW
 
@@ -271,9 +271,19 @@ class QuadratureLab(Lab):
                     tip=get_text("lab.quad.rule_tip")),
             Control("m", get_text("lab.quad.points"), CHOICES, CHOICES.index(5), names=tuple(str(m) for m in CHOICES),
                     tip=get_text("lab.quad.points_tip")))
-        self.actions = (Action("errors", get_text("lab.quad.errors"), get_text("lab.quad.errors_tip"), toggle=True),)
+        self.actions = (page_link(), Action("errors", get_text("lab.quad.errors"), get_text("lab.quad.errors_tip"), toggle=True))
         self.data = {"errors": False}
         self.height = 330
+
+    @staticmethod
+    def topic(s: "QuadratureState") -> str:
+        return "gauss_legendre" if s.method == "gauss_legendre" else "newton_cotes"
+
+    def naming(self, key: str, s: "QuadratureState") -> str:
+        return get_text(f"lab.quad.why.{self.topic(s)}") if key == LINK else ""
+
+    def link(self, key: str, s: "QuadratureState") -> str:
+        return self.topic(s) if key == LINK else ""
 
     def curve(self, key: str) -> tuple[tuple[float, ...], tuple[float, ...]]:
         if key not in self.curves:
@@ -621,8 +631,7 @@ class GaussRuleLab(Lab):
         rows = tuple((str(i + 1), f"{z:.10f}", f"{w:.10f}", f"{x:.10f}", f"{W:.10f}", f"{y:.10f}", f"{W * y:.10f}")
                      for i, (z, w, x, W, y) in enumerate(zip(s.z, s.w, run.nodes, run.weights, run.values)))
         total = ("Σ", "", f"{sum(s.w):.10f}", "", f"{sum(run.weights):.10f}", "", f"{run.value:.10f}")
-        columns = ("i", "z<sub>i</sub>", "w<sub>i</sub>", "x<sub>i</sub>", "W<sub>i</sub>", "f(x<sub>i</sub>)",
-                   "W<sub>i</sub> f(x<sub>i</sub>)")
+        columns = ("i",) + tuple(get_text(f"lab.gauss.table.{step}") for step in ("z", "w", "x", "W", "f", "sum"))    # the rule's steps
         return Table(columns, rows, total, hovered)
 
     def metrics(self, s: GaussRuleState) -> list[Metric]:

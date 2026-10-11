@@ -431,7 +431,7 @@ class CouplingLab(Lab):
                        BASIS_COLORS[0]),
                 Metric(get_text("lab.coupling.metric.best_c1"), decimal(s.best_c1, 4), "plain", get_text("lab.coupling.metric.best_c1_tip"),
                        BASIS_COLORS[1]),
-                Metric("E(c₀, c₁)", squared(s.E), "accent", get_text("lab.ls.metric.E_tip"), detail=least, detail_kind="ok")]
+                Metric("‖f − g‖²", squared(s.E), "accent", get_text("lab.ls.metric.E_tip"), detail=least, detail_kind="ok")]
 
     def least(self) -> float:
         a, b = best_lines()[1]
@@ -534,4 +534,4 @@ class EnlargeLab(Lab):
             cells = [number_cell(v) for v in c] + ["·"] * (3 - n)
             rows.append((", ".join(KIND_NAMES[s.kind][:n]), *cells,
                          get_text("lab.enlarge.table.zero", value=squared(E)) if E < ROUNDING else squared(E)))
-        return Table((get_text("lab.enlarge.table.space"), "c₀", "c₁", "c₂", "E"), tuple(rows), chosen=s.count - 1)
+        return Table((get_text("lab.enlarge.table.space"), "c₀", "c₁", "c₂", "‖f − g‖²"), tuple(rows), chosen=s.count - 1)

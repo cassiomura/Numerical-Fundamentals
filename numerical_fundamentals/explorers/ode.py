@@ -34,7 +34,7 @@ import numpy as np
 from numerical_fundamentals import ode
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
-from numerical_fundamentals.explorers.lab import Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping, segment
+from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping, page_link, segment
 from numerical_fundamentals.explorers.least_squares import panels
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
@@ -320,11 +320,13 @@ class EvolutionLab(Lab):
                     names=("k₁", "k₂", "k₃", "k₄", get_text("lab.ode.stage.result")),
                     visible=lambda s: s["inspect"] and (s["focus"] or "euler") == "rk4", tip=get_text("lab.ode.stage_tip")))
         self.actions = (
+            page_link(),
             Action("inspect", get_text("lab.ode.inspect"), get_text("lab.ode.inspect_tip"), toggle=True),
             Action("accuracy", get_text("lab.ode.preset.accuracy"), get_text("lab.ode.preset.accuracy_tip"), quiet=True),
             Action("stability", get_text("lab.ode.preset.stability"), get_text("lab.ode.preset.stability_tip"), quiet=True),
             Action("fit", get_text("lab.ode.fit"), get_text("lab.ode.fit_tip"), toggle=True, quiet=True))
         self.data = {"focus": "", "inspect": False, "fit": False, "moment": 0.25}
+        self.tip = get_text("lab.ode.figure_tip")
         self.height = 300
 
     def height_for(self, width: int) -> int:
@@ -351,6 +353,18 @@ class EvolutionLab(Lab):
 
     def limit(self, key: str, settings: dict) -> int | None:
         return settings["N"] - 1 if key == "watch" else None
+
+    @staticmethod
+    def topic(s: "EvolutionState") -> str:
+        """The fundamentals page of what is on screen: the method examined, or, with both read together, what tells
+        them apart."""
+        return "stability" if s.both else {"euler": "euler", "rk4": "runge_kutta"}[s.method]
+
+    def naming(self, key: str, s: "EvolutionState") -> str:
+        return get_text(f"lab.ode.why.{self.topic(s)}") if key == LINK else ""
+
+    def link(self, key: str, s: "EvolutionState") -> str:
+        return self.topic(s) if key == LINK else ""
 
     def act(self, key: str, s: EvolutionState, settings: dict) -> dict:
         if key == "accuracy":

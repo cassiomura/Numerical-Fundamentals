@@ -4,42 +4,43 @@
 #                       Title: pages_interpolation.py
 # ==============================================================================
 """
-The pages of the Interpolation chapter (the app's chapter 4, the book's chapter 5), after its design guide: the
-Overview with the unified laboratory, three fundamentals (polynomial interpolation; reliability, with the node
-distribution and the pieces; Hermite) read as observe, experiment, explain, and the FEA application page, which holds
-every application to finite elements. English defaults of the texts; the Portuguese is in
+The pages of the Interpolation chapter (the app's chapter 4, the book's chapter 5), after its design guide and the
+master directive's section 14: the Overview with the dominant laboratory on Runge's function, three fundamentals, each
+opening from what that laboratory showed and read as observe, experiment, explain (polynomial interpolation, the
+reliability of interpolation, Hermite; their labs start from the laboratory's own values of Runge's function), and the
+FEA application page, which holds every link to finite elements. English defaults of the texts; the Portuguese is in
 locales/pt_BR/content_interpolation.json. Numbers quoted in the prose are computed by the labs and checked by
 tests/test_labs.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
-    lead="Knowing a few values does not determine everything that happens between them. Interpolating is building a "
-         "function that honours those data. Where the nodes are, whether the curve is built in pieces and whether the "
-         "slopes are known as well change the result.",
+    lead="Runge's function, known at a few nodes: every construction passes through the same values, and what happens "
+         "between them depends on where the nodes are, on building in pieces and on knowing the slopes.",
     lab="interpolation.overview",
     lab_title="Interpolation laboratory",
-    lab_question="Does passing through the points suffice to represent what happens between them?",
-    cards=(Card("polynomial", "values", "Pass through the values", "Build one polynomial that passes through every known point."),
-           Card("interpolation_error", "reliability", "Trust between the points",
-                "More points do not guarantee a better curve. See the effect of where the nodes are and of building in pieces."),
-           Card("hermite", "slopes", "Match the slopes",
-                "When the derivatives are known as well, build pieces that honour values and tangents.")),
+    journey="Comes from chapter 3: instead of minimizing a discrepancy, honour every value. Leads to chapter 5: "
+            "integrating the interpolant gives the weights of a quadrature rule.",
     fea="nodal values, shape functions, strains, stresses and Hermite beams: where interpolation enters a finite element "
         "analysis.")
 
 POLYNOMIAL = Page("polynomial", "Polynomial interpolation", "How do we build a curve that honours known values?", (
     Section("observe", "observe", "Points, and one curve through them", (
-        Prose("table", "We know n values y_0, ..., y_{n-1} at distinct nodes x_0, ..., x_{n-1}. Interpolating asks for a "
-                       "function that takes exactly these values at the nodes; between the nodes the data say nothing. A "
-                       "polynomial is the simplest choice: easy to evaluate, to differentiate and to integrate."),
+        Prose("lab", "In the laboratory, the global polynomial went through five equally spaced values of Runge's function "
+                     "and still moved away from it between them, by 0.44 near the ends. With 11 nodes it passed through "
+                     "11 values and missed by 1.92. How is one curve through n values built, and how many such curves "
+                     "are there?"),
+        Prose("table", "Interpolating asks for a function that takes exactly the values y_0, ..., y_{n-1} at distinct nodes "
+                       "x_0, ..., x_{n-1}; between the nodes the data say nothing. A polynomial is the simplest choice: easy "
+                       "to evaluate, to differentiate and to integrate."),
     )),
     Section("experiment", "experiment", "The Lagrange basis at work", (
         Lab("interpolation.basis"),
-        Prose("try", "Choose a basis polynomial L_i: it is 1 at its own node and 0 at the others. Drag a value, or use the "
-                     "arrow keys on the figure: the whole curve changes, because L_i vanishes only at the other nodes. "
-                     "'Values on a line' gives a line, and the degree drops to 1."),
+        Prose("try", "The laboratory's five values, now free. Choose a basis polynomial L_i: it is 1 at its own node and 0 "
+                     "at the others. Drag a value, or use the arrow keys on the figure: the whole curve changes, because "
+                     "L_i vanishes only at the other nodes. 'Values on a line' puts the inner values on the line through "
+                     "the end ones: the interpolant is that line, and its degree drops."),
     )),
     Section("explain", "explain", "Formulation", (
         Prose("basis", "With n distinct nodes, each basis polynomial is a product of n − 1 factors, and the values weight "
@@ -47,25 +48,19 @@ POLYNOMIAL = Page("polynomial", "Polynomial interpolation", "How do we build a c
         Formula(r"$L_i(x) = \prod_{j \neq i} \frac{x - x_j}{x_i - x_j},\qquad L_i(x_j) = \delta_{ij}$"),
         Formula(r"$p(x) = \sum_{i=0}^{n-1} y_i\,L_i(x)$"),
         Prose("unique", "For n distinct nodes there is exactly one polynomial of degree at most n − 1 that interpolates the "
-                        "values; its degree may be lower, as the line above shows (Humes 5.1, Proposition 1.1)."),
+                        "values; its degree may be lower, as the line above shows."),
         Bullets("notes", (
             "Interpolation imposes p(x_i) = y_i at every node. Least squares (chapter 3) minimizes a measure of the "
             "discrepancy and, in general, passes through none of the points.",
             "The Vandermonde system, Lagrange's form and Newton's divided differences write the same polynomial in "
             "different bases: in exact arithmetic the curve is the same; in floating point they differ in cost and in "
-            "sensitivity to rounding.")),
-        Expandable("evaluation", "How the app evaluates p: the barycentric form", (
-            Formula(r"$w_i = \frac{1}{\prod_{j \neq i}(x_i - x_j)},\qquad "
-                    r"p(x) = \frac{\sum_i w_i\,y_i\,/\,(x - x_i)}{\sum_i w_i\,/\,(x - x_i)}$"),
-            Prose("node", "The weights depend only on the nodes; each evaluation then costs a number of operations "
-                          "proportional to n. At a node the code returns y_i directly, without dividing by zero. It is the "
-                          "same polynomial written another way: it does not cure a poor choice of nodes. The monomial "
-                          "Vandermonde system is not used, because its matrix becomes ill conditioned as n grows."),
-        )),
+            "sensitivity to rounding.",
+            "The app evaluates p in the barycentric form of Lagrange's formula, shown in the code: the same polynomial, "
+            "at a cost proportional to n per evaluation. It does not cure a poor choice of nodes.")),
         Code("polynomial"),
-        Aside("bridge", "bridge", "Next: numerical integration", (
+        Aside("bridge", "bridge", "Link with chapter 5", (
             Prose("weights", "Integrating the basis functions gives the weights of interpolatory quadrature rules: the "
-                             "integral of p is Σ y_i ∫ L_i (chapter 5)."),
+                             "integral of p is Σ y_i ∫ L_i."),
         )),
     )),
 ), icon="values")
@@ -73,9 +68,10 @@ POLYNOMIAL = Page("polynomial", "Polynomial interpolation", "How do we build a c
 RELIABILITY = Page("interpolation_error", "Reliability of interpolation",
                    "If every construction passes through the data, why can their curves be so different?", (
     Section("observe", "observe", "The same number of values, three curves", (
-        Prose("setting", "Runge's function f(x) = 1/(1 + 25x^2) on [−1, 1], n values each time: one global polynomial on "
-                         "equally spaced nodes, one on Chebyshev nodes, and straight lines between equally spaced nodes. "
-                         "All three pass through their n values."),
+        Prose("lab", "In the laboratory, with 11 equally spaced nodes the global polynomial missed Runge's function by 1.92 "
+                     "near the ends; 'Chebyshev' brought the error of the same 11 nodes down to 0.13, and 'Lines in "
+                     "pieces' to 0.067. Each of these curves passes through its 11 values. If all of them honour the "
+                     "data, why are they so different?"),
     )),
     Section("experiment", "experiment", "Two separate decisions", (
         Lab("interpolation.reliability"),
@@ -97,9 +93,8 @@ RELIABILITY = Page("interpolation_error", "Reliability of interpolation",
                          "for Runge's function the product does not go to zero there: the oscillation comes from the two "
                          "factors together, not from a derivative alone. It is an approximation error, present in exact "
                          "arithmetic; rounding is another matter."),
-        Prose("chebyshev", "Chebyshev–Lobatto nodes, listed by the app from −1 to 1, cluster near the ends, where equally "
-                           "spaced nodes leave |ω| large:"),
-        Formula(r"$x_i = \cos\left(\frac{i\pi}{n-1}\right),\qquad i = 0, \ldots, n-1$"),
+        Prose("chebyshev", "Chebyshev–Lobatto nodes cluster near the ends, where equally spaced nodes leave |ω| large:"),
+        Formula(r"$x_i = -\cos\left(\frac{i\pi}{n-1}\right),\qquad i = 0, \ldots, n-1$"),
         Prose("limits", "For functions regular enough, Lipschitz continuous for example, interpolation at these nodes "
                         "converges as n grows; for any rule of choosing nodes there is a continuous function for which it "
                         "does not (Faber's theorem). With few nodes the gain may be absent: with n = 5 the sampled error is "
@@ -121,13 +116,18 @@ RELIABILITY = Page("interpolation_error", "Reliability of interpolation",
 
 HERMITE = Page("hermite", "Hermite interpolation", "What can we build when we know the value and the slope?", (
     Section("observe", "observe", "Two values, two slopes", (
-        Prose("conditions", "With two nodes x_0 and x_1 we know the values y_0, y_1 and the slopes m_0, m_1. Four "
-                            "conditions determine one cubic."),
+        Prose("lab", "In the laboratory, 'Cubic Hermite' gave each piece the slopes of Runge's function as well as its "
+                     "values: with 11 nodes the error fell to 0.013, where the lines left 0.067, and the kinks at the nodes "
+                     "were gone. With 5 nodes it was worse than the lines, 0.22 against 0.18. What does a slope add to a "
+                     "piece, and what does it not guarantee?"),
+        Prose("conditions", "On one piece, between the nodes x_0 and x_1, the data are the values y_0, y_1 and the slopes "
+                            "m_0, m_1: four conditions determine one cubic."),
     )),
     Section("experiment", "experiment", "Drag the values and the slopes", (
         Lab("interpolation.hermite"),
-        Prose("try", "Drag the end of a tangent: the curve changes between the nodes while the end values stay; the strip "
-                     "checks the four conditions on the computed cubic. With 'Two pieces' the middle node is shared: untick "
+        Prose("try", "The laboratory's piece between x = 0 and x = 0.5, with Runge's values and slopes, now free. Drag the "
+                     "end of a tangent: the curve changes between the nodes while the end values stay; the strip checks "
+                     "the four conditions on the computed cubic. With 'Two pieces' its neighbour joins it at x = 0.5: untick "
                      "the shared slope and drag one side to see the kink, and watch p'' in the lower panel."),
     )),
     Section("explain", "explain", "The cubic Hermite basis", (
@@ -138,7 +138,7 @@ HERMITE = Page("hermite", "Hermite interpolation", "What can we build when we kn
         Formula(r"$p(x) = H_{00}(t)\,y_0 + h\,H_{10}(t)\,m_0 + H_{01}(t)\,y_1 + h\,H_{11}(t)\,m_1$"),
         Prose("factor", "The factors h are needed because the slopes are derivatives with respect to x while the basis is "
                         "written in t: dp/dx = (1/h) dp/dt. Without them the slopes would be honoured only when h = 1; the "
-                        "laboratory uses h = 2 for one piece, and h = 1 and 1.5 for two. The result satisfies:"),
+                        "laboratory's pieces have h = 0.5. The result satisfies:"),
         Formula(r"$p(x_0) = y_0,\quad p(x_1) = y_1,\quad p'(x_0) = m_0,\quad p'(x_1) = m_1$"),
         Prose("joining", "Joining pieces: shared values make the union continuous (C^0); shared values and slopes make it "
                          "C^1; nothing makes the second derivatives agree, so p'' generally jumps at the nodes."),
@@ -151,17 +151,15 @@ HERMITE = Page("hermite", "Hermite interpolation", "What can we build when we kn
             "Global Hermite interpolation, with values and first derivatives at n nodes: one polynomial of degree at most "
             "2n − 1. Like Lagrange's global polynomial it can oscillate between equally spaced nodes: the slopes do not "
             "remove Runge's phenomenon.",
-            "Piecewise cubic Hermite, the construction of the Overview: degree at most 3 on each interval, whatever the "
+            "Piecewise cubic Hermite, the construction of the laboratory: degree at most 3 on each interval, whatever the "
             "number of nodes.")),
         Expandable("error", "The error of a cubic Hermite piece", (
             Prose("hypotheses", "With exact slopes and f ∈ C^4 on [x_0, x_1]:"),
             Formula(r"$f(x) - p(x) = \frac{f^{(4)}(\xi_x)}{4!}\,(x - x_0)^2\,(x - x_1)^2$"),
-            Prose("order", "The product is at most h^4/16, so the error of each piece is O(h^4) under these conditions. "
-                           "Slopes estimated from the data, or measured with noise, add their own errors: when they are not "
-                           "given, they are not free."),
-            Prose("compare", "Hermite does not always give the smaller error, and it uses twice as many data: on the "
-                             "Overview, with 5 nodes, its sampled error (0.22) is larger than that of the lines (0.18); with "
-                             "11 nodes it is smaller (0.013 against 0.067)."),
+            Prose("order", "The product is at most h^4/16, so the error of each piece is O(h^4) under these conditions: a "
+                           "tendency for small h, which the laboratory's 5 nodes do not yet show. Hermite also uses twice "
+                           "as many data, and slopes estimated from the data, or measured with noise, add their own "
+                           "errors: when they are not given, they are not free."),
         )),
         Code("hermite"),
     )),
@@ -228,19 +226,6 @@ FEA_PAGE = Page(FEA, "FEA application",
         Prose("rates", "The interpolation error is one ingredient of the error estimates of the method, not the estimate "
                        "itself: the rate observed depends on the norm (displacements, energy, stresses), on the regularity "
                        "of the exact solution, on the element order and on the formulation."),
-    )),
-    Section("cautions", "", "When reading results", (
-        Bullets("list", (
-            "Nodal values are values of the approximate field, not automatically exact.",
-            "Shape functions enter the formulation (stiffness, loads, mass), not only the plots.",
-            "Stresses are not necessarily continuous between elements; smoothing is post-processing.",
-            "C^1 continuity of the displacement does not guarantee continuous bending moments.")),
-        Expandable("summary", "Summary: from the approximate field to the result", (
-            Prose("steps", "The discretization builds the approximate field in the space spanned by the shape functions; "
-                           "K u = F determines its degrees of freedom; in nodal Lagrange elements these are the nodal values "
-                           "of the approximate field; the shape functions evaluate the field inside the elements, their "
-                           "derivatives give the strains and the constitutive relation gives the stresses."),
-        )),
     )),
 ), icon="fea")
 

@@ -357,7 +357,7 @@ def test_the_main_command_of_a_lab_stands_out_from_the_others(window):
         for key in others:
             other = view.action_buttons[key]
             if other.isVisibleTo(window):
-                assert other.objectName() in ("ToolChip", "PlotAction")
+                assert other.objectName() == ("LabLink" if key == "why" else "ToolChip")       # the page link reads as a link
                 assert 34 <= other.minimumHeight() < main.minimumHeight()
 
 def test_the_root_lab_slider_builds_the_step_and_keeps_its_progress(window):
@@ -466,7 +466,8 @@ def test_the_linear_lab_goes_through_its_three_stages(window):
     view.sliders["b1"].setValue(view.sliders["b1"].value() + 10)               # b1 = 2: a line moved without the mouse
     assert view.state.b.tolist() == [2.0, 1.5] and view.shown["b1"].text() == "2.00"
     view.choices["stage"].button(1).click()                                    # explore the methods: elimination first
-    assert shown(view.groups) == ["stage", "method"] and shown(view.action_buttons) == ["next", "restore"]
+    assert shown(view.groups) == ["stage", "method"] and shown(view.action_buttons) == ["next", "restore", "why"]
+    assert view.action_buttons["why"].text() == "How does LU work?  →"          # elimination kept in factors is LU
     assert view.action_buttons["next"].text() == "Eliminate x from E₂" and view.state.b.tolist() == [2.0, 1.5]
 
     view.pace = 0.0                                                            # the frames, without their pauses
@@ -482,7 +483,8 @@ def test_the_linear_lab_goes_through_its_three_stages(window):
     QApplication.sendEvent(view.plot.canvas, QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier))
     assert view.state.step == 2
     view.choices["method"].button(1).click()                                   # LU with pivoting, on the same system
-    assert view.state.method == "lu" and view.action_buttons["next"].text() == "Factor" and "why" in shown(view.action_buttons)
+    assert view.state.method == "lu" and view.action_buttons["next"].text() == "Factor"
+    assert shown(view.action_buttons) == ["next", "restore", "swap", "why"]    # LU alone offers to swap the equations
     for label in ("Solve Ly = Pb", "Solve Ux = y"):
         view.action_buttons["next"].click()
         played()
@@ -493,14 +495,21 @@ def test_the_linear_lab_goes_through_its_three_stages(window):
     view.sliders["b2"].setValue(view.sliders["b2"].value() + 4)
     assert (view.state.factorizations, view.state.solved) == (1, 2) and view.note.text().startswith("Same matrix. Same factors.")
     assert values() == ["1", "2"]
-    view.action_buttons["why"].click()                                         # why swap rows? -> the LU page
+    view.action_buttons["swap"].click()                                        # the same lines, the rows of A and b exchanged
+    assert view.state.swapped and view.state.P.tolist() == [[0.0, 1.0], [1.0, 0.0]] and view.state.b.tolist() == [1.7, 2.0]
+    assert view.state.L.tolist() == [[1.0, 0.0], [0.5, 1.0]] and view.state.factorizations == 2      # the factors of before
+    assert view.note_button.isVisibleTo(window) and view.note_button.toolTip() == f"<p>{view.note.text()}</p>"
+    assert not view.note.isVisibleTo(window)                                   # the note is the lamp's tooltip, not a line
+    view.action_buttons["swap"].click()
+    view.action_buttons["why"].click()                                         # how does LU work? -> the LU page
     assert window.page_view.page.name == "lu_factorization"
     window.topic_list.select("overview")
     view = window.page_view.labs["linear.overview"]
     assert (view.state.method, view.state.step, view.state.b.tolist()) == ("lu", 3, [2.0, 1.7])    # the state was kept
     view.choices["stage"].button(2).click()                                    # assess: the controlled experiment
     assert shown(view.groups) == ["stage", "eps", "delta"]
-    assert shown(view.action_buttons) == ["less", "more", "restore", "quality", "fit"]
+    assert shown(view.action_buttons) == ["less", "more", "restore", "quality", "fit", "why"]
+    assert view.action_buttons["why"].text() == "Understand conditioning  →"
     view.action_buttons["more"].click()
     assert view.state.eps == 0.01 and values() == ["0.1%", "19.9%", "199"]
     view.sliders["delta"].setValue(view.sliders["delta"].value() + 3)          # 1%: the perturbed solution leaves the window

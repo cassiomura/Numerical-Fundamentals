@@ -20,7 +20,8 @@ CODE_NAME = re.compile(r"\b([a-z]{2,}(?:_[a-z0-9]+)+)\(")                  # leg
 PRIME = re.compile(r"(?<![A-Za-z])([A-Za-zα-ωΑ-Ω])('{1,2})(?=[\s(),;.:=/]|$)")  # f', y'' (never the apostrophe of book's)
 BRACED = re.compile(r"(?<![A-Za-z])([A-Za-zα-ωΑ-Ω\]\)])([_^])\{([^{}]+)\}")   # x_{n+1}, x^{(k)}
 PARENTHESIZED_POWER = re.compile(r"(?<![A-Za-z])([A-Za-zα-ωΑ-Ω\]\)])\^\(([^()]+)\)")  # h^(n+1)
-SIMPLE = re.compile(r"(?<![A-Za-z])([A-Za-zα-ωΑ-Ω\]\)])([_^])([A-Za-z0-9]+)")     # x_n, K_T, f_int, h^2
+SIMPLE = re.compile(r"(?<![A-Za-z])([A-Za-zα-ωΑ-Ω\]\)])([_^])([A-Za-z0-9\u00C0-\u00FF]+)")     # x_n, K_T, f_int, h^2; an
+                                                                             # accented word of another language too
 GREEK_WORD = re.compile(r"\b(" + "|".join(GREEK) + r")\b")
 
 def prose_html(text: str) -> str:

@@ -31,7 +31,7 @@ from functools import cache
 from numerical_fundamentals import least_squares
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
-from numerical_fundamentals.explorers.lab import Action, Lab, Metric, box, lab_axes, legend, mark_clipping, outside
+from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, box, lab_axes, legend, mark_clipping, outside, page_link
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE
 
@@ -203,6 +203,8 @@ class ApproximationState:
 def grid(low: float, high: float, step: float = 0.01) -> tuple[float, ...]:
     return tuple(round(low + step * i, 2) for i in range(round((high - low) / step) + 1))
 
+PAGES = {"points": "discrete", "function": "continuous", "basis": "orthogonal_basis"}     # the page of each mode
+
 class ApproximationLab(Lab):
     """A line against x^2 on [0, 1]: fitted to five points, to the whole interval, and written in two bases."""
 
@@ -232,6 +234,7 @@ class ApproximationLab(Lab):
             Control("q", get_text("lab.ls.quadratic"), positions, 0, show=self.share_text, width=240,
                     visible=lambda s: s["mode"] == "basis" and s["extend"], tip=get_text("lab.ls.quadratic_tip")))
         self.actions = (
+            page_link(),
             Action("best_fit", get_text("lab.ls.best_fit"), get_text("lab.ls.best_fit_tip")),
             Action("best_approximation", get_text("lab.ls.best_approximation"), get_text("lab.ls.best_approximation_tip")),
             Action("coefficients", get_text("lab.ls.coefficients"), get_text("lab.ls.coefficients_tip"), toggle=True),
@@ -278,8 +281,16 @@ class ApproximationLab(Lab):
             settings = settings | {"t": 1.0 if settings["side"] == "orthogonal" else 0.0}
         return self.settled(settings, "coefficients" if key in ("c0", "c1") else "line")
 
+    def naming(self, key: str, s: "ApproximationState") -> str:
+        return get_text(f"lab.ls.why.{s.mode}") if key == LINK else ""
+
+    def link(self, key: str, s: "ApproximationState") -> str:
+        return PAGES[s.mode] if key == LINK else ""
+
     def offered(self, key: str, settings: dict) -> bool:
         mode = settings["mode"]
+        if key == LINK:
+            return True
         if key == "best_fit":
             return mode == "points"
         if key == "best_approximation":
@@ -337,6 +348,8 @@ class ApproximationLab(Lab):
             for x, y, r in zip(POINTS, ys, s.residuals, strict=True):
                 main.plot([x, x], [y - r, y], color=GOLD, linewidth=2.0, zorder=3, solid_capstyle="butt")
             main.plot([], [], color=GOLD, linewidth=2.0, label=get_text("lab.ls.legend.residual"))
+            main.plot(self.xs, self.target, color=SLATE, linewidth=1.4, alpha=0.5, zorder=1,        # where the points come from:
+                      label=get_text("lab.ls.legend.source"))                                        # quiet, the data lead
             main.scatter(POINTS, ys, s=58, color=WHITE, edgecolors=CARD, linewidths=1.0, zorder=7,
                          label=get_text("lab.ls.legend.data"))
         else:

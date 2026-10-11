@@ -529,6 +529,8 @@ class AboutSheet(Motion):
         self.book_edition = self.text("AboutMuted", face(10.0), layout)
         layout.addSpacing(12)
         self.book_note = self.text("AboutMuted", face(10.0), layout)
+        layout.addSpacing(10)
+        self.book_cited = self.text("AboutMuted", face(10.0), layout)      # the results the pages take from it
         layout.addStretch(1)
         self.version = self.text("AboutFaint", face(9.0), layout)
         self.hide()
@@ -556,6 +558,7 @@ class AboutSheet(Motion):
         self.book_authors.setText(get_text("cover.book_authors"))
         self.book_edition.setText(get_text("cover.book_edition"))
         self.book_note.setText(get_text("cover.book_note"))
+        self.book_cited.setText(get_text("cover.book_cited"))
         self.version.setText(get_text("cover.version", version=__version__))
 
     def open_profile(self) -> None:

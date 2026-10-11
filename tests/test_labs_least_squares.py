@@ -90,7 +90,7 @@ def test_the_criterion_changes_with_the_mode_and_the_line_does_not():
     assert s.E > 1 / 180 and lab.note(s).startswith("The error is now measured along the whole interval")
     titles = [m.title for m in lab.metrics(s)]
     assert not any("Σ" in title for title in titles)                             # S and E never side by side
-    assert "its area is not E" in lab.caption(s)
+    assert "its area is not ‖f − g‖²" in lab.caption(s)
     settings = lab.adjust(settings | {"mode": "basis"}, "mode", "function")
     assert (lab.state(settings).a, lab.state(settings).b) == (fitted.a, fitted.b)
 
@@ -261,7 +261,11 @@ def test_each_mode_shows_its_own_few_controls_and_commands():
     for mode, (controls, commands) in expected.items():
         current = lab.adjust(settings | {"mode": mode}, "mode", settings["mode"])
         assert [c.key for c in lab.controls if lab.shown(c, current)] == controls
-        assert [a.key for a in lab.actions if lab.offered(a.key, current)] == commands
+        assert [a.key for a in lab.actions if lab.offered(a.key, current)] == ["why"] + commands
+        state = lab.state(current)
+        assert (lab.link("why", state), lab.naming("why", state)) == {
+            "points": ("discrete", "Understand the fit of points  →"), "function": ("continuous", "Understand the projection  →"),
+            "basis": ("orthogonal_basis", "Why does an orthogonal basis simplify?  →")}[mode]
     assert lab.controls[0].alone and lab.controls[3].ends == ("Canonical", "Orthogonal")
     assert not any("next" in action.label.lower() for action in lab.actions)     # sliders and direct manipulation, no stepping
 
@@ -407,6 +411,7 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     assert lab.note(s) == "Mover a reta reduz alguns resíduos e aumenta outros. O melhor ajuste considera todos."
     assert [c.label for c in lab.controls[1:4]] == ["Altura da reta", "Inclinação", "Mudar a base"]
     assert lab.controls[3].ends == ("Canônica", "Ortogonal")
-    assert [a.label for a in lab.actions[:3]] == ["Mostrar melhor ajuste", "Mostrar melhor aproximação", "Manipular coeficientes"]
+    assert [a.label for a in lab.actions[1:4]] == ["Mostrar melhor ajuste", "Mostrar melhor aproximação", "Manipular coeficientes"]
+    assert lab.naming("why", s) == "Entender o ajuste de pontos  →" and lab.controls[0].names[0] == "Ajustar pontos"
     settings, s = command(lab, settings | {"mode": "basis"}, "extend")
     assert lab.note(s).startswith("Acrescentamos uma função-base. Agora o espaço também contém a própria parábola.")

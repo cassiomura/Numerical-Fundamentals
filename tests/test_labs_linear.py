@@ -173,6 +173,9 @@ def test_lu_shows_its_factors_step_by_step():
     assert s.L is None and s.x is None and lab.metrics(s) == [] and lab.naming("next", s) == "Factor"
     assert [c.key for c in lab.controls if lab.shown(c, settings)] == ["stage", "method"]
     assert lab.link("why", s) == "lu_factorization" and lab.offered("why", settings)
+    assert lab.naming("why", s) == "How does LU work?  →" and not lab.offered("why", settings | {"stage": "understand"})
+    cholesky = lab.state(settings | {"method": "cholesky"})
+    assert (lab.link("why", cholesky), lab.naming("why", cholesky)) == ("cholesky", "How does Cholesky work?  →")
     labels = []
     for step in (1, 2, 3):
         (settings, s), = frames(lab, settings)
@@ -309,7 +312,8 @@ def test_the_presets_and_the_restore_of_the_third_stage():
     lab, settings, s = state("linear.overview", stage="assess")
     assert (s.eps, s.delta) == (0.5, 1e-3) and [m.value for m in lab.metrics(s)] == ["0.1%", "0.3%", "3"]
     assert "not very sensitive" in lab.note(s)
-    assert [a.key for a in lab.actions if lab.offered(a.key, settings)] == ["less", "more", "restore", "quality", "fit"]
+    assert [a.key for a in lab.actions if lab.offered(a.key, settings)] == ["less", "more", "restore", "quality", "fit", "why"]
+    assert (lab.link("why", s), lab.naming("why", s)) == ("conditioning", "Understand conditioning  →")
     more = lab.act("more", s, settings)
     assert more["eps"] == 0.01 and lab.act("less", lab.state(more), more)["eps"] == 0.5
     assert lab.press("left", s, settings)["eps"] == 0.3 * 1 or lab.press("left", s, settings)["eps"] == pytest.approx(0.3)

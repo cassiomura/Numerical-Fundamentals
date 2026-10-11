@@ -5,46 +5,46 @@
 # ==============================================================================
 """
 The pages of the Ordinary differential equations chapter (the app's chapter 6, the book's chapter 7), after its design
-guide: the Overview with one laboratory (a trajectory of y' = -lambda y built by Euler or RK4, the step and the rate on
-sliders, a comparison and one step examined on demand), three fundamentals (Euler; Runge-Kutta, with Heun as a bridge
-inside it; accuracy and stability, with stiffness and the implicit Euler method inside it) read as observe,
-experiment, explain, and the FEA application page (M u'' + C u' + K u = f as a system in time, and one vibration mode
-under the two integrators). English defaults of the texts; the Portuguese is in locales/pt_BR/content_ode.json. Numbers
-quoted in the prose are computed by the labs and checked by tests/test_labs_ode.py. Plain data: no Qt here.
+guide and the master directive's section 14: the Overview with the time evolution laboratory (y' = -lambda y by Euler
+and RK4 on one plot); three fundamentals, each opening from what that laboratory showed and read as observe,
+experiment, explain (Euler; Runge-Kutta, with Heun as an extra example between the two; accuracy and stability, with
+stiffness and the implicit Euler method as an extra example); and the FEA application page (the equation of motion as a
+system in time; one vibration mode under Euler, RK4, the central difference method and the trapezoidal rule). The page
+names no source for the two structural integrators: the attribution returns when this app is joined to the finite
+element one. English defaults of the texts; the Portuguese is in locales/pt_BR/content_ode.json. Numbers quoted in the
+prose are computed by the labs and checked by tests/test_labs_ode.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
-    lead="Build a trajectory and explore how the step changes the solution.",
+    lead="y′ = −λy gives the slope at every state; Euler and RK4 build the next values from it, and the step decides what "
+         "they do to the solution.",
     lab="ode.overview",
     lab_title="Time evolution laboratory",
-    lab_question="The rule gives the slope. The method builds the next values.",
-    cards=(Card("euler", "march", "Euler: advance with the current slope",
-                "One evaluation of the rule per step: the slope of the present state, kept until the next instant."),
-           Card("runge_kutta", "stages", "Runge-Kutta: combine slopes inside the step",
-                "Intermediate states are predicted to evaluate more slopes; the classical RK4 combines four."),
-           Card("stability", "growth", "Accuracy and stability: assess the time advance",
-                "A step can be stable and inaccurate, or create a behaviour the solution does not have.")),
+    journey="Comes from chapter 5: the advance is the integral of the slope, and the weights of RK4 are Simpson's. An "
+            "implicit step brings back Newton (chapter 2) and the linear system (chapter 1).",
     fea="the equation of motion as a system in time, and what an integrator does to the amplitude and the phase of one "
         "vibration mode.")
 
 EULER = Page("euler", "Euler's method", "How does a rule of evolution become a trajectory, and how far can it be trusted?", (
     Section("observe", "observe", "A slope, an advance, and again", (
-        Prose("problem", "An initial value problem gives a rule and a start. The rule F returns the slope of the solution at "
-                         "any state (t, y):"),
+        Prose("lab", "In the laboratory, with λ = 1 and h = 0.5, Euler's eight segments ran below the reference: each left "
+                     "its point along the slope found there and kept it for the whole step, and the largest error at the "
+                     "instants was 0.118. 'Examine a step' showed that from the second step on the segment is tangent to "
+                     "another solution, the dashed one through the numerical state. How does a rule for the slope become "
+                     "a trajectory, and how far can it be trusted?"),
+        Prose("problem", "An initial value problem gives a rule F, which returns the slope of the solution at any state "
+                         "(t, y), and a start:"),
         Formula(r"$y'(t) = F(t,\,y(t)),\qquad y(t_0) = y_0$"),
         Prose("advance", "Euler's method evaluates the slope at the present state, keeps it for a whole step h, and repeats "
                          "from where it landed:"),
         Formula(r"$t_n = t_0 + n\,h,\qquad y_{n+1} = y_n + h\,F(t_n,\,y_n)$"),
-        Prose("state", "From the second step on the slope is evaluated at the numerical state y_n, which is no longer on the "
-                       "exact solution: each step follows the tangent of a neighbouring solution of the same equation. In "
-                       "the Overview's laboratory, \"Examine a step\" draws that neighbour as a dashed curve."),
     )),
     Section("experiment", "experiment", "Halve the step, twice", (
         Lab("ode.refinement"),
-        Prose("try", "The three runs are computed with h, h/2 and h/4. Switch the measure between the whole interval and "
-                     "one step started at the exact value: the two errors shrink at different rates."),
+        Prose("try", "The laboratory's problem with λ = 1, run with h, h/2 and h/4. Switch the measure between the whole "
+                     "interval and one step started at the exact value: the two errors shrink at different rates."),
     )),
     Section("explain", "explain", "One step, many steps", (
         Prose("local", "A step started on the exact solution misses it by what Euler leaves out of the Taylor series:"),
@@ -60,8 +60,8 @@ EULER = Page("euler", "Euler's method", "How does a rule of evolution become a t
             "These are asymptotic trends. Halving h tends to halve the global error: from h = 0.5 the laboratory measures "
             "the ratios 2.29 and 2.12, not 2.",
             "A small error is not the only question: with a large step Euler produces oscillation or growth that the "
-            "solution does not have (page 3).")),
-        Aside("integral", "bridge", "From chapter 5: an integral with an unknown integrand", (
+            "solution does not have, the subject of Accuracy and stability.")),
+        Aside("integral", "bridge", "Link with chapter 5", (
             Formula(r"$y(t + h) = y(t) + \int_t^{t+h} F(s,\,y(s))\,ds$"),
             Prose("unknown", "The exact advance is an integral, with one difficulty more than in chapter 5: the integrand "
                              "depends on the solution being sought. Euler replaces it by its value at the left end, the only "
@@ -73,10 +73,13 @@ EULER = Page("euler", "Euler's method", "How does a rule of evolution become a t
 
 RUNGE_KUTTA = Page("runge_kutta", "Runge-Kutta methods", "What is gained by evaluating the slope more than once inside a step?", (
     Section("observe", "observe", "Predict states, combine slopes", (
-        Prose("strategy", "The strategy: predict intermediate states to combine information about the slope. Each prediction "
-                          "uses the slopes already computed; none needs a derivative of F."),
-        Prose("heun", "Heun's method is the shortest example. Euler predicts the end of the step, the slope is evaluated "
-                      "there, and the advance uses the mean of the two slopes."),
+        Prose("lab", "In the laboratory, with the same step h = 0.5, RK4 stayed on the reference where Euler ran below it: a "
+                     "largest error of 2.9 × 10⁻⁴ against 0.118, at the price of 32 evaluations of F instead of 8. "
+                     "'Examine a step' showed where they go: four slopes, taken at states the method predicts inside the "
+                     "step, and one advance along their weighted mean. What do the extra slopes buy?"),
+        Prose("heun", "Heun's method, which is not in the laboratory, is the shortest example of the idea, halfway between "
+                      "Euler and RK4: Euler predicts the end of the step, the slope is evaluated there, and the advance "
+                      "uses the mean of the two slopes. No prediction needs a derivative of F."),
         Lab("ode.slopes"),
         Prose("classical", "The classical method of order 4, RK4, evaluates four slopes:"),
         Formula(r"$k_1 = F(t_n,\ y_n) \qquad k_2 = F\left(t_n + \frac{h}{2},\ y_n + \frac{h}{2}\,k_1\right)$"),
@@ -91,8 +94,9 @@ RUNGE_KUTTA = Page("runge_kutta", "Runge-Kutta methods", "What is gained by eval
     )),
     Section("experiment", "experiment", "The order, and its price", (
         Lab("ode.order"),
-        Prose("try", "The experiment of Euler's page, now with two and with four slopes per step. Compare the ratios with 4 "
-                     "and 16, and count: with the same h, RK4 evaluates F four times per step."),
+        Prose("try", "The laboratory's problem with λ = 1, run with h, h/2 and h/4, now with two and with four slopes per "
+                     "step. Compare the ratios with 4 and 16, and count: with the same h, RK4 evaluates F four times per "
+                     "step."),
     )),
     Section("explain", "explain", "What the four slopes buy", (
         Formula(r"$\mathrm{one\ step:}\ \ O(h^5) \qquad\qquad \mathrm{fixed\ interval:}\ \ \max_n\,|y(t_n) - y_n| = O(h^4)$", "orders"),
@@ -106,7 +110,8 @@ RUNGE_KUTTA = Page("runge_kutta", "Runge-Kutta methods", "What is gained by eval
         Bullets("limits", (
             "The step is fixed: the classical RK4 does not estimate its error and does not adapt h. Adaptive methods pair "
             "two formulas to estimate the error of each step and choose the next h.",
-            "A higher order is not a wider stability: with a step too large RK4 also fails (page 3).",
+            "A higher order does not remove the stability limit. On the laboratory's problem RK4 is stable up to "
+            "λh ≈ 2.79, Euler up to 2; per evaluation of F that is 0.70 against 2 (Accuracy and stability).",
             "The orders assume a smooth F: a jump of F inside a step, such as a load switched on, lowers them.")),
         Code("runge_kutta"),
     )),
@@ -115,9 +120,13 @@ RUNGE_KUTTA = Page("runge_kutta", "Runge-Kutta methods", "What is gained by eval
 STABILITY = Page("stability", "Accuracy and stability", "When does a step follow the solution, and when does it create a "
                                                          "behaviour that is not there?", (
     Section("observe", "observe", "One number per step", (
-        Prose("factor", "On the test problem y′ = −λy every step of a one-step method multiplies the state by the same "
-                        "number, the amplification factor R of the method. It depends only on q = λh, and the exact solution "
-                        "multiplies the state by e^(−q)."),
+        Prose("lab", "In the laboratory, 'Explore stability' set λ = 4 and h = 2/3: Euler grew, alternating in sign, where "
+                     "the solution only decays, and RK4 stayed bounded, yet up to 0.77 away from the reference. Nothing "
+                     "was wrong with the arithmetic: the strip read each behaviour from one number, the factor R. What is "
+                     "that number, and what does it decide?"),
+        Prose("factor", "On this problem every step of a one-step method multiplies the state by the same number, the "
+                        "amplification factor R of the method. It depends only on q = λh, and the exact solution multiplies "
+                        "the state by e^(−q)."),
         Formula(r"$y_{n+1} = R(-q)\,y_n,\qquad R_{\mathrm{Euler}}(z) = 1 + z,\qquad "
                 r"R_{\mathrm{RK4}}(z) = 1 + z + \frac{z^2}{2} + \frac{z^3}{6} + \frac{z^4}{24}$"),
         Prose("questions", "Two questions, then. Stability: is |R| ≤ 1, so that the numerical solution does not grow where "
@@ -126,8 +135,8 @@ STABILITY = Page("stability", "Accuracy and stability", "When does a step follow
     Section("experiment", "experiment", "Move q across the limits", (
         Lab("ode.stability"),
         Prose("try", "Take q through 1 and 2 for Euler, and through 2.79 for RK4. Between 2 and 2.79 only RK4 is stable, and "
-                     "its factor is far from e^(−q). In the Overview's laboratory, λ = 4 with h = 2/3 is that case, and "
-                     "λ = 4 with h = 1 makes both methods grow."),
+                     "its factor is far from e^(−q): the laboratory's λ = 4 with h = 2/3 is that case, q = 8/3, and λ = 4 "
+                     "with h = 1 makes both methods grow."),
     )),
     Section("explain", "explain", "Stable is not accurate", (
         Bullets("euler", (
@@ -144,9 +153,10 @@ STABILITY = Page("stability", "Accuracy and stability", "When does a step follow
                        "interest varies slowly."),
         Expandable("implicit", "The implicit Euler method", (
             Formula(r"$y_{n+1} = y_n + h\,F(t_{n+1},\,y_{n+1}) \qquad\qquad y' = -\lambda y:\quad y_{n+1} = \frac{y_n}{1 + \lambda h}$"),
-            Prose("always", "The slope is taken at the end of the step, where the state is still unknown. On this problem "
+            Prose("always", "An extra example, not in the main laboratory, for what an explicit method cannot do. The slope "
+                            "is taken at the end of the step, where the state is still unknown. On this problem "
                             "R = 1/(1 + q) lies between 0 and 1 for every h > 0: the numerical solution always decays, "
-                            "although with a large step it decays at the wrong rate. Switch it on in the laboratory above."),
+                            "although with a large step it decays at the wrong rate. Switch it on in the experiment above."),
             Prose("solve", "For a general F each step is an equation for y_{n+1}: Newton's method (chapter 2), and for a "
                            "system a linear system at each of its iterations (chapter 1). That is the price of the wider "
                            "stability."),
@@ -180,9 +190,9 @@ FEA_PAGE = Page(FEA, "FEA application", "How does a time integrator enter a dyna
     Section("example", "", "One mode, four integrators", (
         Prose("setting", "Without damping or load, each vibration mode of the model obeys ü + ω²u = 0. With u(0) = 1 and "
                          "u̇(0) = 0 the exact response is cos ωt, of constant amplitude 1. Four integrators run over three "
-                         "periods: Euler and RK4, on the system (u, v); and the two methods of the book on dynamic analysis, "
-                         "applied to the equation of motion itself: the central difference method, explicit, and the "
-                         "trapezoidal rule, implicit."),
+                         "periods: Euler and RK4, on the system (u, v); and two that work on the equation of motion itself, "
+                         "as structural solvers do: the central difference method, explicit, and the trapezoidal rule "
+                         "(constant average acceleration), implicit."),
         Lab("ode.oscillator"),
         Code("dynamics"),
         Bullets("reading", (
@@ -191,39 +201,35 @@ FEA_PAGE = Page(FEA, "FEA application", "How does a time integrator enter a dyna
             "RK4 does not amplify this oscillation while hω ≤ 2√2 ≈ 2.83. Stable is not faithful: with hω = 1, about six "
             "steps per period, the amplitude falls to 0.90 and the phase is 0.10 rad late; with hω = 2 the amplitude falls "
             "to 0.07.",
-            "The central difference method does not amplify the mode while hω ≤ 2, the limit h ≤ 2/ω_max of an explicit "
-            "solver; beyond it each step multiplies the response by more than 1 (1.88 at hω = 2.1). Where it is stable its "
-            "error is a phase advance: 0.85 rad after three periods at hω = 1.",
+            "The central difference method does not amplify the mode while hω ≤ 2; beyond it each step multiplies the "
+            "response by more than 1 (1.88 at hω = 2.1). Where it is stable its error is a phase advance: 0.85 rad after "
+            "three periods at hω = 1.",
             "The trapezoidal rule keeps the amplitude for every hω, with no limit from stability, but the response lags: "
             "1.31 rad after three periods at hω = 1. Stability removes the limit on the step; accuracy still sets it.",
             "In all four the errors depend on hω: on the step and on the frequency of the mode.")),
     )),
-    Section("spectrum", "", "A whole spectrum, and direct integration", (
+    Section("step", "", "How the step is chosen", (
         Bullets("list", (
             "A mesh has many modes. For an explicit method the limit is set by the highest frequency of the mesh, "
-            "h ω_max, whichever modes matter for the response; that frequency grows as the elements shrink.",
+            "h ≤ 2/ω_max for the central difference method, whichever modes matter for the response; that frequency grows "
+            "as the elements shrink.",
             "Inside the stable range each mode keeps its own amplitude and phase errors, larger for the higher modes: the "
-            "step is chosen by the frequencies to be reproduced. The book takes the highest frequency of interest in the "
-            "load or in the response, and notes that the modes far above it respond almost statically.",
-            "Direct integration advances M, C and K themselves, step by step, with no change of variables. Explicit: u_{n+1} "
-            "follows from the equilibrium at t_n, and with M and C diagonal each degree of freedom is independent, with no "
-            "system to solve. Implicit: the equilibrium is written at t_{n+1} and each step solves K_eff u = f_eff, with "
-            "K_eff = 4M/h² + 2C/h + K, a matrix that stays the same while the step and the matrices do (a factorization "
-            "reused, chapter 1).",
-            "An explicit step is cheap but conditionally stable; an implicit one is stable for every step here but costs a "
-            "solution per step, so it pays when the step can be much larger than the explicit limit for the same accuracy. "
-            "A nonlinear problem adds Newton iterations at each step (chapter 2).",
-            "Direct integration is the choice when many modes would be needed, as in impact or wave propagation, or when "
-            "nonlinearity changes the modes; for a few low modes, modal superposition is the alternative.",
-            "Houbolt, Newmark and Wilson are other implicit methods. Not every Newmark variant is unconditionally stable, "
-            "and one that is still has a period error.",
-            "Euler and RK4 are the didactic integrators of this chapter, not a recommendation for structural solvers: the "
-            "central difference method and the trapezoidal rule are here because the book develops them for M, C and K.")),
+            "step is chosen by the highest frequency to be reproduced, in the load or in the response. The modes far above "
+            "it respond almost statically.")),
     )),
-    Section("source", "", "Reference", (
-        Prose("book", "A. Alves Filho, Elementos Finitos: a base da tecnologia CAE / an\u00e1lise din\u00e2mica, 2nd ed., \u00c9rica, 2008: "
-                      "items 4.12.4 to 4.12.6 for direct integration, the central difference method (equations 4.72 to 4.78) "
-                      "and the trapezoidal rule (4.79 to 4.90); chapter 3 for the consistent and the lumped mass matrices."),
+    Section("choice", "", "Explicit or implicit", (
+        Bullets("list", (
+            "Explicit: u_{n+1} follows from the equilibrium at t_n, and with M and C diagonal each degree of freedom is "
+            "independent, with no system to solve. Cheap steps, conditionally stable.",
+            "Implicit: the equilibrium is written at t_{n+1} and each step solves K_eff u = f_eff, with "
+            "K_eff = 4M/h² + 2C/h + K for the trapezoidal rule, a matrix that stays the same while the step and the "
+            "matrices do (a factorization reused, chapter 1). It pays when the step can be much larger than the explicit "
+            "limit for the same accuracy; a nonlinear problem adds Newton iterations at each step (chapter 2).",
+            "Not every implicit method is unconditionally stable, and one that is still has a period error.",
+            "Stepping in time with M, C and K themselves is the choice when many modes take part, as in impact or wave "
+            "propagation, or when nonlinearity changes the modes; for a few low modes, modal superposition is the "
+            "alternative.",
+            "Euler and RK4 are the didactic integrators of this chapter, not a recommendation for structural solvers.")),
     )),
 ), icon="fea")
 

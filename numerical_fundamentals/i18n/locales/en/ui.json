@@ -32,5 +32,11 @@
   "lab.reset_tip": "Back to the initial state of this laboratory",
   "lab.figure_tip": "Move the mouse over the figure; click it to use the arrow keys",
   "lab.shortcut_tip": "Go to {value}",
-  "lab.fine_tip": "The other values (the arrow keys on the figure do the same)"
+  "lab.fine_tip": "The other values (the arrow keys on the figure do the same)",
+  "page.journey": "In the journey",
+  "lab.note": "The note of this state",
+  "lab.measures": "ⓘ  Measures",
+  "lab.measures_tip": "What each measure of this laboratory is, and how the figure is read",
+  "lab.link": "Understand  →",
+  "lab.link_tip": "Opens the page that explains what the laboratory is showing; the laboratory keeps its state"
 }

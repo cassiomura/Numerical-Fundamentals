@@ -52,7 +52,12 @@ def test_the_overview_starts_with_five_equally_spaced_nodes_and_lagrange():
     assert (s.n, s.strategy, s.distribution) == (5, "lagrange", "uniform")
     assert s.window == REFERENCE_WINDOW and not s.custom
     assert [c.key for c in lab.controls] == ["n", "strategy", "distribution"]             # few controls, no Details row
-    assert [(a.key, a.toggle) for a in lab.actions] == [("fit", True)]                    # one scale command
+    assert [(a.key, a.toggle) for a in lab.actions] == [("why", False), ("fit", True)]    # the page of what is shown, one scale command
+    assert [(lab.link("why", overview(strategy=k, distribution=d)[2]), lab.naming("why", overview(strategy=k, distribution=d)[2]))
+            for k, d in (("lagrange", "uniform"), ("lagrange", "chebyshev"), ("linear", "uniform"), ("hermite", "uniform"))] == [
+        ("polynomial", "Understand the interpolating polynomial  →"),
+        ("interpolation_error", "Why do the nodes and the pieces matter?  →"),
+        ("interpolation_error", "Why do the nodes and the pieces matter?  →"), ("hermite", "Understand Hermite  →")]
     assert lab.controls[0].values == tuple(range(3, 22)) and lab.controls[0].shortcuts == (5, 11, 21)
 
 def test_the_checking_grid_is_dense_independent_and_includes_the_ends():
@@ -224,14 +229,17 @@ def test_the_basis_lab():
     lab = lab_for("interpolation.basis")
     settings = lab.settings()
     s = lab.state(settings)
-    assert s.degree == 3 and s.partition < 1e-14
-    for i in range(4):
-        assert [interpolation.lagrange_basis(lab.nodes, i, x) for x in lab.nodes] == [1.0 if j == i else 0.0 for j in range(4)]
+    assert lab.nodes == (-1.0, -0.5, 0.0, 0.5, 1.0) and s.values == tuple(runge(x) for x in lab.nodes)   # the Overview's opening
+    assert s.degree == 4 and s.partition < 1e-14 and s.chosen == 2
+    for i in range(5):
+        assert [interpolation.lagrange_basis(lab.nodes, i, x) for x in lab.nodes] == [1.0 if j == i else 0.0 for j in range(5)]
     aligned = lab.state(lab.act("align", s, settings))
-    assert aligned.degree == 1 and "line" in lab.note(aligned)
+    assert aligned.degree == 0 and "line" in lab.note(aligned) and "at most 4" in lab.note(aligned)   # equal end values: a constant
+    tilted = lab.state(lab.act("align", s, settings | {"values": (0.0,) + s.values[1:]}))
+    assert tilted.degree == 1                                                    # other end values: a line of degree 1
     moved = lab.press("up", s, settings)
-    assert moved["values"][1] == pytest.approx(2.3) and lab.state(moved).p != s.p
-    assert lab.press("right", s, settings)["chosen"] == 2
+    assert moved["values"][2] == pytest.approx(1.1) and lab.state(moved).p != s.p
+    assert lab.press("right", s, settings)["chosen"] == 3
 
 class Pointer:
     """A matplotlib mouse event reduced to what the labs read."""
@@ -272,13 +280,16 @@ def test_the_hermite_lab_checks_its_four_conditions_and_its_junction():
     lab = lab_for("interpolation.hermite")
     settings = lab.settings()
     s = lab.state(settings)
-    assert s.pieces[0].x1 - s.pieces[0].x0 == 2.0                                # h = 2: the factor h matters
+    piece = s.pieces[0]
+    assert piece.x1 - piece.x0 == 0.5                                            # h = 0.5: the factor h matters
+    assert (piece.y0, piece.y1, piece.m0, piece.m1) == (runge(0.0), runge(0.5), runge_slope(0.0), runge_slope(0.5))
     assert all(abs(shown_number(m.value)) < 1e-12 for m in lab.metrics(s)[1:])
     two = lab.state(settings | {"mode": "two"})
     value, slope, curvature = (shown_number(m.value) for m in lab.metrics(two))
     assert abs(value) < 1e-12 and abs(slope) < 1e-12 and abs(curvature) > 0.1
-    separate = lab.state(settings | {"mode": "two", "shared": False, "two_right": -1.0})
-    assert abs(separate.pieces[1].slope(1.0) - separate.pieces[0].slope(1.0)) > 1
+    assert two.nodes == (0.0, 0.5, 1.0)                                          # the laboratory's piece and its neighbour
+    separate = lab.state(settings | {"mode": "two", "shared": False, "two_right": -1.5})
+    assert abs(separate.pieces[1].slope(0.5) - separate.pieces[0].slope(0.5)) > 1
     assert "C⁰" in lab.note(separate)
     for state in (s, two, separate, lab.state(settings | {"parts": True})):
         lab.draw(figure(), state, None)
@@ -331,7 +342,15 @@ def test_the_pages_of_a_redesigned_chapter_link_to_what_exists(chapter):
     topics = [t.name for t in load_topics(chapter)]
     assert [page.name for page in design.fundamentals] == topics                # one page per topic, in order
     assert 2 <= len(topics) <= 3 and design.pages[-1].name == cp.FEA            # the directive's sidebar
-    assert [card.page for card in design.overview.cards] == topics
+    assert all(page.icon for page in design.fundamentals)                      # the Overview's cards are made from the pages
+    for page in design.fundamentals:                                           # a page opens from the main laboratory's experiment
+        opening = page.sections[0].blocks[0]
+        assert isinstance(opening, cp.Prose) and opening.id == "lab" and opening.text.startswith("In the laborator"), page.name
+        assert opening.text.rstrip().endswith("?") and 40 <= len(opening.text.split()) <= 90, page.name
+    assert design.overview.lead and design.overview.journey                    # one sentence above the lab, one line of journey
+    lab = lab_for(design.overview.lab)                                         # contextual access: a link to a page of the chapter
+    assert [a.key for a in lab.actions if a.opens] == ["why"]
+    assert lab.link("why", lab.state(lab.settings())) in topics + [""]
     assert design.overview.lab in LABS
     parser = MathTextParser("agg")
     for page in design.pages:

@@ -4,42 +4,47 @@
 #                       Title: pages_linear_systems.py
 # ==============================================================================
 """
-The pages of the Linear systems chapter (the app's chapter 1, the book's chapter 3), after its design guide: the
-Overview with one laboratory in three stages on a 2 x 2 system (understand the system, explore the methods, assess the
-solution); three fundamentals read as observe, experiment, explain (LU with pivoting: factor and reuse; Cholesky: use
-the structure of the matrix; conditioning: assess the sensitivity, with the Hilbert matrices as an advanced, optional
-example); and the FEA application page (the global system K u = F of a bar: supports, load cases, the reuse of the
-factor, what a small residual leaves open). Elimination is an experiment of the Overview, not a page. English defaults
-of the texts; the Portuguese is in locales/pt_BR/content_linear_systems.json. Numbers quoted in the prose are computed
-by the labs and checked by tests/test_labs_linear.py. Plain data: no Qt here.
+The pages of the Linear systems chapter (the app's chapter 1, the book's chapter 3), after its design guide and the
+master directive's section 14: the Overview with one laboratory in three stages on a 2 x 2 system (understand the
+system, explore the methods, assess the solution); three fundamentals, each opening from what that laboratory showed
+and read as observe, experiment, explain (LU with pivoting: factor and reuse; Cholesky: use the structure of the
+matrix; conditioning: assess the sensitivity, with the Hilbert matrices as an advanced, optional example); and the FEA
+application page (the global system K u = F of a bar: supports, load cases, the reuse of the factor, what a small
+residual leaves open). Elimination is an experiment of the Overview, not a page. Notation: x* a reference solution,
+x-hat a computed one, x-tilde the solution of a perturbed system. English defaults of the texts; the Portuguese is in
+locales/pt_BR/content_linear_systems.json. Numbers quoted in the prose are computed by the labs and checked by
+tests/test_labs_linear.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card, Chain, ChapterDesign, Code, Expandable, Formula, Lab,
+from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable, Formula, Lab,
                                                       Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
-    lead="Understand the system, explore the methods and assess the solution.",
+    lead="A x = b in its smallest form, two equations and two unknowns: enough to see elimination, factors that are "
+         "reused, and a solution that small changes in the data can move.",
     lab="linear.overview",
     lab_title="Linear systems laboratory",
-    lab_question="",
-    cards=(Card("lu_factorization", "factors", "Factor and reuse", "Explore LU with pivoting."),
-           Card("cholesky", "symmetric", "Use the structure", "Explore Cholesky on symmetric positive definite matrices."),
-           Card("conditioning", "sensitivity", "Assess the sensitivity", "Understand conditioning, residual and error.")),
+    journey="The start of the journey: every later chapter ends in a linear system, at each Newton iteration (chapter 2), "
+            "in a least squares fit (chapter 3), at each implicit step in time (chapter 6).",
     fea="the global system K u = F: supports and rigid-body modes, load cases and the reuse of the factors, and what a small "
         "residual does not say.")
 
 LU = Page("lu_factorization", "LU with pivoting",
           "How is elimination organized so that its work can be reused, and why do rows change places?", (
     Section("observe", "observe", "Elimination, kept", (
-        Prose("idea", "Elimination subtracts from each row a multiple of the pivot row. Kept under a unit diagonal, the "
-                      "multipliers form L; the triangular system that remains is U; the row exchanges are recorded in a "
-                      "permutation P:"),
+        Prose("lab", "In the laboratory, elimination subtracted from E₂ the multiple 0.5 of E₁, and the LU mode kept that "
+                     "same number in L while the triangular system stayed in U. Swapping the two equations changed "
+                     "nothing in the picture, the same lines and the same solution, yet P stopped being the identity: "
+                     "the pivoting put the rows back. What is kept, and who chooses the order of the rows?"),
         Formula(r"$PA = LU,\qquad Ly = Pb,\qquad Ux = y$"),
-        Prose("pivot", "The pivot is the entry that divides. If it is zero, the elimination cannot go on with that row; if it "
-                       "is tiny beside the entries below it, the multipliers are huge and rounding can wipe out the other "
-                       "rows. Partial pivoting: in each active column, the entry of largest absolute value among the "
-                       "available rows is taken as the pivot, so no multiplier exceeds 1 in size."),
+        Prose("pivot", "The multipliers go under a unit diagonal, in L; the row exchanges are recorded in a permutation P. "
+                       "The pivot is the entry that divides. If it is zero, the elimination cannot go on with that row; "
+                       "if it is tiny beside the entries below it, the multipliers are huge and rounding can wipe out the "
+                       "other rows. Partial pivoting: in each active column, the entry of largest absolute value among "
+                       "the available rows is taken as the pivot, so no multiplier exceeds 1 in size."),
     )),
     Section("experiment", "experiment", "Choose the pivot, eliminate, factor, reuse", (
+        Prose("context", "The matrix of the laboratory never needs an exchange. These three do: other examples, chosen "
+                         "to show a zero pivot, a tiny one and an exchange in the middle of the work."),
         Lab("linear.pivoting"),
         Bullets("try", (
             "Zero pivot: the matrix is nonsingular, but its first diagonal entry is zero. One exchange, and the system is "
@@ -71,14 +76,19 @@ LU = Page("lu_factorization", "LU with pivoting",
 CHOLESKY = Page("cholesky", "Cholesky",
                 "What does a symmetric positive definite matrix allow that a general matrix does not?", (
     Section("observe", "observe", "One factor and its mirror", (
-        Prose("hypotheses", "Cholesky requires a real, symmetric, positive definite matrix: A = Aᵀ and xᵀAx > 0 for every "
-                            "x ≠ 0. Then a single triangular factor is enough, and no row exchange is needed:"),
+        Prose("lab", "In the laboratory A is symmetric, a₁₂ = a₂₁ = 0.5, and the Cholesky mode needed a single factor: L, "
+                     "with its mirror Lᵀ in the place of U and no row exchange. Its three entries came from two square "
+                     "roots, of 1 and of 0.75, and one division. Why is one factor enough, and what do the numbers under "
+                     "the roots say?"),
         Formula(r"$A = LL^T,\qquad Ly = b,\qquad L^T x = y$"),
-        Prose("build", "L is built column by column: each diagonal entry is a square root, each entry below it a division."),
+        Prose("hypotheses", "Cholesky requires a real, symmetric, positive definite matrix: A = Aᵀ and xᵀAx > 0 for every "
+                            "x ≠ 0. L is built column by column: each diagonal entry is a square root, each entry below it "
+                            "a division."),
         Formula(r"$l_{jj} = \sqrt{a_{jj} - \sum_{k<j} l_{jk}^2},\qquad "
                 r"l_{ij} = \frac{a_{ij} - \sum_{k<j} l_{ik}\,l_{jk}}{l_{jj}}\quad (i > j)$"),
     )),
     Section("experiment", "experiment", "Where it works, where it stops", (
+        Prose("context", "Larger matrices now, chosen for what the 2 × 2 of the laboratory cannot show: a root that fails."),
         Lab("linear.cholesky"),
         Bullets("try", (
             "Positive definite: the numbers under the roots are 2, 1.5, 1.333 and 1.25, all positive, and Lᵀ is L mirrored.",
@@ -99,10 +109,10 @@ CHOLESKY = Page("cholesky", "Cholesky",
                       "half of A. Half the operations is not a promise of half the time in every implementation."),
         Formula(r"$\mathrm{Cholesky:}\ \approx \frac{1}{3}\,n^3 \qquad\qquad \mathrm{LU:}\ \approx \frac{2}{3}\,n^3$", "counts"),
         Code("cholesky"),
-        Aside("normal", "bridge", "Cholesky in chapter 3", (
+        Aside("normal", "bridge", "Link with chapter 3", (
             Prose("gram", "AᵀA is positive definite when A has linearly independent columns: the normal equations of least "
                           "squares can be solved by Cholesky. Forming them can worsen the conditioning, since "
-                          "κ₂(AᵀA) = κ₂(A)². QR is an important alternative."),
+                          "κ₂(AᵀA) = κ₂(A)²."),
         )),
     )),
 ), icon="symmetric")
@@ -111,43 +121,49 @@ CONDITIONING = Page("conditioning", "Conditioning",
                     "How far can a small change in the data move the solution, and what does a small residual say about the "
                     "error?", (
     Section("observe", "observe", "Four different things", (
+        Prose("lab", "In the laboratory's last stage, with ε = 0.5 a change of 0.1% in b became 0.3% in x; with ε = 0.01 "
+                     "the same 0.1% became 19.9%, although the system was solved by the same method and the residual of "
+                     "the computed solution stayed at zero, to rounding. What decides this amplification, and what is a "
+                     "small residual worth?"),
         Bullets("four", (
             "Conditioning: the sensitivity of the problem to its data. It belongs to A, not to the method.",
-            "Stability: how the algorithm behaves under rounding. Elimination without exchanges on the tiny pivot was "
-            "unstable on a well-conditioned problem.",
-            "Residual: r = b − A x̂, how far the computed solution is from satisfying the equations.",
-            "Error: x̂ − x, the distance to the exact solution, or to a reference.")),
+            "Stability: how the algorithm behaves under rounding. Elimination without row exchanges can be unstable on a "
+            "well-conditioned problem, as with the tiny pivot of the LU page.",
+            "Residual: r = b − A x̂, how far the computed solution x̂ is from satisfying the equations.",
+            "Error: x̂ − x*, the distance to a reference solution x*, when one is known.")),
         Formula(r"$\kappa_2(A) = \|A\|_2\,\|A^{-1}\|_2 = \frac{\sigma_{\max}(A)}{\sigma_{\min}(A)}$"),
         Prose("computed", "The app computes κ₂ from the singular values of A. No inverse is formed."),
     )),
     Section("experiment", "experiment", "The same change, in every direction", (
-        Prose("setup", "The Overview's experiment again: A(ε), x = (1, 1), b = Ax. Now Δb keeps its size, 1% of ‖b‖₂, and "
-                       "turns."),
+        Prose("setup", "The laboratory's family again: A(ε), x* = (1, 1), b = A x*. There Δb pointed along (1, −1); now it "
+                       "keeps its size, 1% of ‖b‖₂, and turns."),
         Lab("linear.sensitivity"),
         Prose("try", "Along (1, 1) the solution changes by the same 1%. Along (1, −1) it changes κ₂ times as much: with "
                      "ε = 0.01, by 199%."),
     )),
     Section("explain", "explain", "A bound, and what the residual leaves open", (
-        Prose("bound", "For a fixed nonsingular A and b ≠ 0, a perturbation of b alone satisfies"),
-        Formula(r"$\frac{\|\Delta x\|_2}{\|x\|_2} \leq \kappa_2(A)\,\frac{\|\Delta b\|_2}{\|b\|_2}$"),
+        Prose("bound", "For a fixed nonsingular A and b ≠ 0, the solution x̃ of the perturbed system A x̃ = b + Δb satisfies"),
+        Formula(r"$\frac{\|\tilde{x} - x^*\|_2}{\|x^*\|_2} \leq \kappa_2(A)\,\frac{\|\Delta b\|_2}{\|b\|_2}$"),
         Prose("direction", "An ill-conditioned matrix allows a large amplification, depending on the direction of the "
                            "perturbation: the bound is reached only in the worst direction. It treats changes of b, with A "
                            "fixed."),
         Prose("residual", "The residual of a computed x̂ is the change of b for which x̂ is the exact solution, since "
                           "A x̂ = b − r. The same bound then reads"),
-        Formula(r"$\frac{\|\hat{x} - x\|_2}{\|x\|_2} \leq \kappa_2(A)\,\frac{\|r\|_2}{\|b\|_2}$"),
+        Formula(r"$\frac{\|\hat{x} - x^*\|_2}{\|x^*\|_2} \leq \kappa_2(A)\,\frac{\|r\|_2}{\|b\|_2}$"),
         Prose("meaning", "A small residual guarantees a small error only when κ₂ is moderate. A stable algorithm delivers a "
                          "small residual; what that is worth depends on the problem. The labs show the scaled residual "
                          "η = ‖r‖₂ / (‖A‖₂ ‖x̂‖₂ + ‖b‖₂), and the error only where a reference solution is known."),
         Code("conditioning"),
         Expandable("hilbert", "Advanced: the Hilbert matrices", (
-            Prose("matrix", "The Hilbert matrix is symmetric positive definite, and its condition number grows very fast with "
-                            "n. The reference is x = (1, …, 1), with b = Hx computed in double."),
+            Prose("matrix", "Another example, for sizes the 2 × 2 family cannot reach. The Hilbert matrix is symmetric "
+                            "positive definite, and its condition number grows very fast with n. The reference is "
+                            "x* = (1, …, 1), with b = H x* computed in double."),
             Formula(r"$H_{ij} = \frac{1}{i + j - 1},\qquad i, j = 1, \ldots, n$"),
             Lab("linear.hilbert"),
             Prose("reading", "The residual stays at rounding level in every size, while the error grows with κ₂. The product "
-                             "κ₂ u, or “about log₁₀ κ₂ digits lost”, is a heuristic for the order of magnitude, not a bound: "
-                             "no fixed number of digits is promised for a given n."),
+                             "κ₂ ε_mach, with ε_mach = 2⁻⁵² the machine epsilon of double, or “about log₁₀ κ₂ digits "
+                             "lost”, is a heuristic for the order of magnitude, not a bound: no fixed number of digits is "
+                             "promised for a given n."),
         )),
     )),
 ), icon="sensitivity")

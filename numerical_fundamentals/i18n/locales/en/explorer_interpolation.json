@@ -55,8 +55,8 @@
   "lab.basis.metric.partition": "max |Σ Lⱼ − 1|",
   "lab.basis.metric.partition_tip": "Sampled over the figure: the basis adds up to 1 everywhere, up to rounding.",
   "lab.basis.note": "Changing one value changes the curve almost everywhere: Lᵢ vanishes only at the other nodes.",
-  "lab.basis.note_low": "Values on a line: the unique interpolant of degree at most 3 is the line itself.",
-  "lab.basis.caption": "Drag a node to change its value, click one to see its basis polynomial; with the figure selected, the arrow keys choose the node (left, right) and change its value (up, down).",
+  "lab.basis.note_low": "Values on a line: the unique interpolant of degree at most {most} is that line itself.",
+  "lab.basis.caption": "The five values start as those of Runge's function at the Overview's nodes. Drag a node to change its value, click one to see its basis polynomial; with the figure selected, the arrow keys choose the node (left, right) and change its value (up, down).",
   "lab.shape.global": "Compare with one global polynomial",
   "lab.shape.global_tip": "The parabola through the same three nodal values.",
   "lab.shape.legend.field": "uₕ = Σ Nᵢ uᵢ, two linear elements",
@@ -104,8 +104,8 @@
   "lab.hermite.note.one": "Changing a slope changes the curve between the nodes; the values at the ends stay the same.",
   "lab.hermite.note.shared": "Shared value and slope: the union is C¹. The second derivative still jumps at the node.",
   "lab.hermite.note.separate": "Different slopes on each side: the value is still continuous (C⁰), the slope jumps.",
-  "lab.hermite.caption.one": "x₀ = 0, x₁ = 2: h = 2. Drag a node up or down to change its value, the end of a tangent to change its slope.",
-  "lab.hermite.caption.two": "Nodes 0, 1 and 2.5: pieces of lengths 1 and 1.5. Lower panel: p″(x), linear in each piece.",
+  "lab.hermite.caption.one": "x₀ = 0, x₁ = 0.5, starting with the values and slopes of Runge's function: one piece of the Overview's cubic Hermite with 5 nodes, h = 0.5. Drag a node up or down to change its value, the end of a tangent to change its slope.",
+  "lab.hermite.caption.two": "Nodes 0, 0.5 and 1: the laboratory's piece and its neighbour, h = 0.5 each. Lower panel: p″(x), linear in each piece.",
   "lab.bar.elements": "Elements",
   "lab.bar.elements_show": "{n} linear",
   "lab.bar.smooth": "Nodal smoothing (post-processing)",
@@ -144,5 +144,8 @@
   "lab.beam.caption": "Clamped at x = 0, free at x = L; load q(x) = −2x (downwards, growing to the tip); EI = L = 1. θ = dv/dx, counterclockwise positive.",
   "lab.interp.nodes_kind.uniform": "equally spaced nodes",
   "lab.interp.nodes_kind.chebyshev": "Chebyshev nodes",
-  "lab.scale.fitted": "Scale fitted to the curve"
+  "lab.scale.fitted": "Scale fitted to the curve",
+  "lab.interp.why.polynomial": "Understand the interpolating polynomial  →",
+  "lab.interp.why.interpolation_error": "Why do the nodes and the pieces matter?  →",
+  "lab.interp.why.hermite": "Understand Hermite  →"
 }

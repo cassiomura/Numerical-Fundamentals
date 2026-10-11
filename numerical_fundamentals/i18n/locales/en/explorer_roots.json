@@ -11,10 +11,7 @@
   "lab.roots.play_tip": "Plays the construction from where the slider is, stage by stage, until the run stops",
   "lab.roots.compare": "Compare methods",
   "lab.roots.compare_tip": "Both methods side by side, from the same start, to the end",
-  "lab.roots.why": "Why does it work? →",
-  "lab.roots.why_tip": "The method's page: formulation, convergence hypotheses, stopping test",
   "lab.roots.drag_hint": "⟵ drag the start ⟶",
-  "lab.roots.stage.start": "Drag the start, or move the slider.",
   "lab.roots.stage.newton.1": "Vertically to the curve: the point (x{k}, f(x{k})).",
   "lab.roots.stage.newton.2": "Draw the tangent at this point.",
   "lab.roots.stage.newton.3": "Where the tangent crosses the axis is the next guess, x{k1}.",
@@ -139,5 +136,7 @@
   "lab.roots.note.far": "x{k} = {x} is still outside the window: the triangle on its edge points to it.",
   "lab.roots.scrub": "Step",
   "lab.roots.scrub_tip": "Slide to build the construction stage by stage (← → on the figure move one stage)",
-  "lab.roots.replay": "Replay"
+  "lab.roots.replay": "Replay",
+  "lab.roots.why.newton": "Understand Newton  →",
+  "lab.roots.why.fixed": "Understand the fixed point  →"
 }

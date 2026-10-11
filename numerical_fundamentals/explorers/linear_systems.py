@@ -27,6 +27,7 @@ vectors. Every number drawn comes from the readable cores of linear_systems.py. 
 language.
 """
 import math
+import sys
 import textwrap
 from dataclasses import dataclass, field
 from typing import Callable
@@ -37,13 +38,13 @@ from matplotlib.patches import FancyBboxPatch
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control
 from numerical_fundamentals.explorers.integration import HOVER_BOX, SUPERSCRIPTS, drawn
-from numerical_fundamentals.explorers.lab import LEGEND_INK, LEGEND_SIZE, Action, Lab, Metric, box, lab_axes
+from numerical_fundamentals.explorers.lab import LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, lab_axes, page_link
 from numerical_fundamentals.explorers.roots import clip
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
 PX = 100 / 72                               # pixels per point at 100 dpi: the unit of a Sheet
-UNIT_ROUNDOFF = 2.0 ** -53
+MACHINE_EPSILON = sys.float_info.epsilon        # 2^-52: the gap between 1 and the next double
 
 # ------------------------------------------------------------------------------
 # Numbers and equations as text
@@ -472,10 +473,16 @@ class Factored:
     solved: int
     window: Window
     stage: str = "methods"
+    swapped: bool = False                   # LU: the equations written in the other order (rows of A and b exchanged)
 
     @property
     def ended(self) -> bool:
         return self.step >= LAST_STEP
+
+    @property
+    def order(self) -> tuple[int, int]:
+        """The equation, E1 or E2, that each row of A is."""
+        return (1, 0) if self.swapped else (0, 1)
 
 @dataclass(frozen=True)
 class Assess:
@@ -525,8 +532,9 @@ class SystemsLab(Lab):
             Action("data", get_text("lab.lin.data"), get_text("lab.lin.data_tip"), toggle=True, top=True),
             Action("quality", get_text("lab.lin.quality"), get_text("lab.lin.quality_tip"), toggle=True, top=True),
             Action("fit", get_text("lab.lin.fit"), get_text("lab.lin.fit_tip"), toggle=True, top=True),
-            Action("why", get_text("lab.lin.why"), get_text("lab.lin.why_tip"), top=True))
-        self.data = {"elim": 0, "lu": 0, "chol": 0, "phase": 0, "data": False, "quality": False, "fit": False}
+            Action("swap", get_text("lab.lin.swap"), get_text("lab.lin.swap_tip"), toggle=True, top=True),
+            page_link())
+        self.data = {"elim": 0, "lu": 0, "chol": 0, "phase": 0, "data": False, "quality": False, "fit": False, "swap": False}
         self.height = 290
         self.commands_below = True
         self.restore = False
@@ -551,7 +559,10 @@ class SystemsLab(Lab):
             return Understand(A, b, x, standard_window(), bool(settings["data"]), quality(A, x, b) if settings["quality"] else None)
         if settings["method"] == "elimination":
             return self.elimination(A, b, settings["elim"], settings["phase"])
-        return self.factored(settings["method"], A, b, settings[STEP_KEY[settings["method"]]], settings["phase"])
+        swapped = settings["method"] == "lu" and settings["swap"]
+        if swapped:                                                 # the same two equations, E2 written first
+            A, b = A[::-1].copy(), b[::-1].copy()
+        return self.factored(settings["method"], A, b, settings[STEP_KEY[settings["method"]]], settings["phase"], swapped)
 
     @staticmethod
     def elimination(A, b, step: int, phase: int) -> Elimination:
@@ -568,7 +579,7 @@ class SystemsLab(Lab):
         solution = linear_systems.back_substitution(M[:, :2], M[:, 2])
         return Elimination(A, b, step, phase, multiplier, alpha, rows, second, crossing, solution, standard_window())
 
-    def factored(self, method: str, A, b, step: int, phase: int) -> Factored:
+    def factored(self, method: str, A, b, step: int, phase: int, swapped: bool = False) -> Factored:
         keeper = self.lu if method == "lu" else self.cholesky
         P = L = U = y = x = None
         if step == 0 and phase == 0:
@@ -579,7 +590,7 @@ class SystemsLab(Lab):
         if step >= 2:
             y, x = keeper.solve(A, b)
         return Factored(method, A, b, step, phase if step == 0 else 0, P, L, U, y, x if step >= LAST_STEP else None,
-                        keeper.factorizations, keeper.solved, standard_window())
+                        keeper.factorizations, keeper.solved, standard_window(), swapped=swapped)
 
     def assess(self, settings: dict) -> Assess:
         eps, delta = settings["eps"], settings["delta"]
@@ -625,7 +636,7 @@ class SystemsLab(Lab):
                 return settings | start | {"data": False, "quality": False}
             if s.method != "elimination":
                 (self.lu if s.method == "lu" else self.cholesky).forget()
-            return settings | start | {STEP_KEY[s.method]: 0}
+            return settings | start | {STEP_KEY[s.method]: 0} | ({"swap": False} if s.method == "lu" else {})
         return super().act(key, s, settings)
 
     def enabled(self, key: str, s) -> bool:
@@ -641,17 +652,28 @@ class SystemsLab(Lab):
             return stage == "understand"
         if key == "quality":
             return stage != "methods"
-        if key == "why":
+        if key == "swap":
             return stage == "methods" and settings["method"] == "lu"
+        if key == LINK:                                             # the first stage is the problem itself: no page
+            return stage != "understand"
         return True
 
+    @staticmethod
+    def topic(s) -> str:
+        """The fundamentals page of what is on screen: elimination kept in factors is LU."""
+        if s.stage == "assess":
+            return "conditioning"
+        return "cholesky" if s.method == "cholesky" else "lu_factorization"
+
     def naming(self, key: str, s) -> str:
+        if key == LINK:
+            return get_text(f"lab.lin.why.{self.topic(s)}")
         if key != "next" or s.stage != "methods":
             return ""
         return get_text(f"lab.lin.next.{s.method}.{min(s.step, LAST_STEP - 1)}")
 
     def link(self, key: str, s) -> str:
-        return "lu_factorization" if key == "why" else ""
+        return self.topic(s) if key == LINK else ""
 
     def press(self, key: str, s, settings: dict) -> dict | None:
         """Methods: → the next step whole, ← back one. Elsewhere the arrows move what the sliders move."""
@@ -718,7 +740,7 @@ class SystemsLab(Lab):
         _kind, i, offset = handle
         value = s.A[i, 0] * event.xdata + s.A[i, 1] * event.ydata + offset
         value = B_VALUES[min(max(round(value / 0.05), 0), len(B_VALUES) - 1)]
-        name = ("b1", "b2")[i]
+        name = ("b1", "b2")[getattr(s, "order", (0, 1))[i]]         # a line keeps its equation when the rows are swapped
         return None if settings[name] == value else settings | {name: value}
 
     # ------------------------------------------------------------------ drawing
@@ -750,8 +772,9 @@ class SystemsLab(Lab):
 
     def lines(self, ax, s, chosen) -> None:
         rows = self.rows(s)
+        order = getattr(s, "order", (0, 1))                         # swapped rows: each line keeps its colour and its name
         for i in range(2):
-            draw_line(ax, rows[i], s.window, LINE_COLORS[i], 3.6 if chosen == i else 2.4, label=f"E{'₁₂'[i]}")
+            draw_line(ax, rows[i], s.window, LINE_COLORS[order[i]], 3.6 if chosen == i else 2.4, label=f"E{'₁₂'[order[i]]}")
         if self.movable(s):
             ax.text(0.985, 0.97, get_text("lab.lin.drag_hint"), transform=ax.transAxes, ha="right", va="top", color=GREY,
                     fontsize=9.5, zorder=10)
@@ -844,7 +867,8 @@ class SystemsLab(Lab):
             return
         swapped = not np.array_equal(s.P, np.eye(2))
         if swapped:
-            y = sheet.row(8, y, [Grid("P", table(s.P), "P =")], 11.5) + 8
+            y = sheet.row(8, y, [Grid("P", table(s.P), "P =")], 11.5) + 2
+            y = sheet.paragraph(8, y + 6, get_text("lab.lin.panel.swap"), GREY, 10) + 2
         else:
             y = sheet.paragraph(8, y + 8, get_text("lab.lin.panel.no_swap"), GREY, 10) + 2
         quiet_l, quiet_u = s.step == 3, s.step == 2             # the factor of the action under way stands out
@@ -971,6 +995,8 @@ class SystemsLab(Lab):
             return get_text(f"lab.lin.note.cholesky.entry.{s.phase}")
         if s.step >= 3 and s.solved > 1:
             return get_text("lab.lin.note.reuse")
+        if s.swapped and s.step in (0, 1):
+            return get_text(f"lab.lin.note.swapped.{s.step}")
         return get_text(f"lab.lin.note.{s.method}.{s.step}")
 
     def caption(self, s) -> str:

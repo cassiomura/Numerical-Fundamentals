@@ -1,37 +1,38 @@
 # ==============================================================================
 #                     CASSIO MURAKAMI - NUMERICAL METHODS
 #                      Project: Numerical Fundamentals
-#                        Title: pages_integration.py
+#                       Title: pages_integration.py
 # ==============================================================================
 """
-The pages of the Numerical integration chapter (the app's chapter 5, the book's chapter 6), after its design guide: the
-Overview with one laboratory comparing the three rules at the same number of evaluations, two fundamentals
-(trapezoids and Simpson; Gauss-Legendre, with Legendre's polynomials, the weights, the map to [a, b] and the proof of
-its degree inside it) read as observe, experiment, explain, and the FEA application page (the reference element, points
-per direction, full and reduced integration). English defaults of the texts; the Portuguese is in
-locales/pt_BR/content_integration.json. Numbers quoted in the prose are computed by the labs and checked by
-tests/test_labs.py. Plain data: no Qt here.
+The pages of the Numerical integration chapter (the app's chapter 5, the book's chapter 6), after its design guide and
+the master directive's section 14: the Overview with the quadrature laboratory (one function, three rules, the same
+number of points), two fundamentals, each opening from what that laboratory showed and read as observe, experiment,
+explain (trapezoids and Simpson; Gauss-Legendre, with the Legendre polynomials and their roots inside it), and the FEA
+application page (reference element, Jacobian, Gauss points per direction, full and reduced integration). English
+defaults of the texts; the Portuguese is in locales/pt_BR/content_integration.json. Numbers quoted in the prose are
+computed by the labs and checked by tests/test_labs_integration.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Card, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
-    lead="How do we compute an integral from values of the function? Each rule combines values of f with weights, "
-         "I ≈ Σ W_i f(x_i). Compare three rules and watch how the accuracy changes with the number of points.",
+    lead="An integral computed from a few values of the function, I ≈ Σ W_i f(x_i): three rules with the same number of "
+         "points, and how their errors fall as the points grow.",
     lab="integration.overview",
     lab_title="Quadrature laboratory",
-    lab_question="How far is each rule from the exact integral with the same number of points? And as the points grow?",
-    cards=(Card("newton_cotes", "panels", "Trapezoids and Simpson",
-                "Use equally spaced points. Integrate line segments or parabolas to approximate the integral."),
-           Card("gauss_legendre", "gauss", "Gauss-Legendre",
-                "Evaluate the function at specific points and combine the values with the weights of the rule.")),
+    journey="Comes from chapters 2, 3 and 4: an interpolant to integrate, orthogonal polynomials, and their roots found "
+            "by Newton. Leads to chapter 6: a step in time is an integral whose integrand is not known.",
     fea="the reference element, the Jacobian, Gauss points per direction, full and reduced integration: where quadrature "
         "enters a finite element analysis.")
 
 NEWTON_COTES = Page("newton_cotes", "Trapezoids and Simpson", "How do equally spaced values of f give an integral?", (
     Section("observe", "observe", "Integrate the interpolant", (
-        Prose("idea", "Take the Overview's example, eˣ on [0, 1]. Replace f by a polynomial p that interpolates it at the "
-                      "nodes (chapter 4) and integrate p instead: its integral is a weighted sum of the values of f."),
+        Prose("lab", "In the laboratory, with 5 equally spaced points on eˣ the trapezoids missed the integral by "
+                     "8.9 × 10⁻³ and Simpson by 3.7 × 10⁻⁵, from the very same five values: the chords stood slightly "
+                     "above the curve, the parabolas could not be told from it. How do equally spaced values become an "
+                     "integral, and why do the same values give such different errors?"),
+        Prose("idea", "Replace f by a polynomial p that interpolates it at the nodes (chapter 4) and integrate p instead: "
+                      "its integral is a weighted sum of the values of f."),
         Formula(r"$p(x) = \sum_i f(x_i)\,L_i(x),\qquad Q = \int_a^b p\,dx = \sum_i W_i\,f(x_i),\qquad "
                 r"W_i = \int_a^b L_i(x)\,dx$"),
         Prose("local", "The composite rules do this piece by piece: a line on each subinterval (trapezoids), a parabola on "
@@ -41,7 +42,8 @@ NEWTON_COTES = Page("newton_cotes", "Trapezoids and Simpson", "How do equally sp
         Lab("integration.composite"),
         Prose("try", "Point at a piece to read its contribution. The lower panel is f − p: its integral is the error I − Q, "
                      "so its positive and negative parts cancel or add up. Halve h with the shortcuts and read the ratio of "
-                     "the errors; then try x³ with Simpson."),
+                     "the errors. Three integrands here are not the laboratory's: x³, x⁴ and sin²x, brought in to show "
+                     "exactness and a special symmetry. Try x³ with Simpson."),
     )),
     Section("explain", "explain", "Formulas, exactness and order", (
         Prose("formulas", "With h = (b − a)/N and f_i = f(a + ih):"),
@@ -58,7 +60,7 @@ NEWTON_COTES = Page("newton_cotes", "Trapezoids and Simpson", "How do equally sp
                        "tendency, not an identity: for sin²x on [0, π/2] both rules are exact to rounding for every N, by a "
                        "symmetry of that example."),
         Expandable("terms", "The error terms", (
-            Prose("terms", "For some ξ in [a, b] (Humes 6.1, (1.12) and (1.21), written with h):"),
+            Prose("terms", "For some ξ in [a, b]:"),
             Formula(r"$I - Q_T = -\frac{(b-a)\,h^2}{12}\,f''(\xi),\qquad I - Q_S = -\frac{(b-a)\,h^4}{180}\,f^{(4)}(\xi)$"),
             Prose("reading", "ξ is unknown; with a bound of |f''| or |f⁽⁴⁾| on [a, b] they give bounds of the error. They "
                              "explain the exactness: f'' = 0 for a line, f⁽⁴⁾ = 0 for a cubic."),
@@ -70,19 +72,18 @@ NEWTON_COTES = Page("newton_cotes", "Trapezoids and Simpson", "How do equally sp
 ), icon="panels")
 
 GAUSS = Page("gauss_legendre", "Gauss-Legendre", "What if the points can be chosen as well as the weights?", (
-    Section("observe", "observe", "Use the rule", (
-        Prose("steps", "The procedure first, the theory after. With n points:"),
-        Bullets("procedure", (
-            "choose n;",
-            "take the nodes z_i and the weights w_i of the rule on [−1, 1];",
-            "move them to [a, b]: x_i = (a + b)/2 + (b − a)/2 z_i and W_i = (b − a)/2 w_i;",
-            "evaluate f at the n points x_i;",
-            "add the contributions W_i f(x_i).")),
+    Section("observe", "observe", "Other points, another error", (
+        Prose("lab", "In the laboratory, with the same 5 points on eˣ, Gauss-Legendre missed the integral by 6.5 × 10⁻¹³, "
+                     "where Simpson left 3.7 × 10⁻⁵. Its dashed lines were not equally spaced, closer together near the "
+                     "ends, and no region was coloured: the rule integrates no polygon that can be drawn. Why these "
+                     "points, and why does choosing them buy so much?"),
+        Prose("steps", "The rule is used like the others: n nodes z_i and weights w_i on [−1, 1], moved to [a, b], then "
+                       "Σ W_i f(x_i). The table of the first experiment follows these steps, column by column."),
     )),
     Section("experiment", "experiment", "Points, weights, exactness", (
         Lab("integration.gauss_rule"),
-        Prose("table", "The table follows the five steps; its last column adds up to Q. The weights are not widths of "
-                       "regions under the curve: they belong to the rule, not to the spacing of the points."),
+        Prose("table", "The last column of the table adds up to Q. The weights are not widths of regions under the curve: "
+                       "they belong to the rule, not to the spacing of the points."),
         Lab("integration.exactness"),
         Prose("monomials", "In exact arithmetic n points integrate exactly every polynomial of degree up to 2n − 1. On "
                            "[−1, 1], ∫ z^k dz = 2/(k + 1) for even k and 0 for odd k: the first power missed is k = 2n. "
@@ -91,8 +92,8 @@ GAUSS = Page("gauss_legendre", "Gauss-Legendre", "What if the points can be chos
                            "eˣ is integrated exactly by no n."),
     )),
     Section("explain", "explain", "Where the points come from", (
-        Prose("question", "Why these points? The answer joins three earlier ideas: the inner product and orthogonality of "
-                          "chapter 3, the roots of a function of chapter 2, and the nodes of a quadrature rule."),
+        Prose("question", "Why these points? Three ideas meet: the inner product and orthogonality (chapter 3), the roots of "
+                          "a function (chapter 2) and the nodes of a quadrature rule."),
         Formula(r"$\langle u, v\rangle = \int_{-1}^{1} u(z)\,v(z)\,dz$"),
         Prose("legendre", "The Legendre polynomials are orthogonal for this inner product: P_n is orthogonal to every "
                           "polynomial of degree less than n. A three-term recurrence builds them:"),
@@ -110,7 +111,7 @@ GAUSS = Page("gauss_legendre", "Gauss-Legendre", "What if the points can be chos
         Formula(r"$w_i = \frac{2}{(1 - z_i^2)\,P_n'(z_i)^2},\qquad x_i = \frac{a+b}{2} + \frac{b-a}{2}\,z_i,\qquad "
                 r"W_i = \frac{b-a}{2}\,w_i$"),
         Prose("two", "Two points: z = ±1/√3 ≈ ±0.5773502692 and w = 1 each. Every weight is positive, Σ w_i = 2 and "
-                     "Σ W_i = b − a, as the first laboratory checks."),
+                     "Σ W_i = b − a, as the first experiment checks."),
         Expandable("proof", "Why the exactness reaches 2n − 1", (
             Prose("division", "Let p have degree at most 2n − 1 and divide it by P_n:"),
             Formula(r"$p = q\,P_n + r,\qquad \deg q \leq n - 1,\qquad \deg r \leq n - 1$"),
@@ -123,8 +124,8 @@ GAUSS = Page("gauss_legendre", "Gauss-Legendre", "What if the points can be chos
                            "proves it. For k = 2n it fails: P_n² is positive but vanishes at every node."),
         )),
         Code("gauss_legendre"),
-        Aside("reuse", "bridge", "Chapters 2 and 3 at work", (
-            Prose("rule", "The same legendre_rule(n), built on the Newton of chapter 2, computes the inner products of the "
+        Aside("reuse", "bridge", "Links with chapters 2 and 3", (
+            Prose("rule", "The same rule, built on the Newton's method of chapter 2, computes the inner products of the "
                           "continuous least squares of chapter 3 and the element integrals of the FEA application page."),
         )),
     )),
@@ -169,8 +170,8 @@ FEA_PAGE = Page(FEA, "FEA application",
     Section("cautions", "", "When reading results", (
         Bullets("list", (
             "Reduced integration is not always beneficial: it can introduce zero-energy modes.",
-            "n Gauss points per direction are exact only for polynomials of their degree; distorted elements make the "
-            "integrand rational.",
+            "n Gauss points per direction are exact only for polynomials of degree up to 2n − 1 in each direction; "
+            "distorted elements make the integrand rational.",
             "Values at the integration points and at the nodes are different quantities: nodal stresses usually come "
             "from extrapolation or averaging.")),
     )),

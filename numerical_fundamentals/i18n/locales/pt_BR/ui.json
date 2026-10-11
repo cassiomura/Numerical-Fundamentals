@@ -32,5 +32,11 @@
   "lab.reset_tip": "Volta ao estado inicial deste laboratório",
   "lab.figure_tip": "Passe o mouse sobre a figura; clique nela para usar as setas",
   "lab.shortcut_tip": "Ir para {value}",
-  "lab.fine_tip": "Os demais valores (as setas sobre a figura fazem o mesmo)"
+  "lab.fine_tip": "Os demais valores (as setas sobre a figura fazem o mesmo)",
+  "page.journey": "Na jornada",
+  "lab.note": "A observação deste estado",
+  "lab.measures": "ⓘ  Medidas",
+  "lab.measures_tip": "O que é cada medida deste laboratório, e como ler a figura",
+  "lab.link": "Entender  →",
+  "lab.link_tip": "Abre a página que explica o que o laboratório está mostrando; o laboratório mantém seu estado"
 }

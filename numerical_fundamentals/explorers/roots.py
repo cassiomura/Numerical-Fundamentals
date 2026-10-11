@@ -29,7 +29,7 @@ from typing import Callable
 from numerical_fundamentals import roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, short, sub
-from numerical_fundamentals.explorers.lab import Action, Lab, Metric, Table, box, fitted, lab_axes, legend
+from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -379,7 +379,7 @@ class RootsLab(Lab):
         self.actions = (Action("play", get_text("lab.roots.play"), get_text("lab.roots.play_tip"), motion="run",
                                playing_label=get_text("lab.roots.pause"), primary=True),
                         Action("compare", get_text("lab.roots.compare"), get_text("lab.roots.compare_tip"), toggle=True, top=True),
-                        Action("why", get_text("lab.roots.why"), get_text("lab.roots.why_tip"), top=True))
+                        page_link())
         self.data = {"x0": START, "pos_fixed": 0, "pos_newton": 0, "compare": False}
         self.height = 300
         self.commands_below = True
@@ -468,6 +468,8 @@ class RootsLab(Lab):
         return settings | {"pos": 0} if key == "play" and s.index >= s.count - 1 else settings
 
     def naming(self, key: str, s: StepState) -> str:
+        if key == LINK:
+            return get_text(f"lab.roots.why.{s.method}")
         return get_text("lab.roots.replay") if key == "play" and s.index >= s.count - 1 else ""
 
     def enabled(self, key: str, s: StepState) -> bool:
@@ -477,7 +479,7 @@ class RootsLab(Lab):
         return not (settings["compare"] and key == "play")
 
     def link(self, key: str, s: StepState) -> str:
-        if key == "why":
+        if key == LINK:
             return "newton" if s.method == "newton" else "fixed_point"
         return ""
 
@@ -657,8 +659,8 @@ class RootsLab(Lab):
             return get_text(f"lab.roots.stage.end.{s.run.stop}", k=sub(k))
         if s.phase:
             return get_text(f"lab.roots.stage.{s.method}.{s.phase}", k=sub(k), k1=sub(k + 1))
-        if k == 0:
-            return get_text("lab.roots.stage.start")
+        if k == 0:                                                  # the hint beside the start says what to do
+            return ""
         text = get_text(f"lab.roots.stage.{s.method}.rest", k=sub(k))
         level, window = framing(s.run, k - 1)                   # the window changed with this step: said, not silent
         if level != s.level:
@@ -773,7 +775,7 @@ class FixedPointLab(Lab):
         self.controls = (
             Control("phi", get_text("lab.fp.phi"), PHIS, 0, names=tuple(get_text(f"lab.fp.phi.{k}") for k in PHIS),
                     tip=get_text("lab.fp.phi_tip")),
-            Control("x0", get_text("lab.roots.start"), CUBIC_STARTS, CUBIC_STARTS.index(2.0),
+            Control("x0", get_text("lab.roots.start"), CUBIC_STARTS, CUBIC_STARTS.index(START),      # the Overview's start
                     lambda x: f"x₀ = {x:g}".replace("-", "−"), shortcuts=(0.0, 2.0, 3.0)),
             Control("interval", get_text("lab.fp.interval"), (False, True), 0, check=True, tip=get_text("lab.fp.interval_tip"),
                     visible=lambda settings: settings["phi"] == "cbrt"))

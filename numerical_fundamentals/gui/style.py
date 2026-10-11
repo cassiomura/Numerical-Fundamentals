@@ -134,7 +134,6 @@ QLabel#SectionHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; fon
 QFrame#LabCard {{ background: {t.card}; border: none; border-radius: 16px; }}
 QFrame#LabCard QWidget#LabView, QFrame#LabCard QWidget#LabControl, QFrame#LabCard QLabel {{ background: transparent; border: none; }}
 QLabel#LabTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 14pt; font-weight: 700; }}
-QLabel#LabQuestion {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10.5pt; }}
 QLabel#LabControlLabel {{ color: {t.muted}; font-size: 9.5pt; }}
 QLabel#LabControlEnd {{ color: {t.muted}; font-size: 9pt; }}
 QLabel#LabValue {{ color: {t.text}; font-family: "{NUMBER_FONT}"; font-size: 11pt; min-width: 48px; }}
@@ -188,7 +187,7 @@ QPushButton#Quiet:pressed {{ background: {manim.PRESSED}; }}
 QPushButton#Quiet:checked {{ color: {t.accent}; }}
 QLabel#LabAlert {{ color: {t.warning}; background: {manim.ALERT_TINT}; border: none; border-radius: 11px; padding: 4px 12px; font-size: 9pt; }}
 QLabel#LabAlert[kind="info"] {{ color: {t.prose}; background: {manim.TRACK}; }}
-QLabel#LabTitle, QLabel#LabQuestion {{ padding: 0px; }}
+QLabel#LabTitle {{ padding: 0px; }}
 QPushButton#PlotAction {{ color: {t.prose}; background: {manim.TRACK}; border: 1px solid {manim.TRACK}; border-radius: 12px;
                           padding: 4px 14px; font-size: 9.5pt; }}
 QPushButton#PlotAction:hover {{ color: {t.heading}; background: {manim.HOVER}; }}
@@ -208,7 +207,12 @@ QLabel#MetricDetail[kind="ok"] {{ color: {t.ok}; font-size: 11pt; font-weight: 6
 QLabel#LabTable {{ color: {t.text}; font-family: "Consolas"; font-size: 9.5pt; padding: 6px 0px 0px 0px; }}
 QLabel#LabLead {{ color: {t.prose}; font-size: 12.5pt; padding: 2px 0px 0px 2px; }}
 QLabel#LabTableBeside {{ color: {t.text}; font-family: "Consolas"; font-size: 9pt; padding: 18px 0px 0px 0px; }}
-QLabel#LabNote {{ color: {t.prose}; font-family: "{HEADING_FONT}"; font-size: 11pt; }}
+QToolButton#LabNoteButton {{ background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 5px; }}
+QToolButton#LabNoteButton:hover {{ background: {manim.HOVER}; }}
+QToolButton#LabNoteButton:pressed {{ background: {manim.PRESSED}; }}
+QToolButton#LabNoteButton:focus {{ border: 1px solid {t.accent}; }}
+QLabel#JourneyLabel {{ color: {t.muted}; font-size: 8.5pt; font-weight: 600; padding-top: 3px; }}
+QLabel#JourneyLine {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10pt; }}
 QLabel#LabCaption {{ color: {t.disabled}; font-size: 8.5pt; }}
 QFrame#FundamentalCard {{ background: {t.card}; border: 2px solid {t.card}; border-radius: 14px; }}
 QFrame#FundamentalCard:hover {{ background: {manim.LIFT}; border-color: {manim.LIFT}; }}
@@ -216,8 +220,12 @@ QFrame#FundamentalCard:focus {{ border-color: {t.accent}; }}
 QFrame#FundamentalCard QLabel {{ background: transparent; border: none; }}
 QLabel#CardNumber {{ color: {t.disabled}; font-family: "{NUMBER_FONT}"; font-size: 11pt; }}
 QLabel#CardTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
-QLabel#CardText {{ color: {t.muted}; font-size: 9.5pt; }}
 QLabel#CardArrow {{ color: {t.muted}; font-size: 14pt; }}
+QPushButton#LabLink {{ color: {t.accent}; background: transparent; border: 1px solid transparent; border-radius: 12px;
+                       padding: 5px 10px; font-size: 10pt; }}
+QPushButton#LabLink:hover {{ color: {t.primary_hover}; background: {manim.HOVER}; }}
+QPushButton#LabLink:pressed {{ color: {t.muted}; }}
+QPushButton#LabLink:focus {{ border: 1px solid {t.accent}; }}
 QPushButton#FeaLink, QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
                                                                        padding: 4px 2px; text-align: left; font-size: 10pt; }}
 QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.primary_hover}; }}

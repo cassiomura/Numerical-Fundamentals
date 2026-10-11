@@ -11,10 +11,7 @@
   "lab.roots.play_tip": "Reproduz a construção de onde o controle está, etapa por etapa, até a iteração parar",
   "lab.roots.compare": "Comparar métodos",
   "lab.roots.compare_tip": "Os dois métodos lado a lado, do mesmo início, até o fim",
-  "lab.roots.why": "Por que funciona? →",
-  "lab.roots.why_tip": "A página do método: formulação, hipóteses de convergência, critério de parada",
   "lab.roots.drag_hint": "⟵ arraste o início ⟶",
-  "lab.roots.stage.start": "Arraste o início, ou mova o controle deslizante.",
   "lab.roots.stage.newton.1": "Na vertical até a curva: o ponto (x{k}, f(x{k})).",
   "lab.roots.stage.newton.2": "Trace a tangente neste ponto.",
   "lab.roots.stage.newton.3": "O cruzamento da tangente com o eixo é a próxima tentativa, x{k1}.",
@@ -26,7 +23,7 @@
   "lab.roots.stage.end.met": "Critério de parada satisfeito em x{k}.",
   "lab.roots.stage.end.limit": "Limite de passos atingido em x{k}.",
   "lab.roots.stage.end.flat": "Tangente horizontal em x{k}: não há cruzamento.",
-  "lab.roots.stage.end.overflow": "Depois de x{k} os valores saem do intervalo do double.",
+  "lab.roots.stage.end.overflow": "Depois de x{k} os valores saem do intervalo da precisão dupla.",
   "lab.roots.stage.end.cycle": "x{k} repete uma tentativa anterior.",
   "lab.roots.panel.fixed": "Ponto fixo: {n} passos",
   "lab.roots.panel.newton": "Newton: {n} passos",
@@ -43,7 +40,7 @@
   "lab.roots.note.met": "Parou em x{k} = {x}: |f(x{k})| = {r} &lt; 10<sup>−8</sup>. O teste mede o resíduo |f|, não o erro |x{k} − r| (aqui {e}, em relação à raiz r da fórmula de Cardano).",
   "lab.roots.note.limit": "{limit} passos sem |f(x<sub>k</sub>)| &lt; 10<sup>−8</sup>: a iteração para no limite, não numa raiz.",
   "lab.roots.note.flat": "f′(x{k}) = 0: a tangente é horizontal e nunca cruza o eixo; não há próxima tentativa.",
-  "lab.roots.note.overflow": "Os valores cresceram além do intervalo dos números double: a iteração divergiu.",
+  "lab.roots.note.overflow": "Os valores cresceram além do intervalo dos números de precisão dupla: a iteração divergiu.",
   "lab.roots.note.cycle": "x{k} repete exatamente uma tentativa anterior: daqui em diante a sequência se repete para sempre.",
   "lab.roots.note.done": "Newton satisfez o teste em {n} iterações, o ponto fixo em {m}. Menos iterações não é todo o custo: cada iteração de Newton também avalia f′.",
   "lab.roots.note.done_wander": "Newton precisou de {n} iterações e o ponto fixo de {m}: longe de r a tangente é um modelo ruim, enquanto φ₁ continua contraindo. Velocidade perto da raiz e robustez longe dela são coisas diferentes.",
@@ -139,5 +136,7 @@
   "lab.roots.note.far": "x{k} = {x} ainda está fora da janela: o triângulo na borda aponta para ele.",
   "lab.roots.scrub": "Passo",
   "lab.roots.scrub_tip": "Deslize para construir etapa por etapa (← → na figura movem uma etapa)",
-  "lab.roots.replay": "Repetir"
+  "lab.roots.replay": "Repetir",
+  "lab.roots.why.newton": "Entender Newton  →",
+  "lab.roots.why.fixed": "Entender o ponto fixo  →"
 }

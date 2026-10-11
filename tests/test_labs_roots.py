@@ -86,7 +86,8 @@ def test_the_overview_opens_on_newton_from_a_visible_start():
     assert s.fixed.iterates == tuple(roots.fixed_point_iteration(phi_cbrt, cubic, 3.0, TOLERANCE))
     assert s.newton.iterates == tuple(roots.newton_iteration(cubic, cubic_slope, 3.0, TOLERANCE))
     assert (s.newton.last, s.fixed.last) == (5, 11) and s.newton.met and s.fixed.met
-    assert lab.lead(s) == "The tangent points to the next guess." and lab.stage(s) == "Drag the start, or move the slider."
+    assert lab.lead(s) == "The tangent points to the next guess." and lab.stage(s) == ""      # the hint beside the start says it
+    assert lab.naming("why", s) == "Understand Newton  →" and next(a for a in lab.actions if a.key == "why").opens
     assert [(m.title, m.value) for m in lab.metrics(s)] == [("x₀", "3.00")] and lab.note(s) == "" and lab.caption(s) == ""
 
 def test_the_slider_walks_one_iteration_in_three_stages_then_rests():
@@ -257,24 +258,28 @@ def test_phi_1_satisfies_the_guarantee_on_2_3():
     assert "φ₁(2) = 2.0801 and φ₁(3) = 2.2240" in text and "q = φ₁′(2) = 0.1541" in text
 
 def test_the_slopes_at_the_root_and_the_observed_ratios():
-    lab, _settings, s = state("roots.fixed_point")
+    lab, settings, s = state("roots.fixed_point")
+    assert settings["x0"] == 3.0 and s.run.last == 11                                # the Overview's start and its 11 steps
     assert f"{s.slope:.3f}" == "0.152" and s.ratios[-1] == pytest.approx(s.slope, rel=1e-3)
-    assert all(x < ROOT for x in s.run.iterates)                                     # from x0 = 2, one side: phi_1' > 0
+    assert all(x > ROOT for x in s.run.iterates)                                     # from x0 = 3, one side: phi_1' > 0
+    _lab, _settings, below = state("roots.fixed_point", x0=2.0)
+    assert below.run.last == 10 and all(x < ROOT for x in below.run.iterates)        # and from x0 = 2, the other side
     _lab, _settings, cube = state("roots.fixed_point", phi="cube")
     assert f"{cube.slope:.2f}" == "6.58"
     _lab, _settings, newton = state("roots.fixed_point", phi="newton")
-    assert abs(newton.slope) < 1e-12 and newton.ratios[-1] < 1e-4
+    assert abs(newton.slope) < 1e-12 and newton.ratios[-1] < 1e-3                    # far below phi_1's 0.152
     assert "φ₁′(r) = 0.152" in page_text() and "φ₂′(r) = 6.58" in page_text()
 
 def test_phi_2_runs_away_until_the_double_range_overflows():
     lab, _settings, s = state("roots.fixed_point", phi="cube")
-    assert s.run.stop == "overflow" and s.run.last == 9 and abs(s.run.iterates[-1]) > 1e200
+    assert s.run.stop == "overflow" and s.run.last == 6 and abs(s.run.iterates[-1]) > 1e200
+    assert state("roots.fixed_point", phi="cube", x0=2.0)[2].run.last == 9
     with pytest.raises(OverflowError):
         cubic(s.run.iterates[-1])                                                    # the next test cannot even be evaluated
     assert lab.metrics(s)[2].value == "—" and "overflows" in lab.metrics(s)[1].detail
 
 def test_a_frozen_slope_converges_or_not_by_where_it_was_frozen():
-    _lab, _settings, at_two = state("roots.fixed_point", phi="frozen")
+    _lab, _settings, at_two = state("roots.fixed_point", phi="frozen", x0=2.0)
     assert at_two.run.met and f"{at_two.slope:.3f}" == "-0.116"
     errors = [x - ROOT for x in at_two.run.iterates]
     assert all(a * b < 0 for a, b in zip(errors[1:], errors[2:], strict=False))     # alternating: phi' < 0
@@ -417,10 +422,11 @@ def test_the_labs_speak_portuguese():
     i18n.set_language("pt_BR")
     lab, _settings, s = state("roots.overview", compare=True, x0=2.0)
     assert lab.note(s).startswith("Newton satisfez o teste em 3 iterações, o ponto fixo em 10")
-    assert [a.label for a in lab.actions] == ["Animar", "Comparar métodos", "Por que funciona? →"] and lab.controls[1].label == "Passo"
+    assert [a.label for a in lab.actions[:2]] == ["Animar", "Comparar métodos"] and lab.controls[1].label == "Passo"
+    assert lab.naming("why", s) == "Entender Newton  →" and lab.naming("why", state("roots.overview", method="fixed")[2]) == "Entender o ponto fixo  →"
     assert next(a for a in lab.actions if a.key == "play").playing_label == "Pausar"
     lab, settings, s = state("roots.overview")
-    assert lab.lead(s) == "A tangente aponta a próxima tentativa." and lab.stage(s) == "Arraste o início, ou mova o controle deslizante."
+    assert lab.lead(s) == "A tangente aponta a próxima tentativa." and lab.stage(s) == ""
     s = at(lab, settings, 0, 3)
     assert lab.stage(s) == "O cruzamento da tangente com o eixo é a próxima tentativa, x₁."
     s = at(lab, settings | {"method": "fixed"}, 0, 1)
