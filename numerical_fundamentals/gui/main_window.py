@@ -13,15 +13,16 @@ the page. The window only presents: the numbers come from the cores through the 
 The state of every laboratory (and the scroll of each page) is kept while the reader moves between pages and
 languages.
 
-The window opens on the cover (gui/cover.py), the map of the chapters: a tile opens its chapter, and the "Cover"
-button at the left of the chapter bar comes back to it.
+The window opens on the cover (gui/cover.py), the map of the chapters: a card opens its chapter, and the "Home"
+button at the left of the chapter bar comes back to it. The chapter bar is the same on the cover and in a chapter; there
+is no status bar (the log opens with Ctrl+Shift+L).
 """
 import sys
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
-from PySide6.QtWidgets import (QApplication, QComboBox, QLabel, QMainWindow, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter,
-                               QStackedWidget, QToolBar, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QComboBox, QLabel, QMainWindow, QPlainTextEdit, QSizePolicy, QSplitter, QStackedWidget,
+                               QToolBar, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
@@ -34,7 +35,8 @@ from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
 from numerical_fundamentals.gui.widgets import DetailsPanel, TopicList, clear_layout
 from numerical_fundamentals.i18n import LANGUAGES, get_text
 
-TOPIC_LIST_WIDTH = 250
+TOPIC_LIST_WIDTH = 300         # the chapter's column in a window of at least COVER_WORD_WIDTH pixels
+TOPIC_LIST_NARROW = 250        # and in a narrower one: the pages' laboratories need the room (tests/test_gui.py)
 COVER_WORD_WIDTH = 1200        # pixels: in a narrower window the button back to the cover keeps only its icon
 LANGUAGE_SETTING = "language"
 
@@ -55,7 +57,6 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(style.window_icon())
         self.build_toolbar()
         self.build_layout()
-        self.build_status_bar()
         self.apply_theme()
         self.retranslate_static()
         self.show_cover()                               # the window opens on the map of the chapters
@@ -65,12 +66,13 @@ class MainWindow(QMainWindow):
     def build_toolbar(self) -> None:
         bar = QToolBar("Chapters", objectName="ModeBar", movable=False)
         self.addToolBar(bar)
-        self.cover_action = QAction(style.window_icon(), "", self)      # back to the cover (gui/cover.py)
+        group = QActionGroup(self)                                      # the cover and the chapters: one is where the window is
+        self.cover_action = QAction(style.window_icon(), "", self, checkable=True)      # back to the cover (gui/cover.py)
         self.cover_action.setShortcut("Alt+Home")
         self.cover_action.triggered.connect(lambda _checked=False: self.show_cover())
+        group.addAction(self.cover_action)
         bar.addAction(self.cover_action)
         self.cover_button = bar.widgetForAction(self.cover_action)
-        group = QActionGroup(self)
         self.chapter_actions: dict[int, QAction] = {}
         for number in CHAPTERS:
             action = QAction("", self, checkable=True)
@@ -123,13 +125,10 @@ class MainWindow(QMainWindow):
         self.screens.addWidget(self.splitter)
         self.setCentralWidget(self.screens)
 
-    def build_status_bar(self) -> None:
-        bar = self.statusBar()
-        self.status_hint = QLabel("", objectName="Muted")
-        bar.addWidget(self.status_hint)
-        self.log_toggle = QPushButton("", objectName="LogToggle", checkable=True, checked=False)
-        self.log_toggle.toggled.connect(self.log_view.setVisible)
-        bar.addPermanentWidget(self.log_toggle)
+        self.log_action = QAction(self)                 # no status bar: the log is for whoever looks for it
+        self.log_action.setShortcut("Ctrl+Shift+L")
+        self.log_action.triggered.connect(lambda _checked=False: self.log_view.setVisible(not self.log_view.isVisible()))
+        self.addAction(self.log_action)
 
     # ---------------------------------------------------------------- language
     def retranslate_static(self) -> None:
@@ -143,8 +142,6 @@ class MainWindow(QMainWindow):
         self.cover.retranslate()
         self.language_label.setText(get_text("app.language"))
         self.language_box.setToolTip(get_text("app.language_tip"))
-        self.status_hint.setText(get_text("status.hint_lab"))
-        self.log_toggle.setText(get_text("status.log"))
         self.details.retranslate()
 
     def change_language(self, language: str) -> None:
@@ -156,7 +153,6 @@ class MainWindow(QMainWindow):
         self.language_box.setCurrentIndex(self.language_box.findData(language))
         self.retranslate_static()
         if self.on_cover():                            # the chapter left behind comes back in the new language when it is opened
-            self.status_hint.setText(get_text("cover.hint"))
             return
         entry = self.topic_list.key(self.topic_list.currentItem()) or TopicList.OVERVIEW
         self.save_page_state()
@@ -171,20 +167,15 @@ class MainWindow(QMainWindow):
         return self.screens.currentWidget() is self.cover
 
     def show_cover(self) -> None:
-        """The cover: the map of the chapters. The chapter bar gives its place to the map; the page left keeps its state."""
+        """The cover: the map of the chapters, with the chapter bar still above it; the page left keeps its state."""
         self.save_page_state()
         self.details.hide()
-        for action in (self.cover_action, *self.chapter_actions.values()):
-            action.setVisible(False)
-        self.status_hint.setText(get_text("cover.hint"))
+        self.cover_action.setChecked(True)             # the chapter buttons let go: the window is on the cover
         self.screens.setCurrentWidget(self.cover)
         self.cover.arrive(self.chapter)
 
     def select_chapter(self, chapter: int, entry: str = TopicList.OVERVIEW) -> None:
-        for action in (self.cover_action, *self.chapter_actions.values()):
-            action.setVisible(True)
         self.screens.setCurrentWidget(self.splitter)
-        self.status_hint.setText(get_text("status.hint_lab"))
         self.chapter = chapter
         self.chapter_actions[chapter].setChecked(True)
         self.details.hide()
@@ -193,7 +184,8 @@ class MainWindow(QMainWindow):
                   page_text(f"page.{chapter}.{page.name}.question", page.question)) for page in self.design.fundamentals]
         fea = self.design.page(FEA)
         self.topic_list.fill_design(get_text("chapter.short_heading", label=CHAPTERS[chapter].label), pages,
-                                    page_text(f"page.{chapter}.{FEA}.title", fea.title))
+                                    page_text(f"page.{chapter}.{FEA}.title", fea.title), title=chapter_title(CHAPTERS[chapter]),
+                                    note=get_text(f"cover.role.{chapter}", ""))
         self.topic_list.select(entry)
 
     def on_entry(self, key: str | None) -> None:
@@ -239,6 +231,8 @@ class MainWindow(QMainWindow):
         super().resizeEvent(event)
         wide = self.width() >= COVER_WORD_WIDTH        # the chapter bar is short of room before anything else
         self.cover_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if wide else Qt.ToolButtonIconOnly)
+        self.topic_list.setMinimumWidth(TOPIC_LIST_WIDTH if wide else TOPIC_LIST_NARROW)
+        self.topic_list.setMaximumWidth(520 if wide else TOPIC_LIST_NARROW)         # the column gives way to the page
 
     def closeEvent(self, event) -> None:
         self.save_page_state()

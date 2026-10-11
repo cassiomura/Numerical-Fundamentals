@@ -756,3 +756,24 @@ def test_the_evolution_lab_is_moved_by_sliders_and_keeps_its_state(window):
     assert (view.state.selected.rate, view.state.selected.N, view.state.inspect) == (1.0, 8, True)
     view.reset()
     assert (view.state.focus, view.state.selected.N, view.state.inspect, view.state.fit) == ("", 8, False, False)
+
+def test_the_chapter_column_is_large_and_names_its_chapter(window):
+    from numerical_fundamentals.gui.widgets import ROLE_KIND, ROLE_NOTE, ROLE_NUMBER, ROLE_TITLE
+    window.select_chapter(3)
+    column = window.topic_list
+    assert column.width() >= 290                                    # room for a page's title on one line
+    heading = column.item(0)
+    assert heading.data(ROLE_KIND) == "ChapterHeading" and heading.text() == "Chapter 1"
+    assert heading.data(ROLE_TITLE) == "Linear systems" and heading.data(ROLE_NOTE).startswith("The global system K u = F")
+    numbered = [column.item(r) for r in range(column.count()) if column.item(r).data(ROLE_NUMBER)]
+    assert [(i.data(ROLE_NUMBER), i.data(ROLE_TITLE)) for i in numbered] == [
+        ("01", "LU with pivoting"), ("02", "Cholesky"), ("03", "Conditioning")]
+    assert [i.text() for i in numbered][0] == "01   LU with pivoting"      # the item's own text is unchanged
+    delegate = column.itemDelegate()
+    sizes = {column.item(r).text(): delegate.sizeHint(None, column.model().index(r, 0)).height() for r in range(column.count())}
+    assert sizes["Overview"] >= 44 and sizes["02   Cholesky"] >= 44 and sizes["Chapter 1"] > sizes["Overview"]
+    assert not column.viewport().grab().isNull()                    # every kind of row paints
+    window.change_language("pt_BR")
+    heading = column.item(0)
+    assert heading.text() == "Capítulo 1" and heading.data(ROLE_TITLE) == "Sistemas lineares"
+    assert heading.data(ROLE_NOTE).startswith("O sistema global K u = F")

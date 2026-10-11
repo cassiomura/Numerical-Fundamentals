@@ -90,12 +90,7 @@ def style_sheet(t: Theme) -> str:
     return f"""
 QMainWindow, QStatusBar {{ background: {t.window}; }}
 QScrollArea#TheoryScroll {{ border: none; }}
-QListWidget#TopicList {{ background: {t.window}; border: none; border-right: 1px solid {t.border}; padding: 6px 0px;
-                         font-size: 10pt; outline: 0; }}
-QListWidget#TopicList::item {{ color: {t.text}; padding: 5px 12px; border-left: 3px solid transparent; }}
-QListWidget#TopicList::item:hover {{ background: {t.highlight}; }}
-QListWidget#TopicList::item:selected {{ background: {t.highlight}; color: {t.accent}; border-left: 3px solid {t.accent}; }}
-QListWidget#TopicList::item:disabled {{ color: {t.muted}; }}
+QListWidget#TopicList {{ background: {t.window}; border: none; border-right: 1px solid {t.border}; padding: 4px 0px; outline: 0; }}
 QLabel#Prose, QLabel#CodePart {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
 QLabel#CodePart {{ font-size: 11pt; padding: 6px 6px; border-left: 3px solid transparent; border-bottom: 1px solid {t.border}; }}
 QLabel#CodePart:hover, QLabel#CodePart[current="true"] {{ background: {t.highlight}; border-left: 3px solid {t.accent}; }}
@@ -112,8 +107,6 @@ QToolButton#CloseTheory:hover {{ color: {t.text}; }}
 QPushButton {{ padding: 5px 12px; color: {t.text}; border: 1px solid {t.border}; border-radius: {t.button_radius}px; background: {t.raised}; }}
 QPushButton:hover {{ background: {t.highlight}; }}
 QPushButton:disabled {{ color: {t.disabled}; background: {t.window}; }}
-QPushButton#LogToggle {{ border: none; background: transparent; color: {t.muted}; padding: 1px 10px; }}
-QPushButton#LogToggle:checked {{ color: {t.accent}; font-weight: 600; }}
 QProgressBar {{ border: none; border-radius: 2px; background: {t.border}; max-height: 4px; }}
 QProgressBar::chunk {{ background: {t.progress}; border-radius: 2px; }}
 QPlainTextEdit {{ background: {t.surface}; color: {t.text}; border: none; border-top: 1px solid {t.border}; font-family: Consolas; font-size: 9pt; }}

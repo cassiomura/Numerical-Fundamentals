@@ -6,14 +6,24 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- The cover: the window opens on the map of the project, a title, one sentence and six tiles in the order of the
+- The cover as a journey: the six chapters stand one below the other along a thread of numbered nodes, in the order in
+  which they build a finite element solver, and each card carries one sentence about what the chapter adds to the story
+  (from the global system K u = F to its evolution in time); the title and the sentence of the project stand at the
+  left in a wide window and above the journey in a narrow one. The chapter bar is now the same on the cover as in a
+  chapter (the "Home" button shows where the window is). A discreet round button at the top right opens a sheet that
+  comes from the right edge with the author of the project and the main literature of the course (Humes et al.,
+  Noções de Cálculo Numérico, McGraw-Hill do Brasil, 1984); Esc, its close button or a click outside put it away.
+  The status bar (a help line and a log button) is gone; the log opens with Ctrl+Shift+L.
+- The left column of every chapter is larger and fuller: a heading with the chapter's number, name and sentence,
+  12 pt rows with a numbered circle for each fundamentals page (as on the cover), and a wider column (300 px).
+- The cover (first version): the window opens on the map of the project, a title, one sentence and six tiles in the order of the
   journey (linear systems, roots, least squares, interpolation, numerical integration, ODEs). Each tile shows its
   chapter's method at work in one picture, computed by the cores from the example of the chapter's own laboratory
   (two lines crossing at the solution found by elimination; Newton's tangents on the cubic; five values of x² and
   their least-squares line with its residuals; Runge's function and the polynomial through five of its values; the
   trapezoids of the repeated rule under the square root; the exact decay with eight steps by Euler and by Runge-Kutta
   4), then the chapter's number, its title and the fundamentals inside it, read from the titles of its pages. A click,
-  Enter on a tile reached with Tab or the arrow keys, or the keys 1 to 6 open the chapter; the "Cover" button at the
+  Enter on a tile reached with Tab or the arrow keys, or the keys 1 to 6 open the chapter; the "Home" button at the
   left of the chapter bar (Alt+Home) comes back, and the page left keeps its laboratories as they were. The tiles
   answer on the press, are let go by dragging the pointer away, and move as critically damped springs from the value
   on screen (at once when Windows' animations are off); three, two or one per row with the width of the window, the

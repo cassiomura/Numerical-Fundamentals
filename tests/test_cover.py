@@ -3,7 +3,8 @@
 #                      Project: Numerical Fundamentals
 #                             Title: test_cover.py
 # ==============================================================================
-"""The cover: its six pictures are computed by the cores, and the window opens on it, leaves it and comes back."""
+"""The cover: its six pictures are computed by the cores, and the window opens on it, leaves it and comes back; its
+journey of six cards on one thread, and the sheet of the author and the literature."""
 import math
 
 import pytest
@@ -101,7 +102,7 @@ def test_the_cover_holds_no_text_of_its_own():
     assert literal_texts(PACKAGE / "gui" / "cover.py") == []
     assert i18n.get_text("cover.title") == "Numerical Fundamentals"
     i18n.set_language("pt_BR")
-    assert i18n.get_text("cover.title") == "Numerical Fundamentals" and i18n.get_text("cover.button") == "Capa"
+    assert i18n.get_text("cover.title") == "Numerical Fundamentals" and i18n.get_text("cover.button") == "Home"
 
 # ------------------------------------------------------------------------------
 # The spring (no window)
@@ -171,23 +172,38 @@ def test_the_window_opens_on_the_cover(window, qt_app):
         assert tile.topics == tuple(page.title for page in CHAPTER_DESIGNS[tile.chapter].fundamentals)
         assert tile.accessibleName().startswith("Chapter") and tile.isVisibleTo(window)
     assert window.cover.title.text() == "Numerical Fundamentals" and "six chapters" in window.cover.lead.text()
-    assert not any(action.isVisible() for action in window.chapter_actions.values()) and not window.cover_action.isVisible()
-    assert window.status_hint.text().startswith("Choose a chapter")
+    assert window.cover.purpose.text() == "An interactive laboratory of numerical methods"      # what the project is
+    assert all(tile.role and tile.role.endswith(".") for tile in tiles)         # each says what it adds to the story
+    assert tiles[0].first and tiles[-1].last and not any(t.first or t.last for t in tiles[1:-1])      # the thread's two ends
+    assert all(action.isVisible() for action in window.chapter_actions.values()) and window.cover_action.isVisible()
+    assert window.cover_action.isChecked() and not any(a.isChecked() for a in window.chapter_actions.values())
+    from PySide6.QtWidgets import QStatusBar
+    assert window.findChild(QStatusBar) is None                     # no help line at the bottom of the window
 
-def test_the_whole_map_is_on_the_first_screen(window, qt_app):
+def test_the_whole_journey_is_on_the_first_screen(window, qt_app):
     cover_view = window.cover
-    assert cover_view.columns == 3 and cover_view.verticalScrollBar().maximum() == 0
-    assert len({tile.height() for tile in cover_view.tiles}) == 1 and len({tile.y() for tile in cover_view.tiles}) == 2
-    assert cover_view.tiles[0].height() - cover_view.tiles[0].text_block() > 150       # most of a tile is its picture
-    window.resize(900, 700)                                         # a narrow window: fewer columns, and it scrolls
+    assert cover_view.wide and cover_view.verticalScrollBar().maximum() == 0
+    assert len({tile.height() for tile in cover_view.tiles}) == 1 and len({tile.x() for tile in cover_view.tiles}) == 1
+    ys = [tile.y() for tile in cover_view.tiles]
+    assert ys == sorted(ys) and len(set(ys)) == 6                   # one below the other, in the order of the journey
+    assert cover_view.lede.x() + cover_view.lede.width() <= cover_view.path.x()          # the title beside the journey
+    from numerical_fundamentals.gui.cover import EDGE, RAIL
+    assert all(tile.picture_width(tile.width() - RAIL - EDGE) > 120 for tile in cover_view.tiles)
+    window.resize(900, 700)                                         # a narrow window: the title above, and it scrolls
     qt_app.processEvents()
     qt_app.processEvents()
-    assert cover_view.columns == 2 and cover_view.verticalScrollBar().maximum() > 0
+    assert not cover_view.wide and cover_view.verticalScrollBar().maximum() > 0
+    assert cover_view.lede.y() + cover_view.lede.height() <= cover_view.path.y() + 1
     assert cover_view.body.width() <= cover_view.viewport().width()                     # never wider than the window
-    from numerical_fundamentals.gui.cover import EDGE, PAD
+    from numerical_fundamentals.gui.cover import ChapterTile
     for tile in cover_view.tiles:                                   # every fundamental whole, on a line of its own if need be
-        width = tile.width() - 2 * (EDGE + PAD)
+        width = ChapterTile.text_width(tile.width())
         assert " ".join(tile.topic_lines(width)).replace("  ·  ", " ").split() == " ".join(tile.topics).split()
+    window.resize(560, 700)                                         # narrower still: a card without its picture, never cut
+    qt_app.processEvents()
+    qt_app.processEvents()
+    assert cover_view.body.width() <= cover_view.viewport().width()
+    assert all(tile.picture_width(tile.width() - RAIL - EDGE) == 0 for tile in cover_view.tiles)
 
 def test_a_click_opens_the_chapter_and_the_cover_button_comes_back(window, qt_app):
     from PySide6.QtCore import Qt
@@ -197,7 +213,7 @@ def test_a_click_opens_the_chapter_and_the_cover_button_comes_back(window, qt_ap
     qt_app.processEvents()
     assert not window.on_cover() and window.chapter == 5 and isinstance(window.page_view, OverviewView)
     assert window.chapter_actions[5].isChecked() and all(action.isVisible() for action in window.chapter_actions.values())
-    assert window.cover_action.isVisible() and window.cover_action.text() == "Cover"
+    assert window.cover_action.isVisible() and window.cover_action.text() == "Home" and not window.cover_action.isChecked()
     assert window.cover_button.toolButtonStyle() == Qt.ToolButtonTextBesideIcon
     window.resize(1000, 700)                                        # a narrow window: the button keeps its icon and its tip
     qt_app.processEvents()
@@ -209,9 +225,26 @@ def test_a_click_opens_the_chapter_and_the_cover_button_comes_back(window, qt_ap
     window.cover_action.trigger()
     qt_app.processEvents()
     assert window.on_cover() and window.cover.last == 3
+    assert window.cover_action.isChecked() and not any(a.isChecked() for a in window.chapter_actions.values())
     assert all((tile.press.value, tile.appear.value) == (0.0, 1.0) for tile in window.cover.tiles)
     window.select_chapter(5)
     assert window.page_view.labs["interpolation.overview"].settings == changed
+    assert window.chapter_actions[5].isChecked() and not window.cover_action.isChecked()
+
+
+def test_the_chapter_bar_works_from_the_cover(window, qt_app):
+    from numerical_fundamentals.gui.page_views import OverviewView
+    assert window.on_cover()
+    window.chapter_actions[2].trigger()                             # the bar is the same on the cover as in a chapter
+    qt_app.processEvents()
+    assert not window.on_cover() and window.chapter == 2 and isinstance(window.page_view, OverviewView)
+    assert window.chapter_actions[2].isChecked() and not window.cover_action.isChecked()
+    window.cover_action.trigger()
+    qt_app.processEvents()
+    assert window.on_cover() and window.cover_action.isChecked() and not window.chapter_actions[2].isChecked()
+    window.chapter_actions[2].trigger()                             # the chapter just left, chosen again from the cover
+    qt_app.processEvents()
+    assert not window.on_cover() and window.chapter_actions[2].isChecked()
 
 def test_a_press_answers_at_once_and_leaving_the_tile_cancels_it(window, qt_app):
     from PySide6.QtCore import QPoint, Qt
@@ -243,18 +276,25 @@ def test_the_keys_of_the_cover(window, qt_app):
     cover_view.setFocus()
     QTest.keyClick(cover_view, Qt.Key_Right)                        # the first arrow puts the keys on the first tile
     assert cover_view.focusWidget() is cover_view.tiles[0]
-    QTest.keyClick(cover_view.tiles[0], Qt.Key_Right)
+    QTest.keyClick(cover_view.tiles[0], Qt.Key_Down)                # the journey has one direction: down is the next
     QTest.keyClick(cover_view.tiles[1], Qt.Key_Down)
-    assert cover_view.focusWidget() is cover_view.tiles[4] and cover_view.last == 4
-    QTest.keyClick(cover_view.tiles[4], Qt.Key_Down)                # no row below: it stays
+    assert cover_view.focusWidget() is cover_view.tiles[2] and cover_view.last == 2
+    QTest.keyClick(cover_view.tiles[2], Qt.Key_Up)
+    assert cover_view.focusWidget() is cover_view.tiles[1]
+    QTest.keyClick(cover_view.tiles[1], Qt.Key_Right)               # the horizontal arrows read the same way
+    QTest.keyClick(cover_view.tiles[2], Qt.Key_Right)
+    QTest.keyClick(cover_view.tiles[3], Qt.Key_Right)
     assert cover_view.focusWidget() is cover_view.tiles[4]
+    QTest.keyClick(cover_view.tiles[4], Qt.Key_Down)
+    QTest.keyClick(cover_view.tiles[5], Qt.Key_Down)                # nothing after the last: it stays
+    assert cover_view.focusWidget() is cover_view.tiles[5] and cover_view.last == 5
     for reason, shown in ((Qt.TabFocusReason, True), (Qt.MouseFocusReason, False)):      # the ring: for the keyboard only
-        qt_app.sendEvent(cover_view.tiles[4], QFocusEvent(QEvent.FocusIn, reason))
-        assert cover_view.tiles[4].ring is shown
-    QTest.keyClick(cover_view.tiles[4], Qt.Key_Return)
-    QTest.keyClick(cover_view.tiles[4], Qt.Key_2)
+        qt_app.sendEvent(cover_view.tiles[5], QFocusEvent(QEvent.FocusIn, reason))
+        assert cover_view.tiles[5].ring is shown
+    QTest.keyClick(cover_view.tiles[5], Qt.Key_Return)
+    QTest.keyClick(cover_view.tiles[5], Qt.Key_2)
     QTest.keyClick(cover_view, Qt.Key_6)
-    assert opened == [6, 2, 7]
+    assert opened == [7, 2, 7]
 
 def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(window, qt_app):
     window.select_chapter(2)
@@ -264,10 +304,11 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
     assert window.on_cover()                                        # changing the language does not leave the cover
     assert [tile.title for tile in window.cover.tiles][:2] == ["Sistemas lineares", "Raízes de equações"]
     assert window.cover.tiles[0].topics == ("LU com pivoteamento", "Cholesky", "Condicionamento")
-    assert "seis capítulos" in window.cover.lead.text() and window.status_hint.text().startswith("Escolha um capítulo")
+    assert "seis capítulos" in window.cover.lead.text() and window.cover.tiles[1].role.startswith("Quando K depende de u")
+    assert window.cover_action.text() == "Home" and window.cover_action.isChecked()
     window.cover.tiles[1].open()
     qt_app.processEvents()
-    assert window.chapter == 2 and window.cover_action.text() == "Capa"
+    assert window.chapter == 2 and window.cover_action.text() == "Home"
     labels = [label.text() for label in window.page_view.findChildren(type(window.cover.title)) if label.isVisibleTo(window)]
     assert "Raízes de equações" in labels
 
@@ -304,3 +345,98 @@ def test_a_tile_paints_in_every_state(window, qt_app):
     image = tile.grab().toImage()
     row = {image.pixelColor(x, image.height() // 3).rgb() for x in range(image.width())}
     assert len(row) > 3                                             # the picture is there: more than the card and its edge
+
+# ------------------------------------------------------------------------------
+# The sheet of the author and the literature
+# ------------------------------------------------------------------------------
+def test_the_story_is_told_in_both_languages_by_every_chapter():
+    for language in ("en", "pt_BR"):
+        for chapter in CHAPTERS:
+            assert i18n.has_text(f"cover.role.{chapter}", language)
+            assert len(i18n.catalog(language)[f"cover.role.{chapter}"]) < 110       # one sentence, not a paragraph
+    for key in ("cover.author_name", "cover.author_url", "cover.book_title", "cover.book_authors", "cover.book_edition"):
+        assert i18n.catalog("en")[key] == i18n.catalog("pt_BR")[key]        # names, a title and an address are not translated
+    assert i18n.catalog("en")["cover.author_url"] == "https://www.linkedin.com/in/cassio-murakami"
+    assert "Humes" in i18n.catalog("en")["cover.book_authors"] and "1984" in i18n.catalog("en")["cover.book_edition"]
+
+def test_the_sheet_comes_from_the_right_edge_and_goes_back_there(window, qt_app, monkeypatch):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    from numerical_fundamentals.gui import style
+    monkeypatch.setattr(style, "motion_allowed", lambda: False)     # the end states, at once
+    cover_view = window.cover
+    sheet, button = cover_view.about, cover_view.about_button
+    assert not sheet.isVisible() and not button.active and button.isVisibleTo(window)
+    QTest.mouseClick(button, Qt.LeftButton, pos=button.rect().center())
+    assert sheet.is_open and button.active and sheet.isVisibleTo(window)
+    assert sheet.panel.x() + sheet.panel.width() == sheet.width()   # at the right edge, from top to bottom
+    assert sheet.panel.height() == sheet.height() and sheet.panel.width() <= 400
+    assert sheet.author_name.text() == "Cássio Murakami" and sheet.book_title.text() == "Noções de Cálculo Numérico"
+    assert "ESSS" in sheet.author_role.text() and "Politécnica da USP" in sheet.author_note.text()
+    assert "Politecnico di Milano" in sheet.author_note.text() and "\n" in sheet.author_note.text()
+    assert "Humes" in sheet.book_authors.text() and "1984" in sheet.book_edition.text()
+    QTest.keyClick(sheet.close_button, Qt.Key_Escape)               # Esc: back where it came from
+    assert not sheet.isVisible() and not button.active
+    button.clicked.emit()
+    assert sheet.is_open
+    QTest.mouseClick(sheet, Qt.LeftButton, pos=QPoint(40, 300))                              # outside the sheet: away
+    assert not sheet.isVisible()
+    button.clicked.emit()
+    QTest.mouseClick(sheet.panel, Qt.LeftButton, pos=sheet.panel.rect().center())            # inside it: stays
+    assert sheet.is_open
+    sheet.close_button.click()
+    assert not sheet.isVisible() and not button.active
+
+def test_the_keys_of_the_cover_do_not_reach_behind_the_open_sheet(window, qt_app, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from numerical_fundamentals.gui import style
+    monkeypatch.setattr(style, "motion_allowed", lambda: False)
+    opened = []
+    window.cover.chapter_requested.disconnect(window.select_chapter)
+    window.cover.chapter_requested.connect(opened.append)
+    window.cover.toggle_about()
+    QTest.keyClick(window.cover.about.close_button, Qt.Key_3)
+    assert opened == [] and window.cover.about.is_open
+    QTest.keyClick(window.cover.about.close_button, Qt.Key_Escape)
+    QTest.keyClick(window.cover, Qt.Key_3)
+    assert opened == [4]
+
+def test_the_sheet_follows_the_language_and_opens_the_profile(window, qt_app, monkeypatch):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+    asked = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(lambda url: asked.append(url.toString()) or True))
+    sheet = window.cover.about
+    assert sheet.author_label.text() == "Developed by" and sheet.version.text().startswith("Version ")
+    window.change_language("pt_BR")
+    assert sheet.author_label.text() == "Desenvolvido por" and sheet.literature_label.text() == "Literatura principal"
+    assert sheet.author_role.text().startswith("Especialista CAE na ESSS") and "Mestre em Engenharia Matemática" in sheet.author_note.text()
+    assert window.cover.purpose.text() == "Um laboratório interativo de métodos numéricos"
+    assert sheet.version.text().startswith("Versão ") and window.cover.about_button.toolTip().startswith("Sobre o projeto")
+    sheet.link.click()
+    assert asked == ["https://www.linkedin.com/in/cassio-murakami"] and isinstance(QUrl(asked[0]), QUrl)
+
+def test_the_sheet_is_put_away_when_the_cover_is_left(window, qt_app):
+    window.cover.toggle_about()
+    qt_app.processEvents()
+    assert window.cover.about.isVisible()
+    window.cover.tiles[2].open()
+    qt_app.processEvents()
+    assert not window.cover.about.isVisible() and not window.cover.about_button.active
+    window.show_cover()
+    qt_app.processEvents()
+    assert window.on_cover() and not window.cover.about.isVisible()
+
+def test_the_sheet_arrives_as_a_spring_that_can_be_turned_back(window, qt_app, monkeypatch):
+    from numerical_fundamentals.gui import style
+    monkeypatch.setattr(style, "motion_allowed", lambda: True)
+    sheet = window.cover.about
+    sheet.present()
+    sheet.reveal.snap(0.4)                                          # on its way in
+    sheet.place()
+    inside = sheet.panel.x()
+    sheet.dismiss_softly()                                          # grabbed again: it goes on from where it is
+    assert sheet.reveal.target == 0.0 and sheet.reveal.value == 0.4 and sheet.panel.x() == inside
+    sheet.dismiss()
+    assert sheet.reveal.value == 0.0 and not sheet.isVisible()

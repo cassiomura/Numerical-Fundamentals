@@ -204,26 +204,45 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
   - The pages on screen, `gui/page_views.py`: `OverviewView` (header, the dominant lab card fitted to the first screen,
     fundamentals cards, the FEA link) and `DocumentView` (any page; Code opens the Details panel; previous/next
     links).
-  - The column: `TopicList.fill_design` (Overview, a numbered "Fundamentals" group, a rule, "FEA application").
+  - The column: `TopicList.fill_design` (a heading with the chapter's number, name and its cover sentence, Overview, a
+    numbered "Fundamentals" group, a rule, "FEA application"), 300 px wide, drawn by `ListDelegate` (12 pt rows of at
+    least 48 px, a numbered circle like the cover's nodes; the item's own text stays "01   Title" for tests).
   - The window: `MainWindow.show_page`; `lab_states` and `scroll_states` keep each page's labs and scroll between
     pages, chapters and languages. Every chapter is in `CHAPTER_DESIGNS`.
-  - The cover (2026-10-10, branch `cover-page`): the window opens on `gui/cover.CoverView`, the map of the project,
-    not on a chapter. `MainWindow.screens` stacks the cover and the chapter's splitter; `show_cover()` (the "Cover"
-    button at the left of the chapter bar, Alt+Home; its word is dropped under `COVER_WORD_WIDTH`) hides the chapter
-    buttons and keeps the page's state, `select_chapter` leaves the cover, `on_cover()` tells where the window is; no
-    chapter page is built before one is chosen (`page_view` is None on the cover: window tests start with
-    `select_chapter`). A `ChapterTile` paints itself (QPainter, no child widgets, so the whole card scales): the
-    picture of `numerical_fundamentals/cover.py` (no Qt: `Picture(window, marks)`, each `Mark` a line, an area or dots
-    with a role, reference / answer / second / guide / axis, one colour per role; computed by the cores from the
-    constants of the chapter's own lab, so a lab that changes its example changes its tile), the number, the title and
-    the fundamentals (the titles of `CHAPTER_DESIGNS[n].fundamentals`: the map cannot differ from the chapters; a line
-    breaks between two of them, never inside one). Motion: `cover.Spring`, critically damped and exact for any time
-    step (a new target keeps value and velocity), for the pointer over a tile, the press (answered on the press,
-    cancelled by dragging away) and the arrival of the tiles when the window opens; `style.motion_allowed()` off: at
-    once. `CoverView.arrange` chooses 3, 2 or 1 columns (`TILE_WIDTH`) and shares the first screen's height among the
-    rows; the keyboard reads `focusWidget()`, which works in an inactive window too, and the focus ring shows only
-    for a focus that came by the keyboard. The cover's style sheet is its own (`cover.sheet`), its texts are in
-    `locales/<language>/cover.json`.
+  - The cover (2026-10-10, branch `cover-page`; redesigned as a journey on 2026-10-10, branch `cover-premium`): the
+    window opens on `gui/cover.CoverView`, the map of the project, not on a chapter. `MainWindow.screens` stacks the
+    cover and the chapter's splitter. The chapter bar is the same on the cover and in a chapter: the "Home" action
+    (Alt+Home; its word is dropped under `COVER_WORD_WIDTH`) is checkable and in the same `QActionGroup` as the
+    chapters, so the bar shows where the window is (nothing is hidden); `show_cover()` keeps the page's state,
+    `select_chapter` leaves the cover, `on_cover()` tells where the window is; no chapter page is built before one is
+    chosen (`page_view` is None on the cover: window tests start with `select_chapter`). There is no status bar (the
+    help line was removed): the log opens with Ctrl+Shift+L (`MainWindow.log_action`). The six chapters are laid out
+    as one journey, not a grid: a thread runs down the page through six numbered nodes and each node opens a card
+    (a `ChapterTile`, which paints itself with QPainter, no child widgets): the picture of
+    `numerical_fundamentals/cover.py` (no Qt: `Picture(window, marks)`, each `Mark` a line, an area or dots with a
+    role, reference / answer / second / guide / axis, one colour per role; computed by the cores from the constants of
+    the chapter's own lab, so a lab that changes its example changes its card), the title, ONE sentence about what the
+    chapter adds to the story (`cover.role.<chapter key>` in cover.json: write it as a statement about the problem the
+    chapter answers, never as a promise the pages do not keep) and the fundamentals (the titles of
+    `CHAPTER_DESIGNS[n].fundamentals`: the map cannot differ from the chapters; a line breaks between two of them,
+    never inside one). In a window of 980 px or more the title and the sentence of the project stand at the left and
+    the journey at the right, sharing the first screen's height (`arrange`); narrower, the title comes first and the
+    page scrolls; under 430 px of card the picture is dropped. `Motion` (a QWidget with springs and one timer) is the
+    base of every animated widget of the cover: `Spring`, critically damped and exact for any time step (a new target
+    keeps value and velocity), for the pointer over a card, the press (answered on the press, cancelled by dragging
+    away) and the arrival of the cards when the window opens (the thread is drawn as they come);
+    `style.motion_allowed()` off: at once. A discreet round button at the top right (`AboutButton`) opens the sheet
+    of the author and the main literature (`AboutSheet`): it comes from the right edge as a spring over the dimmed
+    cover, goes back there with Esc, its close button or a click outside, can be turned back in mid-flight, and
+    swallows the cover's keys while it is open; it is put away when the cover is left. Its texts are
+    `cover.author_*`, `cover.book_*`: a name, a title and an address are not translated (parity tested); the book
+    follows the user's own citation (Humes, Ana Flora Pereira de Castro, et al., 1984), and the LinkedIn profile was
+    NOT read (the site refuses automated reads): the role and education lines are the user's own words (ESSS,
+    Escola Politécnica da USP, Politecnico di Milano). Above the title stands the project's purpose, one line
+    (`cover.purpose`: an interactive laboratory of numerical methods). The keyboard reads `focusWidget()`, which works in an inactive window too, the
+    arrows move along the journey (up and left: previous, down and right: next), and the focus ring shows only for a
+    focus that came by the keyboard. The cover's style sheet is its own (`cover.sheet`: colours only, the fonts are set
+    in code so that letter spacing works), its texts are in `locales/<language>/cover.json`.
   - Theme: `palette.BACKGROUND` (page), `palette.CARD` (lab cards and their figures), `palette.SLATE` (a reference
     curve, light and wide under the method's colour); surfaces told apart by tone, not borders (`palette.TRACK`, `HOVER`,
     `PRESSED`, `PILL`, `LIFT`, the aside tints); `style.redesign_sheet` styles the new widgets; `style.HEADING_FONT` is
