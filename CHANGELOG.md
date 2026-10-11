@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Contextual access in the six main laboratories: beside what the laboratory shows, a link named after the concept
+  opens its page and changes with the mode or method on screen ("How does LU work?", "How does Cholesky work?",
+  "Understand conditioning", "Understand Newton", "Understand the fixed point", "Understand the fit of points",
+  "Understand the projection", "Why does an orthogonal basis simplify?", "Understand the interpolating polynomial",
+  "Why do the nodes and the pieces matter?", "Understand Hermite", "Understand trapezoids and Simpson", "Why these
+  points?", "Understand Euler", "Understand RK4", "Understand accuracy and stability"). The laboratory keeps its state.
+- "In the journey": one line at the foot of every Overview says where the chapter comes from and where it leads.
+- Chapter 1: "Swap the equations" in the LU mode. The two lines and the solution stay, the rows of A and b change
+  places, and partial pivoting puts them back: P stops being the identity while L and U are the ones of before.
+- The About sheet lists the results the pages take from the reference book, in the book's own numbering.
 - The cover as a journey: the six chapters stand one below the other along a thread of numbered nodes, in the order in
   which they build a finite element solver, and each card carries one sentence about what the chapter adds to the story
   (from the global system K u = F to its evolution in time); the title and the sentence of the project stand at the
@@ -226,6 +236,27 @@ All notable changes to this project are documented here. The format follows
   `Lab.clickable` (a pointing hand over what answers a click).
 
 ### Changed
+- Final content audit, every chapter. Each of the 16 fundamentals pages now opens from what the main laboratory showed
+  (what was done, what was seen, with the numbers of its opening state, and the question that raises) before the
+  formulation; a lab on a page that leaves the laboratory's example says so and why.
+- Less text around a laboratory: one sentence above it (the laboratory's own question is gone); its note is the
+  tooltip of a lamp in the results strip (a click or Enter shows it too); its caption opens with "Measures" and is
+  closed at first; the cards of the Overview carry the number, the icon and the name of the page, nothing else.
+- Chapter 4: the labs of "Polynomial interpolation" and "Hermite interpolation" open on the laboratory's own data, the
+  five equally spaced values of Runge's function and the piece of its cubic Hermite interpolant between 0 and 0.5
+  (and its neighbour), with the function drawn under them; they are dragged from there.
+- Chapter 2: the lab of the fixed-point page opens on the laboratory's start, x₀ = 3; one hint to drag the start, not two.
+- Chapter 3: the modes of the laboratory are no longer numbered (they are free); the mode of the points draws x²,
+  where they come from, behind them; the integrated squared error is written ‖f − g‖².
+- Chapter 5: the five steps of Gauss's rule are the headings of the table of its lab, not a list on the page.
+- Notation, one meaning per symbol where two met: ε_mach = 2⁻⁵² is the machine epsilon everywhere (it was u in chapter 1
+  and ε in chapter 5); x* is a reference solution, x̂ a computed one and x̃ the solution of a perturbed system, on the
+  pages and in the labs of chapter 1; E is Young's modulus only (the largest error of chapter 6 is e_max). R stays both
+  the force residual of chapter 2 and the amplification factor of chapter 6, the usual symbol of each field.
+- The links between chapters on the pages have neutral titles ("Link with chapter 5"), and no page refers to another
+  by its position or supposes that it was read first.
+- Portuguese: "Visão geral", "aplicativo", "nós igualmente espaçados", "cota" for a bound and "precisão dupla" are used
+  throughout; the button back to the cover reads "Início".
 - The main command of the laboratories of chapters 1 and 2 stands out: a large button filled with the accent (Factor,
   Solve Ux = y, Animate), the toggles of the top row as chips (View the system's data, View the quality of the
   solution, Compare methods, Why does it work?) instead of small grey words; a lab's secondary commands wrap under its
@@ -304,6 +335,11 @@ All notable changes to this project are documented here. The format follows
 - Every chapter is now redesigned: the window tests of the older page kind show chapter 6 that way through a fixture.
 
 ### Removed
+- The citations of sections of the reference book inside the prose (they are on the About sheet), the name of the
+  structural dynamics book and the numbers of its equations on the FEA page and in the code notes of chapter 6 (the
+  attribution returns when this app is joined to the finite element one), the expandable on the barycentric form
+  (chapter 4, now one sentence), the summary and the repeated cautions of the FEA page of chapter 4, and the long list
+  on the spectrum of chapter 6 (now two short sections: how the step is chosen, explicit or implicit).
 - The older page kind, which no chapter reached any more: the topic page (the method with its numbered equations, an
   example and Run, its figure, the book's table, the result with its agreeing digits and the comparison with the
   library), the theory panel and the note panel, the Overview card and the still pictures, the Compare tabs and the
@@ -340,6 +376,14 @@ All notable changes to this project are documented here. The format follows
   interactive views, which no chapter has any more.
 
 ### Fixed
+- Chapter 2, FEA page: "an approximate tangent converges at best linearly" was too strong; it holds for a fixed matrix,
+  and a matrix updated by a quasi-Newton formula can be faster than linear.
+- Chapter 4: the Chebyshev-Lobatto nodes are written xᵢ = −cos(iπ/(n − 1)), the order in which the text lists them.
+- Chapter 5: the note of the laboratory said "Same points, three different results", but Gauss-Legendre uses other
+  points: "The same number of points". The FEA page says to which degree n Gauss points per direction are exact.
+- Chapter 6: "A higher order is not a wider stability" was imprecise: RK4 is stable up to λh ≈ 2.79 and Euler up to 2,
+  which per evaluation of F is 0.70 against 2. In Portuguese, ω_máx lost its subscript after the first letter.
+- Chapter 6: the note of the Overview's laboratory was squeezed into one word per line beside four metrics.
 - On a scaled screen (125%) a laboratory's figure could show a white row of pixels at its edge; a command that leaves
   the row under a figure no longer stretches the others; in a narrow window the Overview's cards go one per row
   instead of being clipped at the right edge (all redesigned chapters).

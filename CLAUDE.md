@@ -2,8 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Status (2026-10-10): six chapters built, bilingual (English / Português); all six redesigned (chapters 1 to 5 on `main`,
-chapter 6 merged into `main`). The older page kind (topic page with Run, numbered equations, theory panel, Overview
+Status (2026-10-11): six chapters built, bilingual (English / Português); all six redesigned and merged into `main`;
+the final content audit (2026-10-11, branch `content-audit`) brought every chapter to directive §14 (see "The content
+audit of 2026-10-11" below). The older page kind (topic page with Run, numbered equations, theory panel, Overview
 card, pictures, Compare tabs, `ExplorerView`) was removed; the window opens on a cover, the map of the six
 chapters ("Architecture", "The cover"). The user rewrote the design: a
 **master directive** now governs the project, and each chapter is redesigned in its own Claude Code chat, guided by a
@@ -54,6 +55,38 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 - Legends as large as the controls (`explorers.lab.LEGEND_SIZE`), and the original function, the reference, clearly
   visible (light, wide, under the method's colour), not faint.
 
+### The content audit of 2026-10-11 (the user's answers to its questionnaire; they refine everything above)
+- Little visible text around a lab. ONE sentence above it (`Overview.lead`: the problem of the chapter; there is no
+  lab question any more). The lab's note is NOT on the page: it is the tooltip of the lamp in the results strip (a
+  click or Enter shows it too). The caption (what the measures are) opens with "Measures" and is closed at first. The
+  cards of the Overview are the page's number, icon and name only (made from the pages: no card texts). Do not add a
+  visible sentence that a tooltip or an on-demand panel can carry; what the visitor must see to act (a hint to drag, a
+  state of the method) is drawn on the figure, not left to the note.
+- A fundamentals page opens with a `Prose("lab", ...)`: "In the laboratory, [what was done], [what was seen, with the
+  numbers of the lab's opening state]. [The question of the page]", 2 or 3 sentences, about 60 words; a test checks
+  that every fundamentals page has it. A lab on a page that uses another example says so (`Prose("context", ...)`).
+- Contextual access in every main lab: `explorers.lab.page_link()` among its actions, `Lab.link` (the page for the
+  present state) and `Lab.naming` (its words, the concept's name: "Understand Euler", "How does Cholesky work?").
+- "In the journey": `Overview.journey`, one line at the foot of the Overview (where the chapter comes from, where it
+  leads). The asides to other chapters are titled "Link with chapter n"; no page refers to another by position
+  ("page 3") or supposes it was read. No closing synthesis at the end of chapter 6 (the user declined it).
+- References: one list on the cover's About sheet, not per chapter. For now it is the reference book alone (the
+  user's answer of 2026-10-11) and the results the pages take from it (`cover.book_cited`); other books or courses
+  enter only when the user names them. No citation
+  of a book's section inside the prose. The structural dynamics book (Alves Filho) is NOT named in the app for now:
+  this app points to the numerical analysis book; the attribution returns when it is joined to the finite element app
+  (the docstrings of `ode.central_difference` and `ode.trapezoidal` still cite it).
+- Symbols (one meaning per symbol where two met): `ε_mach` = 2⁻⁵² the machine epsilon (`sys.float_info.epsilon`), in
+  every chapter; `x*` a reference solution, `x̂` a computed one, `x̃` the solution of a perturbed system; `E` Young's
+  modulus only (chapter 3's integrated squared error is `‖f − g‖²`, chapter 6's largest error `e_max`); `r` the root
+  of chapter 2 (the user's choice: the app on Quarteroni adapts to this notation, not the other way round). Kept on
+  purpose, the usual symbol of each field in different chapters: `R` (force residual in chapter 2, amplification
+  factor in chapter 6), σ, κ, h, q, k, P, L.
+- Portuguese: "Visão geral" (capital V), "aplicativo" (not "app"), "nós igualmente espaçados" (not "uniformes"),
+  "cota" for a bound ("limite" for a limit of stability or of iterations), "precisão dupla" (not "double"); the
+  button back to the cover is "Início".
+- Decisions in full: `docs/audits/2026-10-11_content_audit_final.md` (private).
+
 ### The museum identity (directive §14, 2026-10-10: read it there, this is only how to apply it)
 - The app is a virtual, interactive museum of the main concepts and methods of numerical analysis; a chapter is an
   installation: the visitor handles an experiment, watches the mathematics behave and chooses how deep to go. No
@@ -71,9 +104,10 @@ Each chapter is redesigned in a separate chat, which receives the chapter's desi
 - Before adding: a subtopic, "which behaviour of the main lab does it explain?"; a control, "which mathematical
   discovery does it allow?"; more theory, "does it help to read the experiment, or does it belong to a reference?".
   These guide the work and never appear in the interface.
-- Not implemented yet as of 2026-10-10: the references section (no block type for it; its words must be decided against
-  the limit of `tests/test_labs.py`), the contextual links (only chapter 2's lab and LU in chapter 1's have one) and
-  the openings of most pages. State of each chapter: `CLAUDE.local.md`.
+- Implemented by the content audit of 2026-10-11: the openings of the 16 pages, the contextual links of the six
+  labs, the labs of chapter 4's pages on the main lab's example, pivoting seen in chapter 1's lab ("Swap the
+  equations"). The references are one list on the About sheet, for now the reference book alone. Still only on pages:
+  Heun and the implicit Euler method (declared there as extra examples).
 
 ## Chapters (app order; internal keys and folders keep the book's numbers)
 | App | Chapter | Folder / core / explorer | Fundamentals in the directive (§8) | Current topics (before the redesign) |
@@ -128,6 +162,12 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - Interactive views: every topic has an `explorers.Exploration` (controls, state, draw, hit, readouts, the law in `note`, the piece under the mouse in `chosen`, optional drag), one module per chapter, no Qt, values from the readable cores; `explorers.EXPLORATIONS` maps a topic id to it; the generic `gui/explorer_views.ExplorerView` shows it. This is the natural base of the directive's lab (§5): a chapter's lab is an Exploration (or a set of modes of one) driven by the cores.
 - `gui/` only presents: `style`, `widgets` (TopicList, DetailsPanel with the code of a page, PythonHighlighter, formula and prose labels), `code_notes` (`TOPIC_CODE`: each page's cores and their described parts, anchored to text of a line; the Dark+ tokens), `chapter_pages`, `page_views`, `lab_views`, `main_window`. Nothing outside `gui/` imports Qt. Separate numerical core, interface state and rendering (directive §12).
 - Shared pieces of the redesign, built by chapter 4 (Interpolation) for every chapter:
+  - Since the content audit of 2026-10-11: `Overview(lead, lab, lab_title, journey, fea, title)` (no lab question, no
+    `Card`: `OverviewView` makes the cards from `design.fundamentals`, with `Page.icon` and the page's title);
+    `LabView.note` is a hidden label whose text is the tooltip of `note_button` (the lamp), `info_button` ("Measures")
+    opens `caption`; `Action.opens` draws a command as a link (`LabLink`), `explorers.lab.page_link()` / `LINK` is the
+    contextual link; `Lab.tip` replaces the figure's tooltip (chapter 6: "click a curve"); `gui/prose.py` accepts an
+    accented subscript (ω_máx).
   - Pages as data, `gui/chapter_pages.py`: `ChapterDesign(chapter, Overview, pages)`; a `Page` is a header and `Section`s
     (step observe / experiment / explain on a fundamentals page, none on the FEA page) of blocks `Prose`, `Bullets`,
     `Formula`, `Lab`, `Code`, `Chain`, `Expandable`, `Aside(kind fea | caution | bridge)`. Every text has a stable key
@@ -263,7 +303,7 @@ Always `python -m ...` (the Microsoft Store Python's Scripts folder is not on PA
 - Adding a method: the core in its chapter module, a record in `records/`, `cases.METHOD_PROBLEMS/METHOD_PARAMETERS/METHOD_REQUIRES` (+ `PROBLEM_KEYS` and `build_problem` for a new problem kind), `analysis.METHODS`, `library.CHECKS`, and a topic (or variant) in the chapter's `chapter.toml`; the page that shows the idea has its entry in `code_notes.TOPIC_CODE`.
 - Look (directive §4, §11): dark charcoal theme, cyan the main accent, discreet extra colours to tell methods apart, thin borders, generous spacing, compact sidebar, plots with a large useful area, no decoration competing with the content; keyboard navigation and contrast. Colours live in `palette.py`, shared by `gui/style.py` and the explorers; one meaning per colour, consistent across a chapter's plots. (The previous 3Blue1Brown/manim palette is the current implementation; the first chapter chat that rebuilds the theme replaces it for all.) Computer Modern for formulas; code panel in VS Code's Dark+ colours.
 - Two languages for what the reader reads, English and Português (Brasil) (a box at the right end of the chapter bar; remembered in QSettings); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file but the name of the language (`tests/test_i18n.py`). Portuguese follows Humes' vocabulary (condensação pivotal, termos independentes, mal condicionado); the decimal point stays a point in both. No interface text in a widget: `i18n.get_text("key", default, **params)`, catalogs in `numerical_fundamentals/i18n/locales/<language>/*.json`. Long English prose stays in the data modules as the default of a key; `gui/localize.py` overlays the translation (`collect_keys(chapter)` lists what a chapter needs). Every new or changed text of a chapter comes with its Portuguese: use the project skill `translate-topic`.
-- Notation follows the international literature and Quarteroni (x̄ root, x̃ approximation, δ precision, k contraction constant, (f, g) inner product), consistent between formulas, plots and code (directive §6).
+- Notation follows the international literature, consistent between formulas, plots and code (directive §6); the symbols fixed by the content audit of 2026-10-11 are listed in "The content audit of 2026-10-11" (r root, x* / x̂ / x̃, ε_mach, E, ‖f − g‖², e_max). The later apps of the series adapt to this notation.
 - Conventions (as CAE): snake_case modules and functions, PascalCase classes, the file header banner, type hints with `np.ndarray`, files opened with an explicit `encoding` (TOML in binary mode), `CHANGELOG.md` in Keep a Changelog format, version only in `numerical_fundamentals/__init__.py`.
 - Questions to the user only when indispensable information is missing; routine reversible decisions are taken and reported (directive §13). Report at the end: what was implemented, how it was validated, which concrete limitations remain.
 

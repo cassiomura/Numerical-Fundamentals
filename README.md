@@ -26,7 +26,7 @@ Less is more: each topic is kept because the idea it shows is at work inside a f
 
 The window follows the chapters; each one has the same three kinds of page, listed in the left column:
 
-- **Overview**: one laboratory that shows the chapter's method at work, with few controls (sliders, a click on the figure, the arrow keys), a compact strip of computed results and one sentence that reads them, then the cards of the fundamentals.
+- **Overview**: one laboratory that shows the chapter's method at work, with few controls (sliders, a click on the figure, the arrow keys), a compact strip of computed results (a lamp gives the sentence that reads them, "Measures" says what each one is), a link to the page that explains what is on screen, then the cards of the fundamentals.
 - **Fundamentals**: two or three pages (observe, experiment, explain) with their own small laboratories, the formulation, the hypotheses, the error, cost or stability, and the limits of each method. Each page has a **Python code** button: the cores that run, coloured as in VS Code, with their parts described.
 - **FEA application**: where the chapter's idea takes part in a finite element analysis, as a chain from the field to the interpreted result, with a small experiment (a bar, a truss, a Q4 element, an oscillator).
 
