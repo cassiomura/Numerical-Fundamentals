@@ -15,11 +15,11 @@ SystemsLab: one 2 x 2 system on one picture, each equation a line and the soluti
   equivalent system whose solution is computed again; then y, then x), PA = LU (factor, Ly = Pb, Ux = y, then new
   right-hand sides with the same factors) and Cholesky (the symmetric pair, L entry by entry, L^T its mirror, the two
   triangular solves, the factor reused).
-- Assess: the controlled experiment of the family A(eps) = [[1, 1 - eps], [1 - eps, 1]] with the known reference
+- Conditioning: the controlled experiment of the family A(eps) = [[1, 1 - eps], [1 - eps, 1]] with the known reference
   x* = (1, 1), b = A x*: the right-hand side is perturbed by delta ||b|| along (1, -1)/sqrt(2), the perturbed system is
   solved numerically, and the changes of the data and of the solution are measured with the condition number
   kappa_2(A), computed from the singular values. The closed forms (kappa_2 = (2 - eps)/eps, x~ = x* + delta kappa_2
-  (1, -1)) only check the solver (tests, and the error shown on demand); they never replace it.
+  (1, -1)) only check the solver (tests); they never replace it.
 
 Factors keeps a factorization while its matrix stays the same and counts what was really computed: a new right-hand
 side reuses the factors, another matrix discards them. Sheet lays a panel out in pixels: equations, small matrices,
@@ -408,7 +408,7 @@ FRAMES = 12                                 # the frames of E2 <- E2 - alpha E1
 ENTRIES = ((0, 0), (1, 0), (1, 1))          # the order in which Cholesky computes L (2 x 2): one frame each
 MOVE_MS, READ_MS = 60, 850
 STACK_WIDTH = 720                           # pixels: narrower, the panel goes under the plot
-PANEL_HEIGHT = 300
+PANEL_HEIGHT = 360
 GRAB = 10                                   # pixels around a line
 LINE_COLORS = (SLATE, GOLD)
 
@@ -432,8 +432,6 @@ class Understand:
     b: np.ndarray
     x: np.ndarray                           # by Gaussian elimination
     window: Window
-    data: bool
-    quality: tuple | None                   # (eta, kind) when asked for
     stage: str = "understand"
     method: str = ""
 
@@ -499,13 +497,12 @@ class Assess:
     zoom: float                             # the window is this many times closer than the standard one
     window: Window
     fit: bool
-    quality: tuple | None                   # (eta, kind) of x~ when asked for
     error: float                            # ||x~ - closed form|| / ||closed form||
     stage: str = "assess"
     method: str = ""
 
 class SystemsLab(Lab):
-    """Two equations, two lines: understand the system, explore the methods, assess the solution."""
+    """Two equations, two lines: understand the system, explore the methods, explore conditioning."""
 
     def __init__(self):
         def moves_b(settings: dict) -> bool:
@@ -522,20 +519,18 @@ class SystemsLab(Lab):
                     visible=lambda settings: settings["stage"] == "methods"),
             Control("b1", "b₁", B_VALUES, B_VALUES.index(B_START), lambda v: f"{v:.2f}", visible=moves_b, tip=get_text("lab.lin.b_tip")),
             Control("b2", "b₂", B_VALUES, B_VALUES.index(B_START), lambda v: f"{v:.2f}", visible=moves_b, tip=get_text("lab.lin.b_tip")),
-            Control("eps", "ε", EPSILONS, EPSILONS.index(EPS), lambda v: f"{v:g}", visible=assess, tip=get_text("lab.lin.eps_tip")),
-            Control("delta", "δ", DELTAS, DELTAS.index(1e-3), percent, visible=assess, tip=get_text("lab.lin.delta_tip")))
+            Control("eps", get_text("lab.lin.eps"), EPSILONS, EPSILONS.index(EPS), lambda v: f"{v:g}", visible=assess, tip=get_text("lab.lin.eps_tip")),
+            Control("delta", get_text("lab.lin.delta"), DELTAS, DELTAS.index(1e-3), percent, visible=assess, tip=get_text("lab.lin.delta_tip")))
         self.actions = (
             Action("next", get_text("lab.lin.next"), get_text("lab.lin.next_tip"), motion="step", primary=True),
             Action("less", get_text("lab.lin.less"), get_text("lab.lin.less_tip")),
             Action("more", get_text("lab.lin.more"), get_text("lab.lin.more_tip")),
             Action("restore", get_text("lab.lin.restore"), get_text("lab.lin.restore_tip")),
-            Action("data", get_text("lab.lin.data"), get_text("lab.lin.data_tip"), toggle=True, top=True),
-            Action("quality", get_text("lab.lin.quality"), get_text("lab.lin.quality_tip"), toggle=True, top=True),
             Action("fit", get_text("lab.lin.fit"), get_text("lab.lin.fit_tip"), toggle=True, top=True),
             Action("swap", get_text("lab.lin.swap"), get_text("lab.lin.swap_tip"), toggle=True, top=True),
             page_link())
-        self.data = {"elim": 0, "lu": 0, "chol": 0, "phase": 0, "data": False, "quality": False, "fit": False, "swap": False}
-        self.height = 290
+        self.data = {"elim": 0, "lu": 0, "chol": 0, "phase": 0, "fit": False, "swap": False}
+        self.height = 380
         self.commands_below = True
         self.restore = False
         self.frame_ms = MOVE_MS
@@ -556,7 +551,7 @@ class SystemsLab(Lab):
         A, b = family(EPS), np.array([settings["b1"], settings["b2"]], dtype=float)
         if stage == "understand":
             x = linear_systems.gaussian_elimination(A, b)
-            return Understand(A, b, x, standard_window(), bool(settings["data"]), quality(A, x, b) if settings["quality"] else None)
+            return Understand(A, b, x, standard_window())
         if settings["method"] == "elimination":
             return self.elimination(A, b, settings["elim"], settings["phase"])
         swapped = settings["method"] == "lu" and settings["swap"]
@@ -606,7 +601,7 @@ class SystemsLab(Lab):
         zoom = fitted_zoom(distance) if settings["fit"] else 1.0
         return Assess(eps, delta, A, b, db, x, x_tilde, kappa, linear_systems.norm(db) / linear_systems.norm(b),
                       linear_systems.norm(x_tilde - reference) / linear_systems.norm(reference), zoom, standard_window(zoom),
-                      bool(settings["fit"]), quality(A, x_tilde, b + db) if settings["quality"] else None,
+                      bool(settings["fit"]),
                       linear_systems.norm(x_tilde - closed) / linear_systems.norm(closed))
 
     # ------------------------------------------------------------------ commands, frames and keys
@@ -630,10 +625,10 @@ class SystemsLab(Lab):
             return settings | {"eps": PRESETS[key]}
         if key == "restore":
             if s.stage == "assess":
-                return settings | {"eps": EPS, "delta": 1e-3, "fit": False, "quality": False}
+                return settings | {"eps": EPS, "delta": 1e-3, "fit": False}
             start = {"b1": B_START, "b2": B_START, "phase": 0}
             if s.stage == "understand":
-                return settings | start | {"data": False, "quality": False}
+                return settings | start
             if s.method != "elimination":
                 (self.lu if s.method == "lu" else self.cholesky).forget()
             return settings | start | {STEP_KEY[s.method]: 0} | ({"swap": False} if s.method == "lu" else {})
@@ -648,14 +643,8 @@ class SystemsLab(Lab):
             return stage == "methods" and settings[STEP_KEY[settings["method"]]] < LAST_STEP
         if key in PRESETS or key == "fit":
             return stage == "assess"
-        if key == "data":
-            return stage == "understand"
-        if key == "quality":
-            return stage != "methods"
         if key == "swap":
             return stage == "methods" and settings["method"] == "lu"
-        if key == LINK:                                             # the first stage is the problem itself: no page
-            return stage != "understand"
         return True
 
     @staticmethod
@@ -836,14 +825,12 @@ class SystemsLab(Lab):
         sheet.text(8, y + 12, get_text("lab.lin.panel.solution"), GREY, 10)
         sheet.text(8, y + 38, f"x = {num(s.x[0])},   y = {num(s.x[1])}", BLUE, 14.5, "bold")
         y += 60
-        if s.data:
-            y = sheet.row(8, y, [Grid("A", table(s.A), "A ="), Grid("b", column(s.b), "b =")], 11.5) + 12
-        if s.quality is not None:
-            sheet.text(8, y + 10, get_text("lab.lin.panel.eta", value=quality_text(*s.quality)), TEAL, 10.5)
+        sheet.row(8, y, [Grid("A", table(s.A), "A ="), Grid("b", column(s.b), "b =")], 11.5)
 
     def elimination_panel(self, sheet: Sheet, s: Elimination) -> None:
         moving = s.phase > 0 or s.step >= 1
-        y = self.equations(sheet, s.rows, ("E₁", "E₂" if not moving else "E₂′"))
+        y = sheet.row(8, 18, [Grid("A", table(s.A), "A ="), Grid("b", column(s.b), "b =")], 11.5) + 14
+        y = self.equations(sheet, s.rows, ("E₁", "E₂" if not moving else "E₂′"), y=y)
         operation = f"E₂ ← E₂ − {num(s.multiplier)}·E₁"
         if not moving:
             sheet.text(8, y + 12, get_text("lab.lin.panel.multiplier", m=num(s.multiplier)), GREY, 10.5)
@@ -936,19 +923,24 @@ class SystemsLab(Lab):
             sheet.text(8, y + 4, get_text("lab.lin.panel.reused" if s.solved > 1 else "lab.lin.panel.available"), TEAL, 10)
 
     def assess_panel(self, sheet: Sheet, s: Assess) -> None:
-        y = sheet.paragraph(8, 14, get_text("lab.lin.panel.reference", x=pair(REFERENCE)), BLUE, 10.5) + 2
+        y = 18.0
+        for metric, color in zip(self.metrics(s), (WHITE, RED, BLUE), strict=True):
+            sheet.text(8, y, metric.title, GREY, 9.5)
+            sheet.text(sheet.width - 8, y, metric.value, color, 14, "bold", ha="right")
+            y += 30
+        y = sheet.paragraph(8, y + 8, get_text("lab.lin.panel.reference", x=pair(REFERENCE)), BLUE, 10) + 4
         y = sheet.row(8, y, [Grid("A", table(s.A), "A =", digits=6), Grid("b", column(s.b), "b =", digits=6)], 11.5) + 10
         y = sheet.row(8, y, [Grid("bt", column(s.b + s.db), "b + Δb =", RED, digits=6),
-                             Grid("xt", column(s.x_tilde), "x̃ =", RED, digits=5)], 11.5) + 12
-        if s.quality is not None:
-            y = sheet.paragraph(8, y + 4, get_text("lab.lin.panel.eta", value=quality_text(*s.quality)), TEAL, 10.5)
-            sheet.paragraph(8, y + 2, get_text("lab.lin.panel.error", value="0" if s.error == 0 else drawn(s.error, 2)), TEAL, 10.5)
-        else:
-            sheet.paragraph(8, y + 6, get_text("lab.lin.panel.direction"))
+                             Grid("xt", column(s.x_tilde), "x̃ =", RED, digits=5)], 11.5) + 14
+        sheet.paragraph(8, y, get_text("lab.lin.panel.direction"), size=9.5)
 
     # ------------------------------------------------------------------ reading
     def lead(self, s) -> str:
         return get_text(f"lab.lin.lead.{s.method or s.stage}")
+
+    def metrics_in_figure(self, s) -> bool:
+        """The conditioning panel already carries the three sensitivity measures."""
+        return s.stage == "assess"
 
     def metrics(self, s) -> list[Metric]:
         if s.stage == "understand":                                 # the solution is on the plot and in the panel
@@ -979,8 +971,6 @@ class SystemsLab(Lab):
         if s.stage == "understand":
             return get_text("lab.lin.note.understand")
         if s.stage == "assess":
-            if s.quality is not None:
-                return get_text("lab.lin.note.quality")
             if s.delta == 0:
                 return get_text("lab.lin.note.no_change")
             key = "lab.lin.note.sensitive" if s.solution_change >= 10 * s.data_change else "lab.lin.note.mild"

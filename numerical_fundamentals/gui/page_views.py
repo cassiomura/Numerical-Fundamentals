@@ -6,15 +6,10 @@
 """
 The pages of a chapter (gui/chapter_pages.py) on screen, the same views for every chapter:
 
-- OverviewView: header (overline, title, one sentence) -> the laboratory card, wide (its title, the LabView) ->
-  "Explore the fundamentals": one card per fundamentals page, with the page's number, icon and name (side by side, or
-  one per row when the window is too narrow for them), and a link to the FEA application page -> one quiet line that
-  places the chapter in the journey of the six.
-- DocumentView: a fundamentals page or the FEA application page: header (overline, title, question), its sections in
-  the order observe -> experiment -> explain (a fundamentals page), each made of prose, formulas, labs, expandable
-  details, asides, a process chain and the readable code (opened in the code panel); links to the previous and next
-  pages at the end.
-
+- OverviewView: header, a session-only FEA toggle, and a dominant laboratory. Its contextual
+  command requests a small unit of real Python in the side panel; there are no theory cards
+  or journey footer.
+- DocumentView: the preserved FEA application page, with prose, formulas and experiments.
 Both keep their labs in `labs` (key -> LabView), so the window can take a snapshot of each before leaving the page and
 give it back when the reader returns (state preservation). Texts come through localize.page_text by key.
 """
@@ -180,7 +175,7 @@ class FundamentalCard(QFrame):
             super().keyPressEvent(event)
 
 class OverviewView(PageScroll):
-    """Header -> the dominant laboratory -> the fundamentals cards and the FEA link -> the journey line."""
+    """Header, optional FEA access and the dominant experiment; code opens alongside it."""
     page_requested = Signal(str)
 
     def __init__(self, design: cp.ChapterDesign, snapshots: dict[str, dict], parent: QWidget | None = None):
@@ -192,7 +187,13 @@ class OverviewView(PageScroll):
         layout = self.layout_
         layout.addWidget(overline_label(get_text("page.chapter_overline", label=chapter.label)))
         title = page_text(f"{base}.title", overview.title) if overview.title else get_text(f"chapter.{n}.title", chapter.title)
-        layout.addWidget(QLabel(title, objectName="PageTitle"))
+        title_row = QHBoxLayout()
+        title_row.addWidget(QLabel(title, objectName="PageTitle"), 1)
+        self.fea_toggle = QPushButton(get_text("app.show_fea"), objectName="FeaToggle", checkable=True)
+        self.fea_toggle.setToolTip(get_text("app.show_fea_tip"))
+        self.fea_toggle.setCursor(Qt.PointingHandCursor)
+        title_row.addWidget(self.fea_toggle, 0)
+        layout.addLayout(title_row)
         lead = prose_label(page_text(f"{base}.lead", overview.lead), "PageLead")
         lead.setMaximumWidth(980)
         layout.addWidget(lead)
@@ -201,34 +202,9 @@ class OverviewView(PageScroll):
         self.lab_card = self.add_lab(overview.lab, snapshots.get(overview.lab), title, dominant=True)
         layout.addWidget(self.lab_card, 1)
         layout.addSpacing(4)
-        heading = QHBoxLayout()
-        heading.addWidget(QLabel(get_text("page.explore_fundamentals"), objectName="SectionLabel"))
-        heading.addStretch(1)
-        cards = QHBoxLayout()
-        cards.setSpacing(14)
-        self.cards_layout = cards
-        self.cards: list[FundamentalCard] = []
-        for number, page in enumerate(design.fundamentals, start=1):
-            widget = FundamentalCard(page.name, number, page.icon, page_text(f"page.{n}.{page.name}.title", page.title))
-            widget.clicked.connect(self.page_requested.emit)
-            cards.addWidget(widget, 1)
-            self.cards.append(widget)
-        link = QPushButton(get_text("page.fea_link"), objectName="FeaLink")
-        link.setIcon(style.icon("fea", style.THEME.accent))
-        link.setCursor(Qt.PointingHandCursor)
-        link.setToolTip(page_text(f"{base}.fea", overview.fea))
-        link.clicked.connect(lambda: self.page_requested.emit(cp.FEA))
-        self.fea_link = link
-        heading.addWidget(link)
-        layout.addLayout(heading)
+        self.cards = []
         self.fit_timer = QTimer(self, singleShot=True, interval=0)
         self.fit_timer.timeout.connect(self.fit_first_screen)
-        layout.addLayout(cards)
-        journey = QHBoxLayout()                                     # the chapter in the journey of the six, one quiet line
-        journey.setSpacing(10)
-        journey.addWidget(overline_label(get_text("page.journey"), "JourneyLabel"), 0, Qt.AlignTop)
-        journey.addWidget(prose_label(page_text(f"{base}.journey", overview.journey), "JourneyLine"), 1)
-        layout.addLayout(journey)
         self.labs[overview.lab].installEventFilter(self)            # a lab whose content grows (a mode) fits again
 
     def resizeEvent(self, event) -> None:
@@ -241,14 +217,9 @@ class OverviewView(PageScroll):
         return super().eventFilter(watched, event)
 
     def fit_first_screen(self) -> None:
-        """The laboratory takes the height the first screen leaves after the header and the cards, never less than it
+        """The laboratory takes the height the first screen leaves after the header, never less than it
         needs: on a usual desktop window the whole Overview is in sight without scrolling."""
         margins = self.body.layout().contentsMargins()
-        room = self.viewport().width() - margins.left() - margins.right()
-        needed = sum(card.minimumSizeHint().width() for card in self.cards) + self.cards_layout.spacing() * (len(self.cards) - 1)
-        direction = QBoxLayout.LeftToRight if needed <= room else QBoxLayout.TopToBottom     # a narrow window: one card per row
-        if self.cards_layout.direction() != direction:
-            self.cards_layout.setDirection(direction)
         others = self.column.height() - self.lab_card.height()
         target = self.viewport().height() - margins.top() - margins.bottom() - others
         plot = next(iter(self.labs.values())).plot

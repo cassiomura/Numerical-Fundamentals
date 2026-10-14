@@ -58,8 +58,8 @@
   "lab.ls.note.coefficients.canonical": "In the canonical basis c₀ lifts the line at x = 0 and c₁ turns it about that end: the best value of one depends on the other.",
   "lab.ls.note.coefficients.orthogonal": "In the orthogonal basis each best coefficient can be computed separately: c₀ lifts the line at its middle, c₁ turns it about the middle.",
   "lab.ls.note.extend": "We added a basis function. The space now also contains the parabola itself. Changing the basis kept the space; adding an independent function enlarges it.",
-  "lab.ls.caption.points": "rᵢ = yᵢ − g(xᵢ) is a vertical residual, measured along y: not the perpendicular distance to the line. S(a, b) = Σ rᵢ² over the five points.",
-  "lab.ls.caption.function": "‖f − g‖² = ∫₀¹ [x² − a − bx]² dx. The shaded band only shows the difference between the curves: its area is not ‖f − g‖².",
+  "lab.ls.caption.points": "Square areas are proportional to rᵢ²; their horizontal widths represent residuals, not intervals in x. A yellow edge marker indicates a square clipped horizontally. S is the sum of the five squared vertical residuals; each square extends from the line towards its datum.",
+  "lab.ls.caption.function": "The shading shows the difference between the curves; its area is not ‖f − g‖². The measure integrates the squared difference over [0, 1], with Gauss-Legendre exact for these polynomials.",
   "lab.ls.caption.change": "φ₀(x) = 1 and φ₁(x) = (1 + t)x − t, 0 ≤ t ≤ 1: every position spans the same space of lines. ⟨u, v⟩ = ∫₀¹ u v dx, with no weight. The ring is where φ₁ = 0: the height of the line there is c₀, and c₁ is its rise from there to x = 1.",
   "lab.ls.caption.coefficients": "g = c₀φ₀ + c₁φ₁ in the basis chosen. Drag the ring (c₀) and the dot (c₁), or use the sliders. Switching the basis keeps the line.",
   "lab.ls.caption.extend": "φ₂(x) = 6x² − 6x + 1 is orthogonal to 1 and to 2x − 1. The slider takes its coefficient from 0 to its best value, 1/6; the other two stay at 1/3 and 1/2.",
@@ -153,5 +153,9 @@
   "lab.ls.why.points": "Understand the fit of points  →",
   "lab.ls.why.function": "Understand the projection  →",
   "lab.ls.why.basis": "Why does an orthogonal basis simplify?  →",
-  "lab.ls.legend.source": "x², where the points come from"
+  "lab.ls.legend.source": "x², where the points come from",
+  "lab.ls.caption.best_basis": "Every space is projected automatically with the same integral inner product over [0, 1]. Monomials use the normal equations; the orthogonal basis uses independent coefficients. The movable line in the other modes is kept. Left/Right chooses 1, 2 or 3 functions; Up/Down chooses the basis.",
+  "lab.ls.kind.monomial": "Monomials",
+  "lab.ls.kind.orthogonal": "Orthogonal",
+  "lab.ls.metric.least_space": "the minimum in this space"
 }

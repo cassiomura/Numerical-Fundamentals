@@ -147,5 +147,11 @@
   "lab.scale.fitted": "Scale fitted to the curve",
   "lab.interp.why.polynomial": "Understand the interpolating polynomial  →",
   "lab.interp.why.interpolation_error": "Why do the nodes and the pieces matter?  →",
-  "lab.interp.why.hermite": "Understand Hermite  →"
+  "lab.interp.why.hermite": "Understand Hermite  →",
+  "lab.interp.distribution.custom": "Custom nodes",
+  "lab.interp.nodes_kind.custom": "custom nodes",
+  "lab.interp.note.custom": "Moving an interior node changes where the function is sampled. The endpoints stay fixed; neighbouring nodes cannot meet or cross.",
+  "lab.interp.drag_tip": "Drag an interior node horizontally along the function. Up/Down selects a node; Left/Right moves it. Endpoints stay fixed. Changing the count or distribution resets the nodes.",
+  "lab.interp.drag_hint": "Drag interior nodes · ↑ ↓ select · ← → move",
+  "lab.interp.drag_hint_narrow": "Drag interior nodes\n↑ ↓ select · ← → move"
 }

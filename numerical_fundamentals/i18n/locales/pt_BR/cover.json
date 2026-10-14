@@ -27,5 +27,5 @@
   "cover.book_edition": "McGraw-Hill do Brasil, 1984",
   "cover.book_note": "O livro de referência desta aplicação: seus exemplos resolvidos validam os métodos numéricos implementados aqui, e o texto em português segue seu vocabulário.",
   "cover.version": "Versão {version}",
-  "cover.book_cited": "Resultados que as páginas tiram dele, na numeração do próprio livro: 2.3 (Teorema 3.1 e Corolário 3.1), a convergência da iteração de ponto fixo em um intervalo; 2.5, o método de Newton para sistemas; 5.1 (Proposição 1.1), a unicidade do polinômio interpolador; 6.1, os termos de erro das regras dos trapézios e de Simpson."
+  "cover.book_cited": "Os painéis de código indicam o capítulo, o tópico e a página deste livro relacionados a cada cálculo."
 }

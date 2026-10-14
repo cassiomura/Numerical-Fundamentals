@@ -147,5 +147,11 @@
   "lab.scale.fitted": "Escala ajustada à curva",
   "lab.interp.why.polynomial": "Entender o polinômio interpolador  →",
   "lab.interp.why.interpolation_error": "Por que os nós e os trechos importam?  →",
-  "lab.interp.why.hermite": "Entender Hermite  →"
+  "lab.interp.why.hermite": "Entender Hermite  →",
+  "lab.interp.distribution.custom": "Nós personalizados",
+  "lab.interp.nodes_kind.custom": "nós personalizados",
+  "lab.interp.note.custom": "Mover um nó interior muda onde a função é amostrada. As extremidades ficam fixas; nós vizinhos não podem coincidir nem se cruzar.",
+  "lab.interp.drag_tip": "Arraste um nó interior horizontalmente ao longo da função. Cima/Baixo seleciona um nó; Esquerda/Direita o move. As extremidades ficam fixas. Mudar a quantidade ou a distribuição restaura os nós.",
+  "lab.interp.drag_hint": "Arraste nós interiores · ↑ ↓ seleciona · ← → move",
+  "lab.interp.drag_hint_narrow": "Arraste nós interiores\n↑ ↓ seleciona · ← → move"
 }

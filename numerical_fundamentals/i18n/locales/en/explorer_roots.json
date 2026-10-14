@@ -138,5 +138,10 @@
   "lab.roots.scrub_tip": "Slide to build the construction stage by stage (← → on the figure move one stage)",
   "lab.roots.replay": "Replay",
   "lab.roots.why.newton": "Understand Newton  →",
-  "lab.roots.why.fixed": "Understand the fixed point  →"
+  "lab.roots.why.fixed": "Understand the fixed point  →",
+  "lab.roots.inspect": "Code for",
+  "lab.roots.inspect_tip": "Choose which method the contextual code explains; both complete runs remain visible.",
+  "lab.roots.metric.error_tip": "Final absolute root error |xₖ − r|, against r from Cardano's formula. The iteration stops by its residual test, not by this error.",
+  "lab.roots.metric.ending": "{n} iterations · {stop}",
+  "lab.roots.metric.final_error": "{method}: |xₖ − r|"
 }

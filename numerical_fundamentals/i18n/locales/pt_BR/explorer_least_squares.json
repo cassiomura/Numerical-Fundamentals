@@ -58,8 +58,8 @@
   "lab.ls.note.coefficients.canonical": "Na base canônica, c₀ ergue a reta em x = 0 e c₁ a gira em torno dessa extremidade: o melhor valor de um depende do outro.",
   "lab.ls.note.coefficients.orthogonal": "Na base ortogonal, cada coeficiente ótimo pode ser calculado separadamente: c₀ ergue a reta pelo meio, c₁ a gira em torno do meio.",
   "lab.ls.note.extend": "Acrescentamos uma função-base. Agora o espaço também contém a própria parábola. Trocar a base preservava o espaço; acrescentar uma função independente o amplia.",
-  "lab.ls.caption.points": "rᵢ = yᵢ − g(xᵢ) é um resíduo vertical, medido ao longo de y: não é a distância perpendicular à reta. S(a, b) = Σ rᵢ² nos cinco pontos.",
-  "lab.ls.caption.function": "‖f − g‖² = ∫₀¹ [x² − a − bx]² dx. A faixa sombreada mostra apenas a diferença entre as curvas: sua área não é ‖f − g‖².",
+  "lab.ls.caption.points": "As áreas dos quadrados são proporcionais a rᵢ²; suas larguras horizontais representam resíduos, não intervalos em x. Um marcador amarelo na borda indica um quadrado recortado horizontalmente. S é a soma dos cinco resíduos verticais ao quadrado; cada quadrado vai da reta em direção ao dado.",
+  "lab.ls.caption.function": "O preenchimento mostra a diferença entre as curvas; sua área não é ‖f − g‖². A medida integra a diferença ao quadrado em [0, 1], por Gauss-Legendre, exata para estes polinômios.",
   "lab.ls.caption.change": "φ₀(x) = 1 e φ₁(x) = (1 + t)x − t, 0 ≤ t ≤ 1: todas as posições geram o mesmo espaço de retas. ⟨u, v⟩ = ∫₀¹ u v dx, sem peso. O anel marca onde φ₁ = 0: a altura da reta ali é c₀, e c₁ é a subida dali até x = 1.",
   "lab.ls.caption.coefficients": "g = c₀φ₀ + c₁φ₁ na base escolhida. Arraste o anel (c₀) e o ponto (c₁), ou use os sliders. Trocar a base preserva a reta.",
   "lab.ls.caption.extend": "φ₂(x) = 6x² − 6x + 1 é ortogonal a 1 e a 2x − 1. O slider leva seu coeficiente de 0 ao melhor valor, 1/6; os outros dois permanecem em 1/3 e 1/2.",
@@ -153,5 +153,9 @@
   "lab.ls.why.points": "Entender o ajuste de pontos  →",
   "lab.ls.why.function": "Entender a projeção  →",
   "lab.ls.why.basis": "Por que a base ortogonal simplifica?  →",
-  "lab.ls.legend.source": "x², de onde vêm os pontos"
+  "lab.ls.legend.source": "x², de onde vêm os pontos",
+  "lab.ls.caption.best_basis": "Cada espaço é projetado automaticamente com o mesmo produto interno integral em [0, 1]. Os monômios usam as equações normais; a base ortogonal usa coeficientes independentes. A reta manipulada nos outros modos é preservada. Esquerda/Direita escolhe 1, 2 ou 3 funções; Cima/Baixo escolhe a base.",
+  "lab.ls.kind.monomial": "Monômios",
+  "lab.ls.kind.orthogonal": "Ortogonal",
+  "lab.ls.metric.least_space": "o mínimo neste espaço"
 }

@@ -5,6 +5,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Chapters now open on their main laboratory with optional "View code" reading units alongside the experiment.
+  One actual function is shown first; related functions open on demand, line notes highlight its operations,
+  and a verified Humes topic points to further study. The panel follows the mode and language and moves below
+  the experiment in narrow windows. Theory subpage navigation/cards and the "In the journey" footer are removed.
+- FEA pages are preserved behind a session-only "Show FEA applications" toggle, off at launch and shared across
+  all six chapters; disabling it returns to the main laboratory without losing its state.
+- Systems keep their matrix visible, remove the data/quality toggles and prominently display conditioning measures
+  with named matrix/perturbation parameters. Roots open directly in comparison, displaying final root error,
+  iterations and the actual stop reason while retaining residual-based stopping.
+- Least squares adds symbolic residual squares in the point fit and an automatic monomial/orthogonal basis
+  experiment with one, two or three functions. Interpolation supports dragging ordered interior nodes along the
+  reference function, fixed endpoints, keyboard movement and a custom-distribution state.
+- Gauss contributions are drawn as complete signed rectangles with mapped weights as widths; all three errors
+  stay visible inside the laboratory at the same evaluation budget. The ODE Overview step inspector is removed.
+
+
 ### Added
 - `AGENTS.md`, the rules of the project as one text for every coding agent; `CLAUDE.md` only imports it. The procedure
   for the Portuguese texts (`.claude/skills/translate-topic/SKILL.md`) is published with it, rewritten for the present

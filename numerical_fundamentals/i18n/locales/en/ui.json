@@ -32,6 +32,18 @@
   "lab.note": "The note of this state",
   "lab.measures": "ⓘ  Measures",
   "lab.measures_tip": "What each measure of this laboratory is, and how the figure is read",
-  "lab.link": "Understand  →",
-  "lab.link_tip": "Opens the page that explains what the laboratory is showing; the laboratory keeps its state"
+  "lab.link": "View code",
+  "lab.link_tip": "Opens one real function alongside the experiment; related functions are optional.",
+  "app.show_fea": "Show FEA applications",
+  "app.show_fea_tip": "Reveal the optional FEA pages in all chapters for this session. Ctrl+Shift+F toggles this access.",
+  "panel.view_code": "View code",
+  "panel.functions": "Function to read",
+  "panel.functions_tip": "The first function is the current operation. Choose another to explore its calculation; the experiment stays the same.",
+  "panel.related_function": "This related function is also executed in the calculation or comparison. Its inputs and returned value are visible in the source.",
+  "app.chapter_short.3": "Systems",
+  "app.chapter_short.2": "Roots",
+  "app.chapter_short.4": "Least squares",
+  "app.chapter_short.5": "Interpolation",
+  "app.chapter_short.6": "Integration",
+  "app.chapter_short.7": "ODEs"
 }

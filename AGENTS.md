@@ -4,8 +4,8 @@ The instructions of this repository for any coding agent. `CLAUDE.md` only impor
 the others read one text: change a rule here, never in a copy. Keep it under 31 500 bytes (Codex stops reading at
 32 KiB; `tests/test_repository.py` checks it): detail belongs in the docstring of the module it describes.
 
-Status (2026-10-11): the application is finished, version 0.1.0, about to be shared as a first beta (Windows): a cover
-and six chapters, bilingual (English / Português). This file describes the result, not the way there (`CHANGELOG.md`
+Status (2026-10-13): version 0.1.0, a Windows beta under user review: a cover and six dominant laboratories,
+bilingual (English / Português), with optional real-Python reading panels and session-only access to FEA pages. This file describes the result, not the way there (`CHANGELOG.md`
 and the git history keep that).
 
 ## Private context (git-ignored: on the author's machine only)
@@ -29,7 +29,7 @@ In a clone they are absent: this file is then enough to work on the code, since 
    prevails over a guide written before it.
 3. **This file**: the codebase, its rules and gotchas. Where a rule here conflicts with 1 or 2, 1 and 2 win; fix the
    rule here in the same change. The exception is the section "Content rules decided by the user": those are the
-   user's later decisions (2026-10-08 to 2026-10-11) and prevail over a guide or over §0 to §13 of the directive.
+   user's later decisions (2026-10-08 to 2026-10-13) and prevail over a guide or over §0 to §13 of the directive.
 
 ## What this project is
 A desktop application (Python, PySide6): a virtual, interactive museum of the main concepts and methods of an
@@ -40,28 +40,28 @@ solver possible: linear systems → roots (Newton) → least squares → interpo
 floating point and splines are not in the app. Series: this app → an app on Quarteroni → CAE Fundamentals
 (github.com/cassiomura/CAE-Fundamentals).
 
-The window opens on a **cover**, the map of the six chapters. A chapter has an **Overview** with a dominant
-interactive lab, two or three **fundamentals** pages (each opens from the lab's experiment, then operation,
-formulation, hypotheses, error/cost/stability, limitations: theory lives here), and its own **"FEA application"**
-page (the chain field → numerical operation → element contribution → global system → interpreted result; no
-product-specific claim without a verifiable reference). Everything runs in IEEE double.
+The window opens on a **cover**, the map of the six chapters. Each chapter has a dominant interactive laboratory.
+"View code" opens one small unit of the actual Python beside it (below in a narrow window); optional functions
+open on demand. It is a curiosity, not a programming lesson or a theory course. Theory subpages, their cards and
+the "In the journey" footer are removed from the public navigation. A verified Humes topic in the code panel
+points to deeper study. The preserved **"FEA application"** pages become accessible only with "Show FEA applications",
+off at launch, shared across chapters for this session only. Everything runs in IEEE double.
 
 Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_, McGraw-Hill do Brasil, 1984.
 
 ## Chapters (app order; internal keys and folders keep the book's numbers)
-| App | Key | Subject | The Overview lab | Fundamentals pages | FEA page |
+| App | Key | Subject | The Overview lab | Optional code units | Optional FEA page |
 |---|---|---|---|---|---|
-| 1 | 3 | `linear_systems` | a 2 × 2 system in three stages: understand (drag a line), methods (elimination frame by frame, PA = LU, Cholesky, factors reused), assess (the family A(ε), κ₂, the scaled residual) | LU with pivoting; Cholesky; Conditioning (Hilbert as an expandable) | K u = F of a bar: supports, load cases, a weak spring |
-| 2 | 2 | `roots` | x³ − 2x − 5 = 0, one method at a time (Newton first), x₀ dragged, a slider walks the run stage by stage, Animate; Compare methods on demand | Fixed point; Newton (Newton for systems inside it) | a two-bar truss, updated or frozen tangent |
-| 3 | 4 | `least_squares` | x² on [0, 1] against a line moved by sliders, handles or keys; three free modes sharing the line: fit five points, approximate on the interval, explore the basis | Fitting points; Approximating functions; Orthogonal bases (Gram, QR and conditioning inside it) | element stresses of a bar fitted by a nodal field |
-| 4 | 5 | `interpolation` | Runge's function through n nodes: one polynomial (equally spaced or Chebyshev nodes), lines, Hermite pieces; "Fit to the curve" | Polynomial interpolation; Error and reliability; Hermite | a tapered bar and a cantilever beam from shape functions |
-| 5 | 6 | `integration` | one plot, the rule chosen; the three errors at the same m in the strip | Trapezoids and Simpson; Gauss-Legendre (Legendre inside it) | a Q4 element, full and reduced integration |
-| 6 | 7 | `ode` | y′ = −λy on [0, 4], Euler and RK4 on one plot; a click on a curve or its legend name examines one method; Examine a step on demand | Euler; Runge-Kutta (Heun inside it); Accuracy and stability (stiffness and implicit Euler inside it) | M ü + C u̇ + K u = f in time: one mode under Euler, RK4, the central difference method and the trapezoidal rule |
+| 1 | 3 | `linear_systems` | understand (drag a line, matrix always visible), methods (elimination, PA = LU, Cholesky, reused factors), conditioning (A(ε), relative data/solution change and κ₂ visible in the figure) | elimination; LU; Cholesky; condition number | K u = F of a bar: supports, load cases, a weak spring |
+| 2 | 2 | `roots` | permanent fixed-point/Newton comparison on x³ − 2x − 5 = 0; shared dragged x₀, final root error, iterations and stop reason; residual-based stopping | fixed-point iteration; Newton's update | a two-bar truss, updated or frozen tangent |
+| 3 | 4 | `least_squares` | fit five points (symbolic residual squares), approximate x² on [0, 1] by a moved line, or automatically find the best approximation with 1/2/3 monomial or orthogonal functions | curve combination; normal equations; inner products; orthogonal coefficients | element stresses of a bar fitted by a nodal field |
+| 4 | 5 | `interpolation` | Runge through n nodes: polynomial, lines, Hermite; interior nodes move along f, fixed endpoints, no crossing; custom distribution and keyboard selection | barycentric evaluation; linear pieces; Hermite pieces | a tapered bar and a cantilever beam from shape functions |
+| 5 | 6 | `integration` | selected rule; complete signed Gauss contribution rectangles with widths equal to mapped weights; three errors visible inside the figure at the same m | trapezoids; Simpson; Gauss sum, optional points/weights | a Q4 element, full and reduced integration |
+| 6 | 7 | `ode` | Euler/RK4 on y′ = −λy, a curve/legend click selects a method, h/rate/error/stability; no step inspector | Euler step; RK4 step; optional march and factors | one mode under Euler, RK4, central difference and trapezoidal rule |
 
 A chapter's files carry its subject: the core `<subject>.py`, the labs `explorers/<subject>*.py`, the pages
 `gui/pages_<subject>.py`, the cases `cases/ch<key>_<subject>/` (the lab keys, lab texts and lab tests of chapter 1 say
-`linear`; a lab's texts start with its own short name, as `lab.quad.`). No chapter has a "Compare" entry: each
-comparison lives in a laboratory. Only on pages, declared there as extra examples: Heun and the implicit Euler method.
+`linear`; a lab's texts start with its own short name, as `lab.quad.`). Comparisons live in laboratories. Heun and implicit Euler remain internal numerical/validation examples, without a theory-page route.
 Chapter 6's FEA page was written from a structural dynamics book (Alves Filho: items 4.12.4 to 4.12.6 and chapter 3
 were read; Houbolt, Newmark and Wilson are only named there): cite only what was read.
 
@@ -109,16 +109,16 @@ roots with `roots.newton`), `least_squares`, `ode` (one function per step, retur
 evaluated; `march` repeats a step N times; `implicit_euler_step` solves its equation with `roots.newton`;
 `central_difference` and `trapezoidal` for M ü + C u̇ + K u = f). Plain functions on floats and NumPy arrays (NumPy
 only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book
-does not teach. A method may live in the cores and the validation only (the secant): not every core has a page.
+does not teach. A method may live in the cores and the validation only (the secant): not every core has a public laboratory.
 
 ### The laboratories (`explorers/`, no Qt)
 One module per chapter for the Overview's lab, `<subject>_pages.py` for the labs of its pages, `<subject>_fea.py` for
-its FEA lab; `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key)` makes one.
+its FEA lab; `<subject>_pages.py` also retains internal experiments from the removed theory pages. `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key)` makes one.
 - `base.py`: `Control` (what the reader moves: values, buttons, a small slider after `shortcuts`, a check box),
   `style_axes`, `nearest`, the number formatters `sci` (rich text), `number`, `minus`.
 - `lab.py`: `Lab`, the base of every laboratory. Only `state` and `draw` are obligatory; the other hooks, each with
   its docstring, cover the settings, the mouse and the keys, the commands (`Action`; `naming`, a command whose text
-  names its next step; `link`, the page a command opens; `page_link()`, the contextual link), the frames of a
+  names its next step; `link`, the contextual concept a command requests; `page_link()`, the code-panel access), the frames of a
   construction and what to read (`lead`, `metrics`, `note`, `caption`, `alert`, `notice`, `table`). Drawing helpers:
   `lab_axes`, `box`, `legend` (`LEGEND_SIZE`), `segment` (a tangent along a true slope), `outside` / `mark_clipping`
   (clipping shown, never silent), `fitted`.
@@ -129,20 +129,24 @@ its FEA lab; `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key
   from the constants of the chapter's own lab.
 
 ### The window (`gui/`)
-- `chapter_pages.py`: pages as data. `ChapterDesign(chapter, Overview, pages)`; a `Page` is a header and `Section`s
-  (observe / experiment / explain on a fundamentals page, none on the FEA page) of blocks `Prose`, `Bullets`,
+`chapter_pages._design_registry` registers only FEA documents; `MainWindow.show_page` gates every route.
+`gui/lab_code.py` maps each active mode to `Reading` (primary function, related functions, title, note, verified
+Humes reference). `CodePanel.show_reading` shows one source at a time; `LabView.changed` updates contextual code.
+The left column is hidden until FEA is enabled. Narrow windows put code below the lab; chapter names shorten
+to fit the toolbar, retaining full titles in tooltips.
+- `chapter_pages.py`: documents as data. `ChapterDesign(chapter, Overview, pages)`; a registered `Page` is the
+  FEA header and `Section`s of blocks `Prose`, `Bullets`,
   `Formula`, `Lab`, `Code`, `Chain`, `Expandable`, `Aside`. Every text has a stable key
   `page.<key>.<page>.<section>.<block id>` (ids are words, never positions); `CHAPTER_DESIGNS` registers the six
   `pages_<subject>.py`. `page_views.py` shows them (`OverviewView`, `DocumentView`).
 - `lab_views.py`: `LabView` shows any `Lab`; `snapshot()` is its state. The note is the tooltip of the lamp, "Measures"
   opens the caption, `show_alert` writes on the figure's corner. Frames are played with a QTimer (`pace` scales them;
   a test sets 0) and stop on any other change.
-- `widgets.py`: `TopicList` (an item's own text stays "01   Title" for tests), `CodePanel`, `PlotCanvas`.
-  `code_notes.py`: `TOPIC_CODE`, each page's cores and their described parts, anchored to a piece of a line (a test
+- `widgets.py`: `TopicList` (Overview and enabled FEA), `CodePanel`, `PlotCanvas`.
+  `code_notes.py`: `TOPIC_CODE`, real function groups and their described parts, anchored to a piece of a line (a test
   checks every anchor). `prose.py` typesets the plain notation of the texts (x_n, h^(n+1), f').
 - `cover.py`: `CoverView`, six `ChapterTile`s, the `AboutSheet` (the author and the reference book). A tile's sentence
-  (`cover.role.<key>`) states the problem the chapter answers, never a promise the pages do not keep; the
-  fundamentals on a tile are the titles of its pages.
+  (`cover.role.<key>`) states the problem the chapter answers, never a promise the experiment does not keep; tiles have no theory topic list.
 - `main_window.py`: `MainWindow` stacks the cover and the chapter (column, page, code panel); `lab_states` and
   `scroll_states` keep each page's labs and scroll between pages, chapters and languages. No status bar: the log opens
   with Ctrl+Shift+L, and by itself when an error was not handled (`report_error`: a window started without a console
@@ -162,7 +166,7 @@ functions written as text, never `eval`) → a `records/` function (the core run
 reason, hypotheses, bounds, evaluations) → `results.MethodResult` → `analysis.py` (`run_case`, `check_answer_key`,
 `note_consistency`). `library.py` solves each case again with NumPy or SciPy (SAME: must agree to rounding;
 REFERENCE: the difference is our method's own error). A failure is a stop reason in the result, never an exception.
-`chapter.toml` (`[[topics]]`: a page's name, its example case and its variants) ties every case to one page.
+`chapter.toml` (`[[topics]]`: a validation topic, its example case and its variants) ties every case to one topic.
 
 ## Rules
 - No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference). NumPy/SciPy routines appear only in `tests/` and in `validation/library.py`; SciPy is optional. Never form an explicit inverse to solve a system.
@@ -171,8 +175,8 @@ REFERENCE: the difference is our method's own error). A failure is a stop reason
 - Every number shown is computed: define each measure (error, residual, evaluations, steps, factorizations); a sampled maximum is called a sampled maximum; operation counts are never presented as measured times; check the example for symmetries or special exactness that change its reading. Keep apart: error and residual; absolute and relative, local and global error; conditioning of the problem and stability of the algorithm; stability and accuracy; degree of interpolation and of exactness. Never claim that nodal values are exact, stresses continuous between elements, every stiffness matrix fit for Cholesky, a factorization reusable after any change, reduced integration always good, every implicit method unconditionally stable, or a small residual a small error.
 - Graphics represent the computation implemented: no smoothing that invents values, no areas that are not the rule, reference / approximation / samples / auxiliary constructions distinguished, clippings and scale changes indicated. No animation of computed curves (intermediate frames would be curves nobody computed); frames that reveal the stages of one computed construction are fine.
 - Answer keys copied from the book are immutable: when the app computes something else, the case becomes `known_difference` with a short neutral reason; a number is never changed to make a test pass, and a tolerance is never widened to hide a difference. Tolerance 0 means every printed digit agrees (`analysis._matches`). Three note kinds: `verified`, `known_difference`, `expected_failure`; `tests/test_analysis.py` checks every case against its note. At most five cases per chapter.
-- Every page of the fundamentals has its labs and its code (`TOPIC_CODE`), and every case is the example or a variant of exactly one page (`tests/test_labs.py`, `tests/test_gui_data.py`, `tests/test_cases.py`). When a change alters these requirements, change the tests deliberately with it, never delete a check silently.
-- Adding a method: the core in its chapter module, a record in `validation/records/`, `cases.METHOD_PROBLEMS`, `METHOD_PARAMETERS`, `METHOD_REQUIRES` (+ `PROBLEM_KEYS` and `build_problem` for a new problem kind), `analysis.METHODS`, `library.CHECKS`, a case folder, and a topic or a variant in the chapter's `chapter.toml` (a new topic needs its page; a variant does not); the page that shows the idea has its entry in `code_notes.TOPIC_CODE`.
+- Every main lab mode has a real code reading (`gui/lab_code.py`), and every validation case remains the example or a variant of exactly one validation topic (`tests/test_labs.py`, `tests/test_gui_data.py`, `tests/test_cases.py`). When a change alters these requirements, change the tests deliberately with it, never delete a check silently.
+- Adding a method: the core in its chapter module, a record in `validation/records/`, `cases.METHOD_PROBLEMS`, `METHOD_PARAMETERS`, `METHOD_REQUIRES` (+ `PROBLEM_KEYS` and `build_problem` for a new problem kind), `analysis.METHODS`, `library.CHECKS`, a case folder, and a validation topic or variant in `chapter.toml`; a method exposed in a main lab has its reading in `gui/lab_code.py` and its notes in `code_notes.TOPIC_CODE`.
 - Look: dark charcoal theme, cyan the main accent, discreet extra colours to tell methods apart, surfaces told apart by tone and not by borders, generous spacing, large plots, no decoration; keyboard navigation and contrast. Colours live in `palette.py` and `gui/style.py`: one meaning per colour across a chapter's plots. Computer Modern for formulas, VS Code's Dark+ for the code panel; legends as large as the controls, the reference curve light and wide under the method's colour.
 - Two languages for what the reader reads, English and Português (Brasil) (a box at the right end of the chapter bar; remembered in QSettings; English the default, `i18n.DEFAULT_LANGUAGE`); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file of the package but the name of the language (`tests/test_i18n.py`). The decimal point stays a point in both. No interface text in a widget. Every new or changed text comes with its Portuguese, in the book's vocabulary (condensação pivotal, termos independentes, mal condicionado, "cota" for a bound): the procedure and the vocabulary are in `.claude/skills/translate-topic/SKILL.md` (a skill for Claude Code, a file to read for any other agent).
 - Notation follows the international literature, consistent between formulas, plots and code. Symbols fixed (one meaning per symbol): `ε_mach` = 2⁻⁵² (`sys.float_info.epsilon`); `x*` a reference solution, `x̂` a computed one, `x̃` the solution of a perturbed system; `E` Young's modulus only (chapter 3's integrated squared error is `‖f − g‖²`, chapter 6's largest error `e_max`); `r` the root of chapter 2. Kept on purpose, the usual symbol of each field: `R` (force residual in chapter 2, amplification factor in chapter 6), σ, κ, h, q, k, P, L.
@@ -181,15 +185,36 @@ REFERENCE: the difference is our method's own error). A failure is a stop reason
 - Ask the user about every relevant mathematical or numerical choice instead of deciding it silently. Software architecture is decided, explained briefly and listed for veto. Other questions only when indispensable information is missing; routine reversible decisions are taken and reported. Report at the end: what was implemented, how it was validated, which concrete limitations remain.
 
 ## Content rules decided by the user (they refine the guides)
-- **A museum, not a course** (directive §14): a chapter is an installation; the visitor handles an experiment, watches the mathematics behave and chooses how deep to go. The Overview lab is the didactic core: every fundamentals topic is seen at work in it (a mode or a selector is enough) and its page opens from that experiment; a topic the lab does not show is connected to it or is not a topic. Before adding: a subtopic, "which behaviour of the main lab does it explain?"; a control, "which mathematical discovery does it allow?"; more theory, "does it help to read the experiment, or does it belong to a reference?". These guide the work and never appear in the interface.
-- **Concise**: a whole chapter reads in 5 to 10 minutes for an FEA professional (`tests/test_labs.py` counts the words of its pages: at most about 2300, expandable details included). Concise is not superficial: what stays is what explains something the visitor could observe.
-- **A fundamentals page** reads observe → experiment → explain, with no "apply" step: every application to finite elements goes on the chapter's "FEA application" page. It opens with a `Prose("lab", ...)`: "In the laboratory, [what was done], [what was seen, with the numbers of the lab's opening state]. [The question of the page]", 2 or 3 sentences, about 60 words (a test checks that every fundamentals page has it). No page refers to another by position ("page 3") or supposes it was read.
-- **No book examples on the pages.** A page's lab keeps, when possible, the example, notation, colours and names of the Overview lab; another example enters only to show a hypothesis or a limitation, and the page says so (`Prose("context", ...)`). The book's cases are the validation of the cores and are not shown in the window.
-- **Little visible text around a lab.** ONE sentence above it (`Overview.lead`: the problem of the chapter). The lab's note is the tooltip of the lamp (a click or Enter shows it too); the caption opens with "Measures" and is closed at first; the cards are the page's number, icon and name only. No visible sentence that a tooltip or an on-demand panel can carry; what the visitor must see to act (a hint to drag, a state of the method) is drawn on the figure.
-- **Few controls**: no "Details" row, no "reference scale" command; one "Fit to the curve" toggle (off: the stable scale with the clipping alert; on: the window follows the curve, said on the plot). The values worth visiting come first as buttons (5, 11, 21), the slider for the others is small and quiet. The main command of a lab is its largest control; a run is walked with a slider, not by clicking step after step. Sliders and direct manipulation for real mathematical quantities; no questionnaires, no predictions asked.
-- **Contextual access** in every main lab: `page_link()` among its actions, `Lab.link` (the page for the present state) and `Lab.naming` (its words, the concept's name: "Understand Euler", "How does Cholesky work?"). The lab's state is kept on the way there and back.
-- **"In the journey"**: `Overview.journey`, one line at the foot of the Overview. Asides to other chapters are titled "Link with chapter n". No closing synthesis at the end of chapter 6.
-- **References**: one list on the cover's About sheet, for now the reference book alone and the results the pages take from it (`cover.book_cited`); other books or courses enter only when the user names them. Never an invented reference, link, edition or section; no citation of a book's section inside the prose. The structural dynamics book (Alves Filho) is not named in the window for now (the docstrings of `ode.central_difference` and `ode.trapezoidal` cite it).
+- **Laboratory first** (2026-10-13): the chapter is an interactive installation. Controls change real mathematics.
+  The book carries theory; enough explanation of data, measures and limitations stays to read the experiment.
+- **Code as curiosity**: "View code" opens a panel alongside the same lab, with one actual method/function first,
+  a short explanation and interactive line notes; related real functions open on demand. Small means a small reading
+  unit, never a shortened or illustrative algorithm different from the computation. No rendering/control plumbing.
+  Opening code preserves state; an active method/mode change updates it; the language changes with the window.
+- **No theory navigation**: no fundamentals subpages or cards, no topics on cover tiles, no "In the journey" text.
+  The old page declarations and their standalone labs remain internal reference data, with no public route.
+  `CHAPTER_DESIGNS` registers Overview and only the optional FEA document. Validation topics/cases stay independent.
+- **Temporary MEF access**: "Show FEA applications" defaults off and reveals the six preserved FEA pages together.
+  It is session-only, never QSettings. Turning it off while on FEA returns to the preserved main lab. The future
+  CAE connection is a separate task. Ctrl+Shift+F also toggles access.
+- **Concise**: the laboratory is complete without opening code or the book. One purpose sentence above it; the note
+  is a lamp tooltip (click/Enter also shows it), "Measures" is closed initially, no unnecessary visible paragraph.
+  Measures central to an experiment are prominent in its figure, not duplicated in the strip. No questionnaires.
+- **Few controls**: values worth visiting first as buttons, other values on small sliders. Direct manipulation and
+  a keyboard alternative. "Fit to the curve" indicates a following scale, otherwise clipping is visible.
+- **Specific experiments**: epsilon is the matrix parameter, not machine epsilon; delta is relative change of b.
+  The sensitive perturbation direction is stated. Roots compare both methods, display true root error against the
+  known reference and retain residual stopping. Basis exploration always computes the optimum; changing basis of
+  the same space preserves the best curve/error to rounding. Nodes move only in the interior, along f; an attempted
+  crossing/coincidence is rejected, without inventing a numerical separation threshold. Gauss rectangles have
+  signed areas W_i f(x_i), may extend beyond the interval, and are identified as contributions, not a partition.
+  EDO Overview has no "Examine a step" inspector.
+- **Graphics**: fit-point squares share one display scale so areas are proportional to r_i²; horizontal widths
+  encode residuals, not intervals in x. Function approximation has no such squares. Computational plots otherwise
+  keep their actual values and coordinates, clipping and scales declared. No animation of solution curves.
+- **References**: cover About lists Humes; each reading points to a verified Humes chapter/topic/page. Do not invent
+  a section or imply the book covers an extension such as Cholesky or the cubic Hermite lab. No additional books or
+  courses without the user's choice. Alves Filho is not named in the window (core docstrings retain attribution).
 
 ## Working on the project
 - Work on a branch, never directly on `main`; commit only when the user asks, push only `main`. If two chats run at the same time, each uses its own git worktree.

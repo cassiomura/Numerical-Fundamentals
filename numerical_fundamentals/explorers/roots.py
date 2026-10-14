@@ -6,11 +6,10 @@
 """
 Chapter 2, Roots of equations: its laboratories, without Qt (explorers/lab.py).
 
-- RootsLab, the Overview: f(x) = x^3 - 2x - 5, one method at a time on one large picture (Newton's tangents to f, or
-  the fixed-point iteration of phi_1(x) = cbrt(2x + 5) between y = phi(x) and y = x); the start dragged on it; one
-  step played in three short stages (Newton: to the curve, the tangent, its crossing; fixed point: vertically to
-  phi, horizontally to the diagonal, the next input), or every step to the end; both methods side by side, from the
-  same start and with the same residual test |f(x_k)| < 10^-8, on demand.
+- RootsLab, the Overview: f(x) = x^3 - 2x - 5, fixed point and Newton side by side from a shared draggable start.
+  Both pictures show their complete computed paths. Their final absolute root errors, iteration counts and actual
+  stop reasons are shown with the same residual test |f(x_k)| < 10^-8. The method selector chooses the contextual
+  code, without hiding either experiment. There are no stepping or animation controls in the Overview.
 - FixedPointLab, fundamentals 1: four rewritings x = phi(x) of the same equation (phi_1, phi_2, the slope frozen at x0,
   Newton's phi), the cobweb and the error |x_k - r|; the interval [2, 3] of the guarantee for phi_1 on demand.
 - NewtonLab, fundamentals 2: Newton on three functions (the Overview's cubic, cos x, x^3 - 2x + 2): convergence, a
@@ -29,7 +28,7 @@ from typing import Callable
 from numerical_fundamentals import roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, short, sub
-from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link
+from numerical_fundamentals.explorers.lab import LINK, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -368,25 +367,18 @@ class StepState:
         return self.k + 1 < len(it) and abs(it[self.k + 1] - it[self.k]) < TINY * (self.window[1] - self.window[0])
 
 class RootsLab(Lab):
-    """One method at a time on x^3 - 2x - 5 = 0: drag the start, play a step in stages, compare when wanted."""
+    """Compare complete fixed-point and Newton runs from the same draggable start; choose their contextual code."""
 
     def __init__(self):
         names = tuple(get_text(f"lab.roots.method.{m}") for m in METHODS)
         self.controls = (
-            Control("method", "", METHODS, METHODS.index("newton"), names=names, tip=get_text("lab.roots.method_tip")),
-            Control("pos", get_text("lab.roots.scrub"), tuple(range(MAX_STOPS)), 0, lambda value: "",
-                    visible=lambda settings: not settings["compare"], tip=get_text("lab.roots.scrub_tip"), below=True))
-        self.actions = (Action("play", get_text("lab.roots.play"), get_text("lab.roots.play_tip"), motion="run",
-                               playing_label=get_text("lab.roots.pause"), primary=True),
-                        Action("compare", get_text("lab.roots.compare"), get_text("lab.roots.compare_tip"), toggle=True, top=True),
-                        page_link())
-        self.data = {"x0": START, "pos_fixed": 0, "pos_newton": 0, "compare": False}
+            Control("method", get_text("lab.roots.inspect"), METHODS, METHODS.index("newton"), names=names,
+                    tip=get_text("lab.roots.inspect_tip")),)
+        self.actions = (page_link(),)
+        self.data = {"x0": START}
         self.height = 300
         self.commands_below = True
-        self.restore = False
-        self.frame_ms = 450
         self.runs: dict[float, tuple[Run, Run]] = {}
-        self.stop_cache: dict[tuple[float, str], tuple[tuple[int, int], ...]] = {}
         self.samples: dict[tuple[float, float], tuple[tuple[float, ...], tuple[float, float]]] = {}
 
     def height_for(self, width: int) -> int:
@@ -409,74 +401,19 @@ class RootsLab(Lab):
             self.samples[window] = (xs, fitted([cubic(x) for x in xs] + [0.0], 0.06))
         return self.samples[window]
 
-    def stops(self, x0: float, method: str) -> tuple[tuple[int, int], ...]:
-        """What the slider walks through, as (k, phase): x_0, then for each iteration its three stages (to the curve, the
-        tangent or the move to the diagonal, the next guess) and the rest at x_(k+1). A step too short to be seen in
-        stages (under TINY of its window) is one stop."""
-        key = (x0, method)
-        if key not in self.stop_cache:
-            run = self.pair(x0)[1 if method == "newton" else 0]
-            found = [(0, 0)]
-            for k in range(run.last):
-                window = X_WINDOW if k == 0 else framing(run, k)[1]
-                if abs(run.iterates[k + 1] - run.iterates[k]) < TINY * (window[1] - window[0]):
-                    found.append((k + 1, 0))
-                else:
-                    found += [(k, 1), (k, 2), (k, 3), (k + 1, 0)]
-            self.stop_cache[key] = tuple(found)
-        return self.stop_cache[key]
-
     def state(self, settings: dict) -> StepState:
         fixed, newton = self.pair(settings["x0"])
-        method, compare = settings["method"], settings["compare"]
+        method = settings["method"]
         run = newton if method == "newton" else fixed
-        stops = self.stops(settings["x0"], method)
-        index = max(0, min(settings["pos"], len(stops) - 1))
-        k, phase = stops[index]
-        level, window = (0, X_WINDOW) if compare or k == 0 else framing(run, k)    # the start's window stays still
-        xs, f_window = self.sampled(window)
-        return StepState(method, settings["x0"], k, 0 if compare else phase, index, len(stops), compare, fixed, newton, level, window,
-                         f_window, xs)
+        xs, f_window = self.sampled(X_WINDOW)
+        return StepState(method, settings["x0"], run.last, 0, 0, 1, True, fixed, newton, 0, X_WINDOW, f_window, xs)
 
-    # ------------------------------------------------------------------ commands and frames
     def start(self, settings: dict, x0: float) -> dict:
-        """A new start: both paths begin again, and the picture shows the whole first step at once (its third stage)."""
-        x0 = round(min(max(x0, DRAG[0]), DRAG[1]), 2)
-        settings = settings | {"x0": x0}
-        for method in METHODS:
-            first = (0, STAGES)
-            stops = self.stops(x0, method)
-            where = stops.index(first) if first in stops else 0
-            settings = settings | {f"pos_{method}": where}
-        return settings | {"pos": settings[f"pos_{settings['method']}"]}
-
-    def adjust(self, settings: dict, key: str, old) -> dict:
-        """Each method keeps its own position on its run when the reader goes to the other one and back."""
-        if key != "method":
-            return settings
-        return settings | {f"pos_{old}": settings["pos"], "pos": settings[f"pos_{settings['method']}"]}
-
-    def limit(self, key: str, settings: dict) -> int | None:
-        return len(self.stops(settings["x0"], settings["method"])) - 1 if key == "pos" else None
-
-    def advance(self, s: StepState, settings: dict) -> dict | None:
-        if s.compare or s.index >= s.count - 1:
-            return None
-        return settings | {"pos": s.index + 1}
-
-    def rewind(self, key: str, s: StepState, settings: dict) -> dict:
-        return settings | {"pos": 0} if key == "play" and s.index >= s.count - 1 else settings
+        """Both complete runs use the same new start; its handle remains in the stable window."""
+        return settings | {"x0": round(min(max(x0, DRAG[0]), DRAG[1]), 2)}
 
     def naming(self, key: str, s: StepState) -> str:
-        if key == LINK:
-            return get_text(f"lab.roots.why.{s.method}")
-        return get_text("lab.roots.replay") if key == "play" and s.index >= s.count - 1 else ""
-
-    def enabled(self, key: str, s: StepState) -> bool:
-        return True
-
-    def offered(self, key: str, settings: dict) -> bool:
-        return not (settings["compare"] and key == "play")
+        return get_text(f"lab.roots.why.{s.method}") if key == LINK else ""
 
     def link(self, key: str, s: StepState) -> str:
         if key == LINK:
@@ -484,12 +421,10 @@ class RootsLab(Lab):
         return ""
 
     def press(self, key: str, s: StepState, settings: dict) -> dict | None:
-        """← → one stop of the slider back or forward, ↑ ↓ the start by 0.1."""
-        if key in ("up", "down"):
-            return self.start(settings, s.x0 + (0.1 if key == "up" else -0.1))
-        if s.compare:
-            return settings
-        return settings | {"pos": max(0, min(s.index + (1 if key == "right" else -1), s.count - 1))}
+        """The arrows move the shared start by 0.1, as an alternative to dragging either handle."""
+        if key not in ("left", "right", "up", "down"):
+            return None
+        return self.start(settings, s.x0 + (0.1 if key in ("right", "up") else -0.1))
 
     # ------------------------------------------------------------------ the mouse: the start is dragged
     def handles(self, figure, s: StepState) -> list[tuple[object, tuple[float, float]]]:
@@ -518,26 +453,14 @@ class RootsLab(Lab):
 
     # ------------------------------------------------------------------ drawing
     def draw(self, figure, s: StepState, hovered) -> None:
-        width = figure.get_figwidth() * figure.dpi
-        if s.compare:
-            left, right = lab_axes(figure, panel_boxes(figure, top=34, stack=OVERVIEW_STACK_WIDTH), CARD)
-            self.fixed_picture(left, s, s.fixed.last, 0, hovered, compact=True)
-            self.newton_picture(right, s, s.newton.last, 0, hovered, compact=True)
-            for ax, run, name in ((left, s.fixed, "fixed"), (right, s.newton, "newton")):
-                ax.set_title(get_text(f"lab.roots.panel.{name}", n=run.last), color=METHOD_COLORS[name], fontsize=11.5, loc="left",
-                             pad=8, fontweight="bold")
-            return
-        (ax,) = lab_axes(figure, [box(figure, top=14, bottom=30, left=58 if width >= 600 else 46, right=16)], CARD)
-        if s.method == "newton":
-            self.newton_picture(ax, s, s.k, s.phase, hovered)
-        else:
-            self.fixed_picture(ax, s, s.k, s.phase, hovered)
-        ax.text(0.015, 0.975, self.stage(s), transform=ax.transAxes, ha="left", va="top", color=WHITE, fontsize=12.5, zorder=10,
-                wrap=True)
-        corner = self.outside(s) or (get_text("lab.roots.zoom", factor=ZOOM ** s.level) if s.level else "")
-        if corner:                                              # a point beyond the window, or the scale: said on the picture
-            ax.text(0.985, 0.03, ("▲  " if self.outside(s) else "") + corner, transform=ax.transAxes, ha="right", va="bottom",
-                    color=GOLD if self.outside(s) else GREY, fontsize=10.5, zorder=10, bbox=HOVER_BOX)
+        left, right = lab_axes(figure, panel_boxes(figure, top=34, stack=OVERVIEW_STACK_WIDTH), CARD)
+        self.fixed_picture(left, s, s.fixed.last, 0, hovered, compact=True)
+        self.newton_picture(right, s, s.newton.last, 0, hovered, compact=True)
+        for ax, run, name in ((left, s.fixed, "fixed"), (right, s.newton, "newton")):
+            ax.set_title(get_text(f"lab.roots.panel.{name}", n=run.last), color=METHOD_COLORS[name], fontsize=11.5, loc="left",
+                         pad=8, fontweight="bold")
+        right.text(0.98, 0.97, get_text("lab.roots.drag_hint"), transform=right.transAxes, ha="right", va="top", color=GREY,
+                   fontsize=9.5)
 
     @staticmethod
     def handle(ax, point: tuple[float, float], hovered, hint: bool, below: bool = True) -> None:
@@ -673,22 +596,12 @@ class RootsLab(Lab):
         return get_text("lab.roots.lead.compare" if s.compare else f"lab.roots.lead.{s.method}")
 
     def metrics(self, s: StepState) -> list[Metric]:
-        if s.compare:
-            return [Metric(get_text(f"lab.roots.metric.{name}"), get_text("lab.roots.metric.steps", n=run.last), "accent",
-                           get_text(f"lab.roots.metric.{name}_tip"), METHOD_COLORS[name],
-                           get_text("lab.roots.metric.stop", k=sub(run.last), x=pair_text(run.iterates[-1], run.iterates[-1])[0]),
-                           "ok" if run.met else "warning")
-                    for name, run in (("fixed", s.fixed), ("newton", s.newton))]
-        it, color = s.run.iterates, METHOD_COLORS[s.method]
-        if s.k == 0 and s.phase == 0:
-            return [Metric("x₀", f"{s.x0:.2f}", "accent", get_text("lab.roots.metric.start_tip"), color)]
-        if s.phase:
-            a, b = pair_text(it[s.k], it[s.k + 1])
-            value = f"{a}  →  " + (f'<span style="color:{YELLOW}">{b}</span>' if s.phase == STAGES else "…")
-            return [Metric(f"x{sub(s.k)} → x{sub(s.k + 1)}", value, "accent", get_text("lab.roots.metric.step_tip"), color)]
-        a, b = pair_text(it[s.k - 1], it[s.k])
-        return [Metric(f"x{sub(s.k - 1)} → x{sub(s.k)}", f'{a}  →  <span style="color:{color}">{b}</span>', "accent",
-                       get_text("lab.roots.metric.step_tip"), color)]
+        return [Metric(get_text("lab.roots.metric.final_error", method=get_text(f"lab.roots.metric.{name}")),
+                       sci(abs(run.iterates[-1] - ROOT), 3), "accent",
+                       get_text("lab.roots.metric.error_tip"), METHOD_COLORS[name],
+                       get_text("lab.roots.metric.ending", n=run.last, stop=stop_text(run)),
+                       "ok" if run.met else "warning")
+                for name, run in (("fixed", s.fixed), ("newton", s.newton))]
 
     def note(self, s: StepState) -> str:
         if s.compare:

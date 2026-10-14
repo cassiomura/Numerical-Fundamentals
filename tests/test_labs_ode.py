@@ -37,6 +37,20 @@ def overview(**changes):
         settings = lab.adjust(settings | {key: value}, key, settings[key])
     return lab, settings, lab.state(settings)
 
+def test_overview_cannot_open_a_step_inspector_even_with_old_saved_settings():
+    lab, settings, s = overview()
+    assert not any(action.key == "inspect" for action in lab.actions)
+    assert not any(control.key in ("watch", "stage") for control in lab.controls)
+    old = settings | {"inspect": True, "watch": 3, "stage": 2}
+    state = lab.state(old)
+    fig = figure()
+    lab.draw(fig, state, None)
+    assert len(fig.axes) == 1
+    assert lab.metrics(state) == lab.metrics(s)
+    moved = lab.press("right", state, old)
+    assert moved["N"] == 6
+
+
 # ------------------------------------------------------------------------------ the guide's reference case
 def test_the_reference_case_of_the_guide():
     """lambda = 1, h = 0.5, T = 4: the reference values of the chapter's design, used as a check and never written in the interface."""
@@ -52,9 +66,9 @@ def test_the_overview_opens_on_both_methods_with_the_step_and_the_rate_of_the_gu
     lab, settings, s = overview()
     assert s.both and [r.method for r in s.runs] == [r.method for r in s.active] == ["euler", "rk4"]
     assert (s.selected.rate, s.selected.N, s.selected.h) == (1.0, 8, 0.5)
-    assert not s.inspect and not s.fit and s.window == Y_WINDOW
+    assert not s.fit and s.window == Y_WINDOW
     assert [c.key for c in lab.controls if lab.shown(c, settings)] == ["N", "rate"]       # no selector: a click chooses the method
-    assert [(a.key, a.toggle, a.quiet) for a in lab.actions] == [("why", False, False), ("inspect", True, False),
+    assert [(a.key, a.toggle, a.quiet) for a in lab.actions] == [("why", False, False),
                                                                  ("accuracy", False, True), ("stability", False, True),
                                                                  ("fit", True, True)]
     assert (lab.link("why", s), lab.naming("why", s)) == ("stability", "Understand accuracy and stability  →")
@@ -224,24 +238,19 @@ def test_values_that_stop_being_finite_end_the_trajectory_and_are_reported():
     assert lab.alert(s) == "Euler: the values stop being finite at n = 2." and lab.metrics(s)[0].value == "∞"
     assert lab.note(s).startswith("Euler: the values stopped being finite.")
     assert lab.note(lab.state(lab.settings() | {"rate": 1e200, "focus": "euler"})).startswith("The values stopped being finite")
-    lab.draw(fig, lab.state(lab.settings() | {"rate": 1e200, "inspect": True, "watch": 3}), None)
 
 def test_every_overview_choice_computes_and_draws():
     lab = lab_for("ode.overview")
     fig = figure()
     base = lab.settings()
-    for focus, N, rate, view, fit in itertools.product(("", "euler", "rk4"), (160, 8, 6, 4), (0.5, 1.5, 4.0), ("", "inspect"),
-                                                       (False, True)):
+    for focus, N, rate, fit in itertools.product(("", "euler", "rk4"), (160, 8, 6, 4), (0.5, 1.5, 4.0), (False, True)):
         settings = lab.adjust(base | {"focus": focus, "N": N, "rate": rate, "fit": fit}, "N", 8)
-        if view:
-            settings = lab.act(view, lab.state(settings), settings)
-        for stage in ((1, 3, RESULT) if view == "inspect" else (RESULT,)):
-            s = lab.state(settings | {"stage": stage})
-            lab.draw(fig, s, None)
-            for hovered in (("point", "euler", 1), ("point", "rk4", 1), ("legend", "rk4"), ("curve", "euler")):
-                lab.draw(fig, s, hovered)
-            fig.canvas.draw()
-            assert lab.note(s) and lab.caption(s) and lab.metrics(s)
+        s = lab.state(settings)
+        lab.draw(fig, s, None)
+        for hovered in (("point", "euler", 1), ("point", "rk4", 1), ("legend", "rk4"), ("curve", "euler")):
+            lab.draw(fig, s, hovered)
+        fig.canvas.draw()
+        assert lab.note(s) and lab.caption(s) and lab.metrics(s)
 
 # ------------------------------------------------------------------------------ both methods, and one step from the inside
 def test_both_methods_share_the_step_and_are_not_called_equal_in_cost():
@@ -294,80 +303,17 @@ def test_a_click_on_a_curve_or_a_legend_name_examines_that_method_and_fades_the_
     assert [m for m, marks in far.marks] == ["euler"] and lab.alert(far) == "Part of the trajectory is outside the window."
     assert lab.alert(lab.state(settings | {"focus": "rk4", "rate": 4.0, "N": 6})) == ""
 
-def test_examining_a_step_belongs_to_one_method_euler_when_none_was_chosen():
-    lab, settings, s = overview()
-    opened = lab.act("inspect", s, settings)
-    assert opened["inspect"] and opened["focus"] == "euler"
-    kept = lab.act("inspect", lab.state(opened), lab.adjust(opened | {"focus": "rk4"}, "focus", "euler"))
-    assert not kept["inspect"] and kept["focus"] == "rk4"                               # closing keeps the method examined
-    reopened = lab.state(lab.act("inspect", lab.state(kept), kept))
-    assert reopened.inspect and reopened.focus == "rk4" and reopened.selected.method == "rk4"
-    assert lab.state(settings | {"inspect": True}).focus == "euler"                     # never an inspector without a method
+def test_arrows_move_the_step_size_and_rate_with_either_method_selected():
+    for focus in ("", "euler", "rk4"):
+        lab, settings, s = overview(focus=focus)
+        right = lab.press("right", s, settings)
+        assert right["N"] == 6 and right["focus"] == focus
+        assert lab.press("left", lab.state(right), right)["N"] == 8
+        assert lab.press("up", s, settings)["rate"] == 1.1
+        assert lab.press("down", s, settings)["rate"] == 0.9
+        assert lab.press("right", lab.state(settings | {"N": 4}), settings | {"N": 4})["N"] == 4
+        assert lab.press("left", lab.state(settings | {"N": 160}), settings | {"N": 160})["N"] == 160
 
-def test_the_inspector_starts_closed_and_uses_the_numerical_state():
-    lab, settings, s = overview()
-    opened = lab.act("inspect", s, settings)
-    watch = next(c for c in lab.controls if c.key == "watch")
-    stage = next(c for c in lab.controls if c.key == "stage")
-    assert lab.shown(watch, opened) and not lab.shown(stage, opened) and lab.limit("watch", opened) == 7
-    moved = lab.adjust(opened | {"watch": 3}, "watch", 0)
-    e = lab.state(moved)
-    state, slope, result = lab.metrics(e)
-    assert e.watch == 3 and state.value == "y<sub>n</sub> = 0.125" and state.detail == "t<sub>n</sub> = 1.5"
-    assert slope.value == "k<sub>1</sub> = −0.125" and result.value == "y<sub>n+1</sub> = 0.0625"
-    assert e.selected.values[3] != exact(1.0, 1.5)                                    # not the exact solution
-    assert lab.note(e) == "Euler keeps the initial slope during this advance."
-    rk4 = lab.adjust(moved | {"focus": "rk4"}, "focus", "euler")
-    assert lab.shown(stage, rk4) and stage.values == (1, 2, 3, 4, RESULT) and rk4["stage"] == RESULT
-    r = lab.state(rk4)
-    whole = lab.metrics(r)
-    assert whole[2].value == f"y<sub>n+1</sub> = {evolution.value(r.selected.values[4])}"
-    assert whole[3].title == "State of k₄" and whole[3].value == evolution.value(r.selected.stages[3][3][1]) != evolution.value(r.selected.values[4])
-    third = lab.state(rk4 | {"stage": 3})
-    t, Y, k = third.selected.stages[3][2]
-    assert [m.value for m in lab.metrics(third)][1:] == [f"Y = {evolution.value(Y)}", f"k<sub>3</sub> = {evolution.value(k)}"]
-    assert lab.metrics(third)[1].detail == f"t = {t:.4g}" and "same instant as k₂" in lab.note(third)
-    notes = {lab.note(lab.state(rk4 | {"stage": j})) for j in (1, 2, 3, 4, RESULT)}
-    assert len(notes) == 5
-
-def test_the_observed_step_keeps_its_instant_when_the_mesh_changes():
-    lab, settings, s = overview()
-    settings = lab.adjust(lab.act("inspect", s, settings) | {"watch": 5}, "watch", 0)          # N = 8: t from 2.5 to 3
-    assert settings["moment"] == 2.75
-    for N, n in ((16, 11), (160, 110), (4, 2), (5, 3), (6, 4), (8, 5)):
-        settings = lab.adjust(settings | {"N": N}, "N", settings["N"])
-        r = lab.state(settings).selected
-        assert settings["watch"] == n and r.times[n] <= 2.75 <= r.times[n + 1] and settings["moment"] == 2.75
-    assert lab.press("right", lab.state(settings), settings)["watch"] == 6
-    assert lab.press("left", lab.state(settings | {"watch": 0}), settings | {"watch": 0})["watch"] == 0
-    assert lab.press("up", lab.state(settings), settings)["rate"] == 1.1
-    closed = settings | {"inspect": False}
-    assert lab.press("right", lab.state(closed), closed)["N"] == 6                               # then the arrows move the step
-
-def test_a_click_on_the_trajectory_chooses_the_step_and_a_click_on_a_state_its_stage():
-    lab, settings, s = overview(focus="rk4")
-    fig = figure()
-    lab.draw(fig, s, None)
-    assert lab.grab(fig, s, Pointer(fig.axes[0], 1.7, 0.3)) == ("focus", "")                     # the inspector is closed: back to both
-    settings = lab.act("inspect", s, settings)
-    s = lab.state(settings)
-    lab.draw(fig, s, None)
-    main, detail = fig.axes
-    handle = lab.grab(fig, s, Pointer(main, 1.7, 0.3))
-    moved = lab.drag(fig, s, handle, Pointer(main, 1.7, 0.3), settings)
-    assert handle == "interval" and moved["watch"] == 3 and moved["moment"] == 1.75             # t from 1.5 to 2
-    s = lab.state(moved)
-    lab.draw(fig, s, None)
-    detail = fig.axes[1]
-    t, Y, _k = s.selected.stages[3][1]
-    assert lab.hit(fig, s, Pointer(detail, t, Y)) in (("stage", 2), ("stage", 3))                # two states at the same instant
-    t, Y, _k = s.selected.stages[3][3]
-    handle = lab.grab(fig, s, Pointer(detail, t, Y))
-    assert handle == ("stage", 4) and lab.drag(fig, s, handle, Pointer(detail, t, Y), moved)["stage"] == 4
-    assert lab.hit(fig, s, Pointer(fig.axes[0], s.selected.times[2], s.selected.values[2])) == ("point", "rk4", 2)
-    euler = s.runs[0]                                                                          # the faded method is chosen by a click
-    assert lab.grab(fig, s, Pointer(fig.axes[0], euler.times[2], euler.values[2])) == ("focus", "euler")
-    assert lab.grab(fig, s, Pointer(fig.axes[0], 1.7, 0.3)) == "interval"                      # not on a curve: the step under it
 
 def test_the_drawn_step_is_made_of_computed_objects():
     """Euler: the advance is the segment from (t_n, y_n) along k1. RK4: one stroke per stage, along its slope, at its state."""
@@ -548,7 +494,7 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     assert next(c for c in lab.controls if c.key == "N").ends == ("Passos menores", "Passos maiores")
     assert [m.title for m in lab.metrics(s)] == ["Euler: erro máximo nos instantes", "RK4: erro máximo nos instantes",
                                                  "Euler: comportamento observado", "RK4: comportamento observado"]
-    assert [a.label for a in lab.actions[1:]] == ["Examinar um passo", "Explorar precisão", "Explorar estabilidade", "Ajustar à trajetória"]
+    assert [a.label for a in lab.actions[1:]] == ["Explorar precisão", "Explorar estabilidade", "Ajustar à trajetória"]
     assert lab.naming("why", s) == "Entender precisão e estabilidade  →"
     assert lab.note(s) == "Os métodos usam o mesmo passo, mas RK4 faz quatro avaliações por avanço."
     unstable = lab.state(lab.act("stability", s, settings))
@@ -557,6 +503,5 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     alone = lab.state(lab.act("stability", s, settings) | {"focus": "euler"})
     assert lab.note(alone) == ("A referência decai, mas a aproximação cresce: o passo ultrapassou o limite de estabilidade deste "
                                "método.")
-    assert lab.note(lab.state(lab.act("inspect", s, settings))) == "Euler mantém a inclinação inicial durante este avanço."
     assert lab.metrics(s)[2].value == "Decai sem alternância" and lab.metrics(s)[0].value == "0.1179"       # the decimal point stays
     assert lab.tip.startswith("Clique em uma curva") and "e<sub>max</sub>" in lab.caption(s)

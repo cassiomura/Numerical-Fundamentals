@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/cover.webp" alt="The cover of Numerical Fundamentals: the six chapters as one journey, from linear systems to ordinary differential equations, each with a picture of its method computed by the app, one sentence about the problem it answers and the names of its fundamentals.">
+  <img src=".github/readme/cover.webp" alt="The cover of Numerical Fundamentals: the six chapters as one journey, from linear systems to ordinary differential equations, each with a picture of its method computed by the app, and one sentence about the problem it answers.">
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" alt="A chapter of Numerical Fundamentals: on the left its pages (the overview, the fundamentals and the finite element application); in the centre the laboratory of the chapter, a figure moved with sliders and the mouse over a strip of computed results, with a link to the page that explains what is on screen.">
+  <img src=".github/readme/window.webp" alt="A chapter of Numerical Fundamentals: the main laboratory beside an optional reading panel showing one actual Python function, its operations and a Humes reference.">
 </p>
 
 ## Overview
@@ -28,28 +28,31 @@ Numerical Fundamentals revisits a first course in numerical methods for someone 
 
 Less is more: each topic is kept because the idea it shows is at work inside a finite element solver (Newton-Raphson, the LU of the stiffness matrix, its condition number, shape functions as interpolation, Gauss points, time stepping). Everything runs in IEEE double, as Quarteroni and a solver do.
 
-The window opens on a cover, the map of the six chapters as one journey: each card shows its chapter's method at work in a picture computed by the app. A chapter has the same three kinds of page, listed in the left column:
+The window opens on a cover, the map of six chapters: each card shows its method at work in a picture computed by the app. A chapter opens directly on its dominant laboratory, with sliders, direct manipulation and keyboard controls, computed measures and optional explanations.
 
-- **Overview**: one laboratory that shows the chapter's method at work, with few controls (sliders, a click on the figure, the arrow keys), a compact strip of computed results (a lamp gives the sentence that reads them, "Measures" says what each one is), a link to the page that explains what is on screen, then the cards of the fundamentals.
-- **Fundamentals**: two or three pages (observe, experiment, explain) with their own small laboratories, the formulation, the hypotheses, the error, cost or stability, and the limits of each method. Each page has a **Python code** button: the cores that run, coloured as in VS Code, with their parts described.
-- **FEA application**: where the chapter's idea takes part in a finite element analysis, as a chain from the field to the interpreted result, with a small experiment (a bar, a truss, a Q4 element, an oscillator).
+- **View code** opens one small unit of the actual Python used by the current experiment, alongside it (below in a narrow window). Related functions open on demand; choosing a described operation highlights its lines. This is an optional curiosity: the laboratory can be explored without reading code. A verified Humes chapter, topic and page point to deeper study.
+- **Show FEA applications** temporarily reveals the preserved finite element pages in all six chapters, with experiments on a bar, a truss, a Q4 element and an oscillator. Access starts off and is remembered only during the current session; Ctrl+Shift+F toggles it too.
+
+There are no separate theory subpages or obligatory path. The experiment keeps its state while opening code, changing chapters or switching languages.
 
 The window speaks **English** and **Português (Brasil)**, changed at any time with the box at the right end of the chapter bar (English is the default, and the choice is remembered). All the chapters are translated, with the vocabulary of Humes.
 
-The look is a dark screen in charcoal tones with cyan as the accent and, in the plots, the hues of 3Blue1Brown's manim, each with one meaning in a chapter (blue the function or the main object, yellow what is being computed, teal the solution, red an error, slate a reference). The code a page shows is the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each example of the book again as an independent check, in the tests.
+The look is a dark screen in charcoal tones with cyan as the accent and, in the plots, the hues of 3Blue1Brown's manim, each with one meaning in a chapter (blue the function or the main object, yellow what is being computed, teal the solution, red an error, slate a reference). The code panel shows the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each example of the book again as an independent check, in the tests.
 
 ## Chapters
 
 The chapters tell the mathematical journey to a finite element solver: linear systems first, Newton's method early because the Gauss points need it, and numerical integration as the destination.
 
-| Chapter | Topics |
+| Chapter | Main experiment |
 |---|---|
-| 1. Linear systems | a 2 × 2 system as two lines: elimination, PA = LU and Cholesky with the factors reused, the sensitivity of the solution; LU with pivoting; Cholesky; conditioning (κ₂, residual and error, the Hilbert matrices); K u = F of a bar with its supports and load cases |
-| 2. Roots of equations | fixed-point iteration (four rewritings of one equation, the guarantee on an interval); Newton's method as a fixed-point iteration, its failures, and Newton for systems; a nonlinear truss solved with an updated or a frozen tangent |
-| 3. Least squares | fitting points (residuals, the normal system); approximating functions (inner product, projection); orthogonal bases (the Gram matrix, each coefficient on its own); a stress field fitted to sampled values |
-| 4. Interpolation | polynomial interpolation (the Lagrange basis, the barycentric form); the interpolation error, Runge and the Chebyshev nodes; Hermite; a tapered bar and a cantilever beam built from shape functions |
-| 5. Numerical integration | trapezoids and Simpson (integrate the interpolant); Gauss-Legendre for any n, with the Legendre polynomials and their roots by Newton's method; the stiffness of a four-node element, full and reduced integration |
-| 6. Ordinary differential equations | Euler's method; Runge-Kutta methods (Heun and the classical order 4), for one equation or a system; accuracy and stability of the time step; M ü + C u̇ + K u = f in time, one vibration mode under four integrators |
+| 1. Linear systems | Two equations as two lines, with the matrix visible; elimination, PA = LU and Cholesky, reused factors, and a conditioning experiment comparing data and solution changes. |
+| 2. Roots of equations | Fixed-point iteration and Newton compared from the same draggable start; final root error, iterations and actual stop reason, with the same residual stopping test. |
+| 3. Least squares | Fit five points or approximate x² on [0, 1] by a moved line; symbolic residual squares and the automatic best approximation with one, two or three monomial or orthogonal functions. |
+| 4. Interpolation | Runge's function through ordered nodes, by a polynomial, lines or Hermite pieces; move interior nodes along the function and watch the interpolant adapt. |
+| 5. Numerical integration | Trapezoids, Simpson and Gauss–Legendre at the same evaluation budget; complete signed Gauss contribution rectangles and three prominent error readouts. |
+| 6. Ordinary differential equations | Euler and RK4 on a decay problem; change step and decay rate, select a trajectory, and compare accuracy, stability and evaluations. |
+
+Each chapter also retains an optional FEA application; these are revealed together by the session toggle.
 
 ## Validation
 

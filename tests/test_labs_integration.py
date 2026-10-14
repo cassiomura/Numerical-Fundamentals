@@ -92,19 +92,19 @@ def test_the_notes_say_what_the_numbers_show():
     _lab, _settings, s = quadrature(integrand="sin", m=3)
     assert s.runs[0].value < 0 < s.item.exact                                         # the integral is signed
 
-def test_one_plot_draws_the_rule_chosen_gauss_points_never_regions_and_the_exact_value_is_written():
+def test_plot_draws_the_chosen_rule_and_writes_the_exact_value():
     lab = lab_for("integration.overview")
     scales = []
     for method in ("trapezoidal", "simpson", "gauss_legendre"):
         s = lab.state(lab.settings() | {"method": method})
         fig = figure(9, 4)
         lab.draw(fig, s, None)
-        (ax,) = fig.axes
+        ax, _panel = fig.axes
         scales.append(ax.get_ylim())
         regions = [c for c in ax.collections if isinstance(c, PolyCollection)]
         assert len(regions) >= 1                                                       # the exact region under f
         if method == "gauss_legendre":
-            assert len(regions) == 2 and not ax.patches                                # only the exact region (above, below the axis)
+            assert len(regions) == 2 and len(ax.patches) == s.m                        # weighted contributions plus exact region
         else:
             assert len(regions) > 2
         assert any("1.7182818" in t.get_text() and "e − 1" in t.get_text() for t in ax.texts)    # the reference, plainly
@@ -134,7 +134,50 @@ def test_the_error_view():
     assert s.view == "errors" and set(s.errors) == {"trapezoidal", "simpson", "gauss_legendre"}
     fig = figure()
     lab.draw(fig, s, None)
-    assert "|Q − I|" in lab.caption(s) and len(fig.axes) == 1
+    assert "|Q − I|" in lab.caption(s) and len(fig.axes) == 2
+
+@pytest.mark.parametrize("key", ["exp", "runge", "sqrt", "sin"])
+@pytest.mark.parametrize("m", [3, 5, 15])
+def test_gauss_rectangles_show_signed_weighted_contributions_without_trimming(key, m):
+    lab, _settings, s = quadrature(integrand=key, method="gauss_legendre", m=m)
+    fig = figure()
+    lab.draw(fig, s, None)
+    ax = fig.axes[0]
+    assert len(ax.patches) == m
+    areas = []
+    for rectangle, x, y, weight in zip(ax.patches, s.run.nodes, s.run.values, s.run.weights, strict=True):
+        assert rectangle.get_width() == pytest.approx(weight)
+        assert rectangle.get_x() + rectangle.get_width() / 2 == pytest.approx(x)
+        assert rectangle.get_y() == 0 and rectangle.get_height() == y
+        assert ax.get_xlim()[0] < rectangle.get_x()
+        assert rectangle.get_x() + rectangle.get_width() < ax.get_xlim()[1]
+        assert bool(rectangle.get_hatch()) == (y < 0)
+        areas.append(rectangle.get_width() * rectangle.get_height())
+    assert sum(areas) == pytest.approx(s.run.value, abs=1e-14)
+    assert ax.patches[0].get_x() < s.item.a
+    assert ax.patches[-1].get_x() + ax.patches[-1].get_width() > s.item.b
+    assert "not a partition" in lab.caption(s)
+
+
+@pytest.mark.parametrize("width", [5, 9])
+@pytest.mark.parametrize("errors", [False, True])
+def test_errors_stay_visible_in_the_figure_and_stack_below_when_narrow(width, errors):
+    lab, _settings, s = quadrature(m=3, errors=errors)
+    fig = figure(width, lab.height_for(int(width * 100)) / 100)
+    lab.draw(fig, s, None)
+    assert len(fig.axes) == 2
+    plot, panel = fig.axes
+    assert getattr(lab, "metrics_inside", False)
+    assert len(lab.metrics(s)) == 4
+    texts = [text.get_text() for text in panel.texts]
+    assert all(name in texts for name in ("Trapezoids", "Simpson", "Gauss-Legendre"))
+    assert all(value in texts for value in ("0.0356", "5.79 × 10⁻⁴", "8.24 × 10⁻⁷"))
+    assert any("3 evaluations" in text for text in texts)
+    if width == 5:
+        assert panel.get_position().y1 < plot.get_position().y0
+    else:
+        assert panel.get_position().x0 > plot.get_position().x1
+
 
 # ------------------------------------------------------------------------------ the cores the chapter shows
 def test_the_degrees_of_exactness_of_the_rules():

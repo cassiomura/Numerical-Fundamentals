@@ -32,7 +32,7 @@
   "lab.quad.note.runge": "No rule wins every time: for this function the trapezoids give the smallest error from m = 7 on, and Simpson's error does not shrink at every step.",
   "lab.quad.note.sqrt": "√x has an unbounded derivative at 0: every rule converges slowly, far from the rates seen with eˣ.",
   "lab.quad.note_rounding": "An error marked at rounding level has reached the size of the rounding errors: its digits carry no meaning.",
-  "lab.quad.caption": "Light region: the exact integral I (hatched below the axis, where it counts negatively). Coloured: what the chosen composite rule integrates; Gauss-Legendre has no such region, the dashed lines only mark where f is evaluated. Errors are shown with two digits: the size matters. Rounding level: about (m + 1) ε<sub>mach</sub> Σ |Wᵢ f(xᵢ)|, a scale rather than a bound.",
+  "lab.quad.caption": "Light region: the exact integral I (hatched below the axis, where it counts negatively). Coloured: what the composite rule integrates. Gauss rectangles: width Wᵢ, signed height f(xᵢ), centred at the mapped nodes. Their signed areas are Wᵢ f(xᵢ); they are not a partition of [a, b] and may extend outside it. The side panel compares |Q − I| at the same number of evaluations of f. Computed zeros and rounding-level differences are labelled. Rounding level: about (m + 1) ε<sub>mach</sub> Σ |Wᵢ f(xᵢ)|, a scale rather than a bound.",
   "lab.quad.caption_errors": "|Q − I| for m = 3, 5, …, 15 points per rule; the yellow line marks the m chosen. Grey band: the rounding level of each m, about (m + 1) ε<sub>mach</sub> Σ |Wᵢ f(xᵢ)|.",
   "lab.composite.rule": "Rule",
   "lab.composite.subintervals": "Subintervals",
@@ -150,5 +150,7 @@
   "lab.gauss.table.x": "moved to [a, b]: x<sub>i</sub>",
   "lab.gauss.table.W": "moved to [a, b]: W<sub>i</sub>",
   "lab.gauss.table.f": "evaluated: f(x<sub>i</sub>)",
-  "lab.gauss.table.sum": "added: W<sub>i</sub> f(x<sub>i</sub>)"
+  "lab.gauss.table.sum": "added: W<sub>i</sub> f(x<sub>i</sub>)",
+  "lab.quad.panel.budget": "{m} evaluations of f per rule",
+  "lab.quad.rectangles": "Contributions, not a partition of [a, b]"
 }

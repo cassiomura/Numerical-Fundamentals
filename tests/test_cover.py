@@ -295,7 +295,7 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
     qt_app.processEvents()
     assert window.on_cover()                                        # changing the language does not leave the cover
     assert [tile.title for tile in window.cover.tiles][:2] == ["Sistemas lineares", "Raízes de equações"]
-    assert window.cover.tiles[0].topics == ("LU com pivoteamento", "Cholesky", "Condicionamento")
+    assert window.cover.tiles[0].topics == ()
     assert "seis capítulos" in window.cover.lead.text() and window.cover.tiles[1].role.startswith("Quando K depende de u")
     assert window.cover_action.text() == "Início" and window.cover_action.isChecked()
     window.cover.tiles[1].open()
@@ -309,7 +309,7 @@ def test_a_chapter_with_no_registered_pages_keeps_its_tile(window, qt_app, monke
     window.change_language("pt_BR")
     last = window.cover.tiles[-1]
     assert last.title == "Equações diferenciais ordinárias" and last.topics == () and last.topic_lines(300.0) == []
-    assert window.cover.tiles[0].topics[1] == "Cholesky" and not last.grab().isNull()
+    assert window.cover.tiles[0].topics == () and not last.grab().isNull()
 
 def test_without_animations_a_tile_changes_at_once(window, qt_app, monkeypatch):
     from numerical_fundamentals.gui import style

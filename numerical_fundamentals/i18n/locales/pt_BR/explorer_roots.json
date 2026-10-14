@@ -138,5 +138,10 @@
   "lab.roots.scrub_tip": "Deslize para construir etapa por etapa (← → na figura movem uma etapa)",
   "lab.roots.replay": "Repetir",
   "lab.roots.why.newton": "Entender Newton  →",
-  "lab.roots.why.fixed": "Entender o ponto fixo  →"
+  "lab.roots.why.fixed": "Entender o ponto fixo  →",
+  "lab.roots.inspect": "Código de",
+  "lab.roots.inspect_tip": "Escolha o método explicado pelo código contextual; as duas iterações completas permanecem visíveis.",
+  "lab.roots.metric.error_tip": "Erro absoluto final da raiz |xₖ − r|, em relação a r pela fórmula de Cardano. A iteração para pelo teste do resíduo, não por este erro.",
+  "lab.roots.metric.ending": "{n} iterações · {stop}",
+  "lab.roots.metric.final_error": "{method}: |xₖ − r|"
 }

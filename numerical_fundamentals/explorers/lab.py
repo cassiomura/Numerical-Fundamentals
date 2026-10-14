@@ -39,7 +39,7 @@ from numerical_fundamentals.explorers.base import Control, style_axes
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BACKGROUND
 
-LINK = "why"                               # the key of the command that opens the page of what the lab shows
+LINK = "why"                               # contextual code access; the key is kept for laboratory state compatibility
 
 @dataclass(frozen=True)
 class Metric:
@@ -79,9 +79,8 @@ class Action:
     opens: bool = False                    # a command that opens a page (Lab.link), drawn as a link and named by Lab.naming
 
 def page_link() -> Action:
-    """Contextual access: the command beside what the lab shows that opens its fundamentals page. Lab.link gives the
-    page for the present state and Lab.naming its words, the concept's own name ("Understand Euler"); the lab keeps
-    its state while the reader is away."""
+    """Contextual code access. Lab.link identifies the concept for internal compatibility;
+    the window opens the active real-Python reading alongside the same experiment."""
     return Action(LINK, get_text("lab.link"), get_text("lab.link_tip"), top=True, opens=True)
 
 class Lab:
@@ -90,6 +89,7 @@ class Lab:
     actions: tuple[Action, ...] = ()
     height: int = 380                      # pixels: the least height of the figure
     tools_row: bool = False                # the plot commands and Restore on a row of their own (wide controls)
+    metrics_inside: bool = False          # computed readouts are drawn inside the figure instead of duplicated below
     table_beside: bool = False             # the table to the right of the figure (a short history), not under the strip
     commands_below: bool = False           # the commands under the figure, beside the strip (Action.top ones stay above)
     restore: bool = True                   # the Restore command (a lab may offer its own, e.g. Restart)
@@ -187,6 +187,10 @@ class Lab:
     def lead(self, state) -> str:
         """One short sentence beside the controls: what the chosen method does."""
         return ""
+
+    def metrics_in_figure(self, state) -> bool:
+        """Whether the figure already displays its computed readouts; omit the duplicate strip."""
+        return self.metrics_inside
 
     def metrics(self, state) -> list[Metric]:
         return []

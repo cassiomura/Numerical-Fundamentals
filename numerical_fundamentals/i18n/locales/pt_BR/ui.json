@@ -32,6 +32,18 @@
   "lab.note": "A observação deste estado",
   "lab.measures": "ⓘ  Medidas",
   "lab.measures_tip": "O que é cada medida deste laboratório, e como ler a figura",
-  "lab.link": "Entender  →",
-  "lab.link_tip": "Abre a página que explica o que o laboratório está mostrando; o laboratório mantém seu estado"
+  "lab.link": "Ver o código",
+  "lab.link_tip": "Abre uma função real ao lado do experimento; as funções relacionadas são opcionais.",
+  "app.show_fea": "Mostrar aplicações em MEF",
+  "app.show_fea_tip": "Mostrar as páginas opcionais de MEF nos seis capítulos durante esta sessão. Ctrl+Shift+F alterna esse acesso.",
+  "panel.view_code": "Ver o código",
+  "panel.functions": "Função para ler",
+  "panel.functions_tip": "A primeira função é a operação atual. Escolha outra para explorar seu cálculo; o experimento permanece igual.",
+  "panel.related_function": "Esta função relacionada também é executada no cálculo ou na comparação. Suas entradas e seu valor de retorno aparecem no código.",
+  "app.chapter_short.3": "Sistemas",
+  "app.chapter_short.2": "Raízes",
+  "app.chapter_short.4": "Mín. quadrados",
+  "app.chapter_short.5": "Interpolação",
+  "app.chapter_short.6": "Integração",
+  "app.chapter_short.7": "EDOs"
 }

@@ -27,5 +27,5 @@
   "cover.book_edition": "McGraw-Hill do Brasil, 1984",
   "cover.book_note": "The reference book of this application: its worked examples validate the numerical methods implemented here, and the Portuguese text follows its vocabulary.",
   "cover.version": "Version {version}",
-  "cover.book_cited": "Results the pages take from it, in the book's own numbering: 2.3 (Theorem 3.1 and Corollary 3.1), the convergence of the fixed-point iteration on an interval; 2.5, Newton's method for systems; 5.1 (Proposition 1.1), the uniqueness of the interpolating polynomial; 6.1, the error terms of the trapezoidal and Simpson rules."
+  "cover.book_cited": "The code panels identify the chapter, topic and page of this book related to each calculation."
 }

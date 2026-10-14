@@ -1,12 +1,12 @@
 {
   "lab.lin.stage.understand": "Understand the system",
   "lab.lin.stage.methods": "Explore the methods",
-  "lab.lin.stage.assess": "Assess the solution",
+  "lab.lin.stage.assess": "Conditioning",
   "lab.lin.method.elimination": "Elimination",
   "lab.lin.method.lu": "LU with pivoting",
   "lab.lin.method.cholesky": "Cholesky",
   "lab.lin.b_tip": "The right-hand side of this equation: its line shifts without turning (the arrow keys on the figure do the same)",
-  "lab.lin.eps_tip": "Decreasing ε brings the directions of the two lines together and raises the condition number. The angle between the lines is an intuition for this family, not a general measure of conditioning.",
+  "lab.lin.eps_tip": "ε is a parameter of A, distinct from machine epsilon. Decreasing it brings the directions of the two lines together and raises the condition number. The angle between the lines is an intuition for this family, not a general measure of conditioning.",
   "lab.lin.delta_tip": "The relative size of the change in b: ‖Δb‖₂ / ‖b‖₂",
   "lab.lin.next": "Next step",
   "lab.lin.next_tip": "One action at a time (→ on the figure does the same, ← goes back one step)",
@@ -78,7 +78,7 @@
   "lab.lin.panel.symmetric": "symmetric: a₁₂ = a₂₁ = {a}",
   "lab.lin.panel.cholesky_start": "A single triangular factor will be enough.",
   "lab.lin.panel.definite": "positive definite: the numbers under the roots, {d1} and {d2}, are positive",
-  "lab.lin.panel.reference": "In this experiment we use a known reference solution: x* = {x}.",
+  "lab.lin.panel.reference": "Known reference: x* = {x}.",
   "lab.lin.panel.direction": "This direction of perturbation, Δb ∝ (1, −1), shows the largest amplification in this family.",
   "lab.lin.metric.solution": "Solution",
   "lab.lin.metric.solution_tip": "The solution computed for the system shown",
@@ -221,5 +221,7 @@
   "lab.lin.swap_tip": "The same two equations, written in the other order: the lines and the solution do not change",
   "lab.lin.panel.swap": "P is not the identity: the pivoting exchanged the rows.",
   "lab.lin.note.swapped.0": "The same two equations in the other order: the same lines, the same solution. Factor to see what the pivoting does with the rows.",
-  "lab.lin.note.swapped.1": "Partial pivoting takes the largest entry of the first column, 1, and puts the rows back: P records the exchange, and L and U are the ones of before."
+  "lab.lin.note.swapped.1": "Partial pivoting takes the largest entry of the first column, 1, and puts the rows back: P records the exchange, and L and U are the ones of before.",
+  "lab.lin.eps": "Matrix parameter ε",
+  "lab.lin.delta": "Relative perturbation of b, δ"
 }

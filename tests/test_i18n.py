@@ -39,7 +39,7 @@ def test_every_english_text_has_its_portuguese_with_the_same_places():
 def test_a_translated_chapter_has_every_text_it_shows(chapter):
     portuguese = i18n.catalog("pt_BR")
     required = collect_keys(chapter)
-    assert len(required) > 50
+    assert required and f"chapter.{chapter}.title" in required
     assert sorted(set(required) - set(portuguese)) == []
     for key, english in required.items():
         assert i18n.placeholders(english) == i18n.placeholders(portuguese[key]), key

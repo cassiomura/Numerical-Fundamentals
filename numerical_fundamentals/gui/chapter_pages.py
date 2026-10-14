@@ -4,32 +4,18 @@
 #                          Title: chapter_pages.py
 # ==============================================================================
 """
-The pages of a chapter, as plain data: no Qt here.
+Chapter documents as data, without Qt. The registered ChapterDesign contains an
+Overview and only the optional FEA application page. _design_registry filters the
+historical theory declarations kept in pages_<subject>.py, and omits their journey
+footer; they have no public window route. Validation topics remain separate data.
 
-A ChapterDesign has an Overview (title, one sentence, the dominant lab, one card per fundamentals page with the
-page's own name and icon, a line to the FEA page, a line that places the chapter in the journey of the six) and its
-Pages: two or three fundamentals, then the "FEA application" page. A Page is a header (overline, title, question) and Sections. A fundamentals page reads
-observe -> experiment -> explain, short enough for the whole chapter to take a professional 5 to 10 minutes; every
-application to finite elements lives on the FEA page. Sections are made of Blocks:
-
-    Prose(id, text)            a paragraph (gui/prose.py typesets x_n, h^(n+1), f', x-bar)
-    Bullets(id, items)         a short list
-    Formula(latex, id)         a display formula (mathtext); an id only when it has words to translate
-    Lab(key)                   a laboratory of explorers.LABS, shown by gui/lab_views.LabView
-    Code(topic)                a button that opens the readable cores of gui/code_notes.TOPIC_CODE in the code panel
-    Chain(id, steps)           a process drawn as steps joined by arrows
-    Expandable(id, title, ..)  a closed section of specialist details, opened on demand
-    Aside(id, kind, title, ..) a marked block: "fea" (the link to finite elements), "caution", "bridge" (another chapter)
-
-Every text has a stable key, page.<chapter>.<page>.<section id>.<block id>[.<i>], whose English default lives here
-(gui/localize.py looks it up in the language chosen and collect_keys lists it for the translations). Ids are short
-words, never positions, so inserting a block never shifts another block's translation.
-
-How a chapter plugs in: write its design (gui/pages_<chapter>.py), register it in CHAPTER_DESIGNS, give its labs to
-explorers.LABS and the code of its pages to code_notes.TOPIC_CODE. The window (gui/main_window.py) then shows its
-Overview, its column with "Fundamentals" and "FEA application", and these pages.
+A Page has a header and Sections of Prose, Bullets, Formula, Lab, Code, Chain,
+Expandable and Aside blocks. Stable text keys use named block ids (never positions),
+except for numbered items within lists and code parts. page_texts enumerates the
+registered document text for localization. The Overview experiment's small real
+Python reading units live in gui/lab_code.py, not in separate theory pages.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 @dataclass(frozen=True)
 class Prose:
@@ -83,7 +69,7 @@ class Section:
 
 @dataclass(frozen=True)
 class Page:
-    name: str                          # a topic name of chapter.toml, or "fea"
+    name: str                          # registered pages contain only the optional "fea"
     title: str
     question: str                      # the question the page answers, under its title
     sections: tuple[Section, ...]
@@ -94,7 +80,7 @@ class Overview:
     lead: str                          # the one sentence above the laboratory: the problem of the chapter
     lab: str                           # the key of the dominant laboratory
     lab_title: str                     # "" when the laboratory needs no title (its own controls say what it is)
-    journey: str                       # one line at the foot: where the chapter comes from and where it leads
+    journey: str                       # legacy declaration; omitted from the registered design
     fea: str                           # the line that leads to the FEA page
     title: str = ""                    # the Overview's own title when it says more than the chapter's name
 
@@ -109,6 +95,7 @@ class ChapterDesign:
 
     @property
     def fundamentals(self) -> tuple[Page, ...]:
+        """Legacy data helper; registered designs have no theory subpages."""
         return tuple(page for page in self.pages if page.name != FEA)
 
 FEA = "fea"
@@ -166,6 +153,8 @@ def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
     from numerical_fundamentals.gui.pages_ode import ODE
     from numerical_fundamentals.gui.pages_roots import ROOTS
-    return {design.chapter: design for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION, ODE)}
+    return {design.chapter: replace(design, pages=(design.page(FEA),),
+                                    overview=replace(design.overview, journey="", fea=""))
+            for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION, ODE)}
 
 CHAPTER_DESIGNS: dict[int, ChapterDesign] = _design_registry()

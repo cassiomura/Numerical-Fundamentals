@@ -24,7 +24,8 @@ from numerical_fundamentals.explorers.linear_systems_fea import LOADS, statics, 
 from numerical_fundamentals.explorers.linear_systems_pages import (ANGLES, CHOLESKY_EXAMPLES, DELTA, HILBERT_SIZES,
                                                                    cholesky_progress, events, hilbert, hilbert_run, packed_factors,
                                                                    unpivoted_factors)
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
+from numerical_fundamentals.gui.chapter_pages import page_texts
+from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
 from numerical_fundamentals.palette import RED
 
 def figure(width: float = 10.9, height: float = 3.4) -> Figure:
@@ -42,7 +43,8 @@ def pointer(fig, ax, x: float, y: float, dx: float = 0.0, dy: float = 0.0) -> Mo
     return MouseEvent("motion_notify_event", fig.canvas, px + dx, py + dy)
 
 def page_text() -> str:
-    return " ".join(text for text, _required in page_texts(CHAPTER_DESIGNS[3]).values())
+    """Retained internal page data: its quoted numerical examples still agree with the cores."""
+    return " ".join(text for text, _required in page_texts(LINEAR_SYSTEMS).values())
 
 def frames(lab, settings: dict) -> list:
     """Every frame from these settings to the end of the step under way."""
@@ -62,7 +64,7 @@ def test_the_laboratory_opens_on_the_system_of_the_guide():
     assert s.stage == "understand" and s.A.tolist() == [[1.0, 0.5], [0.5, 1.0]] and s.b.tolist() == [1.5, 1.5]
     assert s.x.tolist() == [1.0, 1.0] and s.x.tolist() == linear_systems.gaussian_elimination(s.A, s.b).tolist()
     assert [c.key for c in lab.controls if lab.shown(c, settings)] == ["stage", "b1", "b2"]     # only this stage's controls
-    assert [a.key for a in lab.actions if lab.offered(a.key, settings)] == ["restore", "data", "quality"]
+    assert [a.key for a in lab.actions if lab.offered(a.key, settings)] == ["restore", "why"]
     assert lab.note(s) == "The crossing of the lines is the solution of the system." and lab.lead(s).startswith("What does solving mean?")
     assert lab.metrics(s) == []                                         # the solution is on the plot and in the panel
     fig = figure()
@@ -110,18 +112,49 @@ def test_the_lines_drawn_are_the_equations():
     lab.draw(fig, away, None)
     assert any(text.get_text() == "▲  " + lab.outside(away) for text in fig.axes[0].texts)
 
-def test_the_data_and_the_quality_are_shown_on_demand_and_a_zero_system_is_named():
-    lab, settings, s = state("linear.overview")
+def test_matrix_is_always_visible_without_data_or_quality_controls():
+    lab = lab_for("linear.overview")
+    assert not {"data", "quality"} & {a.key for a in lab.actions}
+    assert not {"data", "quality"} & lab.settings().keys()
+    for changes in ({}, {"stage": "methods", "method": "elimination"},
+                    {"stage": "methods", "method": "lu"}, {"stage": "methods", "method": "cholesky"},
+                    {"stage": "assess"}):
+        s = lab.state(lab.settings() | changes)
+        fig = figure()
+        lab.draw(fig, s, None)
+        assert "A" in {key[0] for key in lab.sheet.cells}
+    zero = lab.state(lab.settings() | {"b1": 0.0, "b2": 0.0})
+    assert zero.x.tolist() == [0.0, 0.0]
+
+def test_conditioning_labels_and_measures_are_prominent_beside_the_graph():
+    lab, _settings, s = state("linear.overview", stage="assess", eps=0.01, delta=1e-3)
+    assert lab.controls[0].names[-1] == "Conditioning"
+    assert next(c for c in lab.controls if c.key == "eps").label == "Matrix parameter ε"
+    assert next(c for c in lab.controls if c.key == "delta").label == "Relative perturbation of b, δ"
     fig = figure()
     lab.draw(fig, s, None)
-    assert "A" not in {key[0] for key in lab.sheet.cells} and s.quality is None
-    shown = lab.state(lab.act("data", s, settings) | {"quality": True})
-    lab.draw(fig, shown, None)
-    assert {key[0] for key in lab.sheet.cells} == {"A", "b"} and shown.quality == (0.0, "value")
-    zero = lab.state(settings | {"b1": 0.0, "b2": 0.0, "quality": True})
-    assert zero.x.tolist() == [0.0, 0.0] and zero.quality == (0.0, "zero")
-    lab.draw(fig, zero, None)
-    assert any("zero solution, zero residual" in text.get_text() for text in fig.axes[1].texts)
+    texts = [artist.get_text() for artist in fig.axes[1].texts]
+    for metric in lab.metrics(s):
+        assert metric.title in texts and metric.value in texts
+    assert any("largest amplification" in text for text in texts)
+
+@pytest.mark.parametrize("language", ("en", "pt_BR"))
+@pytest.mark.parametrize("width", (600, 820, 1100))
+def test_conditioning_panel_fits_the_lab_at_its_declared_height(language, width):
+    i18n.set_language(language)
+    lab, _settings, s = state("linear.overview", stage="assess", eps=1e-4, delta=5e-2)
+    fig = figure(width / 100, lab.height_for(width) / 100)
+    lab.draw(fig, s, None)
+    fig.canvas.draw()
+    panel = fig.axes[1]
+    bounds = panel.get_window_extent()
+    renderer = fig.canvas.get_renderer()
+    for title, value in zip(panel.texts[:6:2], panel.texts[1:6:2], strict=True):
+        assert title.get_window_extent(renderer).x1 + 6 <= value.get_window_extent(renderer).x0
+    for artist in panel.texts:
+        extent = artist.get_window_extent(renderer)
+        assert extent.x0 >= bounds.x0 - 2 and extent.x1 <= bounds.x1 + 2, artist.get_text()
+        assert extent.y0 >= bounds.y0 - 2 and extent.y1 <= bounds.y1 + 2, artist.get_text()
 
 def test_the_scaled_residual_names_its_zero_cases():
     assert measured(0.0, 0.0) == (0.0, "zero") and measured(1e-3, 0.0) == (None, "undefined") and measured(1.0, 4.0) == (0.25, "value")
@@ -173,7 +206,7 @@ def test_lu_shows_its_factors_step_by_step():
     assert s.L is None and s.x is None and lab.metrics(s) == [] and lab.naming("next", s) == "Factor"
     assert [c.key for c in lab.controls if lab.shown(c, settings)] == ["stage", "method"]
     assert lab.link("why", s) == "lu_factorization" and lab.offered("why", settings)
-    assert lab.naming("why", s) == "How does LU work?  →" and not lab.offered("why", settings | {"stage": "understand"})
+    assert lab.naming("why", s) == "How does LU work?  →" and lab.offered("why", settings | {"stage": "understand"})
     cholesky = lab.state(settings | {"method": "cholesky"})
     assert (lab.link("why", cholesky), lab.naming("why", cholesky)) == ("cholesky", "How does Cholesky work?  →")
     labels = []
@@ -291,7 +324,7 @@ def test_the_controlled_experiment_of_the_guide():
     fig = figure()
     lab.draw(fig, s, None)
     words = " ".join(text.get_text() for text in fig.axes[1].texts)
-    assert "we use a known reference" in words and "x* = (1, 1)" in words and "amplification in this family" in words
+    assert "Known reference" in words and "x* = (1, 1)" in words and "amplification in this family" in words
     assert [text.get_text() for text in fig.axes[0].get_legend().get_texts()] == ["E₁", "E₂", "perturbed system"]
 
 def test_the_closed_forms_of_the_family_check_the_solver_everywhere():
@@ -312,7 +345,7 @@ def test_the_presets_and_the_restore_of_the_third_stage():
     lab, settings, s = state("linear.overview", stage="assess")
     assert (s.eps, s.delta) == (0.5, 1e-3) and [m.value for m in lab.metrics(s)] == ["0.1%", "0.3%", "3"]
     assert "not very sensitive" in lab.note(s)
-    assert [a.key for a in lab.actions if lab.offered(a.key, settings)] == ["less", "more", "restore", "quality", "fit", "why"]
+    assert [a.key for a in lab.actions if lab.offered(a.key, settings)] == ["less", "more", "restore", "fit", "why"]
     assert (lab.link("why", s), lab.naming("why", s)) == ("conditioning", "Understand conditioning  →")
     more = lab.act("more", s, settings)
     assert more["eps"] == 0.01 and lab.act("less", lab.state(more), more)["eps"] == 0.5
@@ -320,7 +353,7 @@ def test_the_presets_and_the_restore_of_the_third_stage():
     assert lab.press("up", s, settings)["delta"] == 2e-3
     changed = more | {"delta": 1e-2, "fit": True, "quality": True, "b1": 2.0, "lu": 3}
     restored = lab.act("restore", lab.state(changed), changed)
-    assert (restored["eps"], restored["delta"], restored["fit"], restored["quality"]) == (0.5, 1e-3, False, False)
+    assert (restored["eps"], restored["delta"], restored["fit"]) == (0.5, 1e-3, False)
     assert (restored["b1"], restored["lu"]) == (2.0, 3)                 # the other stages keep their state
     quiet = lab.state(settings | {"delta": 0.0})
     assert lab.metrics(quiet)[1].value == "0%" and "up to rounding" in lab.note(quiet)
@@ -365,18 +398,12 @@ def test_the_perturbed_lines_are_computed_and_a_pair_stands_out_under_the_mouse(
     lab.draw(fig, s, ("line", 0))
     assert max(line.get_linewidth() for line in fig.axes[0].get_lines()) == 3.2
 
-def test_the_quality_of_the_perturbed_solution_separates_residual_and_error():
-    lab, settings, s = state("linear.overview", stage="assess", eps=1e-4, delta=1e-3, quality=True)
-    eta, kind = s.quality
-    assert kind == "value" and eta < 1e-15 and eta == linear_systems.scaled_residual(s.A, s.x_tilde, s.b + s.db)
-    assert s.error > 100 * eta                                          # a residual at rounding level, a larger error
-    assert lab.note(s).startswith("A small residual says that the computed solution satisfies the equations well.")
-    fig = figure()
-    lab.draw(fig, s, None)
-    words = " ".join(text.get_text() for text in fig.axes[1].texts)
-    assert "Scaled residual η" in words and "Relative error of x̃ (analytic reference)" in words
+def test_the_perturbed_solution_retains_the_actual_solver_and_analytic_check():
+    lab, _settings, s = state("linear.overview", stage="assess", eps=1e-4, delta=1e-3)
+    assert quality(s.A, s.x_tilde, s.b + s.db)[0] < 1e-15
+    assert s.error < 1e-12
 
-# ------------------------------------------------------------------------------ the stages together
+
 def test_the_stages_keep_each_other_s_state():
     lab = lab_for("linear.overview")
     settings = lab.settings() | {"b1": 2.0}
@@ -642,7 +669,7 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     lab, settings, s = state("linear.overview")
     assert lab.note(s) == "O encontro das retas é a solução do sistema."
     assert lab.lead(s) == "O que significa resolver? Duas equações, duas retas. A solução precisa pertencer às duas."
-    assert lab.controls[0].names == ("Entender o sistema", "Explorar os métodos", "Avaliar a solução")
+    assert lab.controls[0].names == ("Entender o sistema", "Explorar os métodos", "Condicionamento")
     assert lab.controls[1].names == ("Eliminação", "LU com pivoteamento", "Cholesky")
     methods = lab.state(settings | {"stage": "methods", "method": "lu", "lu": 1})
     assert lab.note(methods) == "P registra as trocas de linhas. L registra os multiplicadores. U contém o sistema triangular."

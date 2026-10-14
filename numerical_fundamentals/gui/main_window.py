@@ -4,11 +4,10 @@
 #                           Title: main_window.py
 # ==============================================================================
 """
-The main window. The chapter bar on top; on the left the chapter's column (its Overview, the numbered "Fundamentals"
-group, a rule and the "FEA application" entry); in the centre the page chosen (gui/page_views.py): the Overview with
-its dominant laboratory and the cards of the fundamentals, a fundamentals page or the FEA page, each declared as data
-in gui/chapter_pages.py; on the right, opened by a "Python code" button, the code panel with the readable cores of
-the page. The window only presents: the numbers come from the cores through the laboratories (explorers/).
+The main window: six dominant laboratories, with optional small units of actual Python
+beside the experiment (below it in a narrow window). Theory pages have no navigation
+entry. A session-only toggle reveals the preserved FEA pages; all entry points respect it.
+The code panel follows the active mode without changing the laboratory's state.
 
 The state of every laboratory (and the scroll of each page) is kept while the reader moves between pages and
 languages.
@@ -20,7 +19,7 @@ is no status bar: the log opens with Ctrl+Shift+L, and by itself when an error w
 import sys
 import traceback
 
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (QApplication, QComboBox, QLabel, QMainWindow, QPlainTextEdit, QSizePolicy, QSplitter, QStackedWidget,
                                QToolBar, QVBoxLayout, QWidget)
@@ -31,6 +30,7 @@ from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, FEA
 from numerical_fundamentals.gui.cover import CoverView
+from numerical_fundamentals.gui.lab_code import reading_for
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, code_of, page_text
 from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
 from numerical_fundamentals.gui.widgets import CodePanel, TopicList, clear_layout
@@ -47,6 +47,8 @@ class MainWindow(QMainWindow):
         self.settings = settings or QSettings("Cassio Murakami", "Numerical Fundamentals")
         self.theme = style.THEME
         self.chapter = next(iter(CHAPTERS))
+        self.fea_enabled = False
+        self.code_context = None
         self.design = None                              # the chapter's pages (gui/chapter_pages.ChapterDesign)
         self.page_view = None                           # the page on screen (OverviewView or DocumentView)
         self.page_key: str | None = None                # "<chapter>.<page>" of that page
@@ -62,10 +64,12 @@ class MainWindow(QMainWindow):
         self.retranslate_static()
         self.show_cover()                               # the window opens on the map of the chapters
         self.resize(1500, 900)
+        self.fit_chapter_bar()
 
     # ------------------------------------------------------------------ layout
     def build_toolbar(self) -> None:
         bar = QToolBar("Chapters", objectName="ModeBar", movable=False)
+        self.chapter_bar = bar
         self.addToolBar(bar)
         group = QActionGroup(self)                                      # the cover and the chapters: one is where the window is
         self.cover_action = QAction(style.window_icon(), "", self, checkable=True)      # back to the cover (gui/cover.py)
@@ -103,6 +107,8 @@ class MainWindow(QMainWindow):
         self.design_layout.setContentsMargins(0, 0, 0, 0)
 
         self.code_panel = CodePanel()
+        self.panel_timer = QTimer(self, singleShot=True, interval=0)
+        self.panel_timer.timeout.connect(self.focus_experiment)
         self.splitter = QSplitter(Qt.Horizontal)
         for widget in (self.topic_list, self.design_holder, self.code_panel):
             self.splitter.addWidget(widget)
@@ -125,6 +131,11 @@ class MainWindow(QMainWindow):
         whole_layout.addWidget(self.log_view)
         self.setCentralWidget(whole)
 
+        self.fea_action = QAction(self, checkable=True)
+        self.fea_action.setShortcut("Ctrl+Shift+F")
+        self.fea_action.toggled.connect(self.set_fea_enabled)
+        self.addAction(self.fea_action)
+
         self.log_action = QAction(self)                 # no status bar: the log is for whoever looks for it
         self.log_action.setShortcut("Ctrl+Shift+L")
         self.log_action.triggered.connect(lambda _checked=False: self.log_view.setVisible(not self.log_view.isVisible()))
@@ -142,7 +153,28 @@ class MainWindow(QMainWindow):
         self.cover.retranslate()
         self.language_label.setText(get_text("app.language"))
         self.language_box.setToolTip(get_text("app.language_tip"))
+        self.language_box.setAccessibleName(get_text("app.language"))
+        self.fit_chapter_bar()
         self.code_panel.retranslate()
+        self.fea_action.setText(get_text("app.show_fea"))
+        self.fea_action.setToolTip(get_text("app.show_fea_tip"))
+
+    def fit_chapter_bar(self) -> None:
+        """Full names when they fit, short names or numbers otherwise; tooltips keep the full titles."""
+        if getattr(self, "fitting_toolbar", False):
+            return
+        self.fitting_toolbar = True
+        for form in ("full", "short", "number"):
+            for number, action in self.chapter_actions.items():
+                chapter = CHAPTERS[number]
+                title = chapter_title(chapter) if form == "full" else get_text(f"app.chapter_short.{number}")
+                action.setText(chapter.label if form == "number" else f"{chapter.label}  {title}")
+            buttons = [self.cover_button, *(self.chapter_bar.widgetForAction(action) for action in self.chapter_actions.values())]
+            needed = sum(button.sizeHint().width() for button in buttons)
+            needed += self.language_label.sizeHint().width() + self.language_box.sizeHint().width() + 90
+            if needed <= self.width():
+                break
+        self.fitting_toolbar = False
 
     def change_language(self, language: str) -> None:
         """Another language, at once: the words of the window, and the page open shown again with its state."""
@@ -154,10 +186,13 @@ class MainWindow(QMainWindow):
         self.retranslate_static()
         if self.on_cover():                            # the chapter left behind comes back in the new language when it is opened
             return
+        code_open = not self.code_panel.isHidden()
         entry = self.topic_list.key(self.topic_list.currentItem()) or TopicList.OVERVIEW
         self.save_page_state()
         self.page_view = None                          # its state is kept: the page comes back in the new language
         self.select_chapter(self.chapter, entry)
+        if code_open and entry == TopicList.OVERVIEW:
+            self.show_lab_code()
 
     # -------------------------------------------------------------- navigation
     def log(self, message: str, level: str = "info") -> None:
@@ -189,13 +224,20 @@ class MainWindow(QMainWindow):
         self.chapter_actions[chapter].setChecked(True)
         self.code_panel.hide()
         self.design = CHAPTER_DESIGNS[chapter]
-        pages = [(page.name, page_text(f"page.{chapter}.{page.name}.title", page.title),
-                  page_text(f"page.{chapter}.{page.name}.question", page.question)) for page in self.design.fundamentals]
         fea = self.design.page(FEA)
-        self.topic_list.fill_design(get_text("chapter.short_heading", label=CHAPTERS[chapter].label), pages,
+        self.topic_list.fill_design(get_text("chapter.short_heading", label=CHAPTERS[chapter].label), [],
                                     page_text(f"page.{chapter}.{FEA}.title", fea.title), title=chapter_title(CHAPTERS[chapter]),
-                                    note=get_text(f"cover.role.{chapter}", ""))
-        self.topic_list.select(entry)
+                                    note=get_text(f"cover.role.{chapter}", ""), show_fea=self.fea_enabled)
+        self.topic_list.setVisible(self.fea_enabled)
+        self.topic_list.select(entry if entry == FEA and self.fea_enabled else TopicList.OVERVIEW)
+
+    def set_fea_enabled(self, enabled: bool) -> None:
+        """Temporary access for all chapters; never written to settings."""
+        self.fea_enabled = enabled
+        if not self.on_cover():
+            entry = FEA if enabled and self.page_key == f"{self.chapter}.{FEA}" else TopicList.OVERVIEW
+            self.save_page_state()
+            self.select_chapter(self.chapter, entry)
 
     def on_entry(self, key: str | None) -> None:
         if key is None:
@@ -213,22 +255,75 @@ class MainWindow(QMainWindow):
 
     def show_page(self, key: str) -> None:
         """The Overview, a fundamentals page or the FEA page of the chapter, with the state it was left in."""
+        if key not in (TopicList.OVERVIEW, FEA) or (key == FEA and not self.fea_enabled):
+            return
         self.page_key = f"{self.chapter}.{key}"
         snapshots = self.lab_states.get(self.page_key, {})
         clear_layout(self.design_layout)
         if key == TopicList.OVERVIEW:
             view = OverviewView(self.design, snapshots)
+            view.fea_toggle.setChecked(self.fea_enabled)
+            view.fea_toggle.toggled.connect(self.fea_action.setChecked)
+            view.page_requested.connect(lambda _topic: self.show_lab_code())
+            for lab_view in view.labs.values():
+                lab_view.changed.connect(self.refresh_lab_code)
         else:
             view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text)
             view.code_requested.connect(self.show_page_code)
-        view.page_requested.connect(self.topic_list.select)
+        if key == FEA:
+            view.page_requested.connect(self.topic_list.select)
         self.page_view = view
         self.design_layout.addWidget(view)
         view.scroll_to(self.scroll_states.get(self.page_key, 0))
 
+    def show_lab_code(self) -> None:
+        """An optional reading unit next to the unchanged experiment."""
+        if not self.page_key or not self.page_key.endswith(".overview"):
+            return
+        view = self.page_view.labs[self.design.overview.lab]
+        reading = reading_for(self.chapter, view.state, view.settings)
+        self.code_context = reading.key
+        self.code_panel.show_reading(reading, style.CODE_COLORS["line"])
+        self.arrange_panel()
+
+    def refresh_lab_code(self) -> None:
+        if self.code_panel.isHidden() or not self.page_key.endswith(".overview"):
+            return
+        view = self.page_view.labs[self.design.overview.lab]
+        reading = reading_for(self.chapter, view.state, view.settings)
+        if reading.key != self.code_context:
+            self.show_lab_code()
+
+    def arrange_panel(self) -> None:
+        """Keep readable code below the lab when the window cannot fit both columns."""
+        vertical = self.width() < 1200
+        self.splitter.setOrientation(Qt.Vertical if vertical else Qt.Horizontal)
+        self.topic_list.setMaximumHeight(140 if vertical else 16777215)
+        if not self.code_panel.isHidden():
+            if vertical:
+                available = self.splitter.height()
+                column = 100 if not self.topic_list.isHidden() else 0
+                code = min(240, max(180, available // 3))
+                self.splitter.setSizes([column, max(available - column - code, 300), code])
+                self.panel_timer.start()
+            else:
+                column = self.topic_list.width() if not self.topic_list.isHidden() else 0
+                self.splitter.setSizes([column, max(self.width() - column - 520, 400), 520])
+
+    def focus_experiment(self) -> None:
+        """In a short split viewport show the lab, rather than only its chapter header."""
+        if (self.code_panel.isHidden() or self.width() >= 1200 or self.page_view is None
+                or not self.page_key.endswith(".overview")):
+            return
+        page = self.page_view
+        top = page.lab_card.mapTo(page.body, QPoint(0, 0)).y()
+        page.verticalScrollBar().setValue(top)
+
     def show_page_code(self, topic: str, title: str) -> None:
         """The readable cores of a page (code_notes.TOPIC_CODE) in the code panel."""
+        self.code_context = None
         self.code_panel.show_code(code_of(topic), title, style.CODE_COLORS["line"])
+        self.arrange_panel()
 
     # ------------------------------------------------------------------ look
     def apply_theme(self) -> None:
@@ -237,9 +332,11 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        self.arrange_panel()
         wide = self.width() >= COVER_WORD_WIDTH        # the chapter bar is short of room before anything else
         self.cover_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if wide else Qt.ToolButtonIconOnly)
         self.topic_list.setMinimumWidth(TOPIC_LIST_WIDTH if wide else TOPIC_LIST_NARROW)
+        self.fit_chapter_bar()
         self.topic_list.setMaximumWidth(520 if wide else TOPIC_LIST_NARROW)         # the column gives way to the page
 
     def closeEvent(self, event) -> None:

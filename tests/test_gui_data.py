@@ -14,12 +14,10 @@ from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, anchor_lines, readable_source
 from numerical_fundamentals.gui.localize import collect_keys
 
-def test_every_chapter_says_where_the_story_goes_next():
-    """The story of the mathematics: a redesigned chapter says it in a "bridge" aside of one of its pages."""
+def test_only_optional_fea_documents_are_registered():
     for design in CHAPTER_DESIGNS.values():
-        bridges = [block for page in design.pages for section in page.sections for block in section.blocks
-                   if getattr(block, "kind", "") == "bridge"]
-        assert bridges, design.chapter
+        assert [page.name for page in design.pages] == [cp.FEA]
+        assert not design.fundamentals and not design.overview.journey
 
 def test_every_page_has_its_code_and_every_part_its_lines():
     """The Python code button: each page shows its cores, and each part's anchors are in that code (they follow the code)."""
@@ -32,13 +30,22 @@ def test_every_page_has_its_code_and_every_part_its_lines():
             for anchor in part.anchors:
                 assert anchor_lines(source, anchor), (name, part.name, anchor)
 
-def test_every_topic_has_its_code_and_every_code_is_shown_by_a_page():
-    """A topic's page opens its code; a page that is not a topic's (a finite element application page) may have its own."""
+def test_every_validation_topic_keeps_its_core_and_every_lab_has_reading_units():
+    from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS
     topics = {t.name for chapter in CHAPTERS for t in load_topics(chapter)}
-    shown = {block.topic for design in CHAPTER_DESIGNS.values() for page in design.pages for section in page.sections
-             for block, _prefix in cp.walk(section.blocks, "") if isinstance(block, cp.Code)}
-    assert topics <= set(TOPIC_CODE) and set(TOPIC_CODE) == shown
-    assert shown - topics == {"dynamics"}
+    assert topics <= set(TOPIC_CODE)
+    assert set(CHAPTER_READINGS) == set(CHAPTERS)
+    for keys in CHAPTER_READINGS.values():
+        for key in keys:
+            reading = READINGS[key]
+            assert reading.code(reading.function).parts, key
+            for function in reading.functions:
+                code = reading.code(function)
+                assert code.functions == (function,)
+                source = readable_source(code)
+                assert 'def ' in source and '"""' not in source
+                for part in code.parts:
+                    assert all(anchor_lines(source, anchor) for anchor in part.anchors)
 
 def window_texts() -> dict[str, str]:
     """Every text the window can show, by key: the English ones (catalogs and the defaults of the data) and the Portuguese."""

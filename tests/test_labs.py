@@ -14,7 +14,6 @@ from matplotlib.figure import Figure
 from matplotlib.mathtext import MathTextParser
 
 from numerical_fundamentals import i18n, interpolation
-from numerical_fundamentals.validation.cases import load_topics
 from numerical_fundamentals.explorers import LABS, lab_for
 from numerical_fundamentals.explorers.interpolation import (CHECK_POINTS, COUNTS, REFERENCE_WINDOW, RELIABILITY, InterpolantCache,
                                                             check_grid, runge, runge_slope)
@@ -337,24 +336,17 @@ def test_the_labs_speak_portuguese():
 
 # ------------------------------------------------------------------------------ the pages
 @pytest.mark.parametrize("chapter", sorted(CHAPTER_DESIGNS))
-def test_the_pages_of_a_redesigned_chapter_link_to_what_exists(chapter):
+def test_registered_documents_and_contextual_code_are_valid(chapter):
+    from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, reading_for
     design = CHAPTER_DESIGNS[chapter]
-    topics = [t.name for t in load_topics(chapter)]
-    assert [page.name for page in design.fundamentals] == topics                # one page per topic, in order
-    assert 2 <= len(topics) <= 3 and design.pages[-1].name == cp.FEA            # the directive's sidebar
-    assert all(page.icon for page in design.fundamentals)                      # the Overview's cards are made from the pages
-    for page in design.fundamentals:                                           # a page opens from the main laboratory's experiment
-        opening = page.sections[0].blocks[0]
-        assert isinstance(opening, cp.Prose) and opening.id == "lab" and opening.text.startswith("In the laborator"), page.name
-        assert opening.text.rstrip().endswith("?") and 40 <= len(opening.text.split()) <= 90, page.name
-    assert design.overview.lead and design.overview.journey                    # one sentence above the lab, one line of journey
-    lab = lab_for(design.overview.lab)                                         # contextual access: a link to a page of the chapter
+    assert not design.fundamentals and [page.name for page in design.pages] == [cp.FEA]
+    assert design.overview.lead and not design.overview.journey
+    lab = lab_for(design.overview.lab)
     assert [a.key for a in lab.actions if a.opens] == ["why"]
-    assert lab.link("why", lab.state(lab.settings())) in topics + [""]
-    assert design.overview.lab in LABS
+    settings = lab.settings()
+    assert reading_for(chapter, lab.state(settings), settings).key in CHAPTER_READINGS[chapter]
     parser = MathTextParser("agg")
     for page in design.pages:
-        assert page.sections
         for section in page.sections:
             for block, _prefix in cp.walk(section.blocks, ""):
                 if isinstance(block, cp.Lab):
@@ -363,21 +355,15 @@ def test_the_pages_of_a_redesigned_chapter_link_to_what_exists(chapter):
                     assert block.topic in TOPIC_CODE
                 elif isinstance(block, cp.Formula):
                     parser.parse(block.latex)
-    texts = page_texts(design)
-    assert len(texts) > 50 and all(text for text, _required in texts.values())
 
-def test_a_fundamentals_page_reads_observe_experiment_explain_and_leaves_fea_to_its_page():
+def test_the_preserved_fea_pages_keep_their_computed_experiments():
     for design in CHAPTER_DESIGNS.values():
-        for page in design.fundamentals:
-            assert [section.step for section in page.sections] == ["observe", "experiment", "explain"], page.name
-            asides = [block.kind for section in page.sections for block, _ in cp.walk(section.blocks, "")
-                      if isinstance(block, cp.Aside)]
-            assert cp.FEA not in asides, page.name                              # every application is on the FEA page
         fea = design.page(cp.FEA)
         assert any(isinstance(block, cp.Lab) for section in fea.sections for block in section.blocks)
 
 @pytest.mark.parametrize("chapter", sorted(CHAPTER_DESIGNS))
-def test_a_chapter_reads_in_five_to_ten_minutes(chapter):
-    """About 200 to 250 words a minute for technical prose: the whole chapter, its expandable details included."""
+def test_visible_chapter_copy_stays_concise(chapter):
+    from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS
     words = sum(len(text.split()) for text, _required in page_texts(CHAPTER_DESIGNS[chapter]).values())
-    assert 1000 <= words <= 2300, words
+    words += sum(len(READINGS[key].note.split()) + len(READINGS[key].reference.split()) for key in CHAPTER_READINGS[chapter])
+    assert words <= 2300, words

@@ -15,9 +15,6 @@ on a name of the legend examines that method (the other one stays, faded) and a 
   and every number, never the speed of an animation;
 - the strip reads, for each method, the largest error at the computed instants, the evaluations of F the integrator
   made, and the behaviour of the method on this problem, classified from its amplification factor R(-lambda h);
-- "Examine a step" opens a second panel on one interval of the method examined, chosen by a slider or a click on its
-  trajectory: the numerical state y_n, the slope (Euler) or the four evaluation states and their slopes one at a time
-  (RK4), and the result. The stages are those the integrator evaluated, never recomputed;
 - the window is stable (the region of the reference); what leaves it is marked on the edge, and "Fit to the
   trajectory" follows the values instead. Values that stop being finite end the drawn trajectory and are reported.
 
@@ -35,7 +32,6 @@ from numerical_fundamentals import ode
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
 from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping, page_link, segment
-from numerical_fundamentals.explorers.least_squares import panels
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
 
@@ -279,9 +275,6 @@ class EvolutionState:
     runs: tuple[Run, ...]                   # Euler and RK4: both are always on the plot
     focus: str                              # the method examined, or "" while both are read together
     selected: Run                           # the run of the method examined (Euler's while both are read)
-    inspect: bool
-    watch: int                              # the step examined
-    stage: int                              # 1 to 4, or RESULT
     window: tuple[float, float]
     fit: bool
     marks: tuple[tuple[str, tuple[tuple[float, float], ...]], ...]   # per active method, where it leaves the window
@@ -307,25 +300,17 @@ class EvolutionLab(Lab):
     """y' = -lambda y by Euler and RK4 on one plot: the step and the rate on sliders, one method examined by a click."""
 
     def __init__(self):
-        def inspecting(settings: dict) -> bool:
-            return settings["inspect"]
         self.controls = (
             Control("N", get_text("lab.ode.step"), STEPS, STEPS.index(8), show=self.step_text, width=170,
                     ends=(get_text("lab.ode.step.smaller"), get_text("lab.ode.step.larger")), tip=get_text("lab.ode.step_tip")),
             Control("rate", get_text("lab.ode.rate"), RATES, RATES.index(1.0), show=lambda rate: f"λ = {rate:g}", width=150,
-                    tip=get_text("lab.ode.rate_tip"), alone=True),          # the controls of the examined step start a new line
-            Control("watch", get_text("lab.ode.watch"), tuple(range(max(STEPS))), 0, show=lambda n: f"n = {n}", width=220,
-                    visible=inspecting, tip=get_text("lab.ode.watch_tip")),
-            Control("stage", get_text("lab.ode.stage"), (1, 2, 3, 4, RESULT), 4,
-                    names=("k₁", "k₂", "k₃", "k₄", get_text("lab.ode.stage.result")),
-                    visible=lambda s: s["inspect"] and (s["focus"] or "euler") == "rk4", tip=get_text("lab.ode.stage_tip")))
+                    tip=get_text("lab.ode.rate_tip")))
         self.actions = (
             page_link(),
-            Action("inspect", get_text("lab.ode.inspect"), get_text("lab.ode.inspect_tip"), toggle=True),
             Action("accuracy", get_text("lab.ode.preset.accuracy"), get_text("lab.ode.preset.accuracy_tip"), quiet=True),
             Action("stability", get_text("lab.ode.preset.stability"), get_text("lab.ode.preset.stability_tip"), quiet=True),
             Action("fit", get_text("lab.ode.fit"), get_text("lab.ode.fit_tip"), toggle=True, quiet=True))
-        self.data = {"focus": "", "inspect": False, "fit": False, "moment": 0.25}
+        self.data = {"focus": "", "fit": False}
         self.tip = get_text("lab.ode.figure_tip")
         self.height = 300
 
@@ -337,23 +322,6 @@ class EvolutionLab(Lab):
         return f"h = {step_size(N)}  ·  N = {N}"
 
     # ------------------------------------------------------------------ settings
-    @staticmethod
-    def watching(settings: dict, moment: float) -> dict:
-        """The settings examining the step that holds the instant `moment`: the mesh may change, the instant stays."""
-        N = settings["N"]
-        n = min(max(int(moment * N / T_END), 0), N - 1)
-        return settings | {"watch": n, "moment": moment}
-
-    def adjust(self, settings: dict, key: str, old) -> dict:
-        if key == "watch":                                          # the middle of the step chosen is the instant kept
-            return settings | {"moment": (settings["watch"] + 0.5) * T_END / settings["N"]}
-        if key == "N":
-            return self.watching(settings, settings["moment"])
-        return settings
-
-    def limit(self, key: str, settings: dict) -> int | None:
-        return settings["N"] - 1 if key == "watch" else None
-
     @staticmethod
     def topic(s: "EvolutionState") -> str:
         """The fundamentals page of what is on screen: the method examined, or, with both read together, what tells
@@ -368,21 +336,18 @@ class EvolutionLab(Lab):
 
     def act(self, key: str, s: EvolutionState, settings: dict) -> dict:
         if key == "accuracy":
-            return self.watching(settings | {"rate": 1.0, "N": 8}, settings["moment"])
+            return settings | {"rate": 1.0, "N": 8}
         if key == "stability":
-            return self.watching(settings | {"rate": 4.0, "N": 6}, settings["moment"])
+            return settings | {"rate": 4.0, "N": 6}
         if key == "fit":
             return settings | {"fit": not settings["fit"]}
-        if key == "inspect":                                        # a step belongs to one method: Euler, when none was chosen
-            on = not settings["inspect"]
-            return settings | {"inspect": on, "focus": (settings["focus"] or "euler") if on else settings["focus"]}
         return settings
 
     # ------------------------------------------------------------------ state
     def state(self, settings: dict) -> EvolutionState:
         rate, N = settings["rate"], settings["N"]
         runs = tuple(run(method, rate, N) for method in METHODS)
-        focus = settings["focus"] or ("euler" if settings["inspect"] else "")
+        focus = settings["focus"]
         selected = next(r for r in runs if r.method == (focus or METHODS[0]))
         active = tuple(r for r in runs if focus in ("", r.method))
         if settings["fit"]:
@@ -390,17 +355,11 @@ class EvolutionLab(Lab):
         else:
             window = Y_WINDOW
         marks = tuple((r.method, beyond(r.times[:r.finite], r.values[:r.finite], *window)) for r in active)
-        return EvolutionState(runs, focus, selected, settings["inspect"], min(settings["watch"], N - 1), settings["stage"], window,
-                              settings["fit"], marks)
+        return EvolutionState(runs, focus, selected, window, settings["fit"], marks)
 
     # ------------------------------------------------------------------ figure
     def draw(self, figure, s: EvolutionState, hovered) -> None:
-        top = 56 if s.inspect else 44                               # room for the equation, and the view's alert at the right
-        if s.inspect:
-            main, detail = lab_axes(figure, panels(figure, share=0.6, top=top, bottom=34, left=52, right=14), CARD)
-        else:
-            (main,) = lab_axes(figure, (box(figure, top=top, bottom=34, left=52, right=14),), CARD)
-            detail = None
+        (main,) = lab_axes(figure, (box(figure, top=44, bottom=34, left=52, right=14),), CARD)
         draw_equation(figure, 52)
         r = s.selected
         pointed = hovered[1] if isinstance(hovered, tuple) and hovered[0] in ("legend", "curve") else None
@@ -412,12 +371,6 @@ class EvolutionLab(Lab):
                 draw_run(main, shown, label, 3.0 if pointed == shown.method else 2.0)
             else:                                                   # present, and clickable: it answers the mouse
                 draw_run(main, shown, label, 2.0, PREVIEW if pointed == shown.method else FADED)
-        if s.inspect:                                               # the step examined, marked on the trajectory
-            t0, t1 = r.times[s.watch], r.times[s.watch + 1]
-            main.axvspan(t0, t1, color=WHITE, alpha=0.07, linewidth=0, zorder=1)
-            if s.watch + 1 < r.finite:
-                main.plot([t0, t1], [r.values[s.watch], r.values[s.watch + 1]], color=WHITE, linewidth=3.6, alpha=0.5, zorder=4,
-                          solid_capstyle="round")
         if isinstance(hovered, tuple) and hovered[0] == "point":
             near = next(shown for shown in s.runs if shown.method == hovered[1])
             n = hovered[2]
@@ -440,10 +393,6 @@ class EvolutionLab(Lab):
                     faded = PREVIEW if pointed == shown.method else FADED + 0.2
                     text.set_alpha(faded)
                     line.set_alpha(faded)
-        if detail is not None:
-            t0, t1 = r.times[s.watch], r.times[s.watch + 1]
-            title = get_text("lab.ode.step.title", n=s.watch, start=f"{t0:.4g}", end=f"{t1:.4g}")
-            draw_step(detail, r, s.watch, s.stage, title, hovered[1] if isinstance(hovered, tuple) and hovered[0] == "stage" else None)
 
     # ------------------------------------------------------------------ mouse and keys
     @staticmethod
@@ -478,63 +427,34 @@ class EvolutionLab(Lab):
                 if near_curve(main, r, event):
                     return ("curve", r.method)
             return None
-        if s.inspect and len(figure.axes) > 1 and event.inaxes is figure.axes[1] and len(s.selected.stages[s.watch]) > 1:
-            j = nearest(figure.axes[1], [(t, Y) for t, Y, _ in s.selected.stages[s.watch]], event, radius=15)
-            return None if j is None else ("stage", j + 1)
         return None
 
     def clickable(self, hovered) -> bool:
         return isinstance(hovered, tuple) and hovered[0] in CLICKABLE
 
     def grab(self, figure, s: EvolutionState, event):
-        """
-        A press on a curve or on a name of the legend examines that method (again on the one examined: back to both, unless
-        a step is being examined); on the trajectory examined, with the inspector open, it chooses the step under it; on an
-        evaluation state, its stage; on the empty plot, back to both.
-        """
+        """A curve or legend name selects its method; selecting it again or pressing the empty plot returns to both."""
         if not figure.axes or event is None:
             return None
         chosen = self.hit(figure, s, event)
         if isinstance(chosen, tuple) and chosen[0] in CLICKABLE:
-            method = chosen[1]
-            if not s.inspect:
-                return ("focus", "" if method == s.focus else method)
-            if method != s.focus:
-                return ("focus", method)
-            if chosen[0] == "legend":
-                return None
-        if isinstance(chosen, tuple) and chosen[0] == "stage":
-            return chosen
-        if event.inaxes is figure.axes[0] and event.xdata is not None:
-            if s.inspect and 0.0 <= event.xdata <= T_END:
-                return "interval"
-            if not s.inspect and s.focus:
-                return ("focus", "")
+            return ("focus", "" if chosen[1] == s.focus else chosen[1])
+        if event.inaxes is figure.axes[0] and s.focus:
+            return ("focus", "")
         return None
 
     def drag(self, figure, s: EvolutionState, handle, event, settings: dict) -> dict | None:
-        if handle == "interval":
-            if event.inaxes is not figure.axes[0] or event.xdata is None:
-                return None
-            n = min(max(int(event.xdata / s.selected.h), 0), s.selected.N - 1)
-            moved = settings | {"watch": n, "moment": (n + 0.5) * s.selected.h}
-        elif handle[0] == "focus":
-            moved = settings | {"focus": handle[1]}
-        else:
-            moved = settings | {"stage": handle[1]}
+        moved = settings | {"focus": handle[1]}
         return moved if moved != settings else None
 
     def press(self, key: str, s: EvolutionState, settings: dict) -> dict | None:
-        """Left and right: the step examined, or the step size when no step is examined; up and down: the rate."""
+        """Left and right change step size; up and down change the rate."""
         forward = 1 if key in ("up", "right") else -1
         if key in ("up", "down"):
             i = min(max(RATES.index(settings["rate"]) + forward, 0), len(RATES) - 1)
             return settings | {"rate": RATES[i]}
-        if s.inspect:
-            n = min(max(s.watch + forward, 0), s.selected.N - 1)
-            return settings | {"watch": n, "moment": (n + 0.5) * s.selected.h}
         i = min(max(STEPS.index(settings["N"]) + forward, 0), len(STEPS) - 1)
-        return self.watching(settings | {"N": STEPS[i]}, settings["moment"])
+        return settings | {"N": STEPS[i]}
 
     # ------------------------------------------------------------------ what to read
     @staticmethod
@@ -555,36 +475,11 @@ class EvolutionLab(Lab):
                                  get_text("lab.ode.metric.behaviour_tip"), COLORS[shown.method], f"R = {value(shown.factor)}")
                           for shown in s.runs]
             return errors + behaviours
-        if s.inspect:
-            return self.step_metrics(s)
         return [self.error_metric(r, get_text("lab.ode.metric.error")),
                 Metric(get_text("lab.ode.metric.evaluations"), str(r.evaluations), tip=get_text("lab.ode.metric.evaluations_tip"),
                        detail=self.count_text(r)),
                 Metric(get_text("lab.ode.metric.behaviour"), get_text(f"lab.ode.behaviour.{r.behaviour}"), behaviour_kind(r.behaviour),
                        get_text("lab.ode.metric.behaviour_tip"), detail=f"λh = {r.q:.4g},  R = {value(r.factor)}")]
-
-    def step_metrics(self, s: EvolutionState) -> list[Metric]:
-        r, n = s.selected, s.watch
-        stages = r.stages[n]
-        start = Metric(get_text("lab.ode.metric.state"), f"y<sub>n</sub> = {value(r.values[n])}", tip=get_text("lab.ode.metric.state_tip"),
-                       detail=f"t<sub>n</sub> = {r.times[n]:.4g}")
-        result = Metric(get_text("lab.ode.metric.result"), f"y<sub>n+1</sub> = {value(r.values[n + 1])}", "accent",
-                        get_text("lab.ode.metric.result_tip"), detail=f"t<sub>n+1</sub> = {r.times[n + 1]:.4g}")
-        if len(stages) == 1:
-            slope = Metric(get_text("lab.ode.metric.slope"), f"k<sub>1</sub> = {value(stages[0][2])}",
-                           tip=get_text("lab.ode.metric.slope_tip"), detail="F(t<sub>n</sub>, y<sub>n</sub>)")
-            return [start, slope, result]
-        if s.stage >= RESULT:
-            combined = (r.values[n + 1] - r.values[n]) / r.h
-            return [start, Metric(get_text("lab.ode.metric.combined"), value(combined), tip=get_text("lab.ode.metric.combined_tip"),
-                                  detail="(k<sub>1</sub> + 2k<sub>2</sub> + 2k<sub>3</sub> + k<sub>4</sub>)/6"),
-                    result, Metric(get_text("lab.ode.metric.last_state"), value(stages[3][1]), tip=get_text("lab.ode.metric.last_state_tip"),
-                                   detail=get_text("lab.ode.metric.not_result"))]
-        t, Y, k = stages[s.stage - 1]
-        return [start, Metric(get_text("lab.ode.metric.evaluated_at"), f"Y = {value(Y)}", tip=get_text("lab.ode.metric.evaluated_at_tip"),
-                              detail=f"t = {t:.4g}"),
-                Metric(get_text("lab.ode.metric.slope"), f"k<sub>{s.stage}</sub> = {value(k)}", "accent",
-                       get_text("lab.ode.metric.slope_tip"), detail="F(t, Y)")]
 
     @staticmethod
     def each_note(r: Run) -> str:
@@ -597,10 +492,6 @@ class EvolutionLab(Lab):
 
     def note(self, s: EvolutionState) -> str:
         r = s.selected
-        if s.inspect:
-            if len(r.stages[s.watch]) == 1:
-                return get_text("lab.ode.note.step.euler")
-            return get_text(f"lab.ode.note.step.{'result' if s.stage >= RESULT else s.stage}")
         if s.both:
             sentences = [sentence for sentence in (self.each_note(shown) for shown in s.runs) if sentence]
             if not sentences:
@@ -614,7 +505,7 @@ class EvolutionLab(Lab):
         return get_text(f"lab.ode.note.{r.method}")
 
     def caption(self, s: EvolutionState) -> str:
-        return get_text("lab.ode.caption.inspect" if s.inspect else "lab.ode.caption")
+        return get_text("lab.ode.caption")
 
     def alert(self, s: EvolutionState) -> str:
         broken = next((r for r in s.active if not r.complete), None)

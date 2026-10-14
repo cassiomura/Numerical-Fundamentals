@@ -6,9 +6,8 @@
 """
 Building blocks of the main window:
 
-- TopicList:      the left column: the chapter's Overview, the numbered "Fundamentals" group and, after a rule, the
-                  "FEA application" page;
-- CodePanel:      the right column: the Python code of a page (coloured as VS Code does) with its parts;
+- TopicList:      the left column: the chapter's Overview and, after a rule, its enabled optional FEA page;
+- CodePanel:      a small real-Python reading unit, optional related functions and interactive line notes;
 - formula_label / prose_label: a formula typeset in Computer Modern, a paragraph with its notation typeset;
 - PlotCanvas:     a matplotlib figure inside the window.
 """
@@ -20,7 +19,7 @@ from functools import cache
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QIcon, QPainter, QPen, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor,
                            QTextFormat)
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy,
+from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy,
                                QStyle, QStyledItemDelegate, QTextEdit, QToolButton, QVBoxLayout, QWidget)
 
 from numerical_fundamentals import palette
@@ -225,8 +224,8 @@ class ListDelegate(QStyledItemDelegate):
 
 class TopicList(QListWidget):
     """
-    The left column of a chapter (gui/chapter_pages.py): the Overview, a "Fundamentals" group with its numbered pages,
-    a rule and its "FEA application" page.
+    The optional chapter column: Overview and enabled FEA access. fill_design also
+    accepts internal page data, but MainWindow supplies no theory entries.
     """
     OVERVIEW, FEA = "overview", "fea"
 
@@ -244,7 +243,7 @@ class TopicList(QListWidget):
         self.scheduleDelayedItemsLayout()               # the rows wrap their text to the width the column has now
 
     def fill_design(self, heading: str, pages: list[tuple[str, str, str]], fea_title: str, title: str = "",
-                    note: str = "") -> None:
+                    note: str = "", show_fea: bool = True) -> None:
         """pages are (key, title, tooltip) of the fundamentals, in order; `title` and `note` (the chapter's name and
         its sentence) go under the heading's number."""
         self.blockSignals(True)
@@ -252,15 +251,17 @@ class TopicList(QListWidget):
         self.add_label(heading, "ChapterHeading", title, note)
         overview = self.add_entry(get_text("list.overview"), self.OVERVIEW, get_text("list.overview_tip_lab"))
         overview.setIcon(style.icon("overview", style.THEME.muted, style.THEME.accent))
-        self.add_label(get_text("list.fundamentals").upper(), "ListSection")
+        if pages:
+            self.add_label(get_text("list.fundamentals").upper(), "ListSection")
         for number, (key, title, tip) in enumerate(pages, start=1):
             self.add_entry(f"{number:02d}   {title}", key, tip, number=f"{number:02d}", title=title)
-        separator = QListWidgetItem("")
-        separator.setFlags(Qt.NoItemFlags)
-        separator.setData(ROLE_KIND, "Separator")
-        self.addItem(separator)
-        fea = self.add_entry(fea_title, self.FEA, get_text("list.fea_tip"))
-        fea.setIcon(style.icon("fea", style.THEME.muted))
+        if show_fea:
+            separator = QListWidgetItem("")
+            separator.setFlags(Qt.NoItemFlags)
+            separator.setData(ROLE_KIND, "Separator")
+            self.addItem(separator)
+            fea = self.add_entry(fea_title, self.FEA, get_text("list.fea_tip"))
+            fea.setIcon(style.icon("fea", style.THEME.muted))
         self.blockSignals(False)
 
     def add_label(self, text: str, kind: str, title: str = "", note: str = "") -> None:
@@ -291,8 +292,9 @@ class TopicList(QListWidget):
 
 class CodePanel(QFrame):
     """
-    The right column, opened by a page's "Python code" button: the readable cores of the page as they run, with a
-    description of their parts (hovering a part marks its lines in the code).
+    An optional code curiosity alongside the experiment (below it when narrow):
+    one actual function first, related functions on demand, notes that highlight
+    their source lines with pointer or keyboard, and a verified Humes reference.
     """
 
     def __init__(self, parent: QWidget | None = None):
@@ -327,11 +329,40 @@ class CodePanel(QFrame):
         layout.addWidget(self.scroll, 1)
         self.hide()
 
-    def show_code(self, code: MethodCode, title: str, highlight: str) -> None:
-        """The cores of a method as they run, and their parts: hovering or choosing a part marks its lines."""
+    def show_reading(self, reading, highlight: str) -> None:
+        """One real function at first; the remaining ones open only when requested."""
+        self.reading = reading
+        self.function_index = 0
+        self.show_function(highlight)
+
+    def choose_function(self, index: int) -> None:
+        self.function_index = index
+        self.show_function(self.highlight_color.name())
+
+    def show_function(self, highlight: str) -> None:
+        reading = self.reading
+        self.show_code(reading.code(reading.functions[self.function_index]), reading.title, highlight,
+                       reading.note if self.function_index == 0 else get_text("panel.related_function",
+                           function=reading.functions[self.function_index].__name__),
+                       reading.reference, reading.functions, self.function_index)
+
+    def show_code(self, code: MethodCode, title: str, highlight: str, note: str = "", reference: str = "",
+                  functions: tuple = (), selected: int = 0) -> None:
+        """Show one source unit, with optional related real functions and a verified book topic."""
         self.chip.setText(get_text("panel.python"))
         self.title.setText(title)
         clear_layout(self.body_layout)
+        self.functions = QComboBox(objectName="CodeFunctions")
+        self.functions.setAccessibleName(get_text("panel.functions"))
+        for function in functions:
+            self.functions.addItem(function.__name__)
+        self.functions.setCurrentIndex(selected)
+        self.functions.setToolTip(get_text("panel.functions_tip"))
+        self.functions.setVisible(len(functions) > 1)
+        self.functions.currentIndexChanged.connect(self.choose_function)
+        self.body_layout.addWidget(self.functions)
+        if note:
+            self.body_layout.addWidget(prose_label(note, "CodeIntro"))
         self.source_text = readable_source(code)
         self.highlight_color = QColor(highlight)
         self.source = QPlainTextEdit(self.source_text, objectName="CodeSource", readOnly=True)
@@ -340,7 +371,8 @@ class CodePanel(QFrame):
         lines = self.source_text.count("\n") + 1
         self.source.setFixedHeight(self.source.fontMetrics().lineSpacing() * (lines + 1) + 14)
         self.body_layout.addWidget(self.source)
-        self.body_layout.addWidget(QLabel(get_text("panel.parts"), objectName="PartsHeading"))
+        if code.parts:
+            self.body_layout.addWidget(QLabel(get_text("panel.parts"), objectName="PartsHeading"))
         self.parts = []
         for code_part in code.parts:
             row = PartRow(code_part.name, code_part.text, code_part.anchors)
@@ -349,6 +381,9 @@ class CodePanel(QFrame):
             self.body_layout.addWidget(row)
         for text in locations(code):
             self.body_layout.addWidget(QLabel(text, objectName="Muted", wordWrap=True))
+        self.reference = prose_label(reference, "CodeReference")
+        self.reference.setVisible(bool(reference))
+        self.body_layout.addWidget(self.reference)
         self.body_layout.addStretch(1)
         self.show()
         self.fit_width(CODE_PANEL_WIDTH)
@@ -397,7 +432,18 @@ class PartRow(QLabel):
         self.setTextFormat(Qt.RichText)
         self.setWordWrap(True)
         self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.StrongFocus)
         self.anchors = anchors
+
+    def focusInEvent(self, event) -> None:
+        self.hovered.emit(self)
+        super().focusInEvent(event)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.hovered.emit(self)
+        else:
+            super().keyPressEvent(event)
 
     def enterEvent(self, event) -> None:
         self.hovered.emit(self)

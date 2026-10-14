@@ -216,6 +216,7 @@ class Segmented(QWidget):
 
 class LabView(QWidget):
     """One laboratory at work: its few controls, its figure under the mouse, and the strip of results below it."""
+    changed = Signal()
     page_requested = Signal(str)                                    # a command that opens a fundamentals page
 
     def __init__(self, lab: Lab, snapshot: dict | None = None, tools_inside: bool = True, extras_inside: bool = True,
@@ -636,7 +637,8 @@ class LabView(QWidget):
             for button in self.shortcuts[key]:
                 button.setChecked(f"{self.settings[key]:g}" == button.text())
         clear_layout(self.metrics_layout)
-        for k, metric in enumerate(self.lab.metrics(self.state)):
+        metrics = [] if self.lab.metrics_in_figure(self.state) else self.lab.metrics(self.state)
+        for k, metric in enumerate(metrics):
             if k:
                 self.metrics_layout.addWidget(QFrame(objectName="StripRule", frameShape=QFrame.VLine))
             self.metrics_layout.addWidget(self.metric_widget(metric))
@@ -652,11 +654,12 @@ class LabView(QWidget):
             if action.playing_label:
                 button.setText(action.playing_label if self.motion == "run" else self.lab.naming(action.key, self.state) or action.label)
             else:
-                button.setText(self.lab.naming(action.key, self.state) or action.label)
+                button.setText(get_text("panel.view_code") if action.opens else self.lab.naming(action.key, self.state) or action.label)
             if button.isCheckable():
                 button.setChecked(bool(self.settings.get(action.key)))
         self.show_table()
         self.redraw()
+        self.changed.emit()
 
     def set_note(self, note: str) -> None:
         """The note of the present state: the lamp's tooltip (rich text, so that Qt wraps it)."""

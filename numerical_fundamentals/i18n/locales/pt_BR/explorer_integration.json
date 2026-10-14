@@ -32,7 +32,7 @@
   "lab.quad.note.runge": "Nenhuma regra vence sempre: para esta função os trapézios dão o menor erro a partir de m = 7, e o erro de Simpson não diminui a cada passo.",
   "lab.quad.note.sqrt": "√x tem derivada ilimitada em 0: todas as regras convergem devagar, longe das taxas vistas com eˣ.",
   "lab.quad.note_rounding": "Um erro marcado como nível de arredondamento atingiu o tamanho dos erros de arredondamento: seus dígitos não têm significado.",
-  "lab.quad.caption": "Região clara: a integral exata I (hachurada abaixo do eixo, onde conta negativamente). Colorido: o que a regra repetida escolhida integra; Gauss-Legendre não tem essa região, as linhas tracejadas só marcam onde f é avaliada. Os erros aparecem com dois dígitos: o que importa é a ordem de grandeza. Nível de arredondamento: cerca de (m + 1) ε<sub>mach</sub> Σ |Wᵢ f(xᵢ)|, uma escala e não uma cota.",
+  "lab.quad.caption": "Região clara: a integral exata I (hachurada abaixo do eixo, onde conta negativamente). Colorido: o que a regra composta integra. Retângulos de Gauss: largura Wᵢ, altura com sinal f(xᵢ), centrados nos nós mapeados. Suas áreas com sinal são Wᵢ f(xᵢ); não formam uma partição de [a, b] e podem ultrapassar o intervalo. O painel ao lado compara |Q − I| com o mesmo número de avaliações de f. Zeros calculados e diferenças no nível de arredondamento são identificados. Nível de arredondamento: cerca de (m + 1) ε<sub>mach</sub> Σ |Wᵢ f(xᵢ)|, uma escala, não uma cota.",
   "lab.quad.caption_errors": "|Q − I| para m = 3, 5, …, 15 pontos por regra; a linha amarela marca o m escolhido. Faixa cinza: o nível de arredondamento de cada m, cerca de (m + 1) ε<sub>mach</sub> Σ |Wᵢ f(xᵢ)|.",
   "lab.composite.rule": "Regra",
   "lab.composite.subintervals": "Subintervalos",
@@ -150,5 +150,7 @@
   "lab.gauss.table.x": "levado a [a, b]: x<sub>i</sub>",
   "lab.gauss.table.W": "levado a [a, b]: W<sub>i</sub>",
   "lab.gauss.table.f": "avaliado: f(x<sub>i</sub>)",
-  "lab.gauss.table.sum": "somado: W<sub>i</sub> f(x<sub>i</sub>)"
+  "lab.gauss.table.sum": "somado: W<sub>i</sub> f(x<sub>i</sub>)",
+  "lab.quad.panel.budget": "{m} avaliações de f por regra",
+  "lab.quad.rectangles": "Contribuições, não uma partição de [a, b]"
 }

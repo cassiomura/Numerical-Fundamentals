@@ -8,8 +8,8 @@ Chapter 6 (the app's chapter 5), Numerical integration: its laboratories, withou
 
 - QuadratureLab, the Overview: one integrand, one plot of the rule chosen (the composite trapezoidal rule with N = m - 1
   subintervals, Simpson's with N = m - 1 even, or Gauss-Legendre with n = m points) against the exact integral, and
-  the errors |Q - I| of the three rules at the same m in the strip; the evaluations are counted; the error against m
-  on demand.
+  the signed contributions of Gauss as rectangles of width W_i and height f(x_i), and the errors |Q - I| of the
+  three rules at the same m in a panel inside the figure (below the plot when narrow); the error against m on demand.
 - CompositeLab, fundamentals 1: the trapezoids or Simpson's parabolas on N subintervals, the gap f - p whose integral
   is the error, and the ratio of the errors when h is halved.
 - GaussRuleLab, fundamentals 2: the rule used: z_i and w_i on [-1, 1], moved to [a, b], the table of W_i f(x_i).
@@ -25,7 +25,7 @@ import sys
 from dataclasses import dataclass
 from typing import Callable
 
-from matplotlib.patches import ConnectionPatch
+from matplotlib.patches import ConnectionPatch, Rectangle
 
 from numerical_fundamentals import integration, interpolation, roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci
@@ -260,6 +260,8 @@ def error_value(run: RuleRun) -> tuple[str, str]:
 class QuadratureLab(Lab):
     """One function, one rule at a time, the same number m of points: how far is each rule from the exact integral?"""
 
+    metrics_inside = True
+
     def __init__(self):
         self.cache = RunCache()
         self.windows: dict[str, tuple[float, float]] = {}
@@ -273,7 +275,41 @@ class QuadratureLab(Lab):
                     tip=get_text("lab.quad.points_tip")))
         self.actions = (page_link(), Action("errors", get_text("lab.quad.errors"), get_text("lab.quad.errors_tip"), toggle=True))
         self.data = {"errors": False}
-        self.height = 330
+        self.height = 360
+
+    def height_for(self, width: int) -> int:
+        return self.height if width >= 740 else 570
+
+    @staticmethod
+    def plot_panels(figure, errors: bool = False) -> list:
+        """The rule or error plot with a persistent readout: to its right, or below it when narrow."""
+        width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
+        top, bottom = (62, 44) if errors else (44, 30)
+        left = 66 if errors else 48
+        if width >= 740:
+            boxes = (box(figure, top=top, bottom=bottom, left=left, right=268),
+                     ((width - 242) / width, 20 / height, 228 / width, (height - 44) / height))
+        else:
+            boxes = (box(figure, top=top, bottom=bottom + 246, left=left, right=14),
+                     (left / width, 12 / height, (width - left - 14) / width, 220 / height))
+        return lab_axes(figure, boxes, CARD)
+
+    @staticmethod
+    def draw_readout(panel, s: QuadratureState) -> None:
+        """Actual absolute errors at the same counted evaluation budget; zeros and rounding stay distinct."""
+        panel.set_axis_off()
+        panel.text(0, 0.99, "|Q − I|", color=WHITE, fontsize=16, va="top", fontweight="bold")
+        panel.text(0, 0.87, get_text("lab.quad.panel.budget", m=s.m), color=GREY, fontsize=10, va="top")
+        narrow = panel.figure.get_figwidth() * panel.figure.dpi < 740
+        for index, run in enumerate(s.runs):
+            y = 0.72 - index * 0.25
+            panel.text(0, y, method_name(run.method), color=COLORS[run.method], fontsize=11, va="top")
+            value_x, value_y, align = (0.99, y, "right") if narrow else (0, y - 0.095, "left")
+            panel.text(value_x, value_y, drawn(run.error, 3), color=WHITE, fontsize=17, va="top", ha=align, fontweight="bold")
+            if run.error == 0 or run.at_rounding:
+                key = "computed_zero" if run.error == 0 else "rounding"
+                panel.text(value_x, y - (0.13 if narrow else 0.19), get_text(f"lab.quad.metric.{key}"), color=GREY,
+                           fontsize=9, va="top", ha=align)
 
     @staticmethod
     def topic(s: "QuadratureState") -> str:
@@ -319,7 +355,8 @@ class QuadratureLab(Lab):
         if s.view == "errors":
             self.draw_errors(figure, s)
             return
-        (ax,) = lab_axes(figure, (box(figure, top=44, bottom=30, left=48, right=14),), CARD)
+        ax, panel = self.plot_panels(figure)
+        self.draw_readout(panel, s)
         run = s.run
         color = COLORS[run.method]
         a, b = s.item.a, s.item.b
@@ -327,7 +364,11 @@ class QuadratureLab(Lab):
         fill_signed(ax, s.xs, s.fx, SLATE, alpha=0.13, zorder=1)                      # the exact integral: the region under f
         ax.plot(s.xs, s.fx, color=SLATE, linewidth=3.6, zorder=3, solid_capstyle="round")
         if run.method == "gauss_legendre":
-            for x, y in zip(run.nodes, run.values):
+            for x, y, weight in zip(run.nodes, run.values, run.weights):
+                rectangle = Rectangle((x - weight / 2, 0), weight, y, facecolor=color if y >= 0 else "none",
+                                      edgecolor=color, hatch="///" if y < 0 else None, alpha=0.3 if y >= 0 else 0.6,
+                                      linewidth=0.9, zorder=2)
+                ax.add_patch(rectangle)
                 ax.plot([x, x], [0, y], color=color, linewidth=1.0, linestyle=(0, (3, 3)), zorder=4)
             ax.scatter(run.nodes, [0] * len(run.nodes), s=14, color=color, zorder=5, linewidths=0, clip_on=False)
             ax.scatter(run.nodes, run.values, s=52, color=color, edgecolors=CARD, linewidths=1.0, zorder=7)
@@ -339,14 +380,23 @@ class QuadratureLab(Lab):
             for x, y in zip(run.nodes, run.values):
                 ax.plot([x, x], [0, y], color=color, linewidth=0.8, alpha=0.6, zorder=3)
             ax.scatter(run.nodes, run.values, s=42, color=WHITE, edgecolors=CARD, linewidths=1.0, zorder=7)
-        ax.set_xlim(a - 0.03 * (b - a), b + 0.03 * (b - a))
+        low, high = a, b
+        if run.method == "gauss_legendre":
+            low = min([a] + [x - weight / 2 for x, weight in zip(run.nodes, run.weights)])
+            high = max([b] + [x + weight / 2 for x, weight in zip(run.nodes, run.weights)])
+            ax.axvline(a, color=GREY, linewidth=0.7, linestyle=(0, (2, 3)), zorder=1)
+            ax.axvline(b, color=GREY, linewidth=0.7, linestyle=(0, (2, 3)), zorder=1)
+        ax.set_xlim(low - 0.03 * (b - a), high + 0.03 * (b - a))
         ax.set_ylim(*s.window)
         ax.set_title(method_name(run.method), color=color, fontsize=12, loc="left", pad=19, fontweight="bold")
         ax.text(0.0, 1.014, self.subtitle(run), transform=ax.transAxes, color=GREY, fontsize=9, va="bottom")
-        narrow = figure.get_figwidth() * figure.dpi < 640            # the formula would run into the subtitle
+        narrow = ax.get_position().width * figure.get_figwidth() * figure.dpi < 440            # the formula would run into the subtitle
         reference = f"I = {short(s.item.exact, 8)}" if narrow else get_text("lab.quad.exact_on_plot", exact=short(s.item.exact, 8),
                                                                            text=s.item.exact_text)
         ax.text(1.0, 1.0, reference, transform=ax.transAxes, ha="right", va="bottom", color=WHITE, fontsize=12, fontweight="bold")
+        if run.method == "gauss_legendre":
+            ax.text(0.02, 0.02, get_text("lab.quad.rectangles"), transform=ax.transAxes, color=GREY, fontsize=9,
+                    va="bottom", bbox=HOVER_BOX)
         self.draw_hover(ax, run, hovered)
 
     @staticmethod
@@ -379,7 +429,8 @@ class QuadratureLab(Lab):
                 linespacing=1.4, bbox=HOVER_BOX)
 
     def draw_errors(self, figure, s: QuadratureState) -> None:
-        (ax,) = lab_axes(figure, (box(figure, top=40, bottom=44, left=66, right=16),), CARD)
+        ax, panel = self.plot_panels(figure, errors=True)
+        self.draw_readout(panel, s)
         rounding = [max(s.errors[method][k].rounding for method in METHODS) for k in range(len(EVALUATIONS))]
         ax.fill_between(EVALUATIONS, FLOOR / 2, rounding, color=GREY, alpha=0.13, linewidth=0, label=get_text("lab.int.rounding_band"))
         reach = FLOOR
@@ -401,11 +452,11 @@ class QuadratureLab(Lab):
         ax.set_xlabel(get_text("lab.quad.axis_m"), color=GREY, fontsize=9)
         ax.set_ylabel("|Q − I|", color=GREY, fontsize=9)
         ax.grid(True, which="major", axis="y", color=DARK_GREY, linewidth=0.5, alpha=0.5)
-        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=4, frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
+        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
                   borderaxespad=0.2)
 
     def hit(self, figure, s: QuadratureState, event):
-        if s.view != "rules" or event is None or event.inaxes is None or event.xdata is None or event.inaxes not in figure.axes:
+        if s.view != "rules" or event is None or event.inaxes is None or event.xdata is None or event.inaxes is not figure.axes[0]:
             return None
         run = s.run
         i = nearest(event.inaxes, list(zip(run.nodes, run.values)), event, radius=12)

@@ -1,12 +1,12 @@
 {
   "lab.lin.stage.understand": "Entender o sistema",
   "lab.lin.stage.methods": "Explorar os métodos",
-  "lab.lin.stage.assess": "Avaliar a solução",
+  "lab.lin.stage.assess": "Condicionamento",
   "lab.lin.method.elimination": "Eliminação",
   "lab.lin.method.lu": "LU com pivoteamento",
   "lab.lin.method.cholesky": "Cholesky",
   "lab.lin.b_tip": "O termo independente desta equação: sua reta se desloca sem girar (as setas, com a figura selecionada, fazem o mesmo)",
-  "lab.lin.eps_tip": "Diminuir ε aproxima as direções das retas e aumenta o condicionamento. O ângulo entre as retas é uma intuição para esta família, não uma medida geral de condicionamento.",
+  "lab.lin.eps_tip": "ε é um parâmetro de A, distinto do épsilon da máquina. Diminuí-lo aproxima as direções das duas retas e aumenta o número de condicionamento. O ângulo entre as retas é uma intuição para esta família, não uma medida geral de condicionamento.",
   "lab.lin.delta_tip": "O tamanho relativo da mudança em b: ‖Δb‖₂ / ‖b‖₂",
   "lab.lin.next": "Próximo passo",
   "lab.lin.next_tip": "Uma ação por vez (→ na figura faz o mesmo, ← volta um passo)",
@@ -78,7 +78,7 @@
   "lab.lin.panel.symmetric": "simétrica: a₁₂ = a₂₁ = {a}",
   "lab.lin.panel.cholesky_start": "Um único fator triangular será suficiente.",
   "lab.lin.panel.definite": "definida positiva: os radicandos, {d1} e {d2}, são positivos",
-  "lab.lin.panel.reference": "Nesta experiência, usamos uma solução de referência conhecida: x* = {x}.",
+  "lab.lin.panel.reference": "Referência conhecida: x* = {x}.",
   "lab.lin.panel.direction": "Esta direção de perturbação, Δb ∝ (1, −1), evidencia a amplificação máxima nesta família.",
   "lab.lin.metric.solution": "Solução",
   "lab.lin.metric.solution_tip": "A solução calculada para o sistema mostrado",
@@ -221,5 +221,7 @@
   "lab.lin.swap_tip": "As mesmas duas equações, escritas na outra ordem: as retas e a solução não mudam",
   "lab.lin.panel.swap": "P não é a identidade: o pivoteamento trocou as linhas.",
   "lab.lin.note.swapped.0": "As mesmas duas equações na outra ordem: as mesmas retas, a mesma solução. Fatore para ver o que o pivoteamento faz com as linhas.",
-  "lab.lin.note.swapped.1": "O pivoteamento parcial escolhe a maior entrada da primeira coluna, 1, e devolve as linhas ao lugar: P registra a troca, e L e U são os de antes."
+  "lab.lin.note.swapped.1": "O pivoteamento parcial escolhe a maior entrada da primeira coluna, 1, e devolve as linhas ao lugar: P registra a troca, e L e U são os de antes.",
+  "lab.lin.eps": "Parâmetro da matriz ε",
+  "lab.lin.delta": "Perturbação relativa de b, δ"
 }

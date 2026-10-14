@@ -32,10 +32,10 @@ from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
 from numerical_fundamentals.explorers.lab import (Action, Lab, Metric, Table, box, fitted, lab_axes, legend, mark_clipping,
                                                   outside)
-from numerical_fundamentals.explorers.least_squares import (AT_MINIMUM, BASIS_COLORS, POINTS, ROUNDING, SAMPLES, SIDE_BY_SIDE,
-                                                            SUBSCRIPTS, X_WINDOW, Y_WINDOW, basis_names, best_lines, combination,
+from numerical_fundamentals.explorers.least_squares import (AT_MINIMUM, BASIS_COLORS, KIND_BASIS, KIND_NAMES, KINDS, POINTS, ROUNDING, SAMPLES, SIDE_BY_SIDE,
+                                                            SUBSCRIPTS, X_WINDOW, Y_WINDOW, basis_names, best_lines, best_space, combination,
                                                             combine, decimal, draw_parts, gap, grid, identity, interval_product,
-                                                            line_text, one, panels, phi1, phi1_text, phi2, squared, target,
+                                                            line_text, one, panels, phi1, phi1_text, squared, target,
                                                             to_basis, to_line)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, SLATE, WHITE
@@ -447,9 +447,6 @@ class CouplingLab(Lab):
 # ------------------------------------------------------------------------------
 # Fundamentals 3: one more function, and the coefficients already computed
 # ------------------------------------------------------------------------------
-KINDS = ("monomial", "orthogonal")
-KIND_BASIS = {"monomial": (one, identity, target), "orthogonal": (one, phi1(1.0), phi2)}
-KIND_NAMES = {"monomial": ("1", "x", "x²"), "orthogonal": ("1", "2x − 1", "6x² − 6x + 1")}
 
 @dataclass(frozen=True)
 class EnlargeState:
@@ -483,10 +480,7 @@ class EnlargeLab(Lab):
 
     def best(self, kind: str, count: int) -> tuple[float, ...]:
         """Monomials: the normal system of the first `count` functions. Orthogonal: each coefficient on its own."""
-        basis = list(KIND_BASIS[kind][:count])
-        if kind == "orthogonal":
-            return tuple(least_squares.orthogonal_coefficients(basis, target, self.product))
-        return tuple(float(v) for v in least_squares.normal_equations(basis, target, self.product))
+        return best_space(kind, count)
 
     def state(self, settings: dict) -> EnlargeState:
         kind, count = settings["kind"], settings["count"]

@@ -24,7 +24,7 @@ from dataclasses import replace
 from numerical_fundamentals.chapters import CHAPTERS, Chapter
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, Code, page_texts, walk
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, CodePart, MethodCode
-from numerical_fundamentals.i18n import get_text
+from numerical_fundamentals.i18n import catalog, get_text
 
 _recorded: dict[str, tuple[str, bool]] | None = None        # key: (English text, required)
 
@@ -59,6 +59,12 @@ def collect_keys(chapter: int, required: bool = True) -> dict[str, str]:
     _recorded = {}
     try:
         chapter_title(CHAPTERS[chapter])
+        from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS
+        for key in CHAPTER_READINGS[chapter]:
+            reading = READINGS[key]
+            code_of(reading.topic)
+            for field in ("title", "note", "reference"):
+                _t(f"reading.{key}.{field}", catalog("en")[f"reading.{key}.{field}"])
         design = CHAPTER_DESIGNS[chapter]
         for page in design.pages:
             for section in page.sections:
