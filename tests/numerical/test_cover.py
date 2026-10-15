@@ -10,7 +10,7 @@ import math
 import pytest
 
 from numerical_fundamentals import cover, i18n, integration
-from conftest import discard
+from .conftest import discard
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 
@@ -99,7 +99,7 @@ def test_the_trajectories_are_the_methods_steps():
     assert [t for t, _y in euler.points] == [n * h for n in range(cover.STEPS + 1)]
 
 def test_the_cover_holds_no_text_of_its_own():
-    from test_i18n import PACKAGE, literal_texts
+    from .test_i18n import PACKAGE, literal_texts
     assert literal_texts(PACKAGE / "gui" / "cover.py") == []
     assert i18n.get_text("cover.title") == "Numerical Fundamentals"
     i18n.set_language("pt_BR")

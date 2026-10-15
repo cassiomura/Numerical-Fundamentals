@@ -6,7 +6,7 @@
 """A code curiosity alongside the experiment, with session-only FEA access."""
 import pytest
 
-from conftest import discard
+from .conftest import discard
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 

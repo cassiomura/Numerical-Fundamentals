@@ -13,7 +13,7 @@ from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui.localize import collect_keys
 
-from conftest import TRANSLATED_CHAPTERS
+from .conftest import TRANSLATED_CHAPTERS
 PACKAGE = Path(i18n.__file__).resolve().parents[1]
 
 def test_the_language_starts_in_english_and_falls_back():

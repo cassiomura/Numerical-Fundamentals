@@ -13,7 +13,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from conftest import discard
+from .conftest import discard
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS

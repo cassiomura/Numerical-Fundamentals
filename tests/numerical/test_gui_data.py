@@ -74,7 +74,9 @@ def test_the_cores_take_no_arithmetic():
 def test_no_control_characters_in_the_sources():
     """A backslash lost by a shell (\v, \f) turns r"\varphi" into a vertical tab that mathtext cannot read."""
     from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    for path in list((root / "numerical_fundamentals").rglob("*.py")) + list((root / "tests").rglob("*.py")):
+    root = Path(__file__).resolve().parents[2]                                   # the repository (tests/numerical/..)
+    paths = list((root / "numerical_fundamentals").rglob("*.py")) + list((root / "tests" / "numerical").rglob("*.py"))
+    assert len(paths) > 80, "the sources were not found: a moved folder would make this test pass without reading"
+    for path in paths:
         text = path.read_text(encoding="utf-8")
         assert not any(c in text for c in "\x07\x08\x0b\x0c"), path.name

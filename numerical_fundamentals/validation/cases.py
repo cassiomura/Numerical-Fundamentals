@@ -21,7 +21,7 @@ from numerical_fundamentals.validation.expressions import ExpressionError, parse
 from numerical_fundamentals.validation.problems import (IntegrationProblem, InterpolationProblem, LeastSquaresProblem, LegendreProblem,
                                              LinearSystemProblem, NonlinearSystemProblem, ODEProblem, RootProblem)
 
-CASES_DIR = Path(__file__).resolve().parents[2] / "cases"      # beside the package, in the repository
+CASES_DIR = Path(__file__).resolve().parents[2] / "benchmarks" / "humes"   # the book's answer keys, beside the Ansys ones
 
 class CaseError(ValueError):
     """A case file that cannot be used, with its path and the reason."""
