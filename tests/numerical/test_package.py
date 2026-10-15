@@ -8,8 +8,9 @@ from pathlib import Path
 
 import numerical_fundamentals
 
-def test_version_is_defined_once():
-    assert numerical_fundamentals.__version__ == "0.1.0"
+def test_the_version_is_the_one_of_the_product():
+    import cae_fundamentals
+    assert numerical_fundamentals.__version__ == cae_fundamentals.__version__   # one version, in cae_fundamentals/__init__.py
 
 # ------------------------------------------------------------------------------ the architecture, kept by tests
 PACKAGE = Path(numerical_fundamentals.__file__).resolve().parent
