@@ -20,15 +20,19 @@ from pathlib import Path
 
 import numerical_fundamentals
 
-ROOT = Path(numerical_fundamentals.__file__).resolve().parents[1]
+ROOT = Path(numerical_fundamentals.__file__).resolve().parents[1]          # the repository of the whole project
 PACKAGE = ROOT / "numerical_fundamentals"
 PRIVATE = ("docs/", "prototypes/", "Knowledge/", "CLAUDE.local.md")            # on the author's machine only
-PUBLISHED_FOLDERS = ("numerical_fundamentals", "tests", "cases", ".github", ".claude/skills/translate-topic")
+PUBLISHED_FOLDERS = ("numerical_fundamentals", "tests/numerical", "benchmarks/humes", ".github",
+                     ".claude/skills/translate-topic")
 TEXT = {".py", ".toml", ".json", ".md", ".yml", ".bat", ".svg"}
-INSTRUCTIONS = ("AGENTS.md", ".claude/skills/translate-topic/SKILL.md")
+WING_AGENTS = PACKAGE / "AGENTS.md"
+INSTRUCTIONS = ("numerical_fundamentals/AGENTS.md", "numerical_fundamentals/ARCHITECTURE.md",
+                ".claude/skills/translate-topic/SKILL.md")
 
 def published() -> list[Path]:
-    """The text files a commit publishes: the package, the tests, the cases, the workflow, and what stands at the root."""
+    """The text files a commit publishes for this wing: the package, its tests, the book's cases, the workflows, and
+    what stands at the root of the project."""
     files = [path for folder in PUBLISHED_FOLDERS for path in (ROOT / folder).rglob("*")] + list(ROOT.glob("*"))
     return sorted(path for path in files if path.is_file() and path.suffix in TEXT and "__pycache__" not in path.parts
                   and path.name not in PRIVATE and ".egg-info" not in str(path))
@@ -40,12 +44,12 @@ def read(path: Path) -> str:
 def test_the_private_material_stays_out_of_the_repository():
     ignored = read(ROOT / ".gitignore").split()
     assert all(name in ignored for name in PRIVATE)
-    assert ".claude/*" in ignored and "!.claude/skills/translate-topic/" in ignored       # one skill is published, no other
+    assert not any(line.startswith(".claude") for line in ignored)   # the GUI rules and the translation skill are published
 
 def test_only_the_instructions_name_the_private_documents():
     """The code, the tests, the README and the changelog do not cite what a reader of the repository cannot open."""
     private = re.compile(r"master.directive|chapter_guides|design guide|CLAUDE\.local|knowledge_notes|docs/audits", re.IGNORECASE)
-    allowed = {ROOT / "AGENTS.md", ROOT / "CLAUDE.md", Path(__file__).resolve()}
+    allowed = {ROOT / "AGENTS.md", ROOT / "CLAUDE.md", WING_AGENTS, PACKAGE / "CLAUDE.md", Path(__file__).resolve()}
     assert len(published()) > 150
     for path in published():
         if path not in allowed:
@@ -62,12 +66,15 @@ def test_nothing_of_the_machine_and_no_secret_is_published():
 
 # ------------------------------------------------------------------------------ the instructions of the agents
 def test_the_instructions_are_one_text_that_every_agent_reads_whole():
-    """Codex stops reading the instructions at 32 KiB, and reads AGENTS.md; Claude Code reads CLAUDE.md, which only
-    imports it. The size is taken as Windows writes the file (two bytes at the end of each line)."""
-    agents = read(ROOT / "AGENTS.md").replace("\r\n", "\n")
-    assert len(agents.replace("\n", "\r\n").encode("utf-8")) < 31_500
-    claude = read(ROOT / "CLAUDE.md")
+    """Codex reads AGENTS.md from the root of the repository down to the folder it works in, and stops at 32 KiB in
+    all; Claude Code reads CLAUDE.md, which only imports it. Sizes are taken as Windows writes the files (two bytes at
+    the end of each line)."""
+    def windows_bytes(path):
+        return len(read(path).replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"))
+    assert windows_bytes(ROOT / "AGENTS.md") + windows_bytes(WING_AGENTS) < 31_500
+    claude = read(PACKAGE / "CLAUDE.md")
     assert "@AGENTS.md" in claude.split() and len(claude) < 600                           # an import, not a second copy
+    assert "numerical_fundamentals/AGENTS.md" in read(ROOT / "AGENTS.md")                  # an agent at the root finds it
 
 def quoted_paths(text: str) -> list[str]:
     """The names between backticks that are paths of published files (a private one, a command or a pattern with a
@@ -83,7 +90,7 @@ def test_the_instructions_name_only_files_that_exist():
     """A module renamed or removed and still named by the instructions would send the next agent to nothing."""
     bases = ("", "numerical_fundamentals/", "numerical_fundamentals/gui/", "numerical_fundamentals/explorers/",
              "numerical_fundamentals/validation/", "numerical_fundamentals/i18n/", "numerical_fundamentals/i18n/locales/",
-             "numerical_fundamentals/i18n/locales/*/", "cases/*/", "cases/*/*/", "tests/")
+             "numerical_fundamentals/i18n/locales/*/", "benchmarks/humes/*/", "benchmarks/humes/*/*/", "tests/numerical/")
     for name in INSTRUCTIONS:
         paths = quoted_paths(read(ROOT / name))
         assert len(paths) > 10, name

@@ -41,14 +41,14 @@ write it with care and verify it with the tests and a portrait of the page.
 3. A text of a laboratory: `get_text("lab.<lab>.<name>", **params)` in the code, the key in
    `locales/en/explorer_<area>.json` and its Portuguese in `locales/pt_BR/explorer_<area>.json`. A message is keyed by
    an id, not by an English sentence.
-4. A new chapter also enters `TRANSLATED_CHAPTERS` in `tests/conftest.py`.
-5. `python -m ruff check .`, then `python -m pytest tests/test_i18n.py -p no:faulthandler` and the tests named
+4. A new chapter also enters `TRANSLATED_CHAPTERS` in `tests/numerical/conftest.py`.
+5. `python -m ruff check .`, then `python -m pytest tests/numerical/test_i18n.py -p no:faulthandler` and the tests named
    `...speak_portuguese` / `...reads_in_portuguese` of the chapter (`-k portuguese`); the whole suite once before a commit.
-6. Look at it in Portuguese: a portrait of the page with the real Qt platform (`prototypes/portraits.py`, private; not
+6. Look at it in Portuguese: a portrait of the page with the real Qt platform (`prototypes/numerical_fundamentals/portraits_labs.py`, private; not
    `offscreen`, which has no fonts). Without that script: open the window, choose Português in the box at the right
    end of the chapter bar and read the page.
 
-## What the tests refuse (`tests/test_i18n.py`)
+## What the tests refuse (`tests/numerical/test_i18n.py`)
 - an English key of a catalog without its Portuguese, or with different `{places}`;
 - a text a chapter shows without its Portuguese; a Portuguese key that nothing uses (a misspelling, a pruned page);
 - a letter that only Portuguese has in a `.py` file of the package; a literal text passed to a widget;
