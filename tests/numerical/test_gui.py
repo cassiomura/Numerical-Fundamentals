@@ -399,7 +399,7 @@ def test_the_case_table_bridges_back(window):
     table.rows["Quadratic_Rectangular_Shell"].click()
     window.page_view.arrival.back_button.click()
     assert sent == [Bridge("benchmark", "gauss_legendre", "Quadratic_Rectangular_Shell"),
-                    Bridge("benchmark", "gauss_legendre", "Linear_Hexahedral")]
+                    Bridge("benchmark", "gauss_legendre", None)]        # back: the Benchmark as it was left
 
 
 def test_the_page_without_a_case_invites_to_choose_one(window):
@@ -452,3 +452,64 @@ def test_the_reading_of_the_cases_speaks_of_the_table_not_of_every_case():
     assert "this table" in block.text and "benchmark cases" not in block.text
     i18n.set_language("pt_BR")
     assert "desta tabela" in page_text("page.6.fea.cases.reading", block.text)
+
+
+def test_the_page_follows_the_case_open_in_the_benchmark(window):
+    from cae_fundamentals.shell.bridges import Bridge
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
+    window.update_context(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
+    assert window.page_key == "6.fea" and window.page_view.arrival.case.case == "Quadratic_Beam"
+    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_TRIA"))   # tabulated points: no case to show
+    assert window.arrival is None and window.page_view.arrival.back_button is None
+    window.select_chapter(3)
+    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Rectangular"))
+    assert window.chapter == 3 and window.arrival == "Linear_Rectangular"          # remembered, the reader not moved
+
+
+def test_the_rule_study_of_the_case_is_on_its_page(window):
+    from cae_fundamentals.integration_study import integration_study
+    from cae_fundamentals.shell.bridges import Bridge
+    from numerical_fundamentals.explorers.base import sci
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
+    view = window.page_view.rule_study
+    (part,) = integration_study("Hexahedron8")
+    (table,) = view.tables
+    assert table.used_row() == 2 and "n = 2" in table.reading.text()
+    assert table.row_texts(1) == ["1", "1", sci(part.rows[0].regular), sci(part.rows[0].distorted)]
+
+
+def test_a_reduced_rule_is_named_as_such(window):
+    from cae_fundamentals.shell.bridges import Bridge
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Rectangular_Shell"))
+    membrane, bending = window.page_view.rule_study.tables
+    assert bending.used_row() == 2 and "reduced" in bending.reading.text() and "reduced" not in membrane.reading.text()
+    window.set_language("pt_BR")
+    bending = window.page_view.rule_study.tables[1]
+    assert "reduzida" in bending.reading.text() and bending.title.text().startswith("flexão")
+
+
+def test_beams_have_no_distorted_column(window):
+    from cae_fundamentals.shell.bridges import Bridge
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
+    tables = window.page_view.rule_study.tables
+    assert len(tables) == 3 and all(table.row_texts(1)[3] == "—" for table in tables)
+
+
+def test_without_a_case_the_study_waits_for_one(window):
+    bridged(window).set_fea_enabled(True)
+    window.select_chapter(6, "fea")
+    assert window.page_view.rule_study.tables == []
+
+
+def test_a_case_changed_elsewhere_opens_its_page_at_the_top(window, qt_app):
+    from cae_fundamentals.shell.bridges import Bridge
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
+    window.resize(1400, 700)
+    qt_app.processEvents()
+    bar = window.page_view.verticalScrollBar()
+    bar.setValue(bar.maximum())                                          # down the page of the first case
+    window.select_chapter(3)                                             # the reader goes elsewhere
+    window.update_context(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))   # the Benchmark changed case
+    window.select_chapter(6, "fea")
+    qt_app.processEvents()
+    assert window.page_view.arrival.case.case == "Quadratic_Beam" and window.page_view.verticalScrollBar().value() == 0

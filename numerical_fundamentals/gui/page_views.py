@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLa
 
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
+from numerical_fundamentals.explorers.base import sci
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.lab_views import FlowLayout, LabView
@@ -288,7 +289,8 @@ class DocumentView(PageScroll):
     """A fundamentals page or the FEA application page: its header, its sections, its neighbours."""
     page_requested = Signal(str)
     code_requested = Signal(str, str)        # topic, title
-    case_requested = Signal(str)             # a fixed case, asked from the arrival or the table of the cases
+    case_requested = Signal(str)             # a fixed case, asked from the table of the cases
+    back_requested = Signal()                # back to the Benchmark as it was left
 
     def __init__(self, design: cp.ChapterDesign, page: cp.Page, snapshots: dict[str, dict], ink: str,
                  bridge_context: BridgeContext | None = None, parent: QWidget | None = None):
@@ -297,6 +299,7 @@ class DocumentView(PageScroll):
         self.bridge_context = bridge_context or BridgeContext()
         self.arrival: ArrivalCard | None = None
         self.case_table: CaseTableView | None = None
+        self.rule_study: RuleStudyView | None = None
         self.snapshots_in = snapshots
         self.prefix = f"page.{design.chapter}.{page.name}"
         self.expandables: list[ExpandableBlock] = []
@@ -363,8 +366,11 @@ class DocumentView(PageScroll):
             return expandable
         if isinstance(block, cp.Arrival):
             self.arrival = ArrivalCard(self.bridge_context)
-            self.arrival.case_requested.connect(self.case_requested.emit)
+            self.arrival.back_requested.connect(self.back_requested.emit)
             return self.arrival
+        if isinstance(block, cp.RuleStudy):
+            self.rule_study = RuleStudyView(self.bridge_context)
+            return self.rule_study
         if isinstance(block, cp.CaseTable):
             self.case_table = CaseTableView(self.bridge_context)
             self.case_table.case_requested.connect(self.case_requested.emit)
@@ -432,6 +438,7 @@ class ArrivalCard(QFrame):
     """Where a bridge from a real case lands: the case, its element, the Gauss-Legendre rule of each part and the points
     and weights that legendre_rule generates for each n; without a case, an invitation to choose one below."""
     case_requested = Signal(str)
+    back_requested = Signal()                # back to the Benchmark as it was left (the case open there is this one)
 
     def __init__(self, context: BridgeContext, parent: QWidget | None = None):
         super().__init__(parent)
@@ -474,7 +481,7 @@ class ArrivalCard(QFrame):
         if context.linked:
             self.back_button = QPushButton(get_text("bridge.back"), objectName="LabLink")
             self.back_button.setCursor(Qt.PointingHandCursor)
-            self.back_button.clicked.connect(lambda _checked=False: self.case_requested.emit(self.case.case))
+            self.back_button.clicked.connect(lambda _checked=False: self.back_requested.emit())
             row = QHBoxLayout()
             row.addWidget(self.back_button)
             row.addStretch(1)
@@ -482,6 +489,71 @@ class ArrivalCard(QFrame):
 
     def rule_texts(self) -> list[str]:
         return [label.text() for label in self.rule_labels]
+
+class RuleStudyTable(QWidget):
+    """The study of one part: n per direction, the points, how much [k] still changes on the regular element and on the
+    distorted copy; the row of the code's rule marked, and one sentence read from the numbers."""
+
+    def __init__(self, part, element: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 6, 0, 6)
+        column.setSpacing(6)
+        self.title = QLabel(get_text(f"bridge.part.{part.part}") if part.part else element, objectName="AsideTitle")
+        column.addWidget(self.title)
+        last = part.rows[-1].order
+        if part.exact_from is None:
+            reading = get_text("bridge.study.never", last=last)
+        elif part.used_order is not None and part.used_order < part.exact_from:
+            reading = get_text("bridge.study.reduced", used=part.used_order, exact=part.exact_from)
+        elif part.used_order is not None and part.used_order > part.exact_from:
+            reading = get_text("bridge.study.above", used=part.used_order, exact=part.exact_from)
+        else:
+            reading = get_text("bridge.study.exact", used=part.used_order, exact=part.exact_from)
+        self.reading = prose_label(reading, "PageProse")
+        column.addWidget(self.reading)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(26)
+        grid.setVerticalSpacing(2)
+        for k, key in enumerate(("bridge.study.n", "bridge.study.points", "bridge.study.regular", "bridge.study.distorted")):
+            grid.addWidget(QLabel(get_text(key), objectName="MetricTitle"), 0, k)
+        self.cells: dict[int, list[QLabel]] = {}
+        for row, study_row in enumerate(part.rows, start=1):
+            texts = [str(study_row.order), str(study_row.points), sci(study_row.regular),
+                     "—" if study_row.distorted is None else sci(study_row.distorted)]
+            cells = [QLabel(text, objectName="StudyValue") for text in texts]
+            for k, cell in enumerate(cells):
+                cell.setProperty("used", study_row.order == part.used_order)
+                grid.addWidget(cell, row, k)
+            self.cells[study_row.order] = cells
+        grid.setColumnStretch(4, 1)
+        column.addLayout(grid)
+
+    def used_row(self) -> int | None:
+        return next((order for order, cells in self.cells.items() if cells[0].property("used")), None)
+
+    def row_texts(self, order: int) -> list[str]:
+        return [cell.text() for cell in self.cells[order]]
+
+class RuleStudyView(QWidget):
+    """The integration-order study of the element of the case (cae_fundamentals/integration_study.py, through the
+    bridges' contract): one table per part; without a case, a line that asks for one."""
+
+    def __init__(self, context: BridgeContext, parent: QWidget | None = None):
+        super().__init__(parent)
+        from cae_fundamentals.shell.bridges import rule_study
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(10)
+        case = context.case(context.arrival)
+        self.tables: list[RuleStudyTable] = []
+        if case is None:
+            column.addWidget(QLabel(get_text("bridge.study.no_case"), objectName="LabCaption", wordWrap=True))
+            return
+        for part in rule_study(case.element):
+            table = RuleStudyTable(part, case.element)
+            self.tables.append(table)
+            column.addWidget(table)
 
 class CaseTableView(QWidget):
     """The fixed cases with Gauss-Legendre points: case, element, rule. With the bridges on, each case is a link back to

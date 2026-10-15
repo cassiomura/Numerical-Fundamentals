@@ -58,5 +58,14 @@
   "bridge.no_case": "Open a case in the Benchmark tab and follow the link of its Gauss-Legendre method, or choose a case in the table below: this page then shows its element, its rule and the points and weights it uses.",
   "bridge.table.case": "Case",
   "bridge.table.element": "Element",
-  "bridge.table.rule": "Rule"
+  "bridge.table.rule": "Rule",
+  "bridge.study.n": "n per direction",
+  "bridge.study.points": "points",
+  "bridge.study.regular": "change of [k], regular element",
+  "bridge.study.distorted": "change of [k], distorted element",
+  "bridge.study.exact": "On the regular element [k] stops changing from n = {exact}: the rule of the code, n = {used}, is the smallest exact one.",
+  "bridge.study.reduced": "The code uses n = {used}, below the n = {exact} that integrates the regular element exactly: a reduced integration.",
+  "bridge.study.above": "Exact from n = {exact}; the code uses n = {used}.",
+  "bridge.study.never": "No rule up to n = {last} integrates the regular element exactly.",
+  "bridge.study.no_case": "Choose a case in the table below to see the study of its element."
 }

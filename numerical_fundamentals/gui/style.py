@@ -218,6 +218,8 @@ QFrame#ArrivalCard {{ background: {t.card}; border: none; border-left: 3px solid
 QFrame#ArrivalCard QLabel {{ background: transparent; }}
 QLabel#ArrivalCase {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 16pt; font-weight: 700; }}
 QLabel#RuleText {{ color: {t.prose}; font-size: 11pt; }}
+QLabel#StudyValue {{ color: {t.text}; font-family: "Consolas"; font-size: 10pt; padding: 1px 4px; }}
+QLabel#StudyValue[used="true"] {{ color: {t.on_accent}; background: {t.accent}; font-weight: 600; }}
 QLabel#RuleValue {{ color: {t.text}; font-family: "Consolas"; font-size: 10pt; }}
 QPushButton#CaseRow {{ color: {t.accent}; background: transparent; border: 1px solid transparent; border-radius: 10px;
                        padding: 3px 8px; text-align: left; font-size: 10.5pt; }}

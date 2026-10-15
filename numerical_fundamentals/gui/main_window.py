@@ -200,6 +200,24 @@ class MainWindow(QMainWindow):
         """Called by the product window: the cases of the Gauss bridge (GaussCase), each a link back to the Benchmark."""
         self.bridge_catalog = tuple(catalog)
 
+    def update_context(self, bridge: Bridge) -> None:
+        """The case open in the Benchmark, given when this wing comes on screen: the page of the bridge shows it (a case
+        without generated Gauss points shows none); the reader stays where they are."""
+        if bridge.topic != GAUSS_LEGENDRE:
+            return
+        case = bridge.case if any(entry.case == bridge.case for entry in self.bridge_catalog) else None
+        if case == self.arrival:
+            return
+        self.arrival = case
+        page = f"{BRIDGE_CHAPTER}.{FEA}"
+        if self.page_key == page and not self.on_cover():
+            self.save_page_state()
+            self.page_view = None
+            self.scroll_states.pop(page, None)
+            self.show_page(FEA)                         # another case: its page, from the top
+        else:
+            self.scroll_states.pop(page, None)          # opened later, it starts at the top too
+
     def receive(self, bridge: Bridge) -> bool:
         """A bridge from a real case: chapter 5 opens on the page of that case (its rule, its points and weights), at
         its top; the FEA pages of the session are opened too, since the reader came from a finite element case."""
@@ -299,6 +317,7 @@ class MainWindow(QMainWindow):
             view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text, context)
             view.code_requested.connect(self.show_page_code)
             view.case_requested.connect(lambda case: self.bridge_requested.emit(Bridge("benchmark", GAUSS_LEGENDRE, case)))
+            view.back_requested.connect(lambda: self.bridge_requested.emit(Bridge("benchmark", GAUSS_LEGENDRE)))
         if key == FEA:
             view.page_requested.connect(self.topic_list.select)
         self.page_view = view

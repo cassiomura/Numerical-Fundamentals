@@ -49,5 +49,7 @@
   "page.6.fea.cautions.list.2": "Valores nos pontos de integração e nos nós são grandezas diferentes: tensões nodais em geral vêm de extrapolação ou de médias.",
   "page.6.fea.arrival.title": "Do caso",
   "page.6.fea.cases.title": "Os casos com pontos de Gauss-Legendre",
-  "page.6.fea.cases.reading": "Cada elemento desta tabela integra a sua rigidez com n pontos de Gauss-Legendre por direção, gerados pela regra deste capítulo: n pontos são exatos para polinômios de grau até 2n − 1 em cada direção. Triângulos e tetraedros usam pontos tabelados próprios."
+  "page.6.fea.cases.reading": "Cada elemento desta tabela integra a sua rigidez com n pontos de Gauss-Legendre por direção, gerados pela regra deste capítulo: n pontos são exatos para polinômios de grau até 2n − 1 em cada direção. Triângulos e tetraedros usam pontos tabelados próprios.",
+  "page.6.fea.why.title": "Por que essa regra",
+  "page.6.fea.why.reading": "Esta página calcula a [k] do elemento do caso com n pontos de Gauss por direção, num elemento regular e numa cópia distorcida (cantos deslocados, arestas retas), e mostra quanto ela ainda muda em relação a uma regra bem mais fina (n = 12). Onde a variação cai ao nível do arredondamento, cerca de 10⁻¹⁵, a regra integra a [k] exatamente; no elemento distorcido o Jacobiano varia dentro dele, o integrando é racional e nenhuma regra é exata."
 }

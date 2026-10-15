@@ -58,5 +58,14 @@
   "bridge.no_case": "Abra um caso na aba Benchmark e siga o link do seu método de Gauss-Legendre, ou escolha um caso na tabela abaixo: esta página passa a mostrar o seu elemento, a sua regra e os pontos e pesos que ele usa.",
   "bridge.table.case": "Caso",
   "bridge.table.element": "Elemento",
-  "bridge.table.rule": "Regra"
+  "bridge.table.rule": "Regra",
+  "bridge.study.n": "n por direção",
+  "bridge.study.points": "pontos",
+  "bridge.study.regular": "variação de [k], elemento regular",
+  "bridge.study.distorted": "variação de [k], elemento distorcido",
+  "bridge.study.exact": "No elemento regular, [k] deixa de mudar a partir de n = {exact}: a regra do código, n = {used}, é a menor exata.",
+  "bridge.study.reduced": "O código usa n = {used}, abaixo do n = {exact} que integra o elemento regular exatamente: uma integração reduzida.",
+  "bridge.study.above": "Exata a partir de n = {exact}; o código usa n = {used}.",
+  "bridge.study.never": "Nenhuma regra até n = {last} integra o elemento regular exatamente.",
+  "bridge.study.no_case": "Escolha um caso na tabela abaixo para ver o estudo do seu elemento."
 }

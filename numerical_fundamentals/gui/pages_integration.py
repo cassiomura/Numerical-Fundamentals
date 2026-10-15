@@ -12,6 +12,7 @@ defaults of the texts; the Portuguese is in locales/pt_BR/content_integration.js
 computed by the labs and checked by tests/test_labs_integration.py. Plain data: no Qt here.
 """
 from numerical_fundamentals.gui.chapter_pages import (FEA, Arrival, Aside, Bullets, CaseTable, Chain, ChapterDesign, Code, Expandable,
+                                                      RuleStudy,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
@@ -133,6 +134,14 @@ GAUSS = Page("gauss_legendre", "Gauss-Legendre", "What if the points can be chos
 FEA_PAGE = Page(FEA, "Gauss points in a real case",
                 "Which rule does each element of the cases use, and what does it compute?", (
     Section("arrival", "", "From the case", (Arrival("arrival"),)),
+    Section("why", "", "Why this rule", (
+        Prose("reading", "This page computes [k] of the element of the case with n Gauss points per direction, on a regular "
+                         "element and on a distorted copy (corners moved, straight edges), and shows how much it still changes "
+                         "against a much finer rule (n = 12). Where the change falls to round-off, about 10⁻¹⁵, the rule "
+                         "integrates [k] exactly; on the distorted element the Jacobian varies inside it, the integrand is "
+                         "rational and no rule is exact."),
+        RuleStudy("study"),
+    )),
     Section("chain", "", "From the element integral to the result", (
         Prose("intro", "Element matrices and load vectors are integrals over each element. They are usually computed by "
                        "quadrature on a reference element:"),
