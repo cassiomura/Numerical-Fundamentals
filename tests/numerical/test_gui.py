@@ -395,7 +395,7 @@ def test_the_case_table_bridges_back(window):
     bridged(window).bridge_requested.connect(sent.append)
     window.receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
     table = window.page_view.case_table
-    assert table.highlighted() == "Linear_Hexahedral" and len(table.rows) == 8
+    assert table.highlighted() == "Linear_Hexahedral" and len(table.rows) == 6
     table.rows["Quadratic_Rectangular_Shell"].click()
     window.page_view.arrival.back_button.click()
     assert sent == [Bridge("benchmark", "gauss_legendre", "Quadratic_Rectangular_Shell"),
@@ -406,7 +406,7 @@ def test_the_page_without_a_case_invites_to_choose_one(window):
     bridged(window).set_fea_enabled(True)
     window.select_chapter(6, "fea")
     assert window.page_key == "6.fea" and window.page_view.arrival.back_button is None
-    assert window.page_view.case_table.highlighted() is None and len(window.page_view.case_table.rows) == 8
+    assert window.page_view.case_table.highlighted() is None and len(window.page_view.case_table.rows) == 6
 
 
 def test_alone_the_page_has_no_links(window):
@@ -425,8 +425,8 @@ def test_the_arrival_follows_the_language_and_survives_navigation(window):
     assert "Viga de 3 nós" in arrival.case_label.text()
     assert arrival.rule_texts() == ["axial: 2 pontos", "flexão: 4 pontos", "torção: 2 pontos"]
     assert sorted(arrival.values) == [2, 4]
-    window.receive(Bridge("numerical", "gauss_legendre", "Linear_Rectangular"))
-    assert window.page_view.case_table.highlighted() == "Linear_Rectangular"
+    window.receive(Bridge("numerical", "gauss_legendre", "Linear_Beam"))
+    assert window.page_view.case_table.highlighted() == "Linear_Beam"
 
 
 def test_a_second_arrival_opens_at_the_top_of_its_page(window, qt_app):
@@ -462,8 +462,8 @@ def test_the_page_follows_the_case_open_in_the_benchmark(window):
     window.update_context(Bridge("numerical", "gauss_legendre", "Linear_TRIA"))   # tabulated points: no case to show
     assert window.arrival is None and window.page_view.arrival.back_button is None
     window.select_chapter(3)
-    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Rectangular"))
-    assert window.chapter == 3 and window.arrival == "Linear_Rectangular"          # remembered, the reader not moved
+    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Beam"))
+    assert window.chapter == 3 and window.arrival == "Linear_Beam"          # remembered, the reader not moved
 
 
 def test_the_rule_study_of_the_case_is_on_its_page(window):
