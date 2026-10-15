@@ -4,29 +4,44 @@
 #                            Title: conftest.py
 # ==============================================================================
 import os
+from pathlib import Path
 
 import pytest
 
 ON_CI = bool(os.environ.get("CI"))
 TRANSLATED_CHAPTERS = (3, 2, 4, 5, 6, 7)          # the chapters whose Portuguese is complete (the keys of the window's bar), in the order of the story
+HERE = Path(__file__).resolve().parent
 
 def pytest_collection_modifyitems(config, items):
-    """Tests that open the window use the `qt_app` fixture: mark them `gui` and skip them on CI (no display)."""
+    """Tests of this wing that open the window use `qt_app`: mark them `gui` and skip them on CI (no display). pytest
+    hands this hook the items of the whole session; the tests of the other wings keep their own rules."""
     for item in items:
+        if HERE not in Path(item.path).resolve().parents:
+            continue
+        item.add_marker(pytest.mark.numerical_wing)
         if "qt_app" in getattr(item, "fixturenames", ()):
             item.add_marker(pytest.mark.gui)
         if ON_CI and item.get_closest_marker("gui"):
             item.add_marker(pytest.mark.skip(reason="no display on CI"))
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="package")
 def qt_app():
-    """The one QApplication of a test run, with the window's style."""
+    """The QApplication of this wing's tests, with the wing's style. There is one QApplication per process: the style
+    found before is given back at the end, so that the tests of the other wings see the application as they left it."""
     pytest.importorskip("PySide6")
+    from PySide6.QtGui import QFont, QPalette
     from PySide6.QtWidgets import QApplication
     from numerical_fundamentals.gui import style
     app = QApplication.instance() or QApplication([])
+    before = (app.style().name(), QPalette(app.palette()), QFont(app.font()), app.styleSheet())
     style.apply_style(app)
     yield app
+    name, palette, font, sheet = before
+    app.setStyle(name)
+    app.setPalette(palette)
+    app.setFont(font)
+    app.setStyleSheet(sheet)
+    assert app.styleSheet() == sheet and app.font() == font, "the wing's style was not given back"
 
 def discard(window) -> None:
     """Close a window and destroy it at once. A closed window stays alive (its own signals hold it), and every window
