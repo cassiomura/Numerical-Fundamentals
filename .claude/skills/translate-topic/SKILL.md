@@ -1,6 +1,6 @@
 ---
 name: translate-topic
-description: Use when a page, a laboratory, a text of the interface or a chapter of Numerical Fundamentals is added or changed and its Portuguese (pt-BR) text must be written, or when the user asks to translate or check the Portuguese of the app. Gives the exact keys, files and tests of the bilingual (English / Português do Brasil) setup.
+description: Use when a page, a laboratory, a text of the interface or a chapter of the Numerical Fundamentals wing (numerical_fundamentals/) is added or changed and its Portuguese (pt-BR) text must be written, or when the user asks to translate or check the Portuguese of that wing. Not for the CAE window, whose texts are in cae_fundamentals/gui/translations.py. Gives the exact keys, files and tests of the bilingual (English / Português do Brasil) setup.
 ---
 
 # Translating Numerical Fundamentals (English and Português do Brasil)

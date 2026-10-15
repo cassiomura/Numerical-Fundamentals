@@ -44,7 +44,9 @@ def read(path: Path) -> str:
 def test_the_private_material_stays_out_of_the_repository():
     ignored = read(ROOT / ".gitignore").split()
     assert all(name in ignored for name in PRIVATE)
-    assert not any(line.startswith(".claude") for line in ignored)   # the GUI rules and the translation skill are published
+    assert ".claude/settings.local.json" in ignored and ".claude/worktrees/" in ignored  # this machine's, never published
+    assert not any(line in (".claude", ".claude/", ".claude/*") or line.startswith((".claude/rules", ".claude/skills"))
+                   for line in ignored)                             # the GUI rules and the translation skill are published
 
 def test_only_the_instructions_name_the_private_documents():
     """The code, the tests, the README and the changelog do not cite what a reader of the repository cannot open."""
@@ -74,7 +76,24 @@ def test_the_instructions_are_one_text_that_every_agent_reads_whole():
     assert windows_bytes(ROOT / "AGENTS.md") + windows_bytes(WING_AGENTS) < 31_500
     claude = read(PACKAGE / "CLAUDE.md")
     assert "@AGENTS.md" in claude.split() and len(claude) < 600                           # an import, not a second copy
-    assert "numerical_fundamentals/AGENTS.md" in read(ROOT / "AGENTS.md")                  # an agent at the root finds it
+    root = read(ROOT / "AGENTS.md")
+    assert "numerical_fundamentals/AGENTS.md" in root                                     # an agent at the root finds it
+    assert "the wing's rules govern where they differ" in root      # the root's FEM rules are the CAE's, not the wing's
+
+def test_the_translation_skill_says_which_wing_it_serves():
+    """Two translation systems live in the project (this wing's JSON catalogs in Humes's vocabulary; the CAE window's
+    gui/translations.py in Alves Filho's): a request about the CAE's Portuguese must not load this skill."""
+    description = next(line for line in read(ROOT / ".claude/skills/translate-topic/SKILL.md").splitlines()
+                       if line.startswith("description:"))
+    assert "numerical_fundamentals/" in description and "cae_fundamentals/gui/translations.py" in description
+
+def test_the_rules_of_the_standalone_project_survive_the_split():
+    """Rules the user gave the standalone project, kept word for word in the wing's instructions."""
+    text = " ".join((read(WING_AGENTS) + read(PACKAGE / "ARCHITECTURE.md")).split())
+    for rule in ("Other questions only when indispensable information is missing; routine reversible decisions are taken and reported.",
+                 "no file of another author without its licence", "the faces (Segoe UI, Cambria, Consolas)",
+                 "TOML in binary mode", "will give way to bridges from the CAE"):
+        assert rule in text, rule
 
 def quoted_paths(text: str) -> list[str]:
     """The names between backticks that are paths of published files (a private one, a command or a pattern with a

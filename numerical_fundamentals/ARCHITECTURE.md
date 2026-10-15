@@ -3,6 +3,13 @@
 The map of the Numerical Fundamentals wing: its chapters, its modules and the gotchas met while building it. Its rules are in
 `AGENTS.md` beside this file, which sends an agent here before it changes the code.
 
+## The window at a glance
+It opens on a **cover**, the map of the six chapters. Each chapter has a dominant interactive laboratory. "View code"
+opens one small unit of the actual Python beside it (below in a narrow window); optional functions open on demand. It
+is a curiosity, not a programming lesson or a theory course. A verified Humes topic in the code panel points to deeper
+study. The preserved **"FEA application"** pages become accessible only with "Show FEA applications", off at launch,
+shared across chapters for this session only.
+
 ## Chapters (app order; internal keys and folders keep the book's numbers)
 | App | Key | Subject | The Overview lab | Optional code units | Optional FEA page |
 |---|---|---|---|---|---|

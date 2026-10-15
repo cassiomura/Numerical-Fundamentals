@@ -34,8 +34,9 @@ the instructions do). Any agent reads the first two before changing the wing's c
    2026-10-13) and prevail over a guide or over §0 to §13 of the directive.
 4. **Above all three, the user's decisions of 2026-10-14** (root `AGENTS.md`, "Wings of the application"): one product
    whose look is the LAB's (this wing's own theme is temporary), the real case of the CAE as the trigger and this wing
-   as the explanation. The FEA pages of chapters 1, 4 and 5 give way to bridges from the CAE; those of 2, 3 and 6 stay
-   until the CAE has non-linear analysis, stress recovery and modal analysis.
+   as the explanation. The FEA pages of chapters 1, 4 and 5 will give way to bridges from the CAE (sub-project 3; keep
+   them until then); those of 2, 3 and 6 stay until the CAE has non-linear analysis, stress recovery and modal
+   analysis.
 
 ## What this wing is
 A virtual, interactive museum of the main concepts and methods of an undergraduate numerical methods course, for
@@ -44,11 +45,7 @@ reconnect them to finite element practice. Not a complete course, not an exercis
 chapter order tells the mathematical journey that makes a finite element solver possible: linear systems → roots
 (Newton) → least squares → interpolation → numerical integration → ODEs; floating point and splines are not in it.
 
-It opens on a **cover**, the map of the six chapters. Each chapter has a dominant interactive laboratory. "View code"
-opens one small unit of the actual Python beside it (below in a narrow window); optional functions open on demand. It
-is a curiosity, not a programming lesson or a theory course. A verified Humes topic in the code panel points to deeper
-study. The preserved **"FEA application"** pages become accessible only with "Show FEA applications", off at launch,
-shared across chapters for this session only. Everything runs in IEEE double.
+Everything runs in IEEE double; the window at a glance is in `ARCHITECTURE.md`.
 
 Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_, McGraw-Hill do Brasil, 1984.
 
@@ -57,6 +54,7 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
 - `python -m pytest tests/numerical -p no:faulthandler` (the wing's tests, about 2 minutes; `-m "not gui"` skips the
   window tests). One case: `python -m pytest tests/numerical/test_analysis.py -k Newton_bad_start -p no:faulthandler`
   (case tests are parametrized by the case's folder name).
+- Windows only for now: the faces (Segoe UI, Cambria, Consolas) assume it.
 
 ## Rules
 - No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference). NumPy/SciPy routines appear only in `tests/numerical/` and in `validation/library.py`. Never form an explicit inverse to solve a system.
@@ -70,8 +68,8 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
 - Look (temporary, until the LAB's theme is the product's): dark charcoal theme, cyan the main accent, discreet extra colours to tell methods apart, surfaces told apart by tone and not by borders, generous spacing, large plots, no decoration; keyboard navigation and contrast. Colours live in `palette.py` and `gui/style.py`: one meaning per colour across a chapter's plots. Computer Modern for formulas, VS Code's Dark+ for the code panel; legends as large as the controls, the reference curve light and wide under the method's colour.
 - Two languages for what the reader reads, English and Português (Brasil) (a box at the right end of the chapter bar; remembered in QSettings; English the default, `i18n.DEFAULT_LANGUAGE`); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file of the package but the name of the language (`tests/numerical/test_i18n.py`). The decimal point stays a point in both. No interface text in a widget. Every new or changed text comes with its Portuguese, in the book's vocabulary (condensação pivotal, termos independentes, mal condicionado, "cota" for a bound): the procedure and the vocabulary are in `.claude/skills/translate-topic/SKILL.md` (a skill for Claude Code, a file to read for any other agent).
 - Notation follows the international literature, consistent between formulas, plots and code. Symbols fixed (one meaning per symbol): `ε_mach` = 2⁻⁵² (`sys.float_info.epsilon`); `x*` a reference solution, `x̂` a computed one, `x̃` the solution of a perturbed system; `E` Young's modulus only (chapter 3's integrated squared error is `‖f − g‖²`, chapter 6's largest error `e_max`); `r` the root of chapter 2. Kept on purpose, the usual symbol of each field: `R` (force residual in chapter 2, amplification factor in chapter 6), σ, κ, h, q, k, P, L.
-- The book PDFs are copyrighted and stay private. The window never reaches the network (its one link, the author's profile on the About sheet, opens in the browser) and writes nothing but its settings (`tests/numerical/test_repository.py`). The icons are the project's own; no font is bundled.
-- Ask the user about every relevant mathematical or numerical choice instead of deciding it silently. Software architecture is decided, explained briefly and listed for veto. Report at the end: what was implemented, how it was validated, which concrete limitations remain.
+- The book PDFs are copyrighted and stay private. The window never reaches the network (its one link, the author's profile on the About sheet, opens in the browser) and writes nothing but its settings (`tests/numerical/test_repository.py`). The icons are the project's own, no font is bundled, and no file of another author without its licence. Text files are opened with an explicit `encoding` (TOML in binary mode).
+- Ask the user about every relevant mathematical or numerical choice instead of deciding it silently. Software architecture is decided, explained briefly and listed for veto. Other questions only when indispensable information is missing; routine reversible decisions are taken and reported. Report at the end: what was implemented, how it was validated, which concrete limitations remain.
 
 ## Content rules decided by the user (they refine the guides)
 - **Laboratory first** (2026-10-13): the chapter is an interactive installation. Controls change real mathematics.
