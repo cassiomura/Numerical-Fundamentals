@@ -43,5 +43,20 @@
   "app.chapter_short.4": "Mín. quadrados",
   "app.chapter_short.5": "Interpolação",
   "app.chapter_short.6": "Integração",
-  "app.chapter_short.7": "EDOs"
+  "app.chapter_short.7": "EDOs",
+  "bridge.from_case": "VOCÊ VEIO DO CASO",
+  "bridge.element": "Elemento: {element}",
+  "bridge.points": "{count} pontos",
+  "bridge.grid": "{grid} = {count} pontos",
+  "bridge.rule.part": "{part}: {rule}",
+  "bridge.part.axial": "axial",
+  "bridge.part.bending": "flexão",
+  "bridge.part.torsion": "torção",
+  "bridge.part.membrane": "membrana",
+  "bridge.values": "Pontos zᵢ e pesos wᵢ gerados por legendre_rule para n = {n}",
+  "bridge.back": "Voltar ao caso ›",
+  "bridge.no_case": "Abra um caso na aba Benchmark e siga o link do seu método de Gauss-Legendre, ou escolha um caso na tabela abaixo: esta página passa a mostrar o seu elemento, a sua regra e os pontos e pesos que ele usa.",
+  "bridge.table.case": "Caso",
+  "bridge.table.element": "Elemento",
+  "bridge.table.rule": "Regra"
 }

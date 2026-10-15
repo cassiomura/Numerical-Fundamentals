@@ -10,7 +10,8 @@ historical theory declarations kept in pages_<subject>.py, and omits their journ
 footer; they have no public window route. Validation topics remain separate data.
 
 A Page has a header and Sections of Prose, Bullets, Formula, Lab, Code, Chain,
-Expandable and Aside blocks. Stable text keys use named block ids (never positions),
+Expandable, Aside, Arrival and CaseTable blocks (the last two are filled by a bridge from the
+product window: cae_fundamentals/shell/bridges.py). Stable text keys use named block ids (never positions),
 except for numbered items within lists and code parts. page_texts enumerates the
 registered document text for localization. The Overview experiment's small real
 Python reading units live in gui/lab_code.py, not in separate theory pages.
@@ -59,6 +60,14 @@ class Aside:
     kind: str                          # "fea", "caution" or "bridge"
     title: str
     blocks: tuple
+
+@dataclass(frozen=True)
+class Arrival:
+    id: str                            # where a bridge from a real case lands (the case, its rule, its points and weights)
+
+@dataclass(frozen=True)
+class CaseTable:
+    id: str                            # the fixed cases with Gauss-Legendre points, each a bridge back to its case
 
 @dataclass(frozen=True)
 class Section:

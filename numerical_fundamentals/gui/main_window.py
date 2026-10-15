@@ -19,12 +19,13 @@ is no status bar: the log opens with Ctrl+Shift+L, and by itself when an error w
 import sys
 import traceback
 
-from PySide6.QtCore import QPoint, QSettings, Qt, QTimer
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (QApplication, QMainWindow, QPlainTextEdit, QSplitter, QStackedWidget,
                                QToolBar, QVBoxLayout, QWidget)
 
 from cae_fundamentals.shell.base_style import apply_base_style
+from cae_fundamentals.shell.bridges import GAUSS_LEGENDRE, Bridge
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
@@ -33,7 +34,7 @@ from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, FEA
 from numerical_fundamentals.gui.cover import CoverView
 from numerical_fundamentals.gui.lab_code import reading_for
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, code_of, page_text
-from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+from numerical_fundamentals.gui.page_views import BridgeContext, DocumentView, OverviewView
 from numerical_fundamentals.gui.widgets import CodePanel, TopicList, clear_layout
 from numerical_fundamentals.i18n import LANGUAGES, get_text
 
@@ -43,7 +44,11 @@ COVER_WORD_WIDTH = 1200        # pixels: in a narrower window the button back to
 LANGUAGE_SETTING = "language"   # written by the product window (cae_fundamentals/shell), read here at the start
 WING_TITLE = "Numerical Fundamentals"
 
+BRIDGE_CHAPTER = 6                 # Numerical integration (chapter 5 of the story): where the Gauss bridge lands
+
 class MainWindow(QMainWindow):
+    bridge_requested = Signal(object)  # a Bridge to another wing (cae_fundamentals/shell/bridges.py)
+
     def __init__(self, settings: QSettings | None = None):
         super().__init__()
         self.settings = settings or QSettings("Cassio Murakami", "Numerical Fundamentals")
@@ -56,6 +61,8 @@ class MainWindow(QMainWindow):
         self.page_key: str | None = None                # "<chapter>.<page>" of that page
         self.lab_states: dict[str, dict] = {}           # "<chapter>.<page>" -> {lab key: snapshot}: kept between visits
         self.scroll_states: dict[str, int] = {}
+        self.bridge_catalog: tuple = ()                 # the cases of the bridges; empty: no bridges (the wing alone)
+        self.arrival: str | None = None                 # the case the reader came from, by a bridge
         saved = self.settings.value(LANGUAGE_SETTING, i18n.DEFAULT_LANGUAGE)
         i18n.set_language(saved if saved in LANGUAGES else i18n.DEFAULT_LANGUAGE)       # English until the reader chooses
         self.setWindowTitle(f"Numerical Fundamentals {__version__}")
@@ -189,6 +196,26 @@ class MainWindow(QMainWindow):
     def language_change_allowed(self) -> bool:
         return True                                    # nothing runs in the background here
 
+    def enable_bridges(self, catalog: tuple) -> None:
+        """Called by the product window: the cases of the Gauss bridge (GaussCase), each a link back to the Benchmark."""
+        self.bridge_catalog = tuple(catalog)
+
+    def receive(self, bridge: Bridge) -> bool:
+        """A bridge from a real case: chapter 5 opens on the page of that case (its rule, its points and weights), at
+        its top; the FEA pages of the session are opened too, since the reader came from a finite element case."""
+        if bridge.topic != GAUSS_LEGENDRE:
+            return False
+        self.arrival = bridge.case
+        self.save_page_state()
+        self.page_view = None                          # saved: opening the chapter must not save its scroll again
+        self.scroll_states.pop(f"{BRIDGE_CHAPTER}.{FEA}", None)
+        self.fea_enabled = True
+        self.fea_action.blockSignals(True)
+        self.fea_action.setChecked(True)
+        self.fea_action.blockSignals(False)
+        self.select_chapter(BRIDGE_CHAPTER, FEA)        # the page is drawn anew, for this case, at its top
+        return True
+
     def shutdown(self) -> bool:
         """Keep the page on screen (laboratories, scroll); nothing runs in the background, so the wing closes now."""
         self.save_page_state()
@@ -268,8 +295,10 @@ class MainWindow(QMainWindow):
             for lab_view in view.labs.values():
                 lab_view.changed.connect(self.refresh_lab_code)
         else:
-            view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text)
+            context = BridgeContext(self.bridge_catalog, self.arrival, bool(self.bridge_catalog))
+            view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text, context)
             view.code_requested.connect(self.show_page_code)
+            view.case_requested.connect(lambda case: self.bridge_requested.emit(Bridge("benchmark", GAUSS_LEGENDRE, case)))
         if key == FEA:
             view.page_requested.connect(self.topic_list.select)
         self.page_view = view

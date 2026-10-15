@@ -34,8 +34,8 @@ the instructions do). Any agent reads the first two before changing the wing's c
    2026-10-13) and prevail over a guide or over §0 to §13 of the directive.
 4. **Above all three, the user's decisions of 2026-10-14** (root `AGENTS.md`, "Wings of the application"): one product
    whose look is the LAB's (this wing's own theme is temporary), the real case of the CAE as the trigger and this wing
-   as the explanation. The FEA pages of chapters 1, 4 and 5 will give way to bridges from the CAE (sub-project 3; keep
-   them until then); those of 2, 3 and 6 stay until the CAE has non-linear analysis, stress recovery and modal
+   as the explanation. The FEA pages of chapters 1 and 4 will give way to bridges from the CAE (keep them until then);
+   chapter 5's is the landing of the Gauss bridge (sub-project 3); those of 2, 3 and 6 stay until the CAE has non-linear analysis, stress recovery and modal
    analysis.
 
 ## What this wing is

@@ -23,8 +23,8 @@
   "code.topic.gauss_legendre.6.text": "Σ W_i f(x_i): n avaliações de f.",
   "page.6.overview.lead": "Uma integral calculada a partir de alguns valores da função, I ≈ Σ W_i f(x_i): três regras com o mesmo número de pontos, e como seus erros caem quando os pontos aumentam.",
   "page.6.overview.lab_title": "Laboratório de quadratura",
-  "page.6.fea.title": "Aplicação em MEF",
-  "page.6.fea.question": "Onde a quadratura entra numa análise por elementos finitos, e o que implica a escolha dos pontos?",
+  "page.6.fea.title": "Gauss num caso real",
+  "page.6.fea.question": "Que regra cada elemento dos casos usa, e o que ela calcula?",
   "page.6.fea.chain.title": "Da integral do elemento ao resultado",
   "page.6.fea.chain.intro": "Matrizes e vetores de carga de elemento são integrais sobre cada elemento. Em geral são calculados por quadratura num elemento de referência:",
   "page.6.fea.chain.steps.0": "Integral do elemento kₑ = ∫ Bᵀ D B dΩ",
@@ -46,5 +46,8 @@
   "page.6.fea.cautions.title": "Ao ler resultados",
   "page.6.fea.cautions.list.0": "A integração reduzida não é sempre benéfica: pode introduzir modos de energia nula.",
   "page.6.fea.cautions.list.1": "n pontos de Gauss por direção são exatos apenas para polinômios de grau até 2n − 1 em cada direção; elementos distorcidos tornam o integrando racional.",
-  "page.6.fea.cautions.list.2": "Valores nos pontos de integração e nos nós são grandezas diferentes: tensões nodais em geral vêm de extrapolação ou de médias."
+  "page.6.fea.cautions.list.2": "Valores nos pontos de integração e nos nós são grandezas diferentes: tensões nodais em geral vêm de extrapolação ou de médias.",
+  "page.6.fea.arrival.title": "Do caso",
+  "page.6.fea.cases.title": "Os casos com pontos de Gauss-Legendre",
+  "page.6.fea.cases.reading": "Cada elemento desta tabela integra a sua rigidez com n pontos de Gauss-Legendre por direção, gerados pela regra deste capítulo: n pontos são exatos para polinômios de grau até 2n − 1 em cada direção. Triângulos e tetraedros usam pontos tabelados próprios."
 }

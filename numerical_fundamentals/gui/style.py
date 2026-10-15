@@ -214,6 +214,16 @@ QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLin
 QPushButton#FeaLink:pressed, QPushButton#PageNavigation:pressed, QPushButton#CodeLink:pressed {{ color: {t.muted}; }}
 QPushButton#FeaLink:focus, QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
 QPushButton#CodeLink {{ font-family: Consolas; }}
+QFrame#ArrivalCard {{ background: {t.card}; border: none; border-left: 3px solid {t.accent}; border-radius: 14px; }}
+QFrame#ArrivalCard QLabel {{ background: transparent; }}
+QLabel#ArrivalCase {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 16pt; font-weight: 700; }}
+QLabel#RuleText {{ color: {t.prose}; font-size: 11pt; }}
+QLabel#RuleValue {{ color: {t.text}; font-family: "Consolas"; font-size: 10pt; }}
+QPushButton#CaseRow {{ color: {t.accent}; background: transparent; border: 1px solid transparent; border-radius: 10px;
+                       padding: 3px 8px; text-align: left; font-size: 10.5pt; }}
+QPushButton#CaseRow:hover {{ color: {t.accent_hover}; background: {manim.HOVER}; }}
+QPushButton#CaseRow:focus {{ border: 1px solid {t.accent}; }}
+QPushButton#CaseRow[arrival="true"] {{ color: {t.on_accent}; background: {t.accent}; font-weight: 600; }}
 QFrame#PageFooter {{ border: none; border-top: 1px solid {t.border}; }}
 QToolButton#Expander {{ color: {t.accent}; background: transparent; border: none; padding: 4px 0px; font-family: "{HEADING_FONT}";
                         font-size: 11pt; font-weight: 600; }}

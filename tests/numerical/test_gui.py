@@ -368,3 +368,87 @@ def test_the_numerical_wing_keeps_the_contract(window):
     assert window.title() == "Numerical Fundamentals" and window.language_change_allowed()
     window.select_chapter(5)
     assert window.shutdown() is True and window.page_key in window.scroll_states
+
+
+# ---------------------------------------------------------------- bridges (cae_fundamentals/shell/bridges.py)
+def bridged(window):
+    from cae_fundamentals.shell.bridges import gauss_catalog
+    window.enable_bridges(gauss_catalog())
+    return window
+
+
+def test_a_bridge_opens_the_arrival_page_of_its_case(window):
+    from cae_fundamentals.shell.bridges import Bridge
+    from numerical_fundamentals.integration import legendre_rule
+    assert bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral")) is True
+    assert window.chapter == 6 and window.page_key == "6.fea" and window.fea_enabled
+    arrival = window.page_view.arrival
+    assert "Hexahedron 8 (solid)" in arrival.case_label.text() and "Hexahedron8" in arrival.element_label.text()
+    assert arrival.rule_texts() == ["2 × 2 × 2 = 8 points"]
+    points, weights = legendre_rule(2)
+    assert arrival.values == {2: [(f"{z:+.12f}", f"{w:.12f}") for z, w in zip(points, weights, strict=True)]}
+
+
+def test_the_case_table_bridges_back(window):
+    from cae_fundamentals.shell.bridges import Bridge
+    sent = []
+    bridged(window).bridge_requested.connect(sent.append)
+    window.receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
+    table = window.page_view.case_table
+    assert table.highlighted() == "Linear_Hexahedral" and len(table.rows) == 8
+    table.rows["Quadratic_Rectangular_Shell"].click()
+    window.page_view.arrival.back_button.click()
+    assert sent == [Bridge("benchmark", "gauss_legendre", "Quadratic_Rectangular_Shell"),
+                    Bridge("benchmark", "gauss_legendre", "Linear_Hexahedral")]
+
+
+def test_the_page_without_a_case_invites_to_choose_one(window):
+    bridged(window).set_fea_enabled(True)
+    window.select_chapter(6, "fea")
+    assert window.page_key == "6.fea" and window.page_view.arrival.back_button is None
+    assert window.page_view.case_table.highlighted() is None and len(window.page_view.case_table.rows) == 8
+
+
+def test_alone_the_page_has_no_links(window):
+    window.set_fea_enabled(True)
+    window.select_chapter(6, "fea")
+    assert window.page_view.case_table.rows == {} and window.page_view.arrival.back_button is None
+
+
+def test_the_arrival_follows_the_language_and_survives_navigation(window):
+    from cae_fundamentals.shell.bridges import Bridge
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
+    window.select_chapter(3)
+    window.select_chapter(6, "fea")
+    window.set_language("pt_BR")
+    arrival = window.page_view.arrival
+    assert "Viga de 3 nós" in arrival.case_label.text()
+    assert arrival.rule_texts() == ["axial: 2 pontos", "flexão: 4 pontos", "torção: 2 pontos"]
+    assert sorted(arrival.values) == [2, 4]
+    window.receive(Bridge("numerical", "gauss_legendre", "Linear_Rectangular"))
+    assert window.page_view.case_table.highlighted() == "Linear_Rectangular"
+
+
+def test_a_second_arrival_opens_at_the_top_of_its_page(window, qt_app):
+    from cae_fundamentals.shell.bridges import Bridge
+    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
+    window.resize(1400, 700)
+    qt_app.processEvents()
+    bar = window.page_view.verticalScrollBar()
+    assert bar.maximum() > 0
+    bar.setValue(bar.maximum())                                          # down at the table of the cases
+    window.receive(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
+    qt_app.processEvents()
+    assert window.page_view.arrival.case.case == "Quadratic_Beam" and window.page_view.verticalScrollBar().value() == 0
+
+
+def test_the_reading_of_the_cases_speaks_of_the_table_not_of_every_case():
+    """Triangles and tetrahedra use tabulated points: the sentence above the table must not claim every element."""
+    from numerical_fundamentals import i18n
+    from numerical_fundamentals.gui.localize import page_text
+    from numerical_fundamentals.gui.pages_integration import FEA_PAGE
+    block = next(block for section in FEA_PAGE.sections if section.id == "cases" for block in section.blocks
+                 if getattr(block, "id", "") == "reading")
+    assert "this table" in block.text and "benchmark cases" not in block.text
+    i18n.set_language("pt_BR")
+    assert "desta tabela" in page_text("page.6.fea.cases.reading", block.text)

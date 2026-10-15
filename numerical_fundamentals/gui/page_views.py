@@ -9,10 +9,13 @@ The pages of a chapter (gui/chapter_pages.py) on screen, the same views for ever
 - OverviewView: header, a session-only FEA toggle, and a dominant laboratory. Its contextual
   command requests a small unit of real Python in the side panel; there are no theory cards
   or journey footer.
-- DocumentView: the preserved FEA application page, with prose, formulas and experiments.
+- DocumentView: the preserved FEA application page, with prose, formulas and experiments; in chapter 5 it is where a
+  bridge from a real case of the Benchmark lands (ArrivalCard, CaseTableView; BridgeContext).
 Both keep their labs in `labs` (key -> LabView), so the window can take a snapshot of each before leaving the page and
 give it back when the reader returns (state preservation). Texts come through localize.page_text by key.
 """
+from dataclasses import dataclass
+
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
@@ -25,7 +28,32 @@ from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.lab_views import FlowLayout, LabView
 from numerical_fundamentals.gui.localize import page_text
 from numerical_fundamentals.gui.widgets import formula_label, prose_label
-from numerical_fundamentals.i18n import get_text
+from numerical_fundamentals.i18n import current_language, get_text
+from numerical_fundamentals.integration import legendre_rule
+
+VALUE_DIGITS = 12                  # digits shown of the generated Gauss points and weights
+
+@dataclass(frozen=True)
+class BridgeContext:
+    """What the product window gave this wing for the bridges (cae_fundamentals/shell/bridges.py): the catalog of the
+    cases (GaussCase), the case the reader came from, and whether the links lead anywhere (False: the wing alone)."""
+    catalog: tuple = ()
+    arrival: str | None = None
+    linked: bool = False
+
+    def case(self, name: str | None):
+        return next((case for case in self.catalog if case.case == name), None)
+
+def case_title(case) -> str:
+    return case.titles.get(current_language(), case.titles["en"])
+
+def rule_text(rule) -> str:
+    """One rule of an element: "2 × 2 × 2 = 8 points", "axial: 2 points"."""
+    if rule.dimension == 1:
+        text = get_text("bridge.points", count=rule.order)
+    else:
+        text = get_text("bridge.grid", grid=" × ".join([str(rule.order)] * rule.dimension), count=rule.order ** rule.dimension)
+    return get_text("bridge.rule.part", part=get_text(f"bridge.part.{rule.part}"), rule=text) if rule.part else text
 
 OVERVIEW_COLUMN = 1320             # pixels: the Overview is the laboratory's page, wide
 DOCUMENT_COLUMN = 1040             # a fundamentals page: a reading column, its labs as wide as the column
@@ -260,11 +288,15 @@ class DocumentView(PageScroll):
     """A fundamentals page or the FEA application page: its header, its sections, its neighbours."""
     page_requested = Signal(str)
     code_requested = Signal(str, str)        # topic, title
+    case_requested = Signal(str)             # a fixed case, asked from the arrival or the table of the cases
 
     def __init__(self, design: cp.ChapterDesign, page: cp.Page, snapshots: dict[str, dict], ink: str,
-                 parent: QWidget | None = None):
+                 bridge_context: BridgeContext | None = None, parent: QWidget | None = None):
         super().__init__(DOCUMENT_COLUMN, parent)
         self.design, self.page, self.ink = design, page, ink
+        self.bridge_context = bridge_context or BridgeContext()
+        self.arrival: ArrivalCard | None = None
+        self.case_table: CaseTableView | None = None
         self.snapshots_in = snapshots
         self.prefix = f"page.{design.chapter}.{page.name}"
         self.expandables: list[ExpandableBlock] = []
@@ -329,6 +361,14 @@ class DocumentView(PageScroll):
                     expandable.body_layout.addWidget(widget)
             self.expandables.append(expandable)
             return expandable
+        if isinstance(block, cp.Arrival):
+            self.arrival = ArrivalCard(self.bridge_context)
+            self.arrival.case_requested.connect(self.case_requested.emit)
+            return self.arrival
+        if isinstance(block, cp.CaseTable):
+            self.case_table = CaseTableView(self.bridge_context)
+            self.case_table.case_requested.connect(self.case_requested.emit)
+            return self.case_table
         if isinstance(block, cp.Aside):
             aside = QFrame(objectName="Aside")
             aside.setProperty("kind", block.kind)
@@ -387,6 +427,93 @@ class DocumentView(PageScroll):
                 row.addStretch(1)
             row.addWidget(button)
         return holder
+
+class ArrivalCard(QFrame):
+    """Where a bridge from a real case lands: the case, its element, the Gauss-Legendre rule of each part and the points
+    and weights that legendre_rule generates for each n; without a case, an invitation to choose one below."""
+    case_requested = Signal(str)
+
+    def __init__(self, context: BridgeContext, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("ArrivalCard")
+        self.case = context.case(context.arrival)
+        self.values: dict[int, list[tuple[str, str]]] = {}
+        self.rule_labels: list[QLabel] = []
+        self.back_button: QPushButton | None = None
+        column = QVBoxLayout(self)
+        column.setContentsMargins(22, 16, 22, 18)
+        column.setSpacing(8)
+        self.case_label = QLabel("", objectName="ArrivalCase", wordWrap=True)
+        self.element_label = QLabel("", objectName="PageProse", wordWrap=True)
+        if self.case is None:
+            column.addWidget(prose_label(get_text("bridge.no_case"), "PageProse"))
+            return
+        column.addWidget(QLabel(get_text("bridge.from_case"), objectName="SectionStep"))
+        self.case_label.setText(case_title(self.case))
+        self.element_label.setText(get_text("bridge.element", element=self.case.element))
+        column.addWidget(self.case_label)
+        column.addWidget(self.element_label)
+        for rule in self.case.rules:
+            label = QLabel(rule_text(rule), objectName="RuleText")
+            self.rule_labels.append(label)
+            column.addWidget(label)
+        for order in sorted({rule.order for rule in self.case.rules}):
+            points, weights = legendre_rule(order)
+            self.values[order] = [(f"{z:+.{VALUE_DIGITS}f}", f"{w:.{VALUE_DIGITS}f}")
+                                  for z, w in zip(points, weights, strict=True)]
+            column.addWidget(QLabel(get_text("bridge.values", n=order), objectName="LabControlLabel"))
+            grid = QGridLayout()
+            grid.setContentsMargins(12, 0, 0, 0)
+            grid.setHorizontalSpacing(28)
+            grid.setVerticalSpacing(2)
+            for row, (z, w) in enumerate(self.values[order]):
+                grid.addWidget(QLabel(z, objectName="RuleValue"), row, 0)
+                grid.addWidget(QLabel(w, objectName="RuleValue"), row, 1)
+            grid.setColumnStretch(2, 1)
+            column.addLayout(grid)
+        if context.linked:
+            self.back_button = QPushButton(get_text("bridge.back"), objectName="LabLink")
+            self.back_button.setCursor(Qt.PointingHandCursor)
+            self.back_button.clicked.connect(lambda _checked=False: self.case_requested.emit(self.case.case))
+            row = QHBoxLayout()
+            row.addWidget(self.back_button)
+            row.addStretch(1)
+            column.addLayout(row)
+
+    def rule_texts(self) -> list[str]:
+        return [label.text() for label in self.rule_labels]
+
+class CaseTableView(QWidget):
+    """The fixed cases with Gauss-Legendre points: case, element, rule. With the bridges on, each case is a link back to
+    it in the Benchmark, and the case the reader came from is marked."""
+    case_requested = Signal(str)
+
+    def __init__(self, context: BridgeContext, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.arrival = context.arrival if context.linked else None
+        self.rows: dict[str, QPushButton] = {}
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 4, 0, 4)
+        grid.setHorizontalSpacing(24)
+        grid.setVerticalSpacing(4)
+        for column, key in enumerate(("bridge.table.case", "bridge.table.element", "bridge.table.rule")):
+            grid.addWidget(QLabel(get_text(key), objectName="MetricTitle"), 0, column)
+        for row, case in enumerate(context.catalog, start=1):
+            if context.linked:
+                link = QPushButton(case_title(case), objectName="CaseRow")
+                link.setCursor(Qt.PointingHandCursor)
+                link.setProperty("arrival", case.case == self.arrival)
+                link.clicked.connect(lambda _checked=False, name=case.case: self.case_requested.emit(name))
+                self.rows[case.case] = link
+                grid.addWidget(link, row, 0, Qt.AlignLeft)
+            else:
+                grid.addWidget(QLabel(case_title(case), objectName="PageProse"), row, 0)
+            grid.addWidget(QLabel(case.element, objectName="RuleValue"), row, 1)
+            grid.addWidget(QLabel("; ".join(rule_text(rule) for rule in case.rules), objectName="RuleText"), row, 2)
+        grid.setColumnStretch(2, 1)
+
+    def highlighted(self) -> str | None:
+        return self.arrival if self.arrival in self.rows else None
 
 class ChainView(QWidget):
     """A process as steps joined by arrows: field -> element -> system -> nodal values -> result."""
