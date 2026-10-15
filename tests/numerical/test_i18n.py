@@ -18,12 +18,12 @@ PACKAGE = Path(i18n.__file__).resolve().parents[1]
 
 def test_the_language_starts_in_english_and_falls_back():
     assert i18n.current_language() == "en"
-    assert i18n.get_text("app.language") == "Language"
+    assert i18n.get_text("list.overview") == "Overview"
     assert i18n.get_text("no.such.key") == "[no.such.key]"
     assert i18n.get_text("no.such.key", "the default") == "the default"
     assert i18n.get_text("chapter.heading", label="1", title="Linear systems") == "Chapter 1: Linear systems"
     i18n.set_language("pt_BR")
-    assert i18n.get_text("app.language") == "Idioma"
+    assert i18n.get_text("list.overview") == "Visão geral"
     assert i18n.get_text("page.3.overview.lead", "x") != "x"                   # a content key, translated
     assert i18n.get_text("page.9.none.lead", "the English default") == "the English default"   # untranslated: its default
     with pytest.raises(ValueError):

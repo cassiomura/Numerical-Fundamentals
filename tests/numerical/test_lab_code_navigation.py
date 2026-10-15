@@ -92,7 +92,7 @@ def test_language_change_keeps_open_code_and_experiment_and_removed_pages_stay_i
     view = window.page_view.labs["ode.overview"]
     view.action_buttons["why"].click()
     before = view.snapshot()
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     qt_app.processEvents()
     assert not window.code_panel.isHidden()
     assert window.page_view.labs["ode.overview"].snapshot() == before

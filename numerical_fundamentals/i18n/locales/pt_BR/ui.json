@@ -1,6 +1,4 @@
 {
-  "app.language": "Idioma",
-  "app.language_tip": "Idioma da interface e das explicações",
   "chapter.heading": "Capítulo {label}: {title}",
   "list.overview": "Visão geral",
   "topic.code_button": "</>  Código Python",

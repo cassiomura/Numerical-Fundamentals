@@ -21,9 +21,10 @@ import traceback
 
 from PySide6.QtCore import QPoint, QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
-from PySide6.QtWidgets import (QApplication, QComboBox, QLabel, QMainWindow, QPlainTextEdit, QSizePolicy, QSplitter, QStackedWidget,
+from PySide6.QtWidgets import (QApplication, QMainWindow, QPlainTextEdit, QSplitter, QStackedWidget,
                                QToolBar, QVBoxLayout, QWidget)
 
+from cae_fundamentals.shell.base_style import apply_base_style
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
@@ -39,7 +40,8 @@ from numerical_fundamentals.i18n import LANGUAGES, get_text
 TOPIC_LIST_WIDTH = 300         # the chapter's column in a window of at least COVER_WORD_WIDTH pixels
 TOPIC_LIST_NARROW = 250        # and in a narrower one: the pages' laboratories need the room (tests/test_gui.py)
 COVER_WORD_WIDTH = 1200        # pixels: in a narrower window the button back to the cover keeps only its icon
-LANGUAGE_SETTING = "language"
+LANGUAGE_SETTING = "language"   # written by the product window (cae_fundamentals/shell), read here at the start
+WING_TITLE = "Numerical Fundamentals"
 
 class MainWindow(QMainWindow):
     def __init__(self, settings: QSettings | None = None):
@@ -85,17 +87,6 @@ class MainWindow(QMainWindow):
             group.addAction(action)
             bar.addAction(action)
             self.chapter_actions[number] = action
-        spacer = QWidget()
-        spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        bar.addWidget(spacer)
-        self.language_label = QLabel("", objectName="Muted")
-        bar.addWidget(self.language_label)
-        self.language_box = QComboBox(objectName="LanguageBox")
-        for code, name in LANGUAGES.items():
-            self.language_box.addItem(name, code)
-        self.language_box.setCurrentIndex(self.language_box.findData(i18n.current_language()))
-        self.language_box.activated.connect(lambda index: self.change_language(self.language_box.itemData(index)))
-        bar.addWidget(self.language_box)
 
     def build_layout(self) -> None:
         self.topic_list = TopicList()
@@ -151,9 +142,6 @@ class MainWindow(QMainWindow):
         self.cover_action.setText(get_text("cover.button"))
         self.cover_action.setToolTip(get_text("cover.button_tip"))
         self.cover.retranslate()
-        self.language_label.setText(get_text("app.language"))
-        self.language_box.setToolTip(get_text("app.language_tip"))
-        self.language_box.setAccessibleName(get_text("app.language"))
         self.fit_chapter_bar()
         self.code_panel.retranslate()
         self.fea_action.setText(get_text("app.show_fea"))
@@ -171,18 +159,17 @@ class MainWindow(QMainWindow):
                 action.setText(chapter.label if form == "number" else f"{chapter.label}  {title}")
             buttons = [self.cover_button, *(self.chapter_bar.widgetForAction(action) for action in self.chapter_actions.values())]
             needed = sum(button.sizeHint().width() for button in buttons)
-            needed += self.language_label.sizeHint().width() + self.language_box.sizeHint().width() + 90
+            needed += 40                                    # the margins of the bar
             if needed <= self.width():
                 break
         self.fitting_toolbar = False
 
-    def change_language(self, language: str) -> None:
-        """Another language, at once: the words of the window, and the page open shown again with its state."""
+    def set_language(self, language: str) -> None:
+        """Another language, at once (the product window remembers it): the words of the window, and the page open
+        shown again with its state."""
         if language == i18n.current_language():
             return
         i18n.set_language(language)
-        self.settings.setValue(LANGUAGE_SETTING, language)
-        self.language_box.setCurrentIndex(self.language_box.findData(language))
         self.retranslate_static()
         if self.on_cover():                            # the chapter left behind comes back in the new language when it is opened
             return
@@ -194,12 +181,25 @@ class MainWindow(QMainWindow):
         if code_open and entry == TopicList.OVERVIEW:
             self.show_lab_code()
 
+    # ------------------------------------------------------- the wing contract
+    def title(self) -> str:
+        """The name of the wing in the product bar (cae_fundamentals/shell/wing.py): the same in both languages."""
+        return WING_TITLE
+
+    def language_change_allowed(self) -> bool:
+        return True                                    # nothing runs in the background here
+
+    def shutdown(self) -> bool:
+        """Keep the page on screen (laboratories, scroll); nothing runs in the background, so the wing closes now."""
+        self.save_page_state()
+        return True
+
     # -------------------------------------------------------------- navigation
     def log(self, message: str, level: str = "info") -> None:
         self.log_view.appendPlainText(f"[{level}] {message}")
 
     def report_error(self, kind, error, trace) -> None:
-        """An error that nothing handled (run_application makes this the excepthook): its traceback goes to the log,
+        """An error that nothing handled (the product window makes this the excepthook): its traceback goes to the log,
         which opens, and the window goes on. Without it a window started with no console fails in silence."""
         sys.__excepthook__(kind, error, trace)
         if self.log_view.isHidden():
@@ -327,7 +327,9 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------ look
     def apply_theme(self) -> None:
-        style.apply_style(QApplication.instance(), self.theme)
+        """The application's look (the product's base) and this wing's rules, on itself only."""
+        apply_base_style(QApplication.instance())
+        self.setStyleSheet(style.style_sheet(self.theme))
         self.code_panel.set_icon(style.icon("book", self.theme.muted))
 
     def resizeEvent(self, event) -> None:
@@ -340,16 +342,10 @@ class MainWindow(QMainWindow):
         self.topic_list.setMaximumWidth(520 if wide else TOPIC_LIST_NARROW)         # the column gives way to the page
 
     def closeEvent(self, event) -> None:
-        self.save_page_state()
+        self.shutdown()
         super().closeEvent(event)
 
 def run_application() -> int:
-    if sys.platform == "win32":       # own taskbar icon instead of Python's
-        import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CassioMurakami.NumericalFundamentals")
-    app = QApplication.instance() or QApplication(sys.argv)
-    app.setApplicationName("Numerical Fundamentals")
-    window = MainWindow()
-    sys.excepthook = window.report_error
-    window.show()
-    return app.exec()
+    """The product window, on this wing (cae_fundamentals/shell/window.py)."""
+    from cae_fundamentals.shell.window import run_application as run_product
+    return run_product("numerical")

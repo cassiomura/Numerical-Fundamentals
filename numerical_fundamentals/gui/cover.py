@@ -737,7 +737,7 @@ class CoverView(QScrollArea):
         else:
             height = max(least, ROW_NARROW)
         for tile in self.tiles:
-            tile.setFixedHeight(round(height))
+            tile.setFixedHeight(int(height))                        # down: six rounded up could overflow the first screen
         self.place_overlays()
 
     def place_overlays(self) -> None:

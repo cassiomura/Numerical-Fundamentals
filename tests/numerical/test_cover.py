@@ -291,7 +291,7 @@ def test_the_keys_of_the_cover(window, qt_app):
 def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(window, qt_app):
     window.select_chapter(2)
     window.show_cover()
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     qt_app.processEvents()
     assert window.on_cover()                                        # changing the language does not leave the cover
     assert [tile.title for tile in window.cover.tiles][:2] == ["Sistemas lineares", "Raízes de equações"]
@@ -306,7 +306,7 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
 
 def test_a_chapter_with_no_registered_pages_keeps_its_tile(window, qt_app, monkeypatch):
     monkeypatch.delitem(CHAPTER_DESIGNS, 7)
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     last = window.cover.tiles[-1]
     assert last.title == "Equações diferenciais ordinárias" and last.topics == () and last.topic_lines(300.0) == []
     assert window.cover.tiles[0].topics == () and not last.grab().isNull()
@@ -401,7 +401,7 @@ def test_the_sheet_follows_the_language_and_opens_the_profile(window, qt_app, mo
     monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(lambda url: asked.append(url.toString()) or True))
     sheet = window.cover.about
     assert sheet.author_label.text() == "Developed by" and sheet.version.text().startswith("Version ")
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     assert sheet.author_label.text() == "Desenvolvido por" and sheet.literature_label.text() == "Literatura principal"
     assert sheet.author_role.text().startswith("Especialista CAE na ESSS") and "Mestre em Engenharia Matemática" in sheet.author_note.text()
     assert window.cover.purpose.text() == "Um laboratório interativo de métodos numéricos"

@@ -63,28 +63,29 @@ def test_every_chapter_is_redesigned(window):
     assert set(CHAPTER_DESIGNS) == set(CHAPTERS)
 
 
-def test_the_language_box_offers_both_and_starts_in_english(window):
+def test_the_wing_starts_in_english_without_a_language_box_of_its_own(window):
     from numerical_fundamentals import i18n
-    assert [window.language_box.itemText(i) for i in range(window.language_box.count())] == ["English", "Português (Brasil)"]
-    assert window.language_box.currentData() == "en" and i18n.current_language() == "en"
+    assert not hasattr(window, "language_box") and i18n.current_language() == "en"     # the product window has the box
 
 
-def test_the_choice_is_remembered_and_the_default_is_english(qt_app, tmp_path):
+def test_the_wing_opens_in_the_language_the_product_stored(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
     from numerical_fundamentals import i18n
     from numerical_fundamentals.gui.main_window import MainWindow
-    path = str(tmp_path / "settings.ini")
-    first = MainWindow(settings=QSettings(path, QSettings.IniFormat))
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
+    first = MainWindow(settings=settings)
     assert i18n.current_language() == "en"
-    first.change_language("pt_BR")
-    first.close()
-    second = MainWindow(settings=QSettings(path, QSettings.IniFormat))
-    assert i18n.current_language() == "pt_BR" and second.language_box.currentData() == "pt_BR"
-    assert second.chapter_actions[3].text().startswith("1  Sistemas lineares")
-    second.close()
-    broken = QSettings(path, QSettings.IniFormat)
-    broken.setValue("language", "klingon")                 # a setting that names no language: English
-    assert MainWindow(settings=broken).language_box.currentData() == "en"
+    first.set_language("pt_BR")
+    assert settings.value("language") is None                      # the product window writes it, not the wing
+    discard(first)
+    settings.setValue("language", "pt_BR")
+    second = MainWindow(settings=settings)
+    assert i18n.current_language() == "pt_BR" and second.chapter_actions[3].text().startswith("1  Sistemas lineares")
+    discard(second)
+    settings.setValue("language", "klingon")                       # a setting that names no language: English
+    third = MainWindow(settings=settings)
+    assert i18n.current_language() == "en"
+    discard(third)
 
 
 def test_the_lab_opens_with_few_controls(window):
@@ -119,7 +120,7 @@ def test_the_chosen_segment_is_a_pill_under_its_button(window):
 def test_every_redesigned_page_reads_in_portuguese(window, chapter):
     import re
     from PySide6.QtWidgets import QAbstractButton, QLabel
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     window.select_chapter(chapter)
     left_over = re.compile(r"\[[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+\]")
     english = ("Overview", "Fundamentals", "FEA application", "Restore", "Fit to the curve", "Largest sampled error",
@@ -191,9 +192,8 @@ def test_a_laboratory_destroyed_before_its_redraw_fails_nowhere(qt_app):
 
 
 def test_choosing_portuguese_changes_the_window_and_fea_access_at_once(window):
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     assert window.chapter_actions[3].text().startswith("1  Sistemas lineares")
-    assert window.language_label.text() == "Idioma"
     assert window.page_view.fea_toggle.text() == "Mostrar aplicações em MEF"
     assert window.topic_list.isHidden()
     window.page_view.fea_toggle.click()
@@ -206,10 +206,11 @@ def test_choosing_portuguese_changes_the_window_and_fea_access_at_once(window):
 
 @pytest.mark.parametrize("chapter", list(CHAPTERS))
 def test_only_overview_and_enabled_fea_are_public_destinations(window, chapter):
+    from PySide6.QtWidgets import QLabel
     from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
     window.select_chapter(chapter)
     assert isinstance(window.page_view, OverviewView) and not window.page_view.cards
-    assert not window.page_view.findChildren(type(window.language_label), "JourneyLine")
+    assert not window.page_view.findChildren(QLabel, "JourneyLine")
     window.fea_action.setChecked(True)
     keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
     assert [key for key in keys if key] == ["overview", "fea"]
@@ -233,7 +234,7 @@ def test_lab_state_survives_code_fea_chapters_and_language(window, chapter):
     window.topic_list.select("fea")
     window.topic_list.select("overview")
     assert window.page_view.labs[key].snapshot() == before
-    window.change_language("pt_BR")
+    window.set_language("pt_BR")
     assert window.page_view.labs[key].snapshot() == before
     window.select_chapter(2 if chapter != 2 else 3)
     window.select_chapter(chapter)
@@ -340,13 +341,30 @@ def test_pages_replaced_in_one_event_loop_take_their_timers_along(window, qt_app
     qt_app.processEvents()
     assert window.page_key == "7.overview" and window.log_view.isHidden()
 
-def test_chapters_and_language_selector_remain_reachable_in_a_narrow_toolbar(window, qt_app):
+def test_chapters_remain_reachable_in_a_narrow_toolbar(window, qt_app):
     from PySide6.QtCore import QPoint
     window.resize(950, 850)
     qt_app.processEvents()
-    bar = window.language_box.parentWidget()
+    bar = window.chapter_bar
     for action in window.chapter_actions.values():
         assert bar.widgetForAction(action).isVisibleTo(window)
-    assert window.language_box.isVisibleTo(window)
-    edge = window.language_box.mapTo(window, QPoint(window.language_box.width(), 0)).x()
-    assert edge <= window.width()
+    last = bar.widgetForAction(list(window.chapter_actions.values())[-1])
+    assert last.mapTo(window, QPoint(last.width(), 0)).x() <= window.width()
+
+
+def test_the_wing_wears_the_labs_colours_on_itself_only(window, qt_app):
+    from cae_fundamentals import theme as lab
+    from cae_fundamentals.shell.base_style import BASE_SHEET
+    from numerical_fundamentals import palette
+    from numerical_fundamentals.gui import style
+    assert palette.BACKGROUND == lab.SURFACE and style.THEME.surface == lab.SURFACE
+    assert (style.THEME.accent, style.THEME.window, style.THEME.raised) == (lab.ACCENT, lab.DEEP, lab.RAISED)
+    assert (palette.BLUE, palette.RED, palette.TEAL) == ("#58C4DD", "#FC6255", "#5CD0B3")    # the curves keep theirs
+    assert palette.CARD == palette.tone(5, 6, 6) and palette.PILL == palette.tone(33, 39, 43)
+    assert window.styleSheet() == style.style_sheet(style.THEME) and qt_app.styleSheet() == BASE_SHEET
+
+
+def test_the_numerical_wing_keeps_the_contract(window):
+    assert window.title() == "Numerical Fundamentals" and window.language_change_allowed()
+    window.select_chapter(5)
+    assert window.shutdown() is True and window.page_key in window.scroll_states

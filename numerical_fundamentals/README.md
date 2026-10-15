@@ -35,9 +35,9 @@ The window opens on a cover, the map of six chapters: each card shows its method
 
 There are no separate theory subpages or obligatory path. The experiment keeps its state while opening code, changing chapters or switching languages.
 
-The window speaks **English** and **Português (Brasil)**, changed at any time with the box at the right end of the chapter bar (English is the default, and the choice is remembered). All the chapters are translated, with the vocabulary of Humes.
+The window speaks **English** and **Português (Brasil)**, changed at any time with the language box at the right end of the product bar (the first run follows Windows, and the choice is remembered). All the chapters are translated, with the vocabulary of Humes.
 
-The look is a dark screen in charcoal tones with cyan as the accent and, in the plots, the hues of 3Blue1Brown's manim, each with one meaning in a chapter (blue the function or the main object, yellow what is being computed, teal the solution, red an error, slate a reference). The code panel shows the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each example of the book again as an independent check, in the tests.
+The look is the product's: a dark slate screen with cyan as the accent (the LAB's colours) and, in the plots, the hues of 3Blue1Brown's manim, each with one meaning in a chapter (blue the function or the main object, yellow what is being computed, teal the solution, red an error, slate a reference). The code panel shows the code that runs, coloured as in VS Code: each method is a short function written as the book states it, without comments, readable by someone who knows a little Python. Hovering one of its described parts marks its lines. No library replaces a method the book teaches; NumPy is only the container of vectors and matrices, and NumPy or SciPy solve each example of the book again as an independent check, in the tests.
 
 ## Chapters
 

@@ -4,10 +4,11 @@
 #                            Title: style.py
 # ==============================================================================
 """
-Look of the main window: Qt "Fusion" style, a palette and a style sheet built
-from the Theme. Every colour is defined here once, including the colours of the
-Python code (CODE_COLORS; the figures take theirs from palette.py). One dark look: charcoal tones with a
-cool tint, cyan the main accent, the hues of manim as discreet extra colours, thin
+Look of the main window: a style sheet built from the Theme, applied on the window
+itself (the application keeps the product's base style, cae_fundamentals/shell/base_style.py).
+Every colour is defined here once, including the colours of the Python code (CODE_COLORS;
+the figures take theirs from palette.py). One dark look: the LAB's slate and cyan
+(cae_fundamentals/theme.py), the hues of manim as discreet extra colours, thin
 borders, generous spacing. Interface text and headings use the system face (Segoe
 UI); long explanations a reading serif (Cambria); equations stay in Computer
 Modern, the textbook face. Icons are SVG files in assets/, recolored by icon().
@@ -18,10 +19,12 @@ from functools import cache
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
+from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
+from cae_fundamentals import theme as lab
+from cae_fundamentals.shell.base_style import apply_base_style
 from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -53,11 +56,11 @@ class Theme:
     button_radius: int
     card: str = manim.CARD   # a raised card: the laboratories, the fundamentals cards
 
-THEME = Theme(                                         # charcoal and cyan
-    window="#14171A", surface=manim.BACKGROUND, raised="#24292E", border="#2D343A",
-    text=manim.WHITE, prose="#D5DADE", muted="#949DA6", disabled="#5A6168", heading="#F5F7F9",
-    accent=manim.BLUE, accent_hover="#7fd3e6", on_accent="#0E1418", highlight="#17323B",
-    tooltip="#262B30", tooltip_text=manim.WHITE, ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, radius=8,
+THEME = Theme(                                         # the LAB's colours (cae_fundamentals/theme.py)
+    window=lab.DEEP, surface=manim.BACKGROUND, raised=lab.RAISED, border=lab.BORDER,
+    text=lab.TEXT, prose=lab.PROSE, muted=lab.SECONDARY, disabled=lab.DISABLED, heading=lab.TEXT,
+    accent=lab.ACCENT, accent_hover=lab.ACCENT_HOVER, on_accent=lab.ON_ACCENT, highlight=lab.SELECTED,
+    tooltip=lab.RAISED, tooltip_text=lab.TEXT, ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, radius=8,
     button_radius=6)
 
 CODE_COLORS = {"background": "#1E1E1E", "default": "#D4D4D4", "keyword": "#569CD6", "control": "#C586C0",
@@ -227,22 +230,6 @@ QLabel#ChainStep {{ color: {t.text}; background: {manim.TRACK}; border: none; bo
 QLabel#ChainArrow {{ color: {t.accent}; font-size: 13pt; }}
 """
 
-def palette(t: Theme) -> QPalette:
-    """Explicit colors for every role, so Windows' own light/dark mode never mixes in."""
-    result = QPalette()
-    colors = {
-        QPalette.Window: t.window, QPalette.WindowText: t.text,
-        QPalette.Base: t.raised, QPalette.AlternateBase: t.highlight, QPalette.Text: t.text,
-        QPalette.Button: t.raised, QPalette.ButtonText: t.text,
-        QPalette.ToolTipBase: t.tooltip, QPalette.ToolTipText: t.tooltip_text, QPalette.PlaceholderText: t.muted,
-        QPalette.Highlight: t.accent, QPalette.HighlightedText: t.on_accent, QPalette.Link: t.accent,
-    }
-    for role, color in colors.items():
-        result.setColor(role, QColor(color))
-    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
-        result.setColor(QPalette.Disabled, role, QColor(t.disabled))
-    return result
-
 @cache
 def motion_allowed() -> bool:
     """False when the reader turned animations off ("Show animations in Windows"): the controls then change at once."""
@@ -257,10 +244,9 @@ def motion_allowed() -> bool:
         return True
 
 def apply_style(app: QApplication, theme: Theme = THEME) -> None:
-    app.setStyle("Fusion")
-    app.setPalette(palette(theme))
-    app.setFont(QFont(HEADING_FONT, 9))
-    app.setStyleSheet(style_sheet(theme))
+    """The application's look: the product's base style. This wing's own rules (style_sheet) go on its window, never
+    on the application (MainWindow.apply_theme): the other wing in the same window would lose its look."""
+    apply_base_style(app)
 
 def window_icon() -> QIcon:
     """The application icon: a curve crossing the axis at its root, marked in the brand orange."""
