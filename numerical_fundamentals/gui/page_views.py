@@ -37,10 +37,12 @@ VALUE_DIGITS = 12                  # digits shown of the generated Gauss points 
 @dataclass(frozen=True)
 class BridgeContext:
     """What the product window gave this wing for the bridges (cae_fundamentals/shell/bridges.py): the catalog of the
-    cases (GaussCase), the case the reader came from, and whether the links lead anywhere (False: the wing alone)."""
+    cases (GaussCase), the case the reader came from, whether the links lead anywhere (False: the wing alone), and the
+    wing the reader came from when it is not the Benchmark ("lab": a bench of that element, not the fixed case)."""
     catalog: tuple = ()
     arrival: str | None = None
     linked: bool = False
+    origin: str | None = None
 
     def case(self, name: str | None):
         return next((case for case in self.catalog if case.case == name), None)
@@ -436,9 +438,10 @@ class DocumentView(PageScroll):
 
 class ArrivalCard(QFrame):
     """Where a bridge from a real case lands: the case, its element, the Gauss-Legendre rule of each part and the points
-    and weights that legendre_rule generates for each n; without a case, an invitation to choose one below."""
+    and weights that legendre_rule generates for each n; without a case, an invitation to choose one below. From the
+    LAB, the element of its bench (the fixed case only lends its catalog entry) and the way back to the LAB."""
     case_requested = Signal(str)
-    back_requested = Signal()                # back to the Benchmark as it was left (the case open there is this one)
+    back_requested = Signal()                # back to the wing it came from as it was left (the Benchmark or the LAB)
 
     def __init__(self, context: BridgeContext, parent: QWidget | None = None):
         super().__init__(parent)
@@ -455,10 +458,13 @@ class ArrivalCard(QFrame):
         if self.case is None:
             column.addWidget(prose_label(get_text("bridge.no_case"), "PageProse"))
             return
-        column.addWidget(QLabel(get_text("bridge.from_case"), objectName="SectionStep"))
+        from_lab = context.origin == "lab"
+        self.heading = QLabel(get_text("bridge.from_lab" if from_lab else "bridge.from_case"), objectName="SectionStep")
+        column.addWidget(self.heading)
         self.case_label.setText(case_title(self.case))
         self.element_label.setText(get_text("bridge.element", element=self.case.element))
         column.addWidget(self.case_label)
+        self.case_label.setVisible(not from_lab)
         column.addWidget(self.element_label)
         for rule in self.case.rules:
             label = QLabel(rule_text(rule), objectName="RuleText")
@@ -479,7 +485,7 @@ class ArrivalCard(QFrame):
             grid.setColumnStretch(2, 1)
             column.addLayout(grid)
         if context.linked:
-            self.back_button = QPushButton(get_text("bridge.back"), objectName="LabLink")
+            self.back_button = QPushButton(get_text("bridge.back_lab" if from_lab else "bridge.back"), objectName="LabLink")
             self.back_button.setCursor(Qt.PointingHandCursor)
             self.back_button.clicked.connect(lambda _checked=False: self.back_requested.emit())
             row = QHBoxLayout()
@@ -562,7 +568,7 @@ class CaseTableView(QWidget):
 
     def __init__(self, context: BridgeContext, parent: QWidget | None = None):
         super().__init__(parent)
-        self.arrival = context.arrival if context.linked else None
+        self.arrival = context.arrival if context.linked and context.origin is None else None   # a bench is no case
         self.rows: dict[str, QPushButton] = {}
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 4, 0, 4)

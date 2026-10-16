@@ -402,6 +402,28 @@ def test_the_case_table_bridges_back(window):
                     Bridge("benchmark", "gauss_legendre", None)]        # back: the Benchmark as it was left
 
 
+def test_an_arrival_from_the_lab_says_so_and_goes_back_to_the_lab(window):
+    """A bridge from a bench of the LAB: its element's rule, no case of the table marked, and the way back to the LAB;
+    the case open in the Benchmark, given later by its tab, takes the page back to that case."""
+    from cae_fundamentals.shell.bridges import Bridge
+    sent = []
+    bridged(window).bridge_requested.connect(sent.append)
+    assert window.receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral", "lab")) is True
+    arrival = window.page_view.arrival
+    assert arrival.heading.text() == "YOU CAME FROM THE LAB" and arrival.case_label.isHidden()
+    assert "Hexahedron8" in arrival.element_label.text() and arrival.rule_texts() == ["2 × 2 × 2 = 8 points"]
+    assert window.page_view.case_table.highlighted() is None
+    assert arrival.back_button.text() == "Back to the LAB ›"
+    arrival.back_button.click()
+    assert sent == [Bridge("lab", "gauss_legendre")]
+    window.set_language("pt_BR")
+    assert window.page_view.arrival.heading.text() == "VOCÊ VEIO DO LAB"
+    assert window.page_view.arrival.back_button.text() == "Voltar ao LAB ›"
+    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
+    arrival = window.page_view.arrival
+    assert arrival.heading.text() == "VOCÊ VEIO DO CASO" and not arrival.case_label.isHidden()
+
+
 def test_the_page_without_a_case_invites_to_choose_one(window):
     bridged(window).set_fea_enabled(True)
     window.select_chapter(6, "fea")

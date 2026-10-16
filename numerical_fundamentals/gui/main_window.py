@@ -63,6 +63,7 @@ class MainWindow(QMainWindow):
         self.scroll_states: dict[str, int] = {}
         self.bridge_catalog: tuple = ()                 # the cases of the bridges; empty: no bridges (the wing alone)
         self.arrival: str | None = None                 # the case the reader came from, by a bridge
+        self.arrival_origin: str | None = None          # the wing of that bridge when the way back leads there ("lab")
         saved = self.settings.value(LANGUAGE_SETTING, i18n.DEFAULT_LANGUAGE)
         i18n.set_language(saved if saved in LANGUAGES else i18n.DEFAULT_LANGUAGE)       # English until the reader chooses
         self.setWindowTitle(f"Numerical Fundamentals {__version__}")
@@ -206,9 +207,9 @@ class MainWindow(QMainWindow):
         if bridge.topic != GAUSS_LEGENDRE:
             return
         case = bridge.case if any(entry.case == bridge.case for entry in self.bridge_catalog) else None
-        if case == self.arrival:
+        if case == self.arrival and self.arrival_origin is None:
             return
-        self.arrival = case
+        self.arrival, self.arrival_origin = case, None    # the case open in the Benchmark: the way back leads there
         page = f"{BRIDGE_CHAPTER}.{FEA}"
         if self.page_key == page and not self.on_cover():
             self.save_page_state()
@@ -223,7 +224,7 @@ class MainWindow(QMainWindow):
         its top; the FEA pages of the session are opened too, since the reader came from a finite element case."""
         if bridge.topic != GAUSS_LEGENDRE:
             return False
-        self.arrival = bridge.case
+        self.arrival, self.arrival_origin = bridge.case, bridge.origin
         self.save_page_state()
         self.page_view = None                          # saved: opening the chapter must not save its scroll again
         self.scroll_states.pop(f"{BRIDGE_CHAPTER}.{FEA}", None)
@@ -313,11 +314,12 @@ class MainWindow(QMainWindow):
             for lab_view in view.labs.values():
                 lab_view.changed.connect(self.refresh_lab_code)
         else:
-            context = BridgeContext(self.bridge_catalog, self.arrival, bool(self.bridge_catalog))
+            context = BridgeContext(self.bridge_catalog, self.arrival, bool(self.bridge_catalog), self.arrival_origin)
             view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text, context)
             view.code_requested.connect(self.show_page_code)
             view.case_requested.connect(lambda case: self.bridge_requested.emit(Bridge("benchmark", GAUSS_LEGENDRE, case)))
-            view.back_requested.connect(lambda: self.bridge_requested.emit(Bridge("benchmark", GAUSS_LEGENDRE)))
+            view.back_requested.connect(lambda: self.bridge_requested.emit(Bridge(self.arrival_origin or "benchmark",
+                                                                                  GAUSS_LEGENDRE)))
         if key == FEA:
             view.page_requested.connect(self.topic_list.select)
         self.page_view = view
