@@ -274,6 +274,7 @@ def python_tokens(source: str) -> list[tuple[int, int, int, str]]:
     tokens = [t for t in tokenize.generate_tokens(io.StringIO(source).readline)
               if t.type not in (tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER)]
     result = []
+    lines = source.splitlines()
     for index, token in enumerate(tokens):
         previous = tokens[index - 1].string if index > 0 else ""
         following = tokens[index + 1].string if index + 1 < len(tokens) else ""
@@ -303,6 +304,8 @@ def python_tokens(source: str) -> list[tuple[int, int, int, str]]:
         else:
             continue
         (line, column), (end_line, end_column) = token.start, token.end
-        if end_line == line:
-            result.append((line - 1, column, end_column - column, kind))
+        for row in range(line, end_line + 1):
+            start = column if row == line else 0
+            end = end_column if row == end_line else len(lines[row - 1])
+            result.append((row - 1, start, end - start, kind))
     return result
