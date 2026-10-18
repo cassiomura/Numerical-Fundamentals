@@ -410,15 +410,15 @@ def test_an_arrival_from_the_lab_says_so_and_goes_back_to_the_lab(window):
     bridged(window).bridge_requested.connect(sent.append)
     assert window.receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral", "lab")) is True
     arrival = window.page_view.arrival
-    assert arrival.heading.text() == "YOU CAME FROM THE LAB" and arrival.case_label.isHidden()
+    assert arrival.heading.text() == "YOU CAME FROM CAE FUNDAMENTALS" and arrival.case_label.isHidden()
     assert "Hexahedron8" in arrival.element_label.text() and arrival.rule_texts() == ["2 × 2 × 2 = 8 points"]
     assert window.page_view.case_table.highlighted() is None
-    assert arrival.back_button.text() == "Back to the LAB ›"
+    assert arrival.back_button.text() == "Back to the bench in CAE Fundamentals ›"
     arrival.back_button.click()
     assert sent == [Bridge("lab", "gauss_legendre")]
     window.set_language("pt_BR")
-    assert window.page_view.arrival.heading.text() == "VOCÊ VEIO DO LAB"
-    assert window.page_view.arrival.back_button.text() == "Voltar ao LAB ›"
+    assert window.page_view.arrival.heading.text() == "VOCÊ VEIO DO CAE FUNDAMENTALS"
+    assert window.page_view.arrival.back_button.text() == "Voltar à bancada no CAE Fundamentals ›"
     window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
     arrival = window.page_view.arrival
     assert arrival.heading.text() == "VOCÊ VEIO DO CASO" and not arrival.case_label.isHidden()
@@ -481,7 +481,7 @@ def test_the_page_follows_the_case_open_in_the_benchmark(window):
     bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
     window.update_context(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
     assert window.page_key == "6.fea" and window.page_view.arrival.case.case == "Quadratic_Beam"
-    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_TRIA"))   # tabulated points: no case to show
+    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Tetrahedral"))   # tabulated points: no case
     assert window.arrival is None and window.page_view.arrival.back_button is None
     window.select_chapter(3)
     window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Beam"))

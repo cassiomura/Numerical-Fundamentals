@@ -19,15 +19,17 @@ its main literature; Esc, the close button, or a click outside it send the sheet
 Everything answers the hand: lit under the pointer, pressed on the press (not on the release), released without
 opening when the pointer leaves before the button does. Every change is a critically damped spring from the value on
 screen, so a new intention redirects a motion at any instant; with animations turned off in Windows things change at
-once. Only the look of a widget is animated, never a computed curve.
+once. Only the look of a widget is animated, never a computed curve. The springs and the pressable widget are the
+product's (cae_fundamentals/shell/controls.py), shared with the bench selector of CAE Fundamentals.
 """
-import math
 
-from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontMetricsF, QLinearGradient, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QToolButton, QVBoxLayout,
                                QWidget)
 
+from cae_fundamentals.shell import controls as shared
+from cae_fundamentals.shell.controls import Spring, mix  # noqa: F401  (Spring: the cover's motion, tested here)
 from numerical_fundamentals import __version__, cover, palette
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
@@ -51,7 +53,6 @@ ROW_MOST, ROW_NARROW = 150, 118  # a card's tallest height in a wide window, and
 LIFT, SINK = 0.010, 0.026       # the scale of a card under the pointer, and while it is pressed
 RISE = 14                       # pixels a card rises while it appears
 STAGGER_MS = 70                 # between the arrivals of two cards, when the window opens: the thread is drawn as they come
-FRAME_MS = 8
 FONTS = ("Segoe UI Variable Display", style.HEADING_FONT)       # the display cut where Windows has it
 SEPARATOR = "  ·  "             # between two fundamentals on a line
 STROKE = 150.0                  # pixels: a picture taller than this is drawn with wider strokes, in proportion
@@ -62,34 +63,17 @@ ROLE_COLORS = {cover.REFERENCE: palette.SLATE, cover.ANSWER: palette.BLUE, cover
                cover.GUIDE: palette.GREY, cover.AXIS: palette.DARK_GREY}
 ROLE_WIDTHS = {cover.REFERENCE: 2.8, cover.ANSWER: 2.4, cover.SECOND: 2.2, cover.GUIDE: 1.2, cover.AXIS: 1.2}
 
-class Spring:
-    """A value drawn to its target as by a critically damped spring: no overshoot, and no fixed duration. `response`
-    is the time, in seconds, it takes to arrive, near enough. A new target keeps the value and the velocity of the
-    instant, so a motion is redirected without a jump."""
+class Motion(shared.Motion):
+    """The shared Motion (cae_fundamentals/shell/controls.py), asking this wing's style whether to animate."""
 
-    def __init__(self, value: float = 0.0, response: float = 0.3):
-        self.value, self.target, self.velocity, self.response = value, value, 0.0, response
+    def motion_allowed(self) -> bool:
+        return style.motion_allowed()
 
-    def advance(self, dt: float) -> None:
-        """The exact motion after dt seconds: x(t) = target + (d + c t) e^(-w t), d the present offset."""
-        w = 2.0 * math.pi / self.response
-        d = self.value - self.target
-        c = self.velocity + w * d
-        decay = math.exp(-w * dt)
-        self.value = self.target + (d + c * dt) * decay
-        self.velocity = (self.velocity - w * c * dt) * decay
+class Pressable(shared.Pressable):
+    """The shared Pressable, asking this wing's style whether to animate."""
 
-    def settled(self) -> bool:
-        return abs(self.value - self.target) < 1e-3 and abs(self.velocity) < 1e-2
-
-    def snap(self, value: float | None = None) -> None:
-        self.target = self.target if value is None else value
-        self.value, self.velocity = self.target, 0.0
-
-def mix(first: str, second: str, share: float) -> QColor:
-    a, b, t = QColor(first), QColor(second), min(max(share, 0.0), 1.0)
-    return QColor(round(a.red() + (b.red() - a.red()) * t), round(a.green() + (b.green() - a.green()) * t),
-                  round(a.blue() + (b.blue() - a.blue()) * t))
+    def motion_allowed(self) -> bool:
+        return style.motion_allowed()
 
 def face(points: float, weight: QFont.Weight = QFont.Normal, tracking: float = 100.0, italic: bool = False) -> QFont:
     font = QFont()
@@ -132,108 +116,6 @@ def paint_picture(painter: QPainter, picture: cover.Picture, box: QRectF, ground
             for point in points:
                 painter.drawEllipse(point, 4.4 * bold, 4.4 * bold)
     painter.restore()
-
-class Motion(QWidget):
-    """A widget whose look follows springs: `spring` makes one, `aim` sends it to a target from where it is, and `moved`
-    is called at every frame (and when a change is made at once)."""
-
-    def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.springs: list[Spring] = []
-        self.clock = QElapsedTimer()
-        self.timer = QTimer(self, interval=FRAME_MS)
-        self.timer.setTimerType(Qt.PreciseTimer)
-        self.timer.timeout.connect(self.tick)
-
-    def spring(self, value: float, response: float) -> Spring:
-        made = Spring(value, response)
-        self.springs.append(made)
-        return made
-
-    def aim(self, spring: Spring, target: float) -> None:
-        """Send a spring to another target from where it is; at once when the reader turned animations off."""
-        if not style.motion_allowed() or not self.isVisible():
-            spring.snap(target)
-            self.moved()
-            return
-        spring.target = target
-        if not self.timer.isActive():
-            self.clock.restart()
-            self.timer.start()
-
-    def tick(self) -> None:
-        dt = min(self.clock.restart() / 1000.0, 0.05)
-        for spring in self.springs:
-            spring.advance(dt)
-        if all(spring.settled() for spring in self.springs):
-            for spring in self.springs:
-                spring.snap()
-            self.timer.stop()
-        self.moved()
-
-    def moved(self) -> None:
-        self.update()
-
-class Pressable(Motion):
-    """A widget that answers the hand as a button does: lit under the pointer (`hover`), pressed on the press and
-    not on the release (`press`), released without opening when the pointer leaves before the button does, opened by
-    Enter or Space too, and with a focus ring (`ring`) only for a focus that came by the keyboard. `open` is what it
-    does."""
-
-    def __init__(self, hover: float, press: float, parent: QWidget | None = None):
-        """hover, press: the response times, in seconds, of the two springs."""
-        super().__init__(parent)
-        self.hover, self.press = self.spring(0.0, hover), self.spring(0.0, press)
-        self.held = False                               # the button went down on this widget and is still down
-        self.ring = False                               # the focus came by the keyboard: shown
-        self.setCursor(Qt.PointingHandCursor)
-        self.setFocusPolicy(Qt.StrongFocus)
-
-    def open(self) -> None:
-        raise NotImplementedError
-
-    def enterEvent(self, event) -> None:
-        self.aim(self.hover, 1.0)
-        super().enterEvent(event)
-
-    def leaveEvent(self, event) -> None:
-        self.aim(self.hover, 0.0)
-        super().leaveEvent(event)
-
-    def mousePressEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton:
-            self.held = True
-            self.aim(self.press, 1.0)                               # the answer to the press is on the press
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event) -> None:
-        if self.held:                                               # dragged away: released; dragged back: pressed again
-            self.aim(self.press, 1.0 if self.rect().contains(event.position().toPoint()) else 0.0)
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton and self.held:
-            self.held = False
-            self.aim(self.press, 0.0)
-            if self.rect().contains(event.position().toPoint()):
-                self.open()
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event) -> None:
-        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
-            self.open()
-        else:
-            super().keyPressEvent(event)                            # the arrows and the digits: the cover's
-
-    def focusInEvent(self, event) -> None:
-        self.ring = event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason)
-        self.update()
-        super().focusInEvent(event)
-
-    def focusOutEvent(self, event) -> None:
-        self.ring = False
-        self.update()
-        super().focusOutEvent(event)
 
 # ------------------------------------------------------------------------------
 # A chapter's card on the thread

@@ -33,11 +33,13 @@ animations off, a step is shown whole at once.
 The Lab computes and draws; this view only adds the controls, the mouse, the keyboard and the strip. Its state is a
 snapshot (the settings), which the window keeps while the reader visits other pages.
 """
-from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QPainter, QPalette
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSlider,
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSlider,
                                QToolButton, QToolTip, QVBoxLayout, QWidget)
 
+from cae_fundamentals.shell import controls as shared
+from cae_fundamentals.shell.controls import FlowLayout
 from numerical_fundamentals import palette
 from numerical_fundamentals.explorers.base import Control, minus
 from numerical_fundamentals.explorers.lab import Lab, Table
@@ -48,84 +50,6 @@ from numerical_fundamentals.i18n import get_text
 BESIDE_WIDTH = 330                     # pixels: a table at the figure's right
 MANY_COMMANDS = 4                      # a lab with more plot commands than this lets them wrap to a second line
 KEYS = {Qt.Key_Left: "left", Qt.Key_Right: "right", Qt.Key_Up: "up", Qt.Key_Down: "down"}
-
-class FlowLayout(QLayout):
-    """Items in a row that wraps to the next line when the width runs out (a narrow window), each line centred
-    vertically: the controls of a lab and the items of its results strip. Hidden items take no room. A widget with the
-    property "alone" keeps a line to itself (a selector of modes above the controls of each mode)."""
-
-    def __init__(self, spacing: int = 16, line_spacing: int = 8, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.items = []
-        self.gap, self.line_gap = spacing, line_spacing
-        self.setContentsMargins(0, 0, 0, 0)
-
-    def addItem(self, item) -> None:
-        self.items.append(item)
-
-    def count(self) -> int:
-        return len(self.items)
-
-    def itemAt(self, index: int):
-        return self.items[index] if 0 <= index < len(self.items) else None
-
-    def takeAt(self, index: int):
-        return self.items.pop(index) if 0 <= index < len(self.items) else None
-
-    def expandingDirections(self):
-        return Qt.Orientation(0)
-
-    def hasHeightForWidth(self) -> bool:
-        return True
-
-    def heightForWidth(self, width: int) -> int:
-        return self.arrange(QRect(0, 0, width, 0), apply=False)
-
-    def setGeometry(self, rect) -> None:
-        super().setGeometry(rect)
-        self.arrange(rect, apply=True)
-
-    def shown(self) -> list:
-        return [item for item in self.items if not item.isEmpty()]
-
-    def sizeHint(self) -> QSize:
-        """One line: the width the items ask for side by side."""
-        hints = [item.sizeHint() for item in self.shown()]
-        if not hints:
-            return QSize(0, 0)
-        return QSize(sum(h.width() for h in hints) + self.gap * (len(hints) - 1), max(h.height() for h in hints))
-
-    def minimumSize(self) -> QSize:
-        size = QSize(0, 0)
-        for item in self.shown():
-            size = size.expandedTo(item.minimumSize())
-        return size
-
-    def arrange(self, rect, apply: bool) -> int:
-        lines, line, used = [], [], 0
-        alone = False
-        for item in self.shown():
-            width = item.sizeHint().width()
-            if line and (alone or used + self.gap + width > rect.width()):
-                lines.append(line)
-                line, used = [], 0
-            used += (self.gap if line else 0) + width
-            line.append(item)
-            alone = item.widget() is not None and bool(item.widget().property("alone"))
-        if line:
-            lines.append(line)
-        y = rect.y()
-        for line in lines:
-            height = max(item.sizeHint().height() for item in line)
-            x = rect.x()
-            for item in line:
-                hint = item.sizeHint()
-                if apply:
-                    item.setGeometry(QRect(QPoint(x, y + (height - hint.height()) // 2), QSize(min(hint.width(), rect.width()),
-                                                                                            hint.height())))
-                x += hint.width() + self.gap
-            y += height + self.line_gap
-        return max(y - rect.y() - self.line_gap, 0)
 
 def position(control: Control, value) -> int:
     """The index of a value among a control's values; a number between two of them (a computed optimum, a value that
@@ -150,69 +74,15 @@ def table_html(table: Table) -> str:
         lines.append(row(table.total, palette.WHITE, bold=True, rule=True))
     return '<table cellspacing="0" cellpadding="4" width="100%">' + "".join(lines) + "</table>"
 
-SLIDE_MS = 240                         # the pill reaches its segment without overshoot (a critically damped feel)
-
-class Segmented(QWidget):
-    """Buttons on one track; the chosen one is a lighter pill under its text. The pill slides to a new choice from where
-    it is on screen, so a second click during the slide simply redirects it; with animations turned off it jumps.
-    exclusive=False: shortcut values, where no button is chosen while the value is another one."""
+class Segmented(shared.Segmented):
+    """The product's segmented control (cae_fundamentals/shell/controls.py) in this wing's colours, asking this wing's
+    style whether to animate."""
 
     def __init__(self, names: list[str], exclusive: bool = True, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setObjectName("Segmented")
-        row = QHBoxLayout(self)
-        row.setContentsMargins(3, 3, 3, 3)
-        row.setSpacing(0)
-        self.group = QButtonGroup(self)
-        self.group.setExclusive(exclusive)
-        self.buttons: list[QPushButton] = []
-        for i, name in enumerate(names):
-            button = QPushButton(name, objectName="Segment", checkable=True)
-            button.setCursor(Qt.PointingHandCursor)
-            self.group.addButton(button, i)
-            row.addWidget(button)
-            self.buttons.append(button)
-        self.pill = QRectF()
-        self.slide = QVariantAnimation(self, duration=SLIDE_MS, easingCurve=QEasingCurve.OutCubic)
-        self.slide.valueChanged.connect(self.set_pill)
-        self.group.buttonToggled.connect(self.follow)
+        super().__init__(names, exclusive, parent, track=palette.TRACK, pill=palette.PILL)
 
-    def target(self) -> QRectF:
-        chosen = self.group.checkedButton() or next((b for b in self.buttons if b.isChecked()), None)
-        return QRectF(chosen.geometry()) if chosen is not None else QRectF()
-
-    def follow(self, _button=None, _checked=None) -> None:
-        target = self.target()
-        self.slide.stop()
-        if self.pill.isNull() or target.isNull() or not self.isVisible() or not style.motion_allowed():
-            self.set_pill(target)
-            return
-        self.slide.setStartValue(QRectF(self.pill))
-        self.slide.setEndValue(target)
-        self.slide.start()
-
-    def set_pill(self, rect) -> None:
-        self.pill = QRectF(rect)
-        self.update()
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        self.slide.stop()
-        self.set_pill(self.target())
-
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        self.set_pill(self.target())
-
-    def paintEvent(self, _event) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(palette.TRACK))
-        painter.drawRoundedRect(QRectF(self.rect()), 10, 10)
-        if not self.pill.isNull():
-            painter.setBrush(QColor(palette.PILL))
-            painter.drawRoundedRect(self.pill, 7, 7)
+    def motion_allowed(self) -> bool:
+        return style.motion_allowed()
 
 class LabView(QWidget):
     """One laboratory at work: its few controls, its figure under the mouse, and the strip of results below it."""
