@@ -25,7 +25,6 @@ GREEN = "#83C167"
 RED = "#FC6255"
 GOLD = "#F0AC5F"
 PURPLE = "#9A72AC"
-MAROON = "#C55F73"
 
 def tone(red: int, green: int, blue: int) -> str:
     """A material of the pages: BACKGROUND lifted by the same steps as before the LAB's colours, so that the surfaces

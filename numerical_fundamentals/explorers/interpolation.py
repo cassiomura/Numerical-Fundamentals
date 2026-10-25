@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from math import isfinite
 
 from numerical_fundamentals import interpolation
-from numerical_fundamentals.explorers.base import Control, nearest, sci
+from numerical_fundamentals.explorers.base import Control, nearest, sci, short
 from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, fitted, lab_axes,
                                                   legend, mark_clipping, outside, page_link, segment)
 from numerical_fundamentals.i18n import get_text
@@ -54,9 +54,6 @@ def check_grid(count: int = CHECK_POINTS, a: float = -1.0, b: float = 1.0) -> tu
 def node_style(ax, xs, ys, label: str | None = None, size: float = NODE_SIZE) -> None:
     """The data: white points with a dark rim, above the curves."""
     ax.scatter(xs, ys, s=size, color=WHITE, edgecolors=CARD, linewidths=1.2, zorder=7, label=label)
-
-def number_text(value: float, digits: int = 4) -> str:
-    return f"{value:.{digits}g}".replace("-", "−")
 
 # ------------------------------------------------------------------------------
 # One interpolant of Runge's function
@@ -253,8 +250,8 @@ class InterpolationLab(Lab):
             p = interpolation.barycentric(nodes, interpolation.barycentric_weights(nodes), values, x)
             ax.axvline(x, color=YELLOW, linewidth=0.9, alpha=0.7, zorder=1)
             ax.scatter([x, x], [f, p], s=24, color=YELLOW, zorder=8, linewidths=0, clip_on=True)
-            text = get_text("lab.interp.hover.point", x=number_text(x, 3), f=number_text(f), p=number_text(p),
-                            e=number_text(abs(f - p), 3))
+            text = get_text("lab.interp.hover.point", x=short(x, 3), f=short(f), p=short(p),
+                            e=short(abs(f - p), 3))
         else:
             k = interpolation.interval_of(nodes, x)
             a, b = nodes[k], nodes[k + 1]
@@ -265,7 +262,7 @@ class InterpolationLab(Lab):
                 ax.plot(piece, [interpolation.piecewise_linear(nodes, values, t) for t in piece], color=YELLOW, linewidth=2.6,
                         zorder=5)
                 slope = (values[k + 1] - values[k]) / (b - a)
-                text = get_text("lab.interp.hover.linear", a=number_text(a, 3), b=number_text(b, 3), slope=number_text(slope, 3))
+                text = get_text("lab.interp.hover.linear", a=short(a, 3), b=short(b, 3), slope=short(slope, 3))
             else:
                 slopes = s.active.slopes
                 p = interpolation.piecewise_hermite(nodes, values, slopes, x)
@@ -274,9 +271,9 @@ class InterpolationLab(Lab):
                 for i in (k, k + 1):
                     (x0, y0), (x1, y1) = segment(ax, nodes[i], values[i], slopes[i], TANGENT_PIXELS * 1.5)
                     ax.plot([x0, x1], [y0, y1], color=YELLOW, linewidth=2.2, zorder=7)
-                text = get_text("lab.interp.hover.hermite", a=number_text(a, 3), b=number_text(b, 3),
-                                m0=number_text(slopes[k], 3), m1=number_text(slopes[k + 1], 3))
-            text += "   " + get_text("lab.interp.hover.values", f=number_text(f), p=number_text(p))
+                text = get_text("lab.interp.hover.hermite", a=short(a, 3), b=short(b, 3),
+                                m0=short(slopes[k], 3), m1=short(slopes[k + 1], 3))
+            text += "   " + get_text("lab.interp.hover.values", f=short(f), p=short(p))
         ax.text(0.995, 0.975, text, transform=ax.transAxes, ha="right", va="top", color=YELLOW, fontsize=10, zorder=10)
 
     def hit(self, figure, s: OverviewState, event):
@@ -333,7 +330,7 @@ class InterpolationLab(Lab):
                 Metric(get_text("lab.interp.metric.strategy"), strategy_name(s.strategy), "accent", shape),
                 Metric(get_text("lab.interp.metric.data"), data, "plain", get_text("lab.interp.metric.data_tip")),
                 Metric(get_text("lab.interp.metric.error"), sci(s.active.error, 3), "error",
-                       get_text("lab.interp.metric.error_tip", x=number_text(s.active.where, 3)))]
+                       get_text("lab.interp.metric.error_tip", x=short(s.active.where, 3)))]
 
     def note(self, s: OverviewState) -> str:
         if s.distribution == "custom":
@@ -349,7 +346,7 @@ class InterpolationLab(Lab):
         if not s.marks:
             return ""
         far = max(s.marks, key=lambda mark: abs(mark[1]))[1]
-        return get_text("lab.scale.outside", value=number_text(far, 3))
+        return get_text("lab.scale.outside", value=short(far, 3))
 
     def notice(self, s: OverviewState) -> str:
         return get_text("lab.scale.fitted") if s.custom else ""        # a scale change is never silent
@@ -555,7 +552,7 @@ class ShapeLab(Lab):
                  Metric(get_text("lab.shape.metric.partition"), sci(sums, 2), "ok")]
         if s.global_curve is not None:
             gap = max(abs(a - b) for a, b in zip(s.field, s.global_curve))
-            items.append(Metric(get_text("lab.shape.metric.gap"), number_text(gap, 3), "plain", get_text("lab.shape.metric.gap_tip")))
+            items.append(Metric(get_text("lab.shape.metric.gap"), short(gap, 3), "plain", get_text("lab.shape.metric.gap_tip")))
         return items
 
     def note(self, s: ShapeState) -> str:
@@ -646,7 +643,7 @@ class ReliabilityLab(Lab):
             mark_clipping(ax, marks, *s.window, color)
             ax.set_title(get_text(f"lab.interp.strategy_button.{item.strategy}"), color=color, fontsize=10, loc="left", pad=16)
             ax.text(0.0, 1.015, get_text("lab.reliability.panel_error", nodes=nodes_name(item.distribution),
-                                         error=number_text(item.error, 3)),
+                                         error=short(item.error, 3)),
                     transform=ax.transAxes, color=GREY, fontsize=8.5, va="bottom")
             if k:
                 ax.tick_params(labelleft=False)
@@ -693,9 +690,9 @@ class ReliabilityLab(Lab):
             uniform, chebyshev = (max(values) for values in s.nodal)
             return [Metric(get_text("lab.reliability.metric.nodal", distribution=nodes_name("uniform")), sci(uniform, 3)),
                     Metric(get_text("lab.reliability.metric.nodal", distribution=nodes_name("chebyshev")), sci(chebyshev, 3)),
-                    Metric(get_text("lab.reliability.metric.ratio"), number_text(uniform / chebyshev, 3), "accent")]
+                    Metric(get_text("lab.reliability.metric.ratio"), short(uniform / chebyshev, 3), "accent")]
         return [Metric(get_text("lab.reliability.metric.error", name=configuration_name(item.strategy, item.distribution)),
-                       sci(item.error, 3), "error", get_text("lab.interp.metric.error_tip", x=number_text(item.where, 3)))
+                       sci(item.error, 3), "error", get_text("lab.interp.metric.error_tip", x=short(item.where, 3)))
                 for item in s.shown]
 
     def note(self, s: ReliabilityState) -> str:
@@ -708,7 +705,7 @@ class ReliabilityLab(Lab):
         if s.view != "curves" or not any(s.marks):
             return ""
         far = max((mark for marks in s.marks for mark in marks), key=lambda mark: abs(mark[1]))[1]
-        return get_text("lab.scale.outside", value=number_text(far, 3))
+        return get_text("lab.scale.outside", value=short(far, 3))
 
     def notice(self, s: ReliabilityState) -> str:
         return get_text("lab.scale.fitted") if s.custom and s.view == "curves" else ""
@@ -914,7 +911,7 @@ class HermiteLab(Lab):
             piece = s.pieces[0]
             checks = (("p(x₀) − y₀", piece.value(piece.x0) - piece.y0), ("p(x₁) − y₁", piece.value(piece.x1) - piece.y1),
                       ("p′(x₀) − m₀", piece.slope(piece.x0) - piece.m0), ("p′(x₁) − m₁", piece.slope(piece.x1) - piece.m1))
-            return ([Metric("h = x₁ − x₀", number_text(piece.x1 - piece.x0, 3))]
+            return ([Metric("h = x₁ − x₀", short(piece.x1 - piece.x0, 3))]
                     + [Metric(title, sci(value, 2), "ok", get_text("lab.hermite.metric.check_tip")) for title, value in checks])
         left, right = s.pieces
         x = s.nodes[1]

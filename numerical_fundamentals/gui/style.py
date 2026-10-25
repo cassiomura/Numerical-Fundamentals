@@ -21,10 +21,8 @@ from pathlib import Path
 from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QApplication
 
 from cae_fundamentals import theme as lab
-from cae_fundamentals.shell.base_style import apply_base_style
 from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -110,7 +108,6 @@ QLabel#PageOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-si
 QLabel#PageTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 26pt; font-weight: 700; }}
 QLabel#PageLead {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 12pt; }}
 QLabel#PageProse {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
-QLabel#SectionLabel {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 13pt; font-weight: 700; }}
 QLabel#SectionStep {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 8.5pt; font-weight: 600; }}
 QLabel#SectionHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 16pt; font-weight: 700; }}
 QFrame#LabCard {{ background: {t.card}; border: none; border-radius: 16px; }}
@@ -193,26 +190,17 @@ QToolButton#LabNoteButton {{ background: transparent; border: 1px solid transpar
 QToolButton#LabNoteButton:hover {{ background: {manim.HOVER}; }}
 QToolButton#LabNoteButton:pressed {{ background: {manim.PRESSED}; }}
 QToolButton#LabNoteButton:focus {{ border: 1px solid {t.accent}; }}
-QLabel#JourneyLabel {{ color: {t.muted}; font-size: 8.5pt; font-weight: 600; padding-top: 3px; }}
-QLabel#JourneyLine {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 10pt; }}
 QLabel#LabCaption {{ color: {t.disabled}; font-size: 8.5pt; }}
-QFrame#FundamentalCard {{ background: {t.card}; border: 2px solid {t.card}; border-radius: 14px; }}
-QFrame#FundamentalCard:hover {{ background: {manim.LIFT}; border-color: {manim.LIFT}; }}
-QFrame#FundamentalCard:focus {{ border-color: {t.accent}; }}
-QFrame#FundamentalCard QLabel {{ background: transparent; border: none; }}
-QLabel#CardNumber {{ color: {t.disabled}; font-family: "{NUMBER_FONT}"; font-size: 11pt; }}
-QLabel#CardTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
-QLabel#CardArrow {{ color: {t.muted}; font-size: 14pt; }}
 QPushButton#LabLink {{ color: {t.accent}; background: transparent; border: 1px solid transparent; border-radius: 12px;
                        padding: 5px 10px; font-size: 10pt; }}
 QPushButton#LabLink:hover {{ color: {t.accent_hover}; background: {manim.HOVER}; }}
 QPushButton#LabLink:pressed {{ color: {t.muted}; }}
 QPushButton#LabLink:focus {{ border: 1px solid {t.accent}; }}
-QPushButton#FeaLink, QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
-                                                                       padding: 4px 2px; text-align: left; font-size: 10pt; }}
-QPushButton#FeaLink:hover, QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.accent_hover}; }}
-QPushButton#FeaLink:pressed, QPushButton#PageNavigation:pressed, QPushButton#CodeLink:pressed {{ color: {t.muted}; }}
-QPushButton#FeaLink:focus, QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
+QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
+                                                    padding: 4px 2px; text-align: left; font-size: 10pt; }}
+QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.accent_hover}; }}
+QPushButton#PageNavigation:pressed, QPushButton#CodeLink:pressed {{ color: {t.muted}; }}
+QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
 QPushButton#CodeLink {{ font-family: Consolas; }}
 QFrame#ArrivalCard {{ background: {t.card}; border: none; border-left: 3px solid {t.accent}; border-radius: 14px; }}
 QFrame#ArrivalCard QLabel {{ background: transparent; }}
@@ -254,11 +242,6 @@ def motion_allowed() -> bool:
         return bool(enabled.value)
     except (AttributeError, OSError):
         return True
-
-def apply_style(app: QApplication, theme: Theme = THEME) -> None:
-    """The application's look: the product's base style. This wing's own rules (style_sheet) go on its window, never
-    on the application (MainWindow.apply_theme): the other wing in the same window would lose its look."""
-    apply_base_style(app)
 
 def window_icon() -> QIcon:
     """The application icon: a curve crossing the axis at its root, marked in the brand orange."""

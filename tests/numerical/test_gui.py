@@ -209,7 +209,7 @@ def test_only_overview_and_enabled_fea_are_public_destinations(window, chapter):
     from PySide6.QtWidgets import QLabel
     from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
     window.select_chapter(chapter)
-    assert isinstance(window.page_view, OverviewView) and not window.page_view.cards
+    assert isinstance(window.page_view, OverviewView)
     assert not window.page_view.findChildren(QLabel, "JourneyLine")
     window.fea_action.setChecked(True)
     keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
@@ -267,12 +267,12 @@ def test_linear_controls_keep_elimination_and_reused_factors(window, qt_app):
 def test_roots_compare_both_methods_and_the_code_selector_follows(window):
     window.select_chapter(2)
     view = window.page_view.labs["roots.overview"]
-    assert view.state.compare and "pos" not in view.sliders
+    assert view.state.fixed.last and view.state.newton.last and "pos" not in view.sliders     # both complete runs
     assert "play" not in view.action_buttons and "compare" not in view.action_buttons
     view.action_buttons["why"].click()
     assert "def newton_phi" in window.code_panel.source.toPlainText()
     view.choices["method"].button(0).click()
-    assert view.state.compare and "def fixed_point_iteration" in window.code_panel.source.toPlainText()
+    assert view.state.newton.last and "def fixed_point_iteration" in window.code_panel.source.toPlainText()
 
 def test_automatic_basis_code_uses_the_selected_basis_solver(window):
     window.select_chapter(4)
@@ -535,3 +535,21 @@ def test_a_case_changed_elsewhere_opens_its_page_at_the_top(window, qt_app):
     window.select_chapter(6, "fea")
     qt_app.processEvents()
     assert window.page_view.arrival.case.case == "Quadratic_Beam" and window.page_view.verticalScrollBar().value() == 0
+
+
+def test_arrow_keys_never_move_a_hidden_slider(qt_app):
+    """After the last step of an elimination, → has no step to give: no slider is on show there, so nothing moves (the
+    right-hand side b is hidden while elimination runs)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from numerical_fundamentals.explorers import lab_for
+    from numerical_fundamentals.explorers.linear_systems import LAST_STEP
+    from numerical_fundamentals.gui.lab_views import LabView
+    view = LabView(lab_for("linear.overview"))
+    view.settings.update(stage="methods", method="elimination", elim=LAST_STEP, phase=0)
+    view.sync_widgets()
+    view.refresh()
+    assert view.state.ended and not view.groups["b1"].isVisibleTo(view)
+    before = dict(view.settings)
+    QTest.keyClick(view.plot.canvas, Qt.Key_Right)
+    assert view.settings == before

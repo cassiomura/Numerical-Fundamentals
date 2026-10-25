@@ -378,10 +378,11 @@ class LabView(QWidget):
             self.sliders[key].setValue(index)
 
     def step(self, delta: int) -> bool:
-        """The first slider one value further; False when the lab has no slider."""
-        if not self.sliders:
+        """The first slider on show one value further; False when none is on show (a hidden one never moves)."""
+        slider = next((slider for key, slider in self.sliders.items()
+                       if self.lab.shown(self.control(key), self.settings)), None)
+        if slider is None:
             return False
-        slider = next(iter(self.sliders.values()))
         slider.setValue(slider.value() + delta)
         return True
 

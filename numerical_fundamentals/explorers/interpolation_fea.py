@@ -27,8 +27,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from numerical_fundamentals import integration, interpolation, linear_systems
-from numerical_fundamentals.explorers.base import Control, sci
-from numerical_fundamentals.explorers.interpolation import node_style, number_text
+from numerical_fundamentals.explorers.base import Control, sci, short
+from numerical_fundamentals.explorers.interpolation import node_style
 from numerical_fundamentals.explorers.lab import Lab, Metric, lab_axes, legend
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, SLATE, TEAL, YELLOW
@@ -142,8 +142,8 @@ class BarLab(Lab):
                       for x in interpolation.equally_spaced_nodes(1001, 0.0, 1.0))
         return [Metric(get_text("lab.bar.metric.elements"), get_text("lab.bar.metric.elements_value", n=len(stress))),
                 Metric(get_text("lab.bar.metric.nodal"), sci(nodal, 3), "error", get_text("lab.bar.metric.nodal_tip")),
-                Metric(get_text("lab.bar.metric.jump"), number_text(jumps, 3), "accent", get_text("lab.bar.metric.jump_tip")),
-                Metric(get_text("lab.bar.metric.stress"), number_text(sampled, 3), "error", get_text("lab.bar.metric.stress_tip"))]
+                Metric(get_text("lab.bar.metric.jump"), short(jumps, 3), "accent", get_text("lab.bar.metric.jump_tip")),
+                Metric(get_text("lab.bar.metric.stress"), short(sampled, 3), "error", get_text("lab.bar.metric.stress_tip"))]
 
     def note(self, s: BarState) -> str:
         return get_text("lab.bar.note_smoothed" if s.smoothed is not None else "lab.bar.note")
@@ -258,7 +258,7 @@ class BeamLab(Lab):
         return [Metric(get_text("lab.bar.metric.elements"), get_text("lab.beam.metric.elements_value", n=len(s.nodes) - 1)),
                 Metric(get_text("lab.beam.metric.nodal"), sci(nodal, 2), "ok", get_text("lab.beam.metric.nodal_tip")),
                 Metric(get_text("lab.beam.metric.between"), sci(between, 3), "error", get_text("lab.beam.metric.between_tip")),
-                Metric(get_text("lab.beam.metric.jump"), number_text(jumps, 3), "accent", get_text("lab.beam.metric.jump_tip"))]
+                Metric(get_text("lab.beam.metric.jump"), short(jumps, 3), "accent", get_text("lab.beam.metric.jump_tip"))]
 
     def note(self, s: BeamSolution) -> str:
         return get_text("lab.beam.note")

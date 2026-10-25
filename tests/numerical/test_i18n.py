@@ -53,6 +53,31 @@ def test_no_text_of_the_catalogs_is_left_without_a_use():
     allowed |= {f"chapter.{n}.title" for n in CHAPTERS}
     assert sorted(set(i18n.catalog("pt_BR")) - allowed) == []
 
+def key_names(paths) -> tuple[set[str], list[re.Pattern]]:
+    """The strings of the code, and the keys it builds after a fixed prefix (an f-string or a "prefix." + name)."""
+    literals, patterns = set(), []
+    for path in paths:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                literals.add(node.value)
+            elif isinstance(node, ast.JoinedStr) and isinstance(node.values[0], ast.Constant) and "." in node.values[0].value:
+                parts = [re.escape(v.value) if isinstance(v, ast.Constant) else ".+" for v in node.values]
+                patterns.append(re.compile("".join(parts) + r"\Z"))
+            elif (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add) and isinstance(node.left, ast.Constant)
+                  and isinstance(node.left.value, str)):
+                patterns.append(re.compile(re.escape(node.left.value) + r".+\Z"))
+    return literals, patterns
+
+def test_every_english_text_is_named_by_the_code():
+    """A key no code names (a removed control, metric or page) is left in neither catalog: the code's strings, the keys
+    it builds after a fixed prefix and the chapters' TOML files are all the names there are."""
+    literals, patterns = key_names(PACKAGE.rglob("*.py"))
+    tomls = " ".join(path.read_text(encoding="utf-8") for root in (PACKAGE, PACKAGE.parent / "benchmarks" / "humes")
+                     for path in root.rglob("*.toml"))
+    unused = [key for key in sorted(i18n.catalog("en"))
+              if key not in literals and key not in tomls and not any(pattern.match(key) for pattern in patterns)]
+    assert unused == []
+
 def test_every_chapter_has_its_title_in_portuguese():
     assert all(i18n.has_text(f"chapter.{n}.title", "pt_BR") for n in CHAPTERS)
 

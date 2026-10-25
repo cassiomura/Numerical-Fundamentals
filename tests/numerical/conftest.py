@@ -31,10 +31,10 @@ def qt_app():
     pytest.importorskip("PySide6")
     from PySide6.QtGui import QFont, QPalette
     from PySide6.QtWidgets import QApplication
-    from numerical_fundamentals.gui import style
+    from cae_fundamentals.shell.base_style import apply_base_style
     app = QApplication.instance() or QApplication([])
     before = (app.style().name(), QPalette(app.palette()), QFont(app.font()), app.styleSheet())
-    style.apply_style(app)
+    apply_base_style(app)
     yield app
     name, palette, font, sheet = before
     app.setStyle(name)

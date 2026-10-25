@@ -86,6 +86,10 @@ def sci(value: float, digits: int = 3) -> str:
         return f"{value:.{max(digits - exponent, 1)}f}".replace("-", "−")
     return f"{mantissa.replace('-', '−')} × 10<sup>{str(exponent).replace('-', '−')}</sup>"
 
+def short(value: float, digits: int = 4) -> str:
+    """A value in a few significant digits, with a minus sign."""
+    return f"{value:.{digits}g}".replace("-", "−")
+
 def number(value: float, digits: int = 10) -> str:
     """A value: plain decimals with a minus sign, or scientific when very large or small."""
     if value != 0 and (abs(value) >= 1e7 or abs(value) < 1e-4):

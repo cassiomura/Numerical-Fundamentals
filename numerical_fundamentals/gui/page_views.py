@@ -173,38 +173,6 @@ class PageScroll(QScrollArea):
 # ------------------------------------------------------------------------------
 # The Overview
 # ------------------------------------------------------------------------------
-class FundamentalCard(QFrame):
-    """One fundamentals page on the Overview: number, icon and the page's name; a click (or Enter) opens it."""
-    clicked = Signal(str)
-
-    def __init__(self, page: str, number: int, icon: str, title: str, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setObjectName("FundamentalCard")
-        self.page = page
-        self.setCursor(Qt.PointingHandCursor)
-        self.setFocusPolicy(Qt.StrongFocus)
-        self.setAccessibleName(title)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(16, 12, 16, 12)
-        row.setSpacing(14)
-        row.addWidget(QLabel(f"{number:02d}", objectName="CardNumber"), 0, Qt.AlignVCenter)
-        picture = QLabel(objectName="CardIcon")
-        picture.setPixmap(style.icon(icon, style.THEME.accent).pixmap(QSize(30, 30), self.devicePixelRatioF()))
-        row.addWidget(picture, 0, Qt.AlignVCenter)
-        row.addWidget(QLabel(title, objectName="CardTitle", wordWrap=True), 1)
-        row.addWidget(QLabel("→", objectName="CardArrow"), 0, Qt.AlignVCenter)
-
-    def mouseReleaseEvent(self, event) -> None:
-        if event.button() == Qt.LeftButton and self.rect().contains(event.position().toPoint()):
-            self.clicked.emit(self.page)
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event) -> None:
-        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
-            self.clicked.emit(self.page)
-        else:
-            super().keyPressEvent(event)
-
 class OverviewView(PageScroll):
     """Header, optional FEA access and the dominant experiment; code opens alongside it."""
     page_requested = Signal(str)
@@ -233,7 +201,6 @@ class OverviewView(PageScroll):
         self.lab_card = self.add_lab(overview.lab, snapshots.get(overview.lab), title, dominant=True)
         layout.addWidget(self.lab_card, 1)
         layout.addSpacing(4)
-        self.cards = []
         self.fit_timer = QTimer(self, singleShot=True, interval=0)
         self.fit_timer.timeout.connect(self.fit_first_screen)
         self.labs[overview.lab].installEventFilter(self)            # a lab whose content grows (a mode) fits again
@@ -440,7 +407,6 @@ class ArrivalCard(QFrame):
     """Where a bridge from a real case lands: the case, its element, the Gauss-Legendre rule of each part and the points
     and weights that legendre_rule generates for each n; without a case, an invitation to choose one below. From the
     LAB, the element of its bench (the fixed case only lends its catalog entry) and the way back to the LAB."""
-    case_requested = Signal(str)
     back_requested = Signal()                # back to the wing it came from as it was left (the Benchmark or the LAB)
 
     def __init__(self, context: BridgeContext, parent: QWidget | None = None):

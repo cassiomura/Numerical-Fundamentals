@@ -17,7 +17,7 @@ from matplotlib.figure import Figure
 from numerical_fundamentals import i18n, roots
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.roots import (EQUATIONS, ROOT, TOLERANCE, X_WINDOW, cubic, cubic_slope, frozen_phi, newton_run,
-                                                    pair_text, phi_cbrt, phi_cube, phi_slope, stop_text)
+                                                    phi_cbrt, phi_cube, phi_slope, stop_text)
 from numerical_fundamentals.explorers.base import sci
 from numerical_fundamentals.explorers.roots_fea import (LOAD, factorizations, internal_force, limit_point, solve,
                                                         tangent_stiffness)
@@ -63,7 +63,7 @@ def test_the_reference_root_is_cardanos():
 # ------------------------------------------------------------------------------ the Overview
 def test_the_overview_always_compares_complete_runs_without_step_controls():
     lab, settings, s = state("roots.overview")
-    assert s.compare and s.x0 == 3.0
+    assert s.x0 == 3.0
     assert [c.key for c in lab.controls] == ["method"]
     assert [a.key for a in lab.actions] == ["why"] and lab.restore
     assert lab.advance(s, settings) is None and lab.limit("pos", settings) is None
@@ -72,7 +72,7 @@ def test_the_overview_always_compares_complete_runs_without_step_controls():
     assert (s.newton.last, s.fixed.last) == (5, 11)
     assert lab.link("why", s) == "newton"
     other = lab.state(settings | {"method": "fixed", "compare": False, "pos": 1})
-    assert other.compare and other.fixed == s.fixed and other.newton == s.newton
+    assert other.fixed == s.fixed and other.newton == s.newton
     assert lab.link("why", other) == "fixed_point"
 
 def test_final_root_errors_iterations_and_actual_stop_reasons_are_shown():
@@ -100,7 +100,7 @@ def test_shared_start_is_dragged_from_either_picture_and_moved_by_keyboard():
         moved = lab.drag(fig, s, "handle", MouseEvent("motion_notify_event", fig.canvas, *ax.transData.transform((1.5, point[1]))), settings)
         assert moved["x0"] == pytest.approx(1.5, abs=0.011)
         t = lab.state(moved)
-        assert t.fixed.iterates[0] == t.newton.iterates[0] == t.x0 and t.compare
+        assert t.fixed.iterates[0] == t.newton.iterates[0] == t.x0
     assert lab.press("up", s, settings)["x0"] == 3.1
     assert lab.press("left", s, settings)["x0"] == 2.9
     assert lab.start(settings, 9.0)["x0"] == 3.5 and lab.start(settings, -9.0)["x0"] == -2.5
@@ -118,10 +118,6 @@ def test_comparison_retains_computed_paths_and_marks_clipped_iterates():
     narrow = figure(5.0, 5.0)
     lab.draw(narrow, s, None)
     assert narrow.axes[0].get_position().y0 > narrow.axes[1].get_position().y1
-
-def test_the_step_formatting_helper_keeps_distinct_guesses_distinct():
-    assert pair_text(3.0, 2.36) == ("3.00", "2.36")
-    assert pair_text(2.0951, 2.0946) == ("2.0951", "2.0946")
 
 # ------------------------------------------------------------------------------ fundamentals 1
 def test_phi_1_satisfies_the_guarantee_on_2_3():

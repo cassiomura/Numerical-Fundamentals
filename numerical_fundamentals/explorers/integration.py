@@ -28,7 +28,7 @@ from typing import Callable
 from matplotlib.patches import ConnectionPatch, Rectangle
 
 from numerical_fundamentals import integration, interpolation, roots
-from numerical_fundamentals.explorers.base import Control, nearest, number, sci
+from numerical_fundamentals.explorers.base import Control, nearest, number, sci, short
 from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, Table, box, fitted,
                                                   lab_axes, legend, page_link)
 from numerical_fundamentals.i18n import get_text
@@ -47,9 +47,6 @@ HOVER_BOX = {"facecolor": CARD, "edgecolor": "none", "alpha": 0.88, "boxstyle": 
 
 def sub(i: int) -> str:
     return str(i).translate(SUBSCRIPTS)
-
-def short(value: float, digits: int = 4) -> str:
-    return f"{value:.{digits}g}".replace("-", "−")
 
 SUPERSCRIPTS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
 
