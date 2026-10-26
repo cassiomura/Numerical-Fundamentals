@@ -54,7 +54,7 @@
   "bridge.back": "Voltar ao caso ›",
   "bridge.from_lab": "VOCÊ VEIO DO CAE FUNDAMENTALS",
   "bridge.back_lab": "Voltar à bancada no CAE Fundamentals ›",
-  "bridge.no_case": "Abra um caso na aba Benchmark e siga o link do seu método de Gauss-Legendre, ou escolha um caso na tabela abaixo: esta página passa a mostrar o seu elemento, a sua regra e os pontos e pesos que ele usa.",
+  "bridge.no_case": "Abra uma bancada no CAE Fundamentals e siga o link da sua regra de Gauss-Legendre no Guia do elemento, ou escolha um caso na tabela abaixo: esta página passa a mostrar o seu elemento, a sua regra e os pontos e pesos que ele usa.",
   "bridge.table.case": "Caso",
   "bridge.table.element": "Elemento",
   "bridge.table.rule": "Regra",

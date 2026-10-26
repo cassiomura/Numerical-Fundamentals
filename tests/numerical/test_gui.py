@@ -398,8 +398,8 @@ def test_the_case_table_bridges_back(window):
     assert table.highlighted() == "Linear_Hexahedral" and len(table.rows) == 6
     table.rows["Quadratic_Rectangular_Shell"].click()
     window.page_view.arrival.back_button.click()
-    assert sent == [Bridge("benchmark", "gauss_legendre", "Quadratic_Rectangular_Shell"),
-                    Bridge("benchmark", "gauss_legendre", None)]        # back: the Benchmark as it was left
+    assert sent == [Bridge("lab", "open_case", "Quadratic_Rectangular_Shell"),      # its comparison on its bench
+                    Bridge("lab", "gauss_legendre", None)]              # back: CAE Fundamentals as it was left
 
 
 def test_an_arrival_from_the_lab_says_so_and_goes_back_to_the_lab(window):

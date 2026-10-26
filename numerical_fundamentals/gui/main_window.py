@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QPlainTextEdit, QSplit
                                QToolBar, QVBoxLayout, QWidget)
 
 from cae_fundamentals.shell.base_style import apply_base_style
-from cae_fundamentals.shell.bridges import GAUSS_LEGENDRE, Bridge
+from cae_fundamentals.shell.bridges import GAUSS_LEGENDRE, OPEN_CASE, Bridge
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
@@ -198,18 +198,19 @@ class MainWindow(QMainWindow):
         return True                                    # nothing runs in the background here
 
     def enable_bridges(self, catalog: tuple) -> None:
-        """Called by the product window: the cases of the Gauss bridge (GaussCase), each a link back to the Benchmark."""
+        """Called by the product window: the cases of the Gauss bridge (GaussCase), each a link to its comparison with
+        Ansys on its bench in CAE Fundamentals."""
         self.bridge_catalog = tuple(catalog)
 
     def update_context(self, bridge: Bridge) -> None:
-        """The case open in the Benchmark, given when this wing comes on screen: the page of the bridge shows it (a case
+        """A case another wing has open, given when this wing comes on screen: the page of the bridge shows it (a case
         without generated Gauss points shows none); the reader stays where they are."""
         if bridge.topic != GAUSS_LEGENDRE:
             return
         case = bridge.case if any(entry.case == bridge.case for entry in self.bridge_catalog) else None
         if case == self.arrival and self.arrival_origin is None:
             return
-        self.arrival, self.arrival_origin = case, None    # the case open in the Benchmark: the way back leads there
+        self.arrival, self.arrival_origin = case, None    # a case, not a bench: the way back leads to CAE Fundamentals
         page = f"{BRIDGE_CHAPTER}.{FEA}"
         if self.page_key == page and not self.on_cover():
             self.save_page_state()
@@ -317,8 +318,8 @@ class MainWindow(QMainWindow):
             context = BridgeContext(self.bridge_catalog, self.arrival, bool(self.bridge_catalog), self.arrival_origin)
             view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text, context)
             view.code_requested.connect(self.show_page_code)
-            view.case_requested.connect(lambda case: self.bridge_requested.emit(Bridge("benchmark", GAUSS_LEGENDRE, case)))
-            view.back_requested.connect(lambda: self.bridge_requested.emit(Bridge(self.arrival_origin or "benchmark",
+            view.case_requested.connect(lambda case: self.bridge_requested.emit(Bridge("lab", OPEN_CASE, case)))
+            view.back_requested.connect(lambda: self.bridge_requested.emit(Bridge(self.arrival_origin or "lab",
                                                                                   GAUSS_LEGENDRE)))
         if key == FEA:
             view.page_requested.connect(self.topic_list.select)

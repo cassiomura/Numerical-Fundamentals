@@ -10,7 +10,7 @@ The pages of a chapter (gui/chapter_pages.py) on screen, the same views for ever
   command requests a small unit of real Python in the side panel; there are no theory cards
   or journey footer.
 - DocumentView: the preserved FEA application page, with prose, formulas and experiments; in chapter 5 it is where a
-  bridge from a real case of the Benchmark lands (ArrivalCard, CaseTableView; BridgeContext).
+  bridge from a real case lands (ArrivalCard, CaseTableView; BridgeContext).
 Both keep their labs in `labs` (key -> LabView), so the window can take a snapshot of each before leaving the page and
 give it back when the reader returns (state preservation). Texts come through localize.page_text by key.
 """
@@ -38,7 +38,7 @@ VALUE_DIGITS = 12                  # digits shown of the generated Gauss points 
 class BridgeContext:
     """What the product window gave this wing for the bridges (cae_fundamentals/shell/bridges.py): the catalog of the
     cases (GaussCase), the case the reader came from, whether the links lead anywhere (False: the wing alone), and the
-    wing the reader came from when it is not the Benchmark ("lab": a bench of that element, not the fixed case)."""
+    wing the reader came from when it is not a fixed case ("lab": a bench of that element, not the fixed case)."""
     catalog: tuple = ()
     arrival: str | None = None
     linked: bool = False
@@ -259,7 +259,7 @@ class DocumentView(PageScroll):
     page_requested = Signal(str)
     code_requested = Signal(str, str)        # topic, title
     case_requested = Signal(str)             # a fixed case, asked from the table of the cases
-    back_requested = Signal()                # back to the Benchmark as it was left
+    back_requested = Signal()                # back to the wing it came from as it was left
 
     def __init__(self, design: cp.ChapterDesign, page: cp.Page, snapshots: dict[str, dict], ink: str,
                  bridge_context: BridgeContext | None = None, parent: QWidget | None = None):
@@ -407,7 +407,7 @@ class ArrivalCard(QFrame):
     """Where a bridge from a real case lands: the case, its element, the Gauss-Legendre rule of each part and the points
     and weights that legendre_rule generates for each n; without a case, an invitation to choose one below. From the
     LAB, the element of its bench (the fixed case only lends its catalog entry) and the way back to the LAB."""
-    back_requested = Signal()                # back to the wing it came from as it was left (the Benchmark or the LAB)
+    back_requested = Signal()                # back to the wing it came from as it was left (CAE Fundamentals)
 
     def __init__(self, context: BridgeContext, parent: QWidget | None = None):
         super().__init__(parent)
@@ -528,8 +528,8 @@ class RuleStudyView(QWidget):
             column.addWidget(table)
 
 class CaseTableView(QWidget):
-    """The fixed cases with Gauss-Legendre points: case, element, rule. With the bridges on, each case is a link back to
-    it in the Benchmark, and the case the reader came from is marked."""
+    """The fixed cases with Gauss-Legendre points: case, element, rule. With the bridges on, each case is a link to its
+    comparison with Ansys on its bench in CAE Fundamentals, and the case the reader came from is marked."""
     case_requested = Signal(str)
 
     def __init__(self, context: BridgeContext, parent: QWidget | None = None):
