@@ -113,7 +113,7 @@ Tests and lint: `python -m pytest` (add `-m "not gui"` to skip the window tests)
 | `numerical_fundamentals/i18n/` | the texts, in English and Português (Brasil) |
 | `numerical_fundamentals/validation/` | the book's examples read from `cases/`, run and checked against their answer keys, and solved again by NumPy and SciPy; used by the tests, never by the window |
 | `tests/` | the cores against the book, every number a page quotes against its laboratory, the window, the translation, and the rules above (only `gui/` imports Qt; the window never loads the validation; no library routine replaces a method; the window never reaches the network) |
-| `AGENTS.md` | the rules of the project, written for coding agents and useful as a map for a person (`CLAUDE.md` only imports it) |
+| `CLAUDE.md` | the rules of the wing, written for Claude Code and useful as a map for a person |
 
 ## Reference
 

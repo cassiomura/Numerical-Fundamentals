@@ -1,7 +1,7 @@
 # Numerical Fundamentals — architecture
 
 The map of the Numerical Fundamentals wing: its chapters, its modules and the gotchas met while building it. Its rules are in
-`AGENTS.md` beside this file, which sends an agent here before it changes the code.
+`CLAUDE.md` beside this file, which sends Claude Code here before it changes the code.
 
 ## The window at a glance
 It opens on a **cover**, the map of the six chapters. Each chapter has a dominant interactive laboratory. "View code"

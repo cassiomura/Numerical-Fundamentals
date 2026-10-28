@@ -8,8 +8,8 @@ whoever works here next, a person or an agent of any kind.
 
 - what is private stays out of the repository, and the published files do not name it;
 - nothing of the author's machine, no address and no secret is published;
-- the instructions are one text (AGENTS.md; CLAUDE.md only imports it), short enough to be read whole, and every file
-  they name exists;
+- the instructions are one text per folder (CLAUDE.md), short enough to be read whole, and every file they name
+  exists;
 - a text file is always opened with its encoding (the default of Windows is not UTF-8);
 - the window never reaches the network and writes no file.
 """
@@ -26,8 +26,8 @@ PRIVATE = ("docs/", "prototypes/", "Knowledge/", "CLAUDE.local.md")            #
 PUBLISHED_FOLDERS = ("numerical_fundamentals", "tests/numerical", "benchmarks/humes", ".github",
                      ".claude/skills/translate-topic")
 TEXT = {".py", ".toml", ".json", ".md", ".yml", ".bat", ".svg"}
-WING_AGENTS = PACKAGE / "AGENTS.md"
-INSTRUCTIONS = ("numerical_fundamentals/AGENTS.md", "numerical_fundamentals/ARCHITECTURE.md",
+WING_INSTRUCTIONS = PACKAGE / "CLAUDE.md"
+INSTRUCTIONS = ("numerical_fundamentals/CLAUDE.md","numerical_fundamentals/ARCHITECTURE.md",
                 ".claude/skills/translate-topic/SKILL.md")
 
 def published() -> list[Path]:
@@ -51,7 +51,7 @@ def test_the_private_material_stays_out_of_the_repository():
 def test_only_the_instructions_name_the_private_documents():
     """The code, the tests, the README and the changelog do not cite what a reader of the repository cannot open."""
     private = re.compile(r"master.directive|chapter_guides|design guide|CLAUDE\.local|knowledge_notes|docs/audits", re.IGNORECASE)
-    allowed = {ROOT / "AGENTS.md", ROOT / "CLAUDE.md", WING_AGENTS, PACKAGE / "CLAUDE.md", Path(__file__).resolve()}
+    allowed = {ROOT / "CLAUDE.md", WING_INSTRUCTIONS, Path(__file__).resolve()}
     assert len(published()) > 150
     for path in published():
         if path not in allowed:
@@ -67,17 +67,13 @@ def test_nothing_of_the_machine_and_no_secret_is_published():
             assert not found, f"{path}: {found.group()!r}"
 
 # ------------------------------------------------------------------------------ the instructions of the agents
-def test_the_instructions_are_one_text_that_every_agent_reads_whole():
-    """Codex reads AGENTS.md from the root of the repository down to the folder it works in, and stops at 32 KiB in
-    all; Claude Code reads CLAUDE.md, which only imports it. Sizes are taken as Windows writes the files (two bytes at
-    the end of each line)."""
-    def windows_bytes(path):
-        return len(read(path).replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8"))
-    assert windows_bytes(ROOT / "AGENTS.md") + windows_bytes(WING_AGENTS) < 31_500
-    claude = read(PACKAGE / "CLAUDE.md")
-    assert "@AGENTS.md" in claude.split() and len(claude) < 600                           # an import, not a second copy
-    root = read(ROOT / "AGENTS.md")
-    assert "numerical_fundamentals/AGENTS.md" in root                                     # an agent at the root finds it
+def test_the_instructions_are_one_text_read_whole():
+    """Claude Code loads the root CLAUDE.md in every session and the wing's when it works in this folder: both are in
+    its context together, so they stay short, and there is no second copy (the AGENTS.md of other agents is gone)."""
+    assert len(read(ROOT / "CLAUDE.md")) + len(read(WING_INSTRUCTIONS)) < 40_000
+    assert not any((folder / "AGENTS.md").exists() for folder in (ROOT, ROOT / "cae_lab", PACKAGE))  # no second copy
+    root = read(ROOT / "CLAUDE.md")
+    assert "numerical_fundamentals/CLAUDE.md" in root                                     # the root names the wing's rules
     assert "the wing's rules govern where they differ" in root      # the root's FEM rules are the CAE's, not the wing's
 
 def test_the_translation_skill_says_which_wing_it_serves():
@@ -89,7 +85,7 @@ def test_the_translation_skill_says_which_wing_it_serves():
 
 def test_the_rules_of_the_standalone_project_survive_the_split():
     """Rules the user gave the standalone project, kept word for word in the wing's instructions."""
-    text = " ".join((read(WING_AGENTS) + read(PACKAGE / "ARCHITECTURE.md")).split())
+    text = " ".join((read(WING_INSTRUCTIONS) + read(PACKAGE / "ARCHITECTURE.md")).split())
     for rule in ("Other questions only when indispensable information is missing; routine reversible decisions are taken and reported.",
                  "no file of another author without its licence", "the faces (Segoe UI, Cambria, Consolas)",
                  "TOML in binary mode", "will give way to bridges from the CAE"):

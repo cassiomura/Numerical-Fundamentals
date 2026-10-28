@@ -5,7 +5,7 @@ description: Use when a page, a laboratory, a text of the interface or a chapter
 
 # Translating Numerical Fundamentals (English and Português do Brasil)
 
-A Claude Code skill, written as a plain procedure: an agent that has no skills reads this file when `AGENTS.md` sends it here.
+A Claude Code skill, written as a plain procedure; `numerical_fundamentals/CLAUDE.md` sends here.
 
 Code, identifiers, comments, commits and the log stay English. Only what the reader reads is translated, with the
 vocabulary of the reference book (Humes et al.): condensação pivotal, termos independentes, mal condicionado,
