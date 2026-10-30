@@ -3,7 +3,7 @@
 #                      Project: Numerical Fundamentals
 #                       Title: test_lab_code_navigation.py
 # ==============================================================================
-"""A code curiosity alongside the experiment, with session-only FEA access."""
+"""A code curiosity alongside the experiment; the Overview is a chapter's only page."""
 import pytest
 
 from .conftest import discard
@@ -72,19 +72,14 @@ def test_conditioning_measures_are_visible_in_the_figure_without_a_duplicate_str
     assert len(view.lab.metrics(view.state)) == 3
     assert any("199" in item.get_text() or "3" == item.get_text() for axes in view.plot.figure.axes for item in axes.texts)
 
-def test_fea_is_gated_everywhere_and_toggle_is_only_for_this_session(window, qt_app):
+def test_no_fea_page_and_no_shortcut_to_one(window, qt_app):
+    from PySide6.QtGui import QKeySequence
     for chapter in CHAPTERS:
         window.select_chapter(chapter)
-        assert window.topic_list.isHidden()
         window.show_page("fea")
         assert window.page_key.endswith(".overview")
-    window.fea_action.setChecked(True)
-    qt_app.processEvents()
-    window.topic_list.select("fea")
-    assert window.page_key.endswith(".fea")
-    window.fea_action.setChecked(False)
-    assert window.page_key.endswith(".overview") and window.topic_list.isHidden()
-    assert window.settings.value("fea_enabled") is None
+    shortcuts = {action.shortcut().toString() for action in window.actions()}
+    assert QKeySequence("Ctrl+Shift+F").toString() not in shortcuts
     assert all(not design.fundamentals for design in CHAPTER_DESIGNS.values())
 
 def test_language_change_keeps_open_code_and_experiment_and_removed_pages_stay_inaccessible(window, qt_app):

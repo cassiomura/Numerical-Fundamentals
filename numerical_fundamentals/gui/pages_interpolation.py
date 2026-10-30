@@ -6,12 +6,11 @@
 """
 The pages of the Interpolation chapter (the app's chapter 4, the book's chapter 5): the Overview with the dominant laboratory on Runge's function, three fundamentals, each
 opening from what that laboratory showed and read as observe, experiment, explain (polynomial interpolation, the
-reliability of interpolation, Hermite; their labs start from the laboratory's own values of Runge's function), and the
-FEA application page, which holds every link to finite elements. English defaults of the texts; the Portuguese is in
+reliability of interpolation, Hermite; their labs start from the laboratory's own values of Runge's function). English defaults of the texts; the Portuguese is in
 locales/pt_BR/content_interpolation.json. Numbers quoted in the prose are computed by the labs and checked by
 tests/test_labs.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (Aside, Bullets, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
@@ -20,9 +19,7 @@ OVERVIEW = Overview(
     lab="interpolation.overview",
     lab_title="Interpolation laboratory",
     journey="Comes from chapter 3: instead of minimizing a discrepancy, honour every value. Leads to chapter 5: "
-            "integrating the interpolant gives the weights of a quadrature rule.",
-    fea="nodal values, shape functions, strains, stresses and Hermite beams: where interpolation enters a finite element "
-        "analysis.")
+            "integrating the interpolant gives the weights of a quadrature rule.")
 
 POLYNOMIAL = Page("polynomial", "Polynomial interpolation", "How do we build a curve that honours known values?", (
     Section("observe", "observe", "Points, and one curve through them", (
@@ -164,68 +161,5 @@ HERMITE = Page("hermite", "Hermite interpolation", "What can we build when we kn
     )),
 ), icon="slopes")
 
-FEA_PAGE = Page(FEA, "FEA application",
-                "Where does interpolation enter a finite element analysis, and what does it imply when reading the results?", (
-    Section("chain", "", "From the field to the result", (
-        Prose("intro", "Interpolation is part of the formulation, not only of the drawing. For nodal elements an analysis "
-                       "runs:"),
-        Chain("steps", ("Approximate field u_h = Σ N_i u_i", "Element matrices from N_i and its derivatives (k_e = ∫ Bᵀ D B)",
-                        "Global system K u = F", "Degrees of freedom: nodal values of u_h",
-                        "Inside the elements: u_h, strains, stresses")),
-        Bullets("flow", (
-            "The system K u = F determines the coefficients of the approximate field, its degrees of freedom.",
-            "In nodal Lagrange elements they are the nodal values of the approximate field: approximations, not the exact "
-            "physical response at the nodes.",
-            "The shape functions evaluate the field inside the elements, and their derivatives enter the stiffness matrix.")),
-    )),
-    Section("shape", "", "Shape functions: interpolation inside each element", (
-        Prose("nodal", "In nodal Lagrange elements the shape functions satisfy N_i(x_j) = δ_ij, the property of the "
-                       "Lagrange basis, and the field is u_h(x) = Σ N_i(x) u_i. In one dimension, linear elements give "
-                       "the hat functions below."),
-        Lab("interpolation.shape"),
-        Prose("local", "The interpolation is local: each element has its own polynomial of low degree, and neighbours share "
-                       "the value of their common node. It is not one global polynomial through every node of the mesh "
-                       "(tick the comparison), so the oscillations of a global polynomial of high degree are not the "
-                       "behaviour to expect from these elements. Not every shape function is a Lagrange polynomial: Hermite "
-                       "beams (below) also carry slopes, and serendipity and hierarchical bases are other families."),
-    )),
-    Section("bar", "", "Bar: displacement, strain, stress", (
-        Prose("setting", "A tapered bar, fixed at x = 0 and pulled at the tip, with area A(x) = A_0 (1 − x/(2L)), in linear "
-                         "elements. The strain ε_h, derivative of u_h, is constant in each element, and so is the stress "
-                         "σ_h = E ε_h. Each element stiffness integrates the area with Gauss points; K u = F is solved by "
-                         "Cholesky (chapter 1)."),
-        Lab("interpolation.bar"),
-        Bullets("elasticity", (
-            "The nodal displacements are not the exact ones here: an element uses the average of the area, while the exact "
-            "solution integrates 1/A. With constant properties in one dimension they could coincide, a special property.",
-            "Strains come from the derivatives of the shape functions; stresses from the strains and the constitutive "
-            "relation.",
-            "Stresses may jump between elements; a smooth contour map may include averaging at the nodes, a "
-            "post-processing step ('Nodal smoothing').")),
-    )),
-    Section("beam", "", "Beam: values and slopes at the nodes", (
-        Prose("setting", "The bending energy of an Euler–Bernoulli beam contains v'', so the classical conforming "
-                         "displacement formulation needs the deflection v and its slope continuous between elements. Cubic "
-                         "Hermite shape functions give it, with two unknowns per node: v and θ = dv/dx (x to the right, v "
-                         "upwards, θ counterclockwise positive). Here a cantilever, clamped at x = 0, carries a load that "
-                         "grows towards the tip; the element matrices use three Gauss points, exact for these degrees."),
-        Lab("interpolation.beam"),
-        Prose("reading", "The nodal values coincide with the exact solution up to rounding: a property of uniform beams with "
-                         "consistently integrated loads, not a rule of the method. Between the nodes v_h is a cubic, while "
-                         "the exact deflection has degree 5. The moment M_h = EI v_h'' is linear in each element and jumps "
-                         "at the nodes although v_h is C^1. Hermite elements are not the only option: shear-deformable "
-                         "(Timoshenko) beams and many plate and shell elements use C^0 interpolations of displacements and "
-                         "rotations."),
-    )),
-    Section("size", "", "Element size and order", (
-        Prose("strategies", "Refining the mesh reduces the size of the elements; raising the order enriches the "
-                            "approximation inside each element. Both have their uses: smooth solutions often reward a higher "
-                            "order, while local features (stress concentrations, re-entrant corners, contact) often call for "
-                            "local refinement."),
-        Prose("rates", "The interpolation error is one ingredient of the error estimates of the method, not the estimate "
-                       "itself: the rate observed depends on the norm (displacements, energy, stresses), on the regularity "
-                       "of the exact solution, on the element order and on the formulation."),
-    )),
-), icon="fea")
 
-INTERPOLATION = ChapterDesign(5, OVERVIEW, (POLYNOMIAL, RELIABILITY, HERMITE, FEA_PAGE))
+INTERPOLATION = ChapterDesign(5, OVERVIEW, (POLYNOMIAL, RELIABILITY, HERMITE))

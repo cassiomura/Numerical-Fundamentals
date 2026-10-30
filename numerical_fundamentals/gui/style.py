@@ -73,7 +73,6 @@ def style_sheet(t: Theme) -> str:
     return f"""
 QMainWindow {{ background: {t.window}; }}
 QScrollArea#CodeScroll {{ border: none; }}
-QListWidget#TopicList {{ background: {t.window}; border: none; border-right: 1px solid {t.border}; padding: 4px 0px; outline: 0; }}
 QLabel#CodePart {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 11pt; padding: 6px 6px;
                   border-left: 3px solid transparent; border-bottom: 1px solid {t.border}; }}
 QLabel#CodePart:hover, QLabel#CodePart[current="true"] {{ background: {t.highlight}; border-left: 3px solid {t.accent}; }}

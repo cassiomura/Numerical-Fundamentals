@@ -8,7 +8,6 @@ cores compute, compare the rules at the same number of evaluations, say rounding
 pages quote is the computed one. The generic checks of every lab and page are in tests/test_labs.py."""
 import math
 
-import numpy as np
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.collections import PolyCollection
@@ -17,7 +16,6 @@ from matplotlib.figure import Figure
 from numerical_fundamentals import i18n, integration
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.integration import EVALUATIONS, piece_error, pieces_of, rule_checks
-from numerical_fundamentals.explorers.integration_fea import SHAPES, exact_bending_energy, pattern_energy, stiffness
 
 GUIDE_M3 = {"trapezoidal": (1.753931092464825, 3.5649264e-2), "simpson": (1.718861151876593, 5.7932342e-4),
             "gauss_legendre": (1.718281004372522, 8.2408652e-7)}         # the reference values of the chapter's design, m = 3
@@ -257,40 +255,8 @@ def test_the_legendre_lab_and_its_newton_paths():
         assert lab.note(s)
     assert lab.state(lab.settings()).n == 4 and "converged" in lab.note(lab.state(lab.settings() | {"newton": True}))
 
-# ------------------------------------------------------------------------------ the FEA page
-def test_the_quadrilateral_quotes_what_it_computes():
-    rectangle = {n: stiffness(SHAPES["rectangle"], n) for n in (1, 2, 3, 10)}
-    distorted = {n: stiffness(SHAPES["distorted"], n) for n in (1, 2, 3, 10)}
-    assert abs(rectangle[2] - rectangle[10]).max() < 1e-14 and abs(rectangle[3] - rectangle[10]).max() < 1e-14
-    assert abs(distorted[2] - distorted[10]).max() > 1e-3 > abs(distorted[3] - distorted[10]).max()
-    for k in (*rectangle.values(), *distorted.values()):
-        assert abs(k - k.T).max() < 1e-15
-    for shape in ("rectangle", "distorted"):
-        assert abs(pattern_energy(shape, 1, "bending")) < 1e-15                      # hourglass: no energy with 1 x 1
-        assert pattern_energy(shape, 2, "bending") > 1e-3
-        assert all(abs(pattern_energy(shape, n, "rotation")) < 1e-15 for n in (1, 2, 3))
-        stretch = [pattern_energy(shape, n, "stretch") for n in (1, 2, 10)]
-        assert max(stretch) - min(stretch) < 1e-15                                     # constant strain: one point suffices
-        zeros = {n: int(sum(abs(v) < 1e-12 for v in np.linalg.eigvalsh(stiffness(SHAPES[shape], n)))) for n in (1, 2)}
-        assert zeros == {1: 5, 2: 3}                                                   # two hourglass modes + three rigid
-    assert f"{pattern_energy('rectangle', 2, 'bending') / exact_bending_energy():.2f}" == "7.25"   # quoted on the page
-
-def test_the_element_lab_reads_and_draws():
-    lab = lab_for("integration.element")
-    base = lab.settings()
-    assert (base["rule"], base["shape"], base["mode"]) == (2, "rectangle", "bending")
-    for rule in (1, 2, 3):
-        for shape in ("rectangle", "distorted"):
-            for mode in ("bending", "stretch", "rotation"):
-                s = lab.state(base | {"rule": rule, "shape": shape, "mode": mode})
-                assert len(s.points) == rule * rule and lab.note(s) and lab.metrics(s)
-                lab.draw(figure(), s, 0)
-    reduced = lab.state(base | {"rule": 1})
-    assert "spurious" in lab.note(reduced) and reduced.points[0].density < 1e-30
-
 def test_the_integration_labs_speak_portuguese():
     i18n.set_language("pt_BR")
     lab, _settings, s = quadrature()
     assert lab.controls[2].label == "Pontos m"
     assert lab.note(s).startswith("O mesmo número de pontos") and lab.metrics(s)[0].title == "Erro · Trapézios"
-    assert lab_for("integration.element").controls[0].label == "Pontos de Gauss"

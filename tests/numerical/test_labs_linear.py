@@ -20,7 +20,6 @@ from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.linear_systems import (B_VALUES, ENTRIES, EPSILONS, FRAMES, REFERENCE, Factors,
                                                              equation_text, family, fitted_zoom, inside, line_ends, lu_factors,
                                                              measured, num, percent, quality, standard_window)
-from numerical_fundamentals.explorers.linear_systems_fea import LOADS, statics, stiffness, system
 from numerical_fundamentals.explorers.linear_systems_pages import (ANGLES, CHOLESKY_EXAMPLES, DELTA, HILBERT_SIZES,
                                                                    cholesky_progress, events, hilbert, hilbert_run, packed_factors,
                                                                    unpivoted_factors)
@@ -618,50 +617,6 @@ def test_the_hilbert_runs_keep_a_small_residual_while_the_error_grows():
         lab.draw(fig, t, None)
         assert len(lab.metrics(t)) == 4 and lab.note(t)
     assert "not a rule for this size" in lab.note(lab.state(lab.settings() | {"n": 14}))
-
-# ------------------------------------------------------------------------------ the FEA page
-def test_the_bar_s_matrix_and_its_reference_from_statics():
-    K = stiffness()
-    assert K.tolist() == [[1, -1, 0, 0, 0], [-1, 2, -1, 0, 0], [0, -1, 2, -1, 0], [0, 0, -1, 2, -1], [0, 0, 0, -1, 1]]
-    assert K @ np.ones(5) == pytest.approx(np.zeros(5), abs=0)          # a rigid translation costs nothing
-    for supports, spring in (("left", 0.0), ("both", 0.0), ("spring", 1.0), ("spring", 1e-2)):
-        for load in LOADS:
-            reduced, F, free = system(supports, spring, load)
-            u = np.zeros(5)
-            u[free] = np.linalg.solve(reduced, F)
-            assert statics(supports, spring, load) == pytest.approx(u, abs=1e-12), (supports, load)
-    assert statics("none", 0.0, "tip") is None
-
-def test_supports_decide_the_matrix_and_load_cases_reuse_the_factor():
-    lab, settings, s = state("linear.bar")
-    assert s.failed is None and s.u == pytest.approx([0, 1, 2, 3, 4], abs=1e-14) and s.error < 1e-14
-    assert (s.factorizations, s.solved) == (1, 1) and s.kappa == pytest.approx(np.linalg.cond(s.K), rel=1e-10)
-    for load, solved in (("spread", 2), ("balanced", 3)):
-        s = lab.state(settings | {"load": load})
-        assert (s.factorizations, s.solved) == (1, solved) and "the factor was reused" in lab.note(s)
-    both = lab.state(settings | {"supports": "both", "load": "balanced"})
-    assert (both.factorizations, both.solved) == (2, 1) and both.K.shape == (3, 3) and "factored again" in lab.note(both)
-    free = lab.state(settings | {"supports": "none"})
-    assert free.failed == 4 and free.radicand == 0.0 and free.u is None and free.factorizations == 2
-    assert "rigid-body translation" in lab.note(free) and lab.metrics(free)[0].value == "∞"
-    fig = figure(10.9, 3.2)
-    for state_ in (s, both, free):
-        lab.draw(fig, state_, None)
-    lab.draw(figure(6.0, 5.6), s, None)
-
-def test_a_weak_spring_keeps_the_residual_small_and_lets_the_error_grow():
-    lab, settings, _s = state("linear.bar", supports="spring")
-    errors = []
-    for spring in (1.0, 1e-6, 1e-12, 1e-14):
-        s = lab.state(settings | {"spring": spring})
-        assert s.failed is None and s.eta[0] < 1e-15
-        assert s.reference[0] == pytest.approx(1 / spring) and s.kappa > 1 / spring
-        errors.append(s.error)
-    assert errors[0] < 1e-14 and errors[1] < errors[2] < errors[3] and errors[3] > 1e-3
-    assert "the error of u is what the conditioning allows" in lab.note(s)
-    lost = lab.state(settings | {"spring": 1e-18})
-    assert lost.failed == 4 and lost.radicand == 0.0 and "too soft to survive the sum" in lab.note(lost)
-    assert np.array_equal(lost.K, stiffness())                         # the stored matrix is the unsupported one
 
 # ------------------------------------------------------------------------------ the language
 def test_the_labs_of_the_chapter_speak_portuguese():

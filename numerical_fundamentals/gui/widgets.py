@@ -6,7 +6,6 @@
 """
 Building blocks of the main window:
 
-- TopicList:      the left column: the chapter's Overview and, after a rule, its enabled optional FEA page;
 - CodePanel:      a small real-Python reading unit, optional related functions and interactive line notes;
 - formula_label / prose_label: a formula typeset in Computer Modern, a paragraph with its notation typeset;
 - PlotCanvas:     a matplotlib figure inside the window.
@@ -16,13 +15,12 @@ import io
 import re
 from functools import cache
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QIcon, QPainter, QPen, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor,
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import (QColor, QIcon, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor,
                            QTextFormat)
-from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy,
-                               QStyle, QStyledItemDelegate, QTextEdit, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QScrollArea, QSizePolicy,
+                               QTextEdit, QToolButton, QVBoxLayout, QWidget)
 
-from numerical_fundamentals import palette
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.code_notes import MethodCode, anchor_lines, locations, python_tokens, readable_source
 from numerical_fundamentals.gui.prose import prose_html
@@ -100,195 +98,6 @@ def clear_layout(layout) -> None:
         if widget is not None:
             widget.hide()
             widget.deleteLater()
-
-ROLE_KIND, ROLE_NUMBER, ROLE_TITLE, ROLE_NOTE = Qt.UserRole + 1, Qt.UserRole + 2, Qt.UserRole + 3, Qt.UserRole + 4
-
-class ListDelegate(QStyledItemDelegate):
-    """The column's rows, drawn here so that they can be large and quiet: the chapter's heading (its number, its name
-    and its sentence), the group label, a rule, and the entries (a numbered circle or an icon, then the title). The
-    item's own text stays the plain "01   Title" that tests and assistive tools read."""
-    SIDE = 10               # between the column's edge and a row
-    NODE = 13               # the radius of a page's number
-    LEFT = 14               # from a row's left edge to its number or icon
-    GAP = 12                # between the number and the title
-
-    def view_width(self) -> int:
-        return max(self.parent().viewport().width(), 120)
-
-    @staticmethod
-    def font(points: float, weight: QFont.Weight = QFont.Normal, tracking: float = 100.0) -> QFont:
-        font = QFont(style.HEADING_FONT)
-        font.setPointSizeF(points)
-        font.setWeight(weight)
-        font.setLetterSpacing(QFont.PercentageSpacing, tracking)
-        return font
-
-    @staticmethod
-    def height_of(font: QFont, width: float, text: str) -> float:
-        if not text:
-            return 0.0
-        flags = Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap
-        return QFontMetricsF(font).boundingRect(QRectF(0, 0, max(width, 1.0), 10000), flags, text).height()
-
-    def text_width(self) -> float:
-        return self.view_width() - 2 * self.SIDE - self.LEFT - 2 * self.NODE - self.GAP - 12
-
-    def sizeHint(self, option, index) -> QSize:
-        kind, width = index.data(ROLE_KIND), self.view_width()
-        if kind == "Separator":
-            return QSize(width, 30)
-        if kind == "ListSection":
-            return QSize(width, 46)
-        if kind == "ChapterHeading":
-            inner = width - 2 * (self.SIDE + 8)
-            kicker = QFontMetricsF(self.font(9.5, QFont.DemiBold)).height()
-            title = self.height_of(self.font(18.0, QFont.DemiBold, 99.0), inner, index.data(ROLE_TITLE) or "")
-            note = self.height_of(self.font(10.5), inner, index.data(ROLE_NOTE) or "")
-            return QSize(width, round(22 + kicker + (6 + title if title else 0) + (10 + note if note else 0) + 20))
-        text = index.data(ROLE_TITLE) or index.data(Qt.DisplayRole) or ""
-        return QSize(width, round(max(48.0, self.height_of(self.font(12.0), self.text_width(), text) + 24)))
-
-    def paint(self, painter, option, index) -> None:
-        t = style.THEME
-        kind, rect = index.data(ROLE_KIND), QRectF(option.rect)
-        painter.save()
-        painter.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing)
-        if kind == "Separator":
-            painter.setPen(QColor(t.border))
-            y = rect.center().y()
-            painter.drawLine(QPointF(rect.left() + 18, y), QPointF(rect.right() - 18, y))
-        elif kind == "ListSection":
-            font = self.font(9.5, QFont.DemiBold, 112.0)
-            painter.setFont(font)
-            painter.setPen(QColor(t.muted))
-            painter.drawText(rect.adjusted(self.SIDE + 8, 14, 0, 0), Qt.AlignLeft | Qt.AlignVCenter, index.data(Qt.DisplayRole))
-        elif kind == "ChapterHeading":
-            inner = rect.adjusted(self.SIDE + 8, 22, -(self.SIDE + 8), 0)
-            kicker_font = self.font(9.5, QFont.DemiBold, 112.0)
-            painter.setFont(kicker_font)
-            painter.setPen(QColor(t.accent))
-            kicker = QFontMetricsF(kicker_font).height()
-            painter.drawText(QRectF(inner.left(), inner.top(), inner.width(), kicker), Qt.AlignLeft | Qt.AlignVCenter,
-                             index.data(Qt.DisplayRole).upper())
-            top = inner.top() + kicker + 6
-            title, note = index.data(ROLE_TITLE) or "", index.data(ROLE_NOTE) or ""
-            title_font = self.font(18.0, QFont.DemiBold, 99.0)
-            if title:
-                height = self.height_of(title_font, inner.width(), title)
-                painter.setFont(title_font)
-                painter.setPen(QColor(t.heading))
-                painter.drawText(QRectF(inner.left(), top, inner.width(), height), Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, title)
-                top += height + 10
-            if note:
-                font = self.font(10.5)
-                painter.setFont(font)
-                painter.setPen(QColor(t.muted))
-                painter.drawText(QRectF(inner.left(), top, inner.width(), self.height_of(font, inner.width(), note)),
-                                 Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, note)
-        else:
-            self.paint_entry(painter, option, index, rect)
-        painter.restore()
-
-    def paint_entry(self, painter, option, index, rect: QRectF) -> None:
-        t = style.THEME
-        selected = bool(option.state & QStyle.State_Selected)
-        hovered = bool(option.state & QStyle.State_MouseOver)
-        row = rect.adjusted(self.SIDE, 3, -self.SIDE, -3)
-        if selected or hovered:
-            painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor(t.highlight if selected else t.raised))
-            painter.drawRoundedRect(row, 9, 9)
-        if selected:
-            painter.setBrush(QColor(t.accent))
-            painter.drawRoundedRect(QRectF(row.left(), row.top() + 9, 3.5, row.height() - 18), 1.75, 1.75)
-        centre = QPointF(row.left() + self.LEFT + self.NODE, row.center().y())
-        number = index.data(ROLE_NUMBER)
-        accent = QColor(t.accent)
-        if number:
-            painter.setPen(QPen(accent if selected else QColor(palette.PILL), 1.6))
-            painter.setBrush(Qt.NoBrush)
-            painter.drawEllipse(centre, self.NODE, self.NODE)
-            painter.setFont(self.font(9.0, QFont.DemiBold, 104.0))
-            painter.setPen(accent if selected else QColor(t.muted))
-            painter.drawText(QRectF(centre.x() - self.NODE, centre.y() - self.NODE, 2 * self.NODE, 2 * self.NODE), Qt.AlignCenter, number)
-        else:
-            icon = index.data(Qt.DecorationRole)
-            if isinstance(icon, QIcon):
-                box = QRectF(centre.x() - 10, centre.y() - 10, 20, 20).toRect()
-                icon.paint(painter, box, Qt.AlignCenter, QIcon.Normal, QIcon.On if selected else QIcon.Off)
-        painter.setFont(self.font(12.0, QFont.DemiBold if selected else QFont.Normal))
-        painter.setPen(accent if selected else QColor(t.text))
-        left = row.left() + self.LEFT + 2 * self.NODE + self.GAP
-        text = index.data(ROLE_TITLE) or index.data(Qt.DisplayRole) or ""
-        painter.drawText(QRectF(left, row.top(), row.right() - left - 8, row.height()), Qt.AlignLeft | Qt.AlignVCenter | Qt.TextWordWrap, text)
-
-class TopicList(QListWidget):
-    """
-    The optional chapter column: Overview and enabled FEA access. fill_design also
-    accepts internal page data, but MainWindow supplies no theory entries.
-    """
-    OVERVIEW, FEA = "overview", "fea"
-
-    def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setObjectName("TopicList")
-        self.setWordWrap(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setItemDelegate(ListDelegate(self))
-        self.setIconSize(QSize(20, 20))
-        self.setMouseTracking(True)
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        self.scheduleDelayedItemsLayout()               # the rows wrap their text to the width the column has now
-
-    def fill_design(self, heading: str, pages: list[tuple[str, str, str]], fea_title: str, title: str = "",
-                    note: str = "", show_fea: bool = True) -> None:
-        """pages are (key, title, tooltip) of the fundamentals, in order; `title` and `note` (the chapter's name and
-        its sentence) go under the heading's number."""
-        self.blockSignals(True)
-        self.clear()
-        self.add_label(heading, "ChapterHeading", title, note)
-        overview = self.add_entry(get_text("list.overview"), self.OVERVIEW, get_text("list.overview_tip_lab"))
-        overview.setIcon(style.icon("overview", style.THEME.muted, style.THEME.accent))
-        if pages:
-            self.add_label(get_text("list.fundamentals").upper(), "ListSection")
-        for number, (key, title, tip) in enumerate(pages, start=1):
-            self.add_entry(f"{number:02d}   {title}", key, tip, number=f"{number:02d}", title=title)
-        if show_fea:
-            separator = QListWidgetItem("")
-            separator.setFlags(Qt.NoItemFlags)
-            separator.setData(ROLE_KIND, "Separator")
-            self.addItem(separator)
-            fea = self.add_entry(fea_title, self.FEA, get_text("list.fea_tip"))
-            fea.setIcon(style.icon("fea", style.THEME.muted))
-        self.blockSignals(False)
-
-    def add_label(self, text: str, kind: str, title: str = "", note: str = "") -> None:
-        item = QListWidgetItem(text)
-        item.setFlags(Qt.NoItemFlags)
-        item.setData(ROLE_KIND, kind)
-        item.setData(ROLE_TITLE, title)
-        item.setData(ROLE_NOTE, note)
-        self.addItem(item)
-
-    def add_entry(self, text: str, key: str, tooltip: str, number: str = "", title: str = "") -> QListWidgetItem:
-        item = QListWidgetItem(text)
-        item.setData(Qt.UserRole, key)
-        item.setData(ROLE_NUMBER, number)
-        item.setData(ROLE_TITLE, title)
-        item.setToolTip(rich_tooltip(tooltip))
-        self.addItem(item)
-        return item
-
-    def key(self, item: QListWidgetItem | None) -> str | None:
-        return None if item is None else item.data(Qt.UserRole)
-
-    def select(self, key: str) -> None:
-        for row in range(self.count()):
-            if self.item(row).data(Qt.UserRole) == key:
-                self.setCurrentRow(row)
-                return
 
 class CodePanel(QFrame):
     """

@@ -19,8 +19,6 @@ from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.roots import (EQUATIONS, ROOT, TOLERANCE, X_WINDOW, cubic, cubic_slope, frozen_phi, newton_run,
                                                     phi_cbrt, phi_cube, phi_slope, stop_text)
 from numerical_fundamentals.explorers.base import sci
-from numerical_fundamentals.explorers.roots_fea import (LOAD, factorizations, internal_force, limit_point, solve,
-                                                        tangent_stiffness)
 from numerical_fundamentals.gui.chapter_pages import page_texts
 from numerical_fundamentals.gui.pages_roots import ROOTS
 
@@ -238,58 +236,6 @@ def test_newton_for_systems_quoted_by_the_page():
     assert f"{iterates[3][0]:.5f}" == "1.22474"
     assert "(1.25, 0.75), (1.225, 0.70833) and (1.22474, 0.70711)" in page_text()
 
-# ------------------------------------------------------------------------------ the FEA page
-def test_the_tangent_stiffness_is_the_derivative_of_the_internal_force():
-    for w in (0.0, 10.0, 30.0, 60.0):
-        h = 1e-4
-        numeric = (internal_force(w + h) - internal_force(w - h)) / (2 * h)
-        assert tangent_stiffness(w) == pytest.approx(numeric, rel=1e-6)
-
-def test_the_limit_point_is_where_the_tangent_vanishes():
-    w, p = limit_point()
-    assert abs(tangent_stiffness(w)) < 1e-6 * tangent_stiffness(0.0)
-    assert p >= max(internal_force(x / 10) for x in range(1000))                     # the peak of the path
-    assert f"{p / 1e3:.1f}" == "38.1" and "38.1 kN" in page_text()
-
-def test_updated_and_frozen_tangents_reach_the_same_equilibrium_at_their_own_cost():
-    reference = solve("updated", 1)[-1].iterates[-1]
-    assert abs(internal_force(reference) - LOAD) < 1e-6 * LOAD
-    for tangent in ("updated", "frozen"):
-        for count in (1, 2, 4, 8):
-            increments = solve(tangent, count)
-            assert all(step.converged for step in increments)
-            # the test bounds the residual, so the deflections agree to about |R| / K_T, not to rounding
-            assert increments[-1].iterates[-1] == pytest.approx(reference, abs=2e-6 * LOAD / tangent_stiffness(reference))
-    updated, frozen = solve("updated", 1), solve("frozen", 1)
-    assert (updated[0].iterations, frozen[0].iterations) == (4, 23)
-    assert (factorizations("updated", updated), factorizations("frozen", frozen)) == (4, 1)
-    assert factorizations("frozen", solve("frozen", 4)) == 4
-    shown = [f"{r / LOAD:.2g}" for r in updated[0].residuals]
-    assert shown == ["1", "0.22", "0.026", "0.00062", "3.9e-07"]
-    assert "1, 0.22, 0.026, 6.2 × 10⁻⁴, 3.9 × 10⁻⁷" in page_text()
-
-def test_more_increments_need_fewer_iterations_each_but_more_in_all_here():
-    totals = {count: sum(step.iterations for step in solve("updated", count)) for count in (1, 2, 4, 8)}
-    assert totals[1] < totals[2] < totals[4] < totals[8]
-    assert max(step.iterations for step in solve("updated", 8)) <= min(step.iterations for step in solve("updated", 1))
-
-def test_the_frozen_factor_is_the_observed_rate():
-    lab, _settings, s = state("roots.truss", tangent="frozen")
-    first = s.increments[0]
-    factor = 1 - tangent_stiffness(first.iterates[-1]) / first.stiffness[0]
-    ratios = [b / a for a, b in zip(first.residuals[-4:-1], first.residuals[-3:], strict=True)]
-    assert all(r == pytest.approx(factor, rel=0.02) for r in ratios)
-    assert f"{factor:.3g}" in lab.note(s)
-
-def test_the_truss_lab_draws_its_two_panels():
-    lab = lab_for("roots.truss")
-    for tangent in ("updated", "frozen"):
-        for count in (1, 8):
-            s = lab.state(lab.settings() | {"tangent": tangent, "increments": count})
-            fig = figure()
-            lab.draw(fig, s, None)
-            assert len(fig.axes) == 2 and lab.note(s) and len(lab.metrics(s)) == 4
-
 # ------------------------------------------------------------------------------ Portuguese
 def test_the_labs_speak_portuguese():
     i18n.set_language("pt_BR")
@@ -302,8 +248,6 @@ def test_the_labs_speak_portuguese():
     assert lab.lead(s) == "Mesma equação, mesmo início, mesmo critério de parada: os dois caminhos."
     lab, _settings, s = state("roots.newton", equation="cos", x0_cos=0.0)
     assert "horizontal" in lab.note(s) and "não está definido" in lab.note(s)
-    lab, _settings, s = state("roots.truss", tangent="frozen")
-    assert lab.note(s).startswith("Tangente congelada: uma iteração de ponto fixo")
 
 def test_newton_lab_runs_the_same_core_as_the_overview():
     lab = lab_for("roots.overview")

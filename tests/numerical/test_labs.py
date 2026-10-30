@@ -17,8 +17,6 @@ from numerical_fundamentals import i18n, interpolation
 from numerical_fundamentals.explorers import LABS, lab_for
 from numerical_fundamentals.explorers.interpolation import (CHECK_POINTS, COUNTS, REFERENCE_WINDOW, RELIABILITY, InterpolantCache,
                                                             check_grid, runge, runge_slope)
-from numerical_fundamentals.explorers.interpolation_fea import (bar_exact_displacement, beam_exact_deflection, beam_exact_rotation,
-                                                                beam_moment, solve_bar, solve_beam)
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE
@@ -293,27 +291,6 @@ def test_the_hermite_lab_checks_its_four_conditions_and_its_junction():
     for state in (s, two, separate, lab.state(settings | {"parts": True})):
         lab.draw(figure(), state, None)
 
-# ------------------------------------------------------------------------------ the FEA page
-def test_the_bar_nodal_values_are_approximations_that_improve():
-    errors = []
-    for elements in (1, 2, 4, 8):
-        solution = solve_bar(elements)
-        errors.append(max(abs(u - bar_exact_displacement(x)) for x, u in zip(solution.nodes, solution.u, strict=True)))
-        assert solution.u[0] == 0.0
-        assert all(abs(solution.stress[k] - solution.stress[k - 1]) > 1e-3 for k in range(1, elements))   # jumps
-    assert errors[0] > errors[1] > errors[2] > errors[3] > 1e-4                 # not exact at the nodes here
-
-def test_the_beam_is_nodally_exact_here_c1_and_its_moment_jumps():
-    for elements in (1, 2, 3, 6):
-        solution = solve_beam(elements)
-        for x, v, theta in zip(solution.nodes, solution.v, solution.theta, strict=True):
-            assert v == pytest.approx(beam_exact_deflection(x), abs=1e-12)
-            assert theta == pytest.approx(beam_exact_rotation(x), abs=1e-12)
-        for k in range(1, elements):
-            x = solution.nodes[k]
-            assert abs(beam_moment(solution, k, x) - beam_moment(solution, k - 1, x)) > 1e-4
-    assert solve_beam(1).v[-1] == pytest.approx(-11 / 60)                     # the tip deflection, exact
-
 def test_every_lab_computes_for_its_choices_and_says_something():
     for key in LABS:
         lab = lab_for(key)
@@ -339,7 +316,7 @@ def test_the_labs_speak_portuguese():
 def test_registered_documents_and_contextual_code_are_valid(chapter):
     from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, reading_for
     design = CHAPTER_DESIGNS[chapter]
-    assert not design.fundamentals and [page.name for page in design.pages] == [cp.FEA]
+    assert not design.fundamentals and design.pages == ()
     assert design.overview.lead and not design.overview.journey
     lab = lab_for(design.overview.lab)
     assert [a.key for a in lab.actions if a.opens] == ["why"]
@@ -355,11 +332,6 @@ def test_registered_documents_and_contextual_code_are_valid(chapter):
                     assert block.topic in TOPIC_CODE
                 elif isinstance(block, cp.Formula):
                     parser.parse(block.latex)
-
-def test_the_preserved_fea_pages_keep_their_computed_experiments():
-    for design in CHAPTER_DESIGNS.values():
-        fea = design.page(cp.FEA)
-        assert any(isinstance(block, cp.Lab) for section in fea.sections for block in section.blocks)
 
 @pytest.mark.parametrize("chapter", sorted(CHAPTER_DESIGNS))
 def test_visible_chapter_copy_stays_concise(chapter):

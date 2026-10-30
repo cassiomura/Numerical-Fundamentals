@@ -7,25 +7,24 @@ The map of the Numerical Fundamentals wing: its chapters, its modules and the go
 It opens on a **cover**, the map of the six chapters. Each chapter has a dominant interactive laboratory. "View code"
 opens one small unit of the actual Python beside it (below in a narrow window); optional functions open on demand. It
 is a curiosity, not a programming lesson or a theory course. A verified Humes topic in the code panel points to deeper
-study. The preserved **"FEA application"** pages become accessible only with "Show FEA applications", off at launch,
-shared across chapters for this session only.
+study. There are no FEA application pages (removed on 2026-10-29) and no column of pages: a chapter is its laboratory.
 
 ## Chapters (app order; internal keys and folders keep the book's numbers)
-| App | Key | Subject | The Overview lab | Optional code units | Optional FEA page |
-|---|---|---|---|---|---|
-| 1 | 3 | `linear_systems` | understand (drag a line, matrix always visible), methods (elimination, PA = LU, Cholesky, reused factors), conditioning (A(ε), relative data/solution change and κ₂ visible in the figure) | elimination; LU; Cholesky; condition number | K u = F of a bar: supports, load cases, a weak spring |
-| 2 | 2 | `roots` | permanent fixed-point/Newton comparison on x³ − 2x − 5 = 0; shared dragged x₀, final root error, iterations and stop reason; residual-based stopping | fixed-point iteration; Newton's update | a two-bar truss, updated or frozen tangent |
-| 3 | 4 | `least_squares` | fit five points (symbolic residual squares), approximate x² on [0, 1] by a moved line, or automatically find the best approximation with 1/2/3 monomial or orthogonal functions | curve combination; normal equations; inner products; orthogonal coefficients | element stresses of a bar fitted by a nodal field |
-| 4 | 5 | `interpolation` | Runge through n nodes: polynomial, lines, Hermite; interior nodes move along f, fixed endpoints, no crossing; custom distribution and keyboard selection | barycentric evaluation; linear pieces; Hermite pieces | a tapered bar and a cantilever beam from shape functions |
-| 5 | 6 | `integration` | selected rule; complete signed Gauss contribution rectangles with widths equal to mapped weights; three errors visible inside the figure at the same m | trapezoids; Simpson; Gauss sum, optional points/weights | a Q4 element, full and reduced integration |
-| 6 | 7 | `ode` | Euler/RK4 on y′ = −λy, a curve/legend click selects a method, h/rate/error/stability; no step inspector | Euler step; RK4 step; optional march and factors | one mode under Euler, RK4, central difference and trapezoidal rule |
+| App | Key | Subject | The Overview lab | Optional code units |
+|---|---|---|---|---|
+| 1 | 3 | `linear_systems` | understand (drag a line, matrix always visible), methods (elimination, PA = LU, Cholesky, reused factors), conditioning (A(ε), relative data/solution change and κ₂ visible in the figure) | elimination; LU; Cholesky; condition number |
+| 2 | 2 | `roots` | permanent fixed-point/Newton comparison on x³ − 2x − 5 = 0; shared dragged x₀, final root error, iterations and stop reason; residual-based stopping | fixed-point iteration; Newton's update |
+| 3 | 4 | `least_squares` | fit five points (symbolic residual squares), approximate x² on [0, 1] by a moved line, or automatically find the best approximation with 1/2/3 monomial or orthogonal functions | curve combination; normal equations; inner products; orthogonal coefficients |
+| 4 | 5 | `interpolation` | Runge through n nodes: polynomial, lines, Hermite; interior nodes move along f, fixed endpoints, no crossing; custom distribution and keyboard selection | barycentric evaluation; linear pieces; Hermite pieces |
+| 5 | 6 | `integration` | selected rule; complete signed Gauss contribution rectangles with widths equal to mapped weights; three errors visible inside the figure at the same m | trapezoids; Simpson; Gauss sum, optional points/weights |
+| 6 | 7 | `ode` | Euler/RK4 on y′ = −λy, a curve/legend click selects a method, h/rate/error/stability; no step inspector | Euler step; RK4 step; optional march and factors |
 
 A chapter's files carry its subject: the core `<subject>.py`, the labs `explorers/<subject>*.py`, the pages
 `gui/pages_<subject>.py`, the cases `benchmarks/humes/ch<key>_<subject>/` (the lab keys, lab texts and lab tests of
 chapter 1 say `linear`; a lab's texts start with its own short name, as `lab.quad.`). Comparisons live in laboratories.
 Heun and implicit Euler remain internal numerical/validation examples, without a theory-page route.
-Chapter 6's FEA page was written from a structural dynamics book (Alves Filho: items 4.12.4 to 4.12.6 and chapter 3
-were read; Houbolt, Newmark and Wilson are only named there): cite only what was read.
+The structural integrators of `ode.py` (central difference, trapezoidal rule) follow Alves Filho, items 4.12.4 to
+4.12.6: cite only what was read. They have no page since the FEA pages were removed.
 
 ## Architecture
 Two halves, kept apart by tests (`tests/numerical/test_package.py`): **what the window shows** and **what checks the cores**.
@@ -58,8 +57,7 @@ only as a container, never `numpy.linalg`), returning what they computed; no boo
 does not teach. A method may live in the cores and the validation only (the secant): not every core has a public laboratory.
 
 ### The laboratories (`explorers/`, no Qt)
-One module per chapter for the Overview's lab, `<subject>_pages.py` for the labs of its pages, `<subject>_fea.py` for
-its FEA lab; `<subject>_pages.py` also retains internal experiments from the removed theory pages. `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key)` makes one.
+One module per chapter for the Overview's lab, `<subject>_pages.py` for the labs of its pages; `<subject>_pages.py` also retains internal experiments from the removed theory pages. `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key)` makes one.
 - `base.py`: `Control` (what the reader moves: values, buttons, a small slider after `shortcuts`, a check box),
   `style_axes`, `nearest`, the number formatters `sci` (rich text), `number`, `minus`.
 - `lab.py`: `Lab`, the base of every laboratory. Only `state` and `draw` are obligatory; the other hooks, each with
@@ -75,20 +73,20 @@ its FEA lab; `<subject>_pages.py` also retains internal experiments from the rem
   from the constants of the chapter's own lab.
 
 ### The window (`gui/`)
-`chapter_pages._design_registry` registers only FEA documents; `MainWindow.show_page` gates every route.
+`chapter_pages._design_registry` registers no document: `MainWindow.show_page` shows only the Overview.
 `gui/lab_code.py` maps each active mode to `Reading` (primary function, related functions, title, note, verified
 Humes reference). `CodePanel.show_reading` shows one source at a time; `LabView.changed` updates contextual code.
-The left column is hidden until FEA is enabled. Narrow windows put code below the lab; chapter names shorten
+Narrow windows put code below the lab; chapter names shorten
 to fit the toolbar, retaining full titles in tooltips.
-- `chapter_pages.py`: documents as data. `ChapterDesign(chapter, Overview, pages)`; a registered `Page` is the
-  FEA header and `Section`s of blocks `Prose`, `Bullets`,
+- `chapter_pages.py`: documents as data. `ChapterDesign(chapter, Overview, pages)`; a `Page` (internal data, no
+  route) is a header and `Section`s of blocks `Prose`, `Bullets`,
   `Formula`, `Lab`, `Code`, `Chain`, `Expandable`, `Aside`. Every text has a stable key
   `page.<key>.<page>.<section>.<block id>` (ids are words, never positions); `CHAPTER_DESIGNS` registers the six
-  `pages_<subject>.py`. `page_views.py` shows them (`OverviewView`, `DocumentView`).
+  `pages_<subject>.py`. `page_views.py` shows them (`OverviewView`; `DocumentView` for the internal pages).
 - `lab_views.py`: `LabView` shows any `Lab`; `snapshot()` is its state. The note is the tooltip of the lamp, "Measures"
   opens the caption, `show_alert` writes on the figure's corner. Frames are played with a QTimer (`pace` scales them;
   a test sets 0) and stop on any other change.
-- `widgets.py`: `TopicList` (Overview and enabled FEA), `CodePanel`, `PlotCanvas`.
+- `widgets.py`: `CodePanel`, `PlotCanvas`.
   `code_notes.py`: `TOPIC_CODE`, real function groups and their described parts, anchored to a piece of a line (a test
   checks every anchor). `prose.py` typesets the plain notation of the texts (x_n, h^(n+1), f').
 - `cover.py`: `CoverView`, six `ChapterTile`s, the `AboutSheet` (the author and the reference book). A tile's sentence

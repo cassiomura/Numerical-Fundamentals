@@ -88,7 +88,7 @@ def test_the_rules_of_the_standalone_project_survive_the_split():
     text = " ".join((read(WING_INSTRUCTIONS) + read(PACKAGE / "ARCHITECTURE.md")).split())
     for rule in ("Other questions only when indispensable information is missing; routine reversible decisions are taken and reported.",
                  "no file of another author without its licence", "the faces (Segoe UI, Cambria, Consolas)",
-                 "TOML in binary mode", "will give way to bridges from the CAE"):
+                 "TOML in binary mode"):
         assert rule in text, rule
 
 def quoted_paths(text: str) -> list[str]:

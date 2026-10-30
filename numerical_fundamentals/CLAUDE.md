@@ -8,7 +8,7 @@ architecture tour and the gotchas are in `ARCHITECTURE.md`, read it before chang
 docstring of the module it describes.
 
 Status (2026-10-14): a cover and six dominant laboratories, bilingual (English / Português), with optional real-Python
-reading panels and session-only access to FEA pages; hosted by the product window (`cae_fundamentals/shell/`), which owns
+reading panels (the FEA application pages were removed on 2026-10-29); hosted by the product window (`cae_fundamentals/shell/`), which owns
 the language and the base style.
 
 ## Private context (git-ignored: on the author's machine only)
@@ -32,11 +32,9 @@ the instructions do). Read the first two before changing the wing's content:
 3. **This file**. Where a rule here conflicts with 1 or 2, 1 and 2 win; fix the rule here in the same change. The
    exception is the section "Content rules decided by the user": those are the user's later decisions (2026-10-08 to
    2026-10-13) and prevail over a guide or over §0 to §13 of the directive.
-4. **Above all three, the user's decisions of 2026-10-14** (root `CLAUDE.md`, "Wings of the application"): one product
-   whose look is the LAB's (this wing's own theme is temporary), the real case of the CAE as the trigger and this wing
-   as the explanation. The FEA pages of chapters 1 and 4 will give way to bridges from the CAE (keep them until then);
-   chapter 5's is the landing of the Gauss bridges (from the LAB); those of 2, 3 and 6 stay until the CAE has non-linear analysis, stress recovery and modal
-   analysis.
+4. **Above all three, the user's decisions of 2026-10-14 and 2026-10-29** (root `CLAUDE.md`, "Wings of the
+   application"): one product whose look is the LAB's (this wing's own theme is temporary); this wing is about the
+   numerical methods only: no FEA application page and no link to or from CAE Fundamentals, which uses its algorithms.
 
 ## What this wing is
 A virtual, interactive museum of the main concepts and methods of an undergraduate numerical methods course, for
@@ -59,7 +57,7 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
 ## Rules
 - No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference). NumPy/SciPy routines appear only in `tests/numerical/` and in `validation/library.py`. Never form an explicit inverse to solve a system.
 - The cores are the main part of the wing: faithful to the book's idea, easy to read for someone who knows a little Python (pseudocode-like, self-explanatory, no comments; not the shortest, not the most efficient). The code panel shows them without docstrings; their parts are described in `gui/code_notes.py`. Ruff's B007/B905 are off for the core modules. The CAE imports `linear_systems`, `roots` and `integration` (`cae_fundamentals/numerical/`): changing one changes its [K] and results, so run the full suite.
-- Algorithms stay general and reusable (e.g. Gauss-Legendre points for any n, computed, not tabulated). Concrete FEA content (stiffness matrices, shape functions, Bᵀ D B, M ü + C u̇ + K u = f) belongs on the chapter's FEA page, computed by the app, not hard-coded from pictures.
+- Algorithms stay general and reusable (e.g. Gauss-Legendre points for any n, computed, not tabulated). Concrete FEA content (stiffness matrices, shape functions, Bᵀ D B, M ü + C u̇ + K u = f) has no page in this wing (user, 2026-10-29): it belongs to CAE Fundamentals.
 - Every number shown is computed: define each measure (error, residual, evaluations, steps, factorizations); a sampled maximum is called a sampled maximum; operation counts are never presented as measured times; check the example for symmetries or special exactness that change its reading. Keep apart: error and residual; absolute and relative, local and global error; conditioning of the problem and stability of the algorithm; stability and accuracy; degree of interpolation and of exactness. Never claim that nodal values are exact, stresses continuous between elements, every stiffness matrix fit for Cholesky, a factorization reusable after any change, reduced integration always good, every implicit method unconditionally stable, or a small residual a small error.
 - Graphics represent the computation implemented: no smoothing that invents values, no areas that are not the rule, reference / approximation / samples / auxiliary constructions distinguished, clippings and scale changes indicated. No animation of computed curves (intermediate frames would be curves nobody computed); frames that reveal the stages of one computed construction are fine.
 - Answer keys copied from the book are immutable: when the app computes something else, the case becomes `known_difference` with a short neutral reason; a number is never changed to make a test pass, and a tolerance is never widened to hide a difference. Tolerance 0 means every printed digit agrees (`analysis._matches`). Three note kinds: `verified`, `known_difference`, `expected_failure`; `tests/numerical/test_analysis.py` checks every case against its note. At most five cases per chapter.
@@ -80,10 +78,9 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
   Opening code preserves state; an active method/mode change updates it; the language changes with the window.
 - **No theory navigation**: no fundamentals subpages or cards, no topics on cover tiles, no "In the journey" text.
   The old page declarations and their standalone labs remain internal reference data, with no public route.
-  `CHAPTER_DESIGNS` registers Overview and only the optional FEA document. Validation topics/cases stay independent.
-- **Temporary MEF access**: "Show FEA applications" defaults off and reveals the six preserved FEA pages together.
-  It is session-only, never QSettings. Turning it off while on FEA returns to the preserved main lab. The future
-  CAE connection is a separate task. Ctrl+Shift+F also toggles access.
+  `CHAPTER_DESIGNS` registers only the Overview. Validation topics/cases stay independent.
+- **No FEA pages** (2026-10-29, replacing the temporary MEF access): the six FEA application pages, their labs, the
+  "Show FEA applications" toggle and Ctrl+Shift+F were removed; the chapter has no column of pages.
 - **Concise**: the laboratory is complete without opening code or the book. One purpose sentence above it; the note
   is a lamp tooltip (click/Enter also shows it), "Measures" is closed initially, no unnecessary visible paragraph.
   Measures central to an experiment are prominent in its figure, not duplicated in the strip. No questionnaires.

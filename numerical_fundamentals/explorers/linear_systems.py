@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 1, Linear systems: the Overview's laboratory, without Qt (explorers/lab.py), and what its other laboratories
-(linear_systems_pages.py, linear_systems_fea.py) share with it.
+(linear_systems_pages.py) share with it.
 
 SystemsLab: one 2 x 2 system on one picture, each equation a line and the solution their crossing, in three stages.
 

@@ -6,7 +6,7 @@
 """
 The main window: six dominant laboratories, with optional small units of actual Python
 beside the experiment (below it in a narrow window). Theory pages have no navigation
-entry. A session-only toggle reveals the preserved FEA pages; all entry points respect it.
+entry, and the wing has no FEA application pages (user's decision, 2026-10-29: numerical methods only).
 The code panel follows the active mode without changing the laboratory's state.
 
 The state of every laboratory (and the scroll of each page) is kept while the reader moves between pages and
@@ -19,51 +19,42 @@ is no status bar: the log opens with Ctrl+Shift+L, and by itself when an error w
 import sys
 import traceback
 
-from PySide6.QtCore import QPoint, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (QApplication, QMainWindow, QPlainTextEdit, QSplitter, QStackedWidget,
                                QToolBar, QVBoxLayout, QWidget)
 
 from cae_fundamentals.shell.base_style import apply_base_style
-from cae_fundamentals.shell.bridges import GAUSS_LEGENDRE, OPEN_CASE, Bridge
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, FEA
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.cover import CoverView
 from numerical_fundamentals.gui.lab_code import reading_for
-from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, code_of, page_text
-from numerical_fundamentals.gui.page_views import BridgeContext, DocumentView, OverviewView
-from numerical_fundamentals.gui.widgets import CodePanel, TopicList, clear_layout
+from numerical_fundamentals.gui.localize import chapter_heading, chapter_title
+from numerical_fundamentals.gui.page_views import OverviewView
+from numerical_fundamentals.gui.widgets import CodePanel, clear_layout
 from numerical_fundamentals.i18n import LANGUAGES, get_text
 
-TOPIC_LIST_WIDTH = 300         # the chapter's column in a window of at least COVER_WORD_WIDTH pixels
-TOPIC_LIST_NARROW = 250        # and in a narrower one: the pages' laboratories need the room (tests/test_gui.py)
+OVERVIEW = "overview"          # the one page of a chapter: its dominant laboratory
 COVER_WORD_WIDTH = 1200        # pixels: in a narrower window the button back to the cover keeps only its icon
 LANGUAGE_SETTING = "language"   # written by the product window (cae_fundamentals/shell), read here at the start
 WING_TITLE = "Numerical Fundamentals"
 
-BRIDGE_CHAPTER = 6                 # Numerical integration (chapter 5 of the story): where the Gauss bridge lands
-
 class MainWindow(QMainWindow):
-    bridge_requested = Signal(object)  # a Bridge to another wing (cae_fundamentals/shell/bridges.py)
 
     def __init__(self, settings: QSettings | None = None):
         super().__init__()
         self.settings = settings or QSettings("Cassio Murakami", "Numerical Fundamentals")
         self.theme = style.THEME
         self.chapter = next(iter(CHAPTERS))
-        self.fea_enabled = False
         self.code_context = None
         self.design = None                              # the chapter's pages (gui/chapter_pages.ChapterDesign)
-        self.page_view = None                           # the page on screen (OverviewView or DocumentView)
+        self.page_view = None                           # the page on screen (OverviewView)
         self.page_key: str | None = None                # "<chapter>.<page>" of that page
         self.lab_states: dict[str, dict] = {}           # "<chapter>.<page>" -> {lab key: snapshot}: kept between visits
         self.scroll_states: dict[str, int] = {}
-        self.bridge_catalog: tuple = ()                 # the cases of the bridges; empty: no bridges (the wing alone)
-        self.arrival: str | None = None                 # the case the reader came from, by a bridge
-        self.arrival_origin: str | None = None          # the wing of that bridge when the way back leads there ("lab")
         saved = self.settings.value(LANGUAGE_SETTING, i18n.DEFAULT_LANGUAGE)
         i18n.set_language(saved if saved in LANGUAGES else i18n.DEFAULT_LANGUAGE)       # English until the reader chooses
         self.setWindowTitle(f"Numerical Fundamentals {__version__}")
@@ -97,10 +88,6 @@ class MainWindow(QMainWindow):
             self.chapter_actions[number] = action
 
     def build_layout(self) -> None:
-        self.topic_list = TopicList()
-        self.topic_list.setMinimumWidth(TOPIC_LIST_WIDTH)
-        self.topic_list.currentItemChanged.connect(lambda item, _previous: self.on_entry(self.topic_list.key(item)))
-
         self.design_holder = QWidget()                 # the page on screen, rebuilt at each visit
         self.design_layout = QVBoxLayout(self.design_holder)
         self.design_layout.setContentsMargins(0, 0, 0, 0)
@@ -109,10 +96,9 @@ class MainWindow(QMainWindow):
         self.panel_timer = QTimer(self, singleShot=True, interval=0)
         self.panel_timer.timeout.connect(self.focus_experiment)
         self.splitter = QSplitter(Qt.Horizontal)
-        for widget in (self.topic_list, self.design_holder, self.code_panel):
+        for widget in (self.design_holder, self.code_panel):
             self.splitter.addWidget(widget)
-        self.splitter.setStretchFactor(0, 0)
-        self.splitter.setStretchFactor(1, 1)
+        self.splitter.setStretchFactor(0, 1)
         # (no splitter.setSizes: it would give the hidden details panel a width of 0, kept when it opens)
         self.cover = CoverView()
         self.cover.chapter_requested.connect(self.select_chapter)
@@ -129,11 +115,6 @@ class MainWindow(QMainWindow):
         whole_layout.addWidget(self.screens, 1)
         whole_layout.addWidget(self.log_view)
         self.setCentralWidget(whole)
-
-        self.fea_action = QAction(self, checkable=True)
-        self.fea_action.setShortcut("Ctrl+Shift+F")
-        self.fea_action.toggled.connect(self.set_fea_enabled)
-        self.addAction(self.fea_action)
 
         self.log_action = QAction(self)                 # no status bar: the log is for whoever looks for it
         self.log_action.setShortcut("Ctrl+Shift+L")
@@ -152,8 +133,6 @@ class MainWindow(QMainWindow):
         self.cover.retranslate()
         self.fit_chapter_bar()
         self.code_panel.retranslate()
-        self.fea_action.setText(get_text("app.show_fea"))
-        self.fea_action.setToolTip(get_text("app.show_fea_tip"))
 
     def fit_chapter_bar(self) -> None:
         """Full names when they fit, short names or numbers otherwise; tooltips keep the full titles."""
@@ -182,11 +161,10 @@ class MainWindow(QMainWindow):
         if self.on_cover():                            # the chapter left behind comes back in the new language when it is opened
             return
         code_open = not self.code_panel.isHidden()
-        entry = self.topic_list.key(self.topic_list.currentItem()) or TopicList.OVERVIEW
         self.save_page_state()
         self.page_view = None                          # its state is kept: the page comes back in the new language
-        self.select_chapter(self.chapter, entry)
-        if code_open and entry == TopicList.OVERVIEW:
+        self.select_chapter(self.chapter)
+        if code_open:
             self.show_lab_code()
 
     # ------------------------------------------------------- the wing contract
@@ -196,45 +174,6 @@ class MainWindow(QMainWindow):
 
     def language_change_allowed(self) -> bool:
         return True                                    # nothing runs in the background here
-
-    def enable_bridges(self, catalog: tuple) -> None:
-        """Called by the product window: the cases of the Gauss bridge (GaussCase), each a link to its comparison with
-        Ansys on its bench in CAE Fundamentals."""
-        self.bridge_catalog = tuple(catalog)
-
-    def update_context(self, bridge: Bridge) -> None:
-        """A case another wing has open, given when this wing comes on screen: the page of the bridge shows it (a case
-        without generated Gauss points shows none); the reader stays where they are."""
-        if bridge.topic != GAUSS_LEGENDRE:
-            return
-        case = bridge.case if any(entry.case == bridge.case for entry in self.bridge_catalog) else None
-        if case == self.arrival and self.arrival_origin is None:
-            return
-        self.arrival, self.arrival_origin = case, None    # a case, not a bench: the way back leads to CAE Fundamentals
-        page = f"{BRIDGE_CHAPTER}.{FEA}"
-        if self.page_key == page and not self.on_cover():
-            self.save_page_state()
-            self.page_view = None
-            self.scroll_states.pop(page, None)
-            self.show_page(FEA)                         # another case: its page, from the top
-        else:
-            self.scroll_states.pop(page, None)          # opened later, it starts at the top too
-
-    def receive(self, bridge: Bridge) -> bool:
-        """A bridge from a real case: chapter 5 opens on the page of that case (its rule, its points and weights), at
-        its top; the FEA pages of the session are opened too, since the reader came from a finite element case."""
-        if bridge.topic != GAUSS_LEGENDRE:
-            return False
-        self.arrival, self.arrival_origin = bridge.case, bridge.origin
-        self.save_page_state()
-        self.page_view = None                          # saved: opening the chapter must not save its scroll again
-        self.scroll_states.pop(f"{BRIDGE_CHAPTER}.{FEA}", None)
-        self.fea_enabled = True
-        self.fea_action.blockSignals(True)
-        self.fea_action.setChecked(True)
-        self.fea_action.blockSignals(False)
-        self.select_chapter(BRIDGE_CHAPTER, FEA)        # the page is drawn anew, for this case, at its top
-        return True
 
     def shutdown(self) -> bool:
         """Keep the page on screen (laboratories, scroll); nothing runs in the background, so the wing closes now."""
@@ -265,33 +204,14 @@ class MainWindow(QMainWindow):
         self.screens.setCurrentWidget(self.cover)
         self.cover.arrive(self.chapter)
 
-    def select_chapter(self, chapter: int, entry: str = TopicList.OVERVIEW) -> None:
+    def select_chapter(self, chapter: int) -> None:
         self.screens.setCurrentWidget(self.splitter)
         self.chapter = chapter
         self.chapter_actions[chapter].setChecked(True)
         self.code_panel.hide()
         self.design = CHAPTER_DESIGNS[chapter]
-        fea = self.design.page(FEA)
-        self.topic_list.fill_design(get_text("chapter.short_heading", label=CHAPTERS[chapter].label), [],
-                                    page_text(f"page.{chapter}.{FEA}.title", fea.title), title=chapter_title(CHAPTERS[chapter]),
-                                    note=get_text(f"cover.role.{chapter}", ""), show_fea=self.fea_enabled)
-        self.topic_list.setVisible(self.fea_enabled)
-        self.topic_list.select(entry if entry == FEA and self.fea_enabled else TopicList.OVERVIEW)
-
-    def set_fea_enabled(self, enabled: bool) -> None:
-        """Temporary access for all chapters; never written to settings."""
-        self.fea_enabled = enabled
-        if not self.on_cover():
-            entry = FEA if enabled and self.page_key == f"{self.chapter}.{FEA}" else TopicList.OVERVIEW
-            self.save_page_state()
-            self.select_chapter(self.chapter, entry)
-
-    def on_entry(self, key: str | None) -> None:
-        if key is None:
-            return
-        self.save_page_state()
-        self.code_panel.hide()
-        self.show_page(key)
+        self.save_page_state()                          # the page left (another chapter's) keeps its state
+        self.show_page()
 
     def save_page_state(self) -> None:
         """Keep the laboratories of the page on screen (their settings) and its scroll."""
@@ -300,29 +220,17 @@ class MainWindow(QMainWindow):
         self.lab_states.setdefault(self.page_key, {}).update(self.page_view.snapshots())
         self.scroll_states[self.page_key] = self.page_view.verticalScrollBar().value()
 
-    def show_page(self, key: str) -> None:
-        """The Overview, a fundamentals page or the FEA page of the chapter, with the state it was left in."""
-        if key not in (TopicList.OVERVIEW, FEA) or (key == FEA and not self.fea_enabled):
+    def show_page(self, key: str = OVERVIEW) -> None:
+        """The Overview of the chapter (its one page), with the state it was left in."""
+        if key != OVERVIEW:
             return
         self.page_key = f"{self.chapter}.{key}"
         snapshots = self.lab_states.get(self.page_key, {})
         clear_layout(self.design_layout)
-        if key == TopicList.OVERVIEW:
-            view = OverviewView(self.design, snapshots)
-            view.fea_toggle.setChecked(self.fea_enabled)
-            view.fea_toggle.toggled.connect(self.fea_action.setChecked)
-            view.page_requested.connect(lambda _topic: self.show_lab_code())
-            for lab_view in view.labs.values():
-                lab_view.changed.connect(self.refresh_lab_code)
-        else:
-            context = BridgeContext(self.bridge_catalog, self.arrival, bool(self.bridge_catalog), self.arrival_origin)
-            view = DocumentView(self.design, self.design.page(key), snapshots, self.theme.text, context)
-            view.code_requested.connect(self.show_page_code)
-            view.case_requested.connect(lambda case: self.bridge_requested.emit(Bridge("lab", OPEN_CASE, case)))
-            view.back_requested.connect(lambda: self.bridge_requested.emit(Bridge(self.arrival_origin or "lab",
-                                                                                  GAUSS_LEGENDRE)))
-        if key == FEA:
-            view.page_requested.connect(self.topic_list.select)
+        view = OverviewView(self.design, snapshots)
+        view.page_requested.connect(lambda _topic: self.show_lab_code())
+        for lab_view in view.labs.values():
+            lab_view.changed.connect(self.refresh_lab_code)
         self.page_view = view
         self.design_layout.addWidget(view)
         view.scroll_to(self.scroll_states.get(self.page_key, 0))
@@ -349,17 +257,14 @@ class MainWindow(QMainWindow):
         """Keep readable code below the lab when the window cannot fit both columns."""
         vertical = self.width() < 1200
         self.splitter.setOrientation(Qt.Vertical if vertical else Qt.Horizontal)
-        self.topic_list.setMaximumHeight(140 if vertical else 16777215)
         if not self.code_panel.isHidden():
             if vertical:
                 available = self.splitter.height()
-                column = 100 if not self.topic_list.isHidden() else 0
                 code = min(240, max(180, available // 3))
-                self.splitter.setSizes([column, max(available - column - code, 300), code])
+                self.splitter.setSizes([max(available - code, 300), code])
                 self.panel_timer.start()
             else:
-                column = self.topic_list.width() if not self.topic_list.isHidden() else 0
-                self.splitter.setSizes([column, max(self.width() - column - 520, 400), 520])
+                self.splitter.setSizes([max(self.width() - 520, 400), 520])
 
     def focus_experiment(self) -> None:
         """In a short split viewport show the lab, rather than only its chapter header."""
@@ -369,12 +274,6 @@ class MainWindow(QMainWindow):
         page = self.page_view
         top = page.lab_card.mapTo(page.body, QPoint(0, 0)).y()
         page.verticalScrollBar().setValue(top)
-
-    def show_page_code(self, topic: str, title: str) -> None:
-        """The readable cores of a page (code_notes.TOPIC_CODE) in the code panel."""
-        self.code_context = None
-        self.code_panel.show_code(code_of(topic), title, style.CODE_COLORS["line"])
-        self.arrange_panel()
 
     # ------------------------------------------------------------------ look
     def apply_theme(self) -> None:
@@ -388,9 +287,7 @@ class MainWindow(QMainWindow):
         self.arrange_panel()
         wide = self.width() >= COVER_WORD_WIDTH        # the chapter bar is short of room before anything else
         self.cover_button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if wide else Qt.ToolButtonIconOnly)
-        self.topic_list.setMinimumWidth(TOPIC_LIST_WIDTH if wide else TOPIC_LIST_NARROW)
         self.fit_chapter_bar()
-        self.topic_list.setMaximumWidth(520 if wide else TOPIC_LIST_NARROW)         # the column gives way to the page
 
     def closeEvent(self, event) -> None:
         self.shutdown()

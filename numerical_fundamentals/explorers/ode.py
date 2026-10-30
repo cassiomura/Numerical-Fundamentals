@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 7 (the app's chapter 6), Ordinary differential equations: the Overview's laboratory, without Qt
-(explorers/lab.py). The laboratories of its pages are in ode_pages.py and ode_fea.py.
+(explorers/lab.py). The laboratories of its pages are in ode_pages.py.
 
 EvolutionLab: y' = -lambda y, y(0) = 1 on 0 <= t <= 4, against its solution e^(-lambda t). Euler and the classical RK4
 are both on the plot, built by the general integrators of ode.py on the rule F(t, y) = -lambda y; a click on a curve or

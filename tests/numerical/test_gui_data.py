@@ -9,15 +9,14 @@ import re
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.validation.cases import load_topics
-from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, anchor_lines, readable_source
 from numerical_fundamentals.gui.localize import collect_keys
 
-def test_only_optional_fea_documents_are_registered():
+def test_no_document_is_registered():
+    """A chapter is its Overview: no theory page and no FEA application page (user, 2026-10-29)."""
     for design in CHAPTER_DESIGNS.values():
-        assert [page.name for page in design.pages] == [cp.FEA]
-        assert not design.fundamentals and not design.overview.journey
+        assert design.pages == () and not design.fundamentals and not design.overview.journey
 
 def test_every_page_has_its_code_and_every_part_its_lines():
     """The Python code button: each page shows its cores, and each part's anchors are in that code (they follow the code)."""

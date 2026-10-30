@@ -7,13 +7,12 @@
 The pages of the Least squares chapter (the app's chapter 3, the book's chapter 4): the Overview with one laboratory in three free modes that share one line (fit five
 points, approximate x^2 on the interval, explore the basis); three fundamentals, each opening from what that laboratory
 showed and read as observe, experiment, explain (fitting points; approximating functions as a projection; orthogonal
-bases, with conditioning as an expandable detail); and the FEA application page (element stresses of a bar fitted by a
-nodal field). Notation: S the sum of the squared residuals at the points, ||f - g||^2 the integrated squared error (E is
+bases, with conditioning as an expandable detail). Notation: S the sum of the squared residuals at the points, ||f - g||^2 the integrated squared error (E is
 kept for Young's modulus in the whole app). English defaults of the texts; the Portuguese is in
 locales/pt_BR/content_least_squares.json. Numbers quoted in the prose are computed by the labs and checked by
 tests/test_labs_least_squares.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (Aside, Bullets, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
@@ -23,9 +22,7 @@ OVERVIEW = Overview(
     lab="least_squares.overview",
     lab_title="Approximation laboratory",
     journey="Comes from chapter 1: the normal system is solved by Cholesky. Leads to chapter 4, where the curve has to pass "
-            "through the data, and to chapter 5, whose points are the roots of orthogonal polynomials.",
-    fea="a stress field fitted to sampled values: data, space, weights and residuals of a least squares fit in a finite "
-        "element analysis.")
+            "through the data, and to chapter 5, whose points are the roots of orthogonal polynomials.")
 
 DISCRETE = Page("discrete", "Fitting points", "Within a family of curves, which one best represents the data?", (
     Section("observe", "observe", "Residuals, and a criterion to weigh them", (
@@ -179,50 +176,5 @@ ORTHOGONAL = Page("orthogonal_basis", "Orthogonal bases", "How does the choice o
     )),
 ), icon="orthogonal")
 
-FEA_PAGE = Page(FEA, "FEA application", "Where does a least squares fit enter a finite element analysis, and what does it "
-                                        "promise?", (
-    Section("chain", "", "From sampled values to a field", (
-        Prose("intro", "In a displacement-based analysis the stresses come from derivatives of the shape functions: they "
-                       "are computed inside each element, usually at its integration points, and jump between elements. "
-                       "Post-processing often fits a continuous field to those sampled values."),
-        Chain("steps", ("Element solution: σ_h at the sampling points", "Space: σ* = Σ Nᵢ sᵢ", "Criterion: Σ wₖ (σ_h − σ*)²",
-                        "Normal system: M s = b", "Nodal values and residuals")),
-        Bullets("objects", (
-            "Data: the values of σ_h at the sampling points. Space: the fields spanned by the shape functions Nᵢ. Weights: "
-            "wₖ. Unknowns: the nodal values sᵢ.",
-            "With the quadrature weights the sum is ∫ (σ_h − σ*)² dx, an L² projection, and M_ij = ∫ Nᵢ Nⱼ dx is the "
-            "Gram matrix of the shape functions.")),
-    )),
-    Section("example", "", "A bar, its element stresses, a fitted field", (
-        Prose("setting", "A bar of axial stiffness EA = 1, fixed at x = 0, under the axial load q(x) = 2x: the exact stress "
-                         "is σ(x) = 1 − x². Linear elements give one constant stress per element. In this example the "
-                         "nodal displacements are exact, so each element stress is the mean of the exact stress over its "
-                         "element."),
-        Lab("least_squares.recovery"),
-        Bullets("reading", (
-            "With 4 elements and the quadrature weights the fit lowers the L² error of the stress from 0.074 to 0.020 and "
-            "keeps its integral.",
-            "Its largest nodal error, 0.046, is at the free end, where the exact stress is zero: nothing in the fit "
-            "imposes that condition.",
-            "With equal weights the nodal values change and the integral is no longer kept (difference −0.0061): the "
-            "weights are part of the criterion.")),
-    )),
-    Section("galerkin", "", "Least squares and Galerkin", (
-        Prose("energy", "The finite element solution is itself characterized by an orthogonality, but not that of L²: "
-                        "the error u − u_h is orthogonal to every shape function in the bilinear form of the variational "
-                        "problem, a(u − u_h, Nᵢ) = 0. For a symmetric, positive definite form this is a projection in the "
-                        "energy norm; it is not a least squares fit of u in L²."),
-        Prose("stiffness", "Hence shape functions orthogonal in L² do not make the stiffness matrix diagonal: "
-                           "K_ij = a(Nⱼ, Nᵢ) involves their derivatives, M_ij = ⟨Nᵢ, Nⱼ⟩ does not."),
-    )),
-    Section("cautions", "", "When reading results", (
-        Bullets("list", (
-            "A smoothed field looks better; it is not automatically more accurate. Here it improved the L² error and "
-            "missed the free end.",
-            "Whether a fit preserves a quantity, an integral or a resultant, depends on its weights and on its space.",
-            "A fit across a material or thickness change averages stresses that may be truly discontinuous.",
-            "A small residual of the fit measures agreement with the sampled values, not with the exact field.")),
-    )),
-), icon="fea")
 
-LEAST_SQUARES = ChapterDesign(4, OVERVIEW, (DISCRETE, CONTINUOUS, ORTHOGONAL, FEA_PAGE))
+LEAST_SQUARES = ChapterDesign(4, OVERVIEW, (DISCRETE, CONTINUOUS, ORTHOGONAL))

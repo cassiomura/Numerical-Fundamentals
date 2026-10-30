@@ -7,14 +7,12 @@
 The pages of the Linear systems chapter (the app's chapter 1, the book's chapter 3): the Overview with one laboratory in three stages on a 2 x 2 system (understand the
 system, explore the methods, assess the solution); three fundamentals, each opening from what that laboratory showed
 and read as observe, experiment, explain (LU with pivoting: factor and reuse; Cholesky: use the structure of the
-matrix; conditioning: assess the sensitivity, with the Hilbert matrices as an advanced, optional example); and the FEA
-application page (the global system K u = F of a bar: supports, load cases, the reuse of the factor, what a small
-residual leaves open). Elimination is an experiment of the Overview, not a page. Notation: x* a reference solution,
+matrix; conditioning: assess the sensitivity, with the Hilbert matrices as an advanced, optional example). Elimination is an experiment of the Overview, not a page. Notation: x* a reference solution,
 x-hat a computed one, x-tilde the solution of a perturbed system. English defaults of the texts; the Portuguese is in
 locales/pt_BR/content_linear_systems.json. Numbers quoted in the prose are computed by the labs and checked by
 tests/test_labs_linear.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable, Formula, Lab,
+from numerical_fundamentals.gui.chapter_pages import (Aside, Bullets, ChapterDesign, Code, Expandable, Formula, Lab,
                                                       Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
@@ -23,9 +21,7 @@ OVERVIEW = Overview(
     lab="linear.overview",
     lab_title="Linear systems laboratory",
     journey="The start of the journey: every later chapter ends in a linear system, at each Newton iteration (chapter 2), "
-            "in a least squares fit (chapter 3), at each implicit step in time (chapter 6).",
-    fea="the global system K u = F: supports and rigid-body modes, load cases and the reuse of the factors, and what a small "
-        "residual does not say.")
+            "in a least squares fit (chapter 3), at each implicit step in time (chapter 6).")
 
 LU = Page("lu_factorization", "LU with pivoting",
           "How is elimination organized so that its work can be reused, and why do rows change places?", (
@@ -167,37 +163,5 @@ CONDITIONING = Page("conditioning", "Conditioning",
     )),
 ), icon="sensitivity")
 
-FEA_PAGE = Page(FEA, "FEA application",
-                "Where does a finite element analysis solve a linear system, and what decides how it can be solved?", (
-    Section("system", "", "From the mesh to K u = F", (
-        Prose("intro", "Discretization and boundary conditions turn a linear static analysis into a system for the nodal "
-                       "displacements, often written K u = F: K assembled from the element stiffness matrices, F from the "
-                       "loads."),
-        Chain("steps", ("Mesh, material, loads", "Element matrices", "Assembly: K and F", "Supports applied", "Factor K",
-                        "Substitutions: u", "Strains, stresses, reactions")),
-    )),
-    Section("bar", "", "One bar, four elements", (
-        Lab("linear.bar"),
-        Bullets("reading", (
-            "Supports decide the matrix. With one end held, K is symmetric positive definite and Cholesky applies. Without "
-            "supports a rigid-body motion costs no energy: K is singular and the factorization stops.",
-            "A load case changes only F: the factor is reused, and each case costs two substitutions. Other supports, "
-            "another material or another mesh change K, and the factor is discarded.",
-            "A support on a weak spring keeps K positive definite but ill conditioned: the residual stays at rounding level "
-            "while the error of u grows with κ₂.")),
-    )),
-    Section("practice", "", "What changes in real models", (
-        Bullets("list", (
-            "Symmetry and positive definiteness come from the formulation and the constraints, not from every stiffness "
-            "matrix: contact, Lagrange multipliers and mixed formulations, among others, can give indefinite or unsymmetric "
-            "matrices, which call for factorizations with pivoting.",
-            "In a nonlinear analysis (chapter 2) the matrix may change at every iteration: the factors are reused only while "
-            "the matrix is kept.",
-            "Large models are sparse. Direct solvers reorder the unknowns to limit the fill-in of the factors, and iterative "
-            "methods with preconditioning avoid the factorization: the dense counts of this chapter do not describe them.",
-            "A small residual says that the discrete equations are satisfied. By itself it guarantees neither a small error "
-            "in u nor the physical accuracy of the model.")),
-    )),
-), icon="fea")
 
-LINEAR_SYSTEMS = ChapterDesign(3, OVERVIEW, (LU, CHOLESKY, CONDITIONING, FEA_PAGE))
+LINEAR_SYSTEMS = ChapterDesign(3, OVERVIEW, (LU, CHOLESKY, CONDITIONING))

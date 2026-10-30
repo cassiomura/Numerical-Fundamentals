@@ -133,18 +133,12 @@ def test_every_redesigned_page_reads_in_portuguese(window, chapter):
                "Largest error", "Evaluations of F", "Observed behaviour", "Decays", "Error measured", "First step", "Observed order",
                "Slopes evaluated", "Implicit Euler", "Exact factor", "Product", "Steps per period", "Amplitude at", "Phase error",
                "Time evolution laboratory")
-    window.fea_action.setChecked(True)
-    for key in ("overview", "fea"):
-        window.topic_list.select(key)
-        page = window.page_view
-        for block in getattr(page, "expandables", ()):
-            block.button.click()
-        texts = [label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
-        texts += [button.text() for button in page.findChildren(QAbstractButton) if button.isVisibleTo(page)]
-        texts += [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
-        for text in texts:
-            assert not left_over.search(text), (key, text)
-            assert not any(re.match(re.escape(word) + r"(?![A-Za-zÀ-ÿ])", text) for word in english), (key, text)
+    page = window.page_view
+    texts = [label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)]
+    texts += [button.text() for button in page.findChildren(QAbstractButton) if button.isVisibleTo(page)]
+    for text in texts:
+        assert not left_over.search(text), text
+        assert not any(re.match(re.escape(word) + r"(?![A-Za-zÀ-ÿ])", text) for word in english), text
 
 
 def test_settings_that_cannot_be_computed_are_said_on_the_figure(qt_app):
@@ -191,36 +185,26 @@ def test_a_laboratory_destroyed_before_its_redraw_fails_nowhere(qt_app):
     qt_app.processEvents()                                              # the timer fires on a canvas that is gone
 
 
-def test_choosing_portuguese_changes_the_window_and_fea_access_at_once(window):
+def test_choosing_portuguese_changes_the_window_at_once(window):
     window.set_language("pt_BR")
     assert window.chapter_actions[3].text().startswith("1  Sistemas lineares")
-    assert window.page_view.fea_toggle.text() == "Mostrar aplicações em MEF"
-    assert window.topic_list.isHidden()
-    window.page_view.fea_toggle.click()
-    entries = [window.topic_list.item(row).text() for row in range(window.topic_list.count())]
-    assert "Visão geral" in entries and "Aplicação em MEF" in entries
-    assert not any("Cholesky" in entry for entry in entries)
     window.select_chapter(7)
-    assert window.page_view.fea_toggle.isChecked()
     assert window.chapter_actions[7].text().startswith("6  Equações diferenciais ordinárias")
 
 @pytest.mark.parametrize("chapter", list(CHAPTERS))
-def test_only_overview_and_enabled_fea_are_public_destinations(window, chapter):
-    from PySide6.QtWidgets import QLabel
-    from numerical_fundamentals.gui.page_views import DocumentView, OverviewView
+def test_the_overview_is_the_only_destination(window, chapter):
+    """No FEA application page and no column of pages (user, 2026-10-29): a chapter is its laboratory."""
+    from PySide6.QtWidgets import QLabel, QPushButton
+    from numerical_fundamentals.gui.page_views import OverviewView
     window.select_chapter(chapter)
-    assert isinstance(window.page_view, OverviewView)
+    assert isinstance(window.page_view, OverviewView) and window.page_key == f"{chapter}.overview"
     assert not window.page_view.findChildren(QLabel, "JourneyLine")
-    window.fea_action.setChecked(True)
-    keys = [window.topic_list.key(window.topic_list.item(row)) for row in range(window.topic_list.count())]
-    assert [key for key in keys if key] == ["overview", "fea"]
-    window.topic_list.select("fea")
-    assert isinstance(window.page_view, DocumentView) and window.page_view.labs
-    window.topic_list.select("overview")
-    assert isinstance(window.page_view, OverviewView)
+    assert not window.page_view.findChildren(QPushButton, "FeaToggle") and not hasattr(window, "topic_list")
+    window.show_page("fea")
+    assert window.page_key == f"{chapter}.overview"
 
 @pytest.mark.parametrize("chapter", list(CHAPTERS))
-def test_lab_state_survives_code_fea_chapters_and_language(window, chapter):
+def test_lab_state_survives_code_chapters_and_language(window, chapter):
     window.select_chapter(chapter)
     key = CHAPTER_DESIGNS[chapter].overview.lab
     view = window.page_view.labs[key]
@@ -230,10 +214,6 @@ def test_lab_state_survives_code_fea_chapters_and_language(window, chapter):
     before = view.snapshot()
     view.action_buttons["why"].click()
     assert view.snapshot() == before
-    window.page_view.fea_toggle.click()
-    window.topic_list.select("fea")
-    window.topic_list.select("overview")
-    assert window.page_view.labs[key].snapshot() == before
     window.set_language("pt_BR")
     assert window.page_view.labs[key].snapshot() == before
     window.select_chapter(2 if chapter != 2 else 3)
@@ -332,12 +312,10 @@ def test_narrow_window_places_code_below_the_experiment(window, qt_app, chapter)
     assert view.plot.mapTo(window.page_view.viewport(), QPoint(0, 0)).y() < 200
 
 def test_pages_replaced_in_one_event_loop_take_their_timers_along(window, qt_app):
-    window.fea_action.setChecked(True)
     window.select_chapter(5)
-    window.topic_list.select("fea")
     window.select_chapter(7)
-    window.topic_list.select("fea")
-    window.topic_list.select("overview")
+    window.select_chapter(6)
+    window.select_chapter(7)
     qt_app.processEvents()
     assert window.page_key == "7.overview" and window.log_view.isHidden()
 
@@ -368,173 +346,6 @@ def test_the_numerical_wing_keeps_the_contract(window):
     assert window.title() == "Numerical Fundamentals" and window.language_change_allowed()
     window.select_chapter(5)
     assert window.shutdown() is True and window.page_key in window.scroll_states
-
-
-# ---------------------------------------------------------------- bridges (cae_fundamentals/shell/bridges.py)
-def bridged(window):
-    from cae_fundamentals.shell.bridges import gauss_catalog
-    window.enable_bridges(gauss_catalog())
-    return window
-
-
-def test_a_bridge_opens_the_arrival_page_of_its_case(window):
-    from cae_fundamentals.shell.bridges import Bridge
-    from numerical_fundamentals.integration import legendre_rule
-    assert bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral")) is True
-    assert window.chapter == 6 and window.page_key == "6.fea" and window.fea_enabled
-    arrival = window.page_view.arrival
-    assert "Hexahedron 8 (solid)" in arrival.case_label.text() and "Hexahedron8" in arrival.element_label.text()
-    assert arrival.rule_texts() == ["2 × 2 × 2 = 8 points"]
-    points, weights = legendre_rule(2)
-    assert arrival.values == {2: [(f"{z:+.12f}", f"{w:.12f}") for z, w in zip(points, weights, strict=True)]}
-
-
-def test_the_case_table_bridges_back(window):
-    from cae_fundamentals.shell.bridges import Bridge
-    sent = []
-    bridged(window).bridge_requested.connect(sent.append)
-    window.receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
-    table = window.page_view.case_table
-    assert table.highlighted() == "Linear_Hexahedral" and len(table.rows) == 6
-    table.rows["Quadratic_Rectangular_Shell"].click()
-    window.page_view.arrival.back_button.click()
-    assert sent == [Bridge("lab", "open_case", "Quadratic_Rectangular_Shell"),      # its comparison on its bench
-                    Bridge("lab", "gauss_legendre", None)]              # back: CAE Fundamentals as it was left
-
-
-def test_an_arrival_from_the_lab_says_so_and_goes_back_to_the_lab(window):
-    """A bridge from a bench of the LAB: its element's rule, no case of the table marked, and the way back to the LAB;
-    the case open in the Benchmark, given later by its tab, takes the page back to that case."""
-    from cae_fundamentals.shell.bridges import Bridge
-    sent = []
-    bridged(window).bridge_requested.connect(sent.append)
-    assert window.receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral", "lab")) is True
-    arrival = window.page_view.arrival
-    assert arrival.heading.text() == "YOU CAME FROM CAE FUNDAMENTALS" and arrival.case_label.isHidden()
-    assert "Hexahedron8" in arrival.element_label.text() and arrival.rule_texts() == ["2 × 2 × 2 = 8 points"]
-    assert window.page_view.case_table.highlighted() is None
-    assert arrival.back_button.text() == "Back to the bench in CAE Fundamentals ›"
-    arrival.back_button.click()
-    assert sent == [Bridge("lab", "gauss_legendre")]
-    window.set_language("pt_BR")
-    assert window.page_view.arrival.heading.text() == "VOCÊ VEIO DO CAE FUNDAMENTALS"
-    assert window.page_view.arrival.back_button.text() == "Voltar à bancada no CAE Fundamentals ›"
-    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
-    arrival = window.page_view.arrival
-    assert arrival.heading.text() == "VOCÊ VEIO DO CASO" and not arrival.case_label.isHidden()
-
-
-def test_the_page_without_a_case_invites_to_choose_one(window):
-    bridged(window).set_fea_enabled(True)
-    window.select_chapter(6, "fea")
-    assert window.page_key == "6.fea" and window.page_view.arrival.back_button is None
-    assert window.page_view.case_table.highlighted() is None and len(window.page_view.case_table.rows) == 6
-
-
-def test_alone_the_page_has_no_links(window):
-    window.set_fea_enabled(True)
-    window.select_chapter(6, "fea")
-    assert window.page_view.case_table.rows == {} and window.page_view.arrival.back_button is None
-
-
-def test_the_arrival_follows_the_language_and_survives_navigation(window):
-    from cae_fundamentals.shell.bridges import Bridge
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
-    window.select_chapter(3)
-    window.select_chapter(6, "fea")
-    window.set_language("pt_BR")
-    arrival = window.page_view.arrival
-    assert "Viga de 3 nós" in arrival.case_label.text()
-    assert arrival.rule_texts() == ["axial: 2 pontos", "flexão: 4 pontos", "torção: 2 pontos"]
-    assert sorted(arrival.values) == [2, 4]
-    window.receive(Bridge("numerical", "gauss_legendre", "Linear_Beam"))
-    assert window.page_view.case_table.highlighted() == "Linear_Beam"
-
-
-def test_a_second_arrival_opens_at_the_top_of_its_page(window, qt_app):
-    from cae_fundamentals.shell.bridges import Bridge
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
-    window.resize(1400, 700)
-    qt_app.processEvents()
-    bar = window.page_view.verticalScrollBar()
-    assert bar.maximum() > 0
-    bar.setValue(bar.maximum())                                          # down at the table of the cases
-    window.receive(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
-    qt_app.processEvents()
-    assert window.page_view.arrival.case.case == "Quadratic_Beam" and window.page_view.verticalScrollBar().value() == 0
-
-
-def test_the_reading_of_the_cases_speaks_of_the_table_not_of_every_case():
-    """Triangles and tetrahedra use tabulated points: the sentence above the table must not claim every element."""
-    from numerical_fundamentals import i18n
-    from numerical_fundamentals.gui.localize import page_text
-    from numerical_fundamentals.gui.pages_integration import FEA_PAGE
-    block = next(block for section in FEA_PAGE.sections if section.id == "cases" for block in section.blocks
-                 if getattr(block, "id", "") == "reading")
-    assert "this table" in block.text and "benchmark cases" not in block.text
-    i18n.set_language("pt_BR")
-    assert "desta tabela" in page_text("page.6.fea.cases.reading", block.text)
-
-
-def test_the_page_follows_the_case_open_in_the_benchmark(window):
-    from cae_fundamentals.shell.bridges import Bridge
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
-    window.update_context(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
-    assert window.page_key == "6.fea" and window.page_view.arrival.case.case == "Quadratic_Beam"
-    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Tetrahedral"))   # tabulated points: no case
-    assert window.arrival is None and window.page_view.arrival.back_button is None
-    window.select_chapter(3)
-    window.update_context(Bridge("numerical", "gauss_legendre", "Linear_Beam"))
-    assert window.chapter == 3 and window.arrival == "Linear_Beam"          # remembered, the reader not moved
-
-
-def test_the_rule_study_of_the_case_is_on_its_page(window):
-    from cae_fundamentals.integration_study import integration_study
-    from cae_fundamentals.shell.bridges import Bridge
-    from numerical_fundamentals.explorers.base import sci
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
-    view = window.page_view.rule_study
-    (part,) = integration_study("Hexahedron8")
-    (table,) = view.tables
-    assert table.used_row() == 2 and "n = 2" in table.reading.text()
-    assert table.row_texts(1) == ["1", "1", sci(part.rows[0].regular), sci(part.rows[0].distorted)]
-
-
-def test_a_reduced_rule_is_named_as_such(window):
-    from cae_fundamentals.shell.bridges import Bridge
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Rectangular_Shell"))
-    membrane, bending = window.page_view.rule_study.tables
-    assert bending.used_row() == 2 and "reduced" in bending.reading.text() and "reduced" not in membrane.reading.text()
-    window.set_language("pt_BR")
-    bending = window.page_view.rule_study.tables[1]
-    assert "reduzida" in bending.reading.text() and bending.title.text().startswith("flexão")
-
-
-def test_beams_have_no_distorted_column(window):
-    from cae_fundamentals.shell.bridges import Bridge
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))
-    tables = window.page_view.rule_study.tables
-    assert len(tables) == 3 and all(table.row_texts(1)[3] == "—" for table in tables)
-
-
-def test_without_a_case_the_study_waits_for_one(window):
-    bridged(window).set_fea_enabled(True)
-    window.select_chapter(6, "fea")
-    assert window.page_view.rule_study.tables == []
-
-
-def test_a_case_changed_elsewhere_opens_its_page_at_the_top(window, qt_app):
-    from cae_fundamentals.shell.bridges import Bridge
-    bridged(window).receive(Bridge("numerical", "gauss_legendre", "Linear_Hexahedral"))
-    window.resize(1400, 700)
-    qt_app.processEvents()
-    bar = window.page_view.verticalScrollBar()
-    bar.setValue(bar.maximum())                                          # down the page of the first case
-    window.select_chapter(3)                                             # the reader goes elsewhere
-    window.update_context(Bridge("numerical", "gauss_legendre", "Quadratic_Beam"))   # the Benchmark changed case
-    window.select_chapter(6, "fea")
-    qt_app.processEvents()
-    assert window.page_view.arrival.case.case == "Quadratic_Beam" and window.page_view.verticalScrollBar().value() == 0
 
 
 def test_arrow_keys_never_move_a_hidden_slider(qt_app):

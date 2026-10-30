@@ -11,7 +11,7 @@ words in it). Plain data: no Qt here.
 
 Keys (the language catalogs repeat them):
     chapter.<n>.title
-    page.<n>.overview.<field>           (title, lead, lab_title, journey, fea)
+    page.<n>.overview.<field>           (title, lead, lab_title, journey)
     page.<n>.<page>.title | question | <section>.<...>
                                         (the pages of a chapter, gui/chapter_pages.py)
     code.topic.<topic>.<i>.name | text  (the parts of the code of a page, gui/code_notes.py)

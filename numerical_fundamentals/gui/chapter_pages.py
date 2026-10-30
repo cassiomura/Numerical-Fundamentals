@@ -4,14 +4,14 @@
 #                          Title: chapter_pages.py
 # ==============================================================================
 """
-Chapter documents as data, without Qt. The registered ChapterDesign contains an
-Overview and only the optional FEA application page. _design_registry filters the
-historical theory declarations kept in pages_<subject>.py, and omits their journey
-footer; they have no public window route. Validation topics remain separate data.
+Chapter documents as data, without Qt. The registered ChapterDesign contains only an
+Overview (the FEA application pages were removed, user's decision, 2026-10-29: the wing is
+about numerical methods). _design_registry filters the historical theory declarations kept in
+pages_<subject>.py, and omits their journey footer; they have no public window route.
+Validation topics remain separate data.
 
 A Page has a header and Sections of Prose, Bullets, Formula, Lab, Code, Chain,
-Expandable, Aside, Arrival, RuleStudy and CaseTable blocks (the last two are filled by a bridge from the
-product window: cae_fundamentals/shell/bridges.py). Stable text keys use named block ids (never positions),
+Expandable and Aside blocks. Stable text keys use named block ids (never positions),
 except for numbered items within lists and code parts. page_texts enumerates the
 registered document text for localization. The Overview experiment's small real
 Python reading units live in gui/lab_code.py, not in separate theory pages.
@@ -57,32 +57,20 @@ class Expandable:
 @dataclass(frozen=True)
 class Aside:
     id: str
-    kind: str                          # "fea", "caution" or "bridge"
+    kind: str                          # "caution" or "bridge" (a link to another chapter)
     title: str
     blocks: tuple
 
 @dataclass(frozen=True)
-class Arrival:
-    id: str                            # where a bridge from a real case lands (the case, its rule, its points and weights)
-
-@dataclass(frozen=True)
-class RuleStudy:
-    id: str                            # the integration-order study of the case's element (Alves Filho 6.4), computed
-
-@dataclass(frozen=True)
-class CaseTable:
-    id: str                            # the fixed cases with Gauss-Legendre points, each a bridge back to its case
-
-@dataclass(frozen=True)
 class Section:
     id: str
-    step: str                          # "observe", "experiment", "explain" (an overline), or "" (the FEA page)
+    step: str                          # "observe", "experiment", "explain" (an overline), or ""
     title: str
     blocks: tuple
 
 @dataclass(frozen=True)
 class Page:
-    name: str                          # registered pages contain only the optional "fea"
+    name: str                          # the page's key in its chapter ("lu", "newton")
     title: str
     question: str                      # the question the page answers, under its title
     sections: tuple[Section, ...]
@@ -94,7 +82,6 @@ class Overview:
     lab: str                           # the key of the dominant laboratory
     lab_title: str                     # "" when the laboratory needs no title (its own controls say what it is)
     journey: str                       # legacy declaration; omitted from the registered design
-    fea: str                           # the line that leads to the FEA page
     title: str = ""                    # the Overview's own title when it says more than the chapter's name
 
 @dataclass(frozen=True)
@@ -109,9 +96,7 @@ class ChapterDesign:
     @property
     def fundamentals(self) -> tuple[Page, ...]:
         """Legacy data helper; registered designs have no theory subpages."""
-        return tuple(page for page in self.pages if page.name != FEA)
-
-FEA = "fea"
+        return self.pages
 
 def walk(blocks: tuple, prefix: str):
     """Every block with the key prefix of its texts, nested blocks included (their prefix grows by the parent's id)."""
@@ -132,7 +117,7 @@ def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
 
     overview = design.overview
     base = f"page.{n}.overview"
-    for name in ("title", "lead", "lab_title", "journey", "fea"):
+    for name in ("title", "lead", "lab_title", "journey"):
         if getattr(overview, name):
             add(f"{base}.{name}", getattr(overview, name))
     for page in design.pages:
@@ -166,8 +151,7 @@ def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
     from numerical_fundamentals.gui.pages_ode import ODE
     from numerical_fundamentals.gui.pages_roots import ROOTS
-    return {design.chapter: replace(design, pages=(design.page(FEA),),
-                                    overview=replace(design.overview, journey="", fea=""))
+    return {design.chapter: replace(design, pages=(), overview=replace(design.overview, journey=""))
             for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION, ODE)}
 
 CHAPTER_DESIGNS: dict[int, ChapterDesign] = _design_registry()

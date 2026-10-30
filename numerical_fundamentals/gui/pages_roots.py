@@ -7,13 +7,12 @@
 The pages of the Roots of equations chapter (the app's chapter 2, the book's chapter 2): the Overview with one laboratory, one method at a time on one large picture (the start
 dragged, a step played in stages), the two methods side by side from the same start and with the same residual test on
 demand; two fundamentals (the fixed-point iteration, Newton's method, with Newton for systems as a closing detail),
-each opening from what that laboratory showed and read as observe, experiment, explain; and the FEA application page
-(nonlinear equilibrium, residual, tangent stiffness, increments and iterations, updated or frozen tangent). The central
+each opening from what that laboratory showed and read as observe, experiment, explain. The central
 link of the chapter is Newton as a fixed-point iteration with phi_N'(r) = 0. English defaults of the texts; the
 Portuguese is in locales/pt_BR/content_roots.json. Numbers quoted in the prose are computed by the labs and checked by
 tests/test_labs_roots.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable, Formula, Lab,
+from numerical_fundamentals.gui.chapter_pages import (Aside, Bullets, ChapterDesign, Code, Expandable, Formula, Lab,
                                                       Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
@@ -22,9 +21,7 @@ OVERVIEW = Overview(
     lab_title="",
     journey="Comes from chapter 1: for a system of equations, each Newton iteration solves a linear system. Leads to "
             "chapter 5, whose Gauss points are roots found by Newton, and to chapter 6, where an implicit step is an "
-            "equation to solve.",
-    fea="nonlinear equilibrium, force residual, tangent stiffness, increments and iterations: where Newton enters a finite "
-        "element analysis.")
+            "equation to solve.")
 
 FIXED_POINT = Page("fixed_point", "Fixed-point iteration",
                    "Why does repeating x_{k+1} = φ(x_k) approach a root for some φ and not for others?", (
@@ -134,47 +131,5 @@ NEWTON = Page("newton", "Newton's method",
     )),
 ), icon="tangent")
 
-FEA_PAGE = Page(FEA, "FEA application",
-                "Where does Newton's method enter a nonlinear finite element analysis, and what do its choices cost?", (
-    Section("chain", "", "From the residual to the next configuration", (
-        Prose("intro", "In a nonlinear static analysis the unknowns are the nodal displacements u, and equilibrium is a system "
-                       "of equations, solved iteratively:"),
-        Formula(r"$R(u) = F_{\mathrm{ext}} - f_{\mathrm{int}}(u) = 0$"),
-        Chain("steps", ("Displacements u_k", "Element stresses, internal forces f_int(u_k)", "Residual R = F_ext − f_int(u_k)",
-                        "Tangent K_T = ∂f_int/∂u, assembled", "Solve K_T Δu = R (chapter 1)", "u_{k+1} = u_k + Δu, test")),
-        Bullets("objects", (
-            "R is the out-of-balance force, zero at equilibrium; its size is the usual convergence measure, often with the "
-            "size of Δu.",
-            "K_T is the Jacobian of f_int: the material's tangent and, with large displacements, the effect of the current "
-            "geometry and stresses.",
-            "Each iteration solves a linear system with K_T: with n unknowns, a factorization of an n × n sparse matrix.")),
-    )),
-    Section("truss", "", "One structure, two tangents", (
-        Prose("setting", "A shallow two-bar truss, 2 m span and 100 mm rise, steel bars of 500 mm², pushed down at the apex by "
-                         "30 kN. Large rotations make f_int nonlinear in the apex deflection w while the material stays "
-                         "linear. The stiffness falls as the truss flattens and vanishes at the limit load, 38.1 kN."),
-        Lab("roots.truss"),
-        Bullets("reading", (
-            "Updated tangent (Newton-Raphson), one increment: |R|/P falls 1, 0.22, 0.026, 6.2 × 10⁻⁴, 3.9 × 10⁻⁷, quadratic "
-            "near equilibrium, with a new factorization per iteration.",
-            "Frozen tangent (modified Newton): one factorization per increment but many more iterations, each multiplying the "
-            "residual by about 1 − K_T(w*)/K_frozen. A frozen matrix turns Newton into a fixed-point iteration.",
-            "More increments: each starts closer to its equilibrium and needs fewer iterations, but the total grows here. "
-            "Increments follow the load path; iterations restore equilibrium within each one.")),
-    )),
-    Section("criteria", "", "Convergence criteria and their limits", (
-        Bullets("list", (
-            "A force criterion such as |R| ≤ 10⁻⁶ P measures the residual, not the error in u. Where K_T is small, near a "
-            "limit point, a small residual can hide a large displacement error, as with an ill-conditioned K u = F "
-            "(chapter 1).",
-            "Quadratic convergence needs the consistent tangent of the formulation and a start close enough. A matrix that "
-            "is only an approximation of it loses the square: with a fixed matrix the convergence is linear, and a matrix "
-            "updated at each iteration by a quasi-Newton formula can be faster than linear, not quadratic.",
-            "A frozen matrix converges near equilibrium only while |1 − K_T/K_frozen| < 1 (in many unknowns, the eigenvalues "
-            "of I − K_frozen⁻¹ K_T): a matrix much softer than the current tangent makes it diverge.",
-            "Under load control Newton cannot pass the limit load: beyond 38.1 kN no equilibrium lies near the previous one. "
-            "Arc-length methods, outside this app, follow such paths.")),
-    )),
-), icon="fea")
 
-ROOTS = ChapterDesign(2, OVERVIEW, (FIXED_POINT, NEWTON, FEA_PAGE))
+ROOTS = ChapterDesign(2, OVERVIEW, (FIXED_POINT, NEWTON))

@@ -7,13 +7,10 @@
 The pages of the Ordinary differential equations chapter (the app's chapter 6, the book's chapter 7): the Overview with the time evolution laboratory (y' = -lambda y by Euler
 and RK4 on one plot); three fundamentals, each opening from what that laboratory showed and read as observe,
 experiment, explain (Euler; Runge-Kutta, with Heun as an extra example between the two; accuracy and stability, with
-stiffness and the implicit Euler method as an extra example); and the FEA application page (the equation of motion as a
-system in time; one vibration mode under Euler, RK4, the central difference method and the trapezoidal rule). The page
-names no source for the two structural integrators: the attribution returns when this app is joined to the finite
-element one. English defaults of the texts; the Portuguese is in locales/pt_BR/content_ode.json. Numbers quoted in the
+stiffness and the implicit Euler method as an extra example). English defaults of the texts; the Portuguese is in locales/pt_BR/content_ode.json. Numbers quoted in the
 prose are computed by the labs and checked by tests/test_labs_ode.py. Plain data: no Qt here.
 """
-from numerical_fundamentals.gui.chapter_pages import (FEA, Aside, Bullets, Chain, ChapterDesign, Code, Expandable,
+from numerical_fundamentals.gui.chapter_pages import (Aside, Bullets, ChapterDesign, Code, Expandable,
                                                       Formula, Lab, Overview, Page, Prose, Section)
 
 OVERVIEW = Overview(
@@ -22,9 +19,7 @@ OVERVIEW = Overview(
     lab="ode.overview",
     lab_title="Time evolution laboratory",
     journey="Comes from chapter 5: the advance is the integral of the slope, and the weights of RK4 are Simpson's. An "
-            "implicit step brings back Newton (chapter 2) and the linear system (chapter 1).",
-    fea="the equation of motion as a system in time, and what an integrator does to the amplitude and the phase of one "
-        "vibration mode.")
+            "implicit step brings back Newton (chapter 2) and the linear system (chapter 1).")
 
 EULER = Page("euler", "Euler's method", "How does a rule of evolution become a trajectory, and how far can it be trusted?", (
     Section("observe", "observe", "A slope, an advance, and again", (
@@ -168,68 +163,5 @@ STABILITY = Page("stability", "Accuracy and stability", "When does a step follow
     )),
 ), icon="growth")
 
-FEA_PAGE = Page(FEA, "FEA application", "How does a time integrator enter a dynamic analysis, and what does its step have to "
-                                        "respect?", (
-    Section("chain", "", "From the mesh to a system in time", (
-        Prose("intro", "The spatial discretization of a structure turns the equation of motion into a system of ordinary "
-                       "differential equations for the nodal displacements u(t):"),
-        Formula(r"$M\,\ddot{u} + C\,\dot{u} + K\,u = f(t)$"),
-        Prose("first", "With the velocity v as a second unknown it is a first-order system for the state (u, v), the form "
-                       "the methods of this chapter integrate:"),
-        Formula(r"$\dot{u} = v,\qquad M\,\dot{v} = f(t) - C\,v - K\,u$"),
-        Chain("steps", ("Mesh and shape functions: M, C, K", "State (u, v) at t_n", "Solve M a = f − C v − K u",
-                        "Advance with the step h", "State and stresses at t_{n+1}")),
-        Bullets("objects", (
-            "The acceleration comes from a linear system with M (chapter 1), never from an explicit inverse. The consistent "
-            "mass matrix comes from the same shape functions as K; a diagonal (lumped) one reduces the system to one division "
-            "per degree of freedom.",
-            "The representation in space and the advance in time are separate choices: a mesh that represents the field "
-            "well does not make the time step adequate.")),
-    )),
-    Section("example", "", "One mode, four integrators", (
-        Prose("setting", "Without damping or load, each vibration mode of the model obeys ü + ω²u = 0. With u(0) = 1 and "
-                         "u̇(0) = 0 the exact response is cos ωt, of constant amplitude 1. Four integrators run over three "
-                         "periods: Euler and RK4, on the system (u, v); and two that work on the equation of motion itself, "
-                         "as structural solvers do: the central difference method, explicit, and the trapezoidal rule "
-                         "(constant average acceleration), implicit."),
-        Lab("ode.oscillator"),
-        Code("dynamics"),
-        Bullets("reading", (
-            "Explicit Euler multiplies the amplitude by √(1 + (hω)²) at every step: a pure oscillation grows for any "
-            "h > 0. With hω = 0.1 the amplitude is already 2.55 after three periods.",
-            "RK4 does not amplify this oscillation while hω ≤ 2√2 ≈ 2.83. Stable is not faithful: with hω = 1, about six "
-            "steps per period, the amplitude falls to 0.90 and the phase is 0.10 rad late; with hω = 2 the amplitude falls "
-            "to 0.07.",
-            "The central difference method does not amplify the mode while hω ≤ 2; beyond it each step multiplies the "
-            "response by more than 1 (1.88 at hω = 2.1). Where it is stable its error is a phase advance: 0.85 rad after "
-            "three periods at hω = 1.",
-            "The trapezoidal rule keeps the amplitude for every hω, with no limit from stability, but the response lags: "
-            "1.31 rad after three periods at hω = 1. Stability removes the limit on the step; accuracy still sets it.",
-            "In all four the errors depend on hω: on the step and on the frequency of the mode.")),
-    )),
-    Section("step", "", "How the step is chosen", (
-        Bullets("list", (
-            "A mesh has many modes. For an explicit method the limit is set by the highest frequency of the mesh, "
-            "h ≤ 2/ω_max for the central difference method, whichever modes matter for the response; that frequency grows "
-            "as the elements shrink.",
-            "Inside the stable range each mode keeps its own amplitude and phase errors, larger for the higher modes: the "
-            "step is chosen by the highest frequency to be reproduced, in the load or in the response. The modes far above "
-            "it respond almost statically.")),
-    )),
-    Section("choice", "", "Explicit or implicit", (
-        Bullets("list", (
-            "Explicit: u_{n+1} follows from the equilibrium at t_n, and with M and C diagonal each degree of freedom is "
-            "independent, with no system to solve. Cheap steps, conditionally stable.",
-            "Implicit: the equilibrium is written at t_{n+1} and each step solves K_eff u = f_eff, with "
-            "K_eff = 4M/h² + 2C/h + K for the trapezoidal rule, a matrix that stays the same while the step and the "
-            "matrices do (a factorization reused, chapter 1). It pays when the step can be much larger than the explicit "
-            "limit for the same accuracy; a nonlinear problem adds Newton iterations at each step (chapter 2).",
-            "Not every implicit method is unconditionally stable, and one that is still has a period error.",
-            "Stepping in time with M, C and K themselves is the choice when many modes take part, as in impact or wave "
-            "propagation, or when nonlinearity changes the modes; for a few low modes, modal superposition is the "
-            "alternative.",
-            "Euler and RK4 are the didactic integrators of this chapter, not a recommendation for structural solvers.")),
-    )),
-), icon="fea")
 
-ODE = ChapterDesign(7, OVERVIEW, (EULER, RUNGE_KUTTA, STABILITY, FEA_PAGE))
+ODE = ChapterDesign(7, OVERVIEW, (EULER, RUNGE_KUTTA, STABILITY))

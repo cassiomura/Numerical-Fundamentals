@@ -18,7 +18,6 @@ from numerical_fundamentals import i18n
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.least_squares import (POINTS, Y_WINDOW, combine, one, orthogonal_expansion, phi1,
                                                             phi2, to_basis, to_line)
-from numerical_fundamentals.explorers.least_squares_fea import exact_stress, recover
 from numerical_fundamentals.explorers.least_squares_pages import area_between, midpoints
 
 LINES = ((0.0, 1.0), (-0.17, 1.0), (0.25, 0.4), (-0.6, 2.0), (0.31, 0.0))
@@ -308,45 +307,6 @@ def test_the_data_of_the_fit_lab_are_dragged():
     assert lab.press("right", s, settings)["chosen"] == 3 and lab.press("up", s, settings)["ys"][2] == pytest.approx(0.30)
     for family in ("line", "parabola", "cosine"):
         lab.draw(fig, lab.state(moved | {"family": family}), 2)
-
-# ------------------------------------------------------------------------------ the FEA page
-def test_the_bar_of_the_fea_page_and_its_element_stresses():
-    for elements in (2, 4, 8):
-        s = recover(elements, "quadrature")
-        assert s.u == pytest.approx([x - x ** 3 / 3 for x in s.nodes], abs=1e-13)     # nodal displacements exact here
-        for e, stress in enumerate(s.element_stress):                                 # hence the mean of the exact stress
-            a, b = s.nodes[e], s.nodes[e + 1]
-            assert stress == pytest.approx(1 - (a * a + a * b + b * b) / 3, abs=1e-12)
-        lengths = [b - a for a, b in zip(s.nodes, s.nodes[1:], strict=False)]
-        assert all(left > right for left, right in zip(lengths, lengths[1:], strict=False))   # shorter towards the free end
-        assert len(s.xs) == 2 * elements and len(s.nodal) == elements + 1
-
-def test_the_fitted_stress_field_is_the_weighted_least_squares_fit():
-    for weighting in ("quadrature", "equal"):
-        s = recover(4, weighting)
-        B = np.array([[max(0.0, 1 - abs(x - node) / (h_left if x < node else h_right)) for node, h_left, h_right in
-                       zip(s.nodes, [1.0] + [b - a for a, b in zip(s.nodes, s.nodes[1:], strict=False)],
-                           [b - a for a, b in zip(s.nodes, s.nodes[1:], strict=False)] + [1.0], strict=True)] for x in s.xs])
-        root = np.sqrt(np.array(s.weights))
-        reference = np.linalg.lstsq(B * root[:, None], np.array(s.values) * root, rcond=None)[0]
-        assert s.nodal == pytest.approx(tuple(reference), abs=1e-12)
-        assert np.abs(B.T @ (np.array(s.weights) * np.array(s.residuals))).max() < 1e-14     # the residual, orthogonal
-
-def test_the_numbers_the_fea_page_quotes():
-    quadrature, equal = recover(4, "quadrature"), recover(4, "equal")
-    assert (f"{quadrature.raw_norm:.3f}", f"{quadrature.recovered_norm:.3f}") == ("0.074", "0.020")
-    worst = max(quadrature.nodal_errors, key=abs)
-    assert f"{worst:.3f}" == "0.046" and quadrature.nodal_errors.index(worst) == 4 and exact_stress(1.0) == 0.0
-    assert abs(quadrature.integral_gap) < 1e-14 and f"{equal.integral_gap:.4f}" == "-0.0061"
-    assert equal.nodal != pytest.approx(quadrature.nodal, abs=1e-3)
-    lab = lab_for("least_squares.recovery")
-    for elements in (2, 4, 8):
-        for weighting in ("quadrature", "equal"):
-            s = lab.state({"elements": elements, "weights": weighting})
-            lab.draw(figure(), s, 1)
-            kept = lab.metrics(s)[-1]
-            assert (kept.kind == "ok") == (weighting == "quadrature") and len(lab.table(s, 1).rows) == elements + 1
-            assert s.recovered_norm < s.raw_norm                                      # here; not a general promise
 
 # ------------------------------------------------------------------------------ the language
 def test_the_labs_of_the_chapter_speak_portuguese():

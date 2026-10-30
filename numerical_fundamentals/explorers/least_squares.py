@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 4 (the app's chapter 3), Least squares and orthogonal bases: the Overview's laboratory, without Qt
-(explorers/lab.py). The laboratories of its pages are in least_squares_pages.py and least_squares_fea.py.
+(explorers/lab.py). The laboratories of its pages are in least_squares_pages.py.
 
 ApproximationLab keeps a movable line g(x) = a + b x against f(x) = x^2 on [0, 1] in the
 points and function modes. In points mode, five symbolic residual squares use the vertical residual's display

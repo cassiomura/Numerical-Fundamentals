@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 The laboratory of a chapter, without Qt: the dominant interactive
-experiment of a chapter's Overview, and the smaller experiments of its fundamentals and "FEA application" pages. The
+experiment of a chapter's Overview, and the smaller experiments of its fundamentals pages. The
 window shows every Lab with one widget (gui/lab_views.LabView):
 
     controls (few)   lead sentence         [Fit to the curve]  [Restore]

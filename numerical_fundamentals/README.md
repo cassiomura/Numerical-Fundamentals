@@ -31,7 +31,6 @@ Less is more: each topic is kept because the idea it shows is at work inside a f
 The window opens on a cover, the map of six chapters: each card shows its method at work in a picture computed by the app. A chapter opens directly on its dominant laboratory, with sliders, direct manipulation and keyboard controls, computed measures and optional explanations.
 
 - **View code** opens one small unit of the actual Python used by the current experiment, alongside it (below in a narrow window). Related functions open on demand; choosing a described operation highlights its lines. This is an optional curiosity: the laboratory can be explored without reading code. A verified Humes chapter, topic and page point to deeper study.
-- **Show FEA applications** temporarily reveals the preserved finite element pages in all six chapters, with experiments on a bar, a truss, a Q4 element and an oscillator. Access starts off and is remembered only during the current session; Ctrl+Shift+F toggles it too.
 
 There are no separate theory subpages or obligatory path. The experiment keeps its state while opening code, changing chapters or switching languages.
 
@@ -51,8 +50,6 @@ The chapters tell the mathematical journey to a finite element solver: linear sy
 | 4. Interpolation | Runge's function through ordered nodes, by a polynomial, lines or Hermite pieces; move interior nodes along the function and watch the interpolant adapt. |
 | 5. Numerical integration | Trapezoids, Simpson and Gauss–Legendre at the same evaluation budget; complete signed Gauss contribution rectangles and three prominent error readouts. |
 | 6. Ordinary differential equations | Euler and RK4 on a decay problem; change step and decay rate, select a trajectory, and compare accuracy, stability and evaluations. |
-
-Each chapter also retains an optional FEA application; these are revealed together by the session toggle.
 
 ## Validation
 
