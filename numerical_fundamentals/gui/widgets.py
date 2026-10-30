@@ -16,13 +16,12 @@ import re
 from functools import cache
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import (QColor, QIcon, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor,
-                           QTextFormat)
+from PySide6.QtGui import QColor, QIcon, QPixmap, QTextCursor, QTextFormat
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QScrollArea, QSizePolicy,
                                QTextEdit, QToolButton, QVBoxLayout, QWidget)
 
-from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.code_notes import MethodCode, anchor_lines, locations, python_tokens, readable_source
+from fundamentals_ui.code import PythonHighlighter
+from numerical_fundamentals.gui.code_notes import MethodCode, anchor_lines, locations, readable_source
 from numerical_fundamentals.gui.prose import prose_html
 from numerical_fundamentals.i18n import get_text
 
@@ -48,25 +47,6 @@ def render_equation(latex: str, color: str, pixel_ratio: float = 1.0) -> QPixmap
     pixmap.loadFromData(buffer.getvalue(), "PNG")
     pixmap.setDevicePixelRatio(pixel_ratio)
     return pixmap
-
-class PythonHighlighter(QSyntaxHighlighter):
-    """The colours of VS Code's Dark+ theme on the code of a method (tokens from code_notes.python_tokens)."""
-
-    def __init__(self, document, source: str):
-        super().__init__(document)
-        self.formats = {}
-        for kind, color in style.CODE_COLORS.items():
-            text_format = QTextCharFormat()
-            text_format.setForeground(QColor(color))
-            self.formats[kind] = text_format
-        self.tokens: dict[int, list] = {}
-        for line, column, length, kind in python_tokens(source):
-            self.tokens.setdefault(line, []).append((column, length, kind))
-        self.rehighlight()
-
-    def highlightBlock(self, text: str) -> None:
-        for column, length, kind in self.tokens.get(self.currentBlock().blockNumber(), ()):
-            self.setFormat(column, length, self.formats[kind])
 
 def formula_label(latex: str, ink: str, pixel_ratio: float) -> QLabel:
     """A formula typeset in Computer Modern; its LaTeX source if it cannot be rendered (never breaks the window)."""

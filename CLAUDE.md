@@ -27,8 +27,9 @@ Always through `python -m` (bare `pytest` is not on PATH on the user's machine).
 - `numerical_fundamentals/`: the application (cores, laboratories, window, texts, validation); its map is
   `numerical_fundamentals/ARCHITECTURE.md`. `benchmarks/humes/`: the book's worked examples, the answer keys.
 - `fundamentals_ui/`: the look CAE Fundamentals and this application share (colours `theme.py`, `base_style.py`, the
-  spring `controls.py`, `platform.py`). It imports nothing of `numerical_fundamentals`
-  (`tests/test_dependency_direction.py`).
+  spring `controls.py`, `platform.py`, the Python source's colours and highlighter `code.py`). It is versioned with this
+  repository: a change to it reaches CAE Fundamentals only with a new tag (user, 2026-10-30). It imports nothing of
+  `numerical_fundamentals` (`tests/test_dependency_direction.py`).
 - CAE Fundamentals (another repository) installs this one at a tag and imports `fundamentals_ui` and the cores
   `linear_systems`, `roots` and `integration`: a change to them changes its solver's results. Release on purpose: the
   version in `numerical_fundamentals/__init__.py`, an entry in `CHANGELOG.md`, the tag `vX.Y.Z` when the user asks;

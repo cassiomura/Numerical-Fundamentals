@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-10-30
+
+### Changed
+- The colours of the Python code, its tokens and the highlighter that paints them move to `fundamentals_ui/code.py`,
+  the look both applications share: CAE Fundamentals' code sheet takes them from there instead of from this
+  application's window, and the code panel here shows exactly the same colours.
+
+## [0.1.0] - 2026-10-30
+
 ### Changed
 - **A repository of its own again** (2026-10-29). From 2026-10-14 to 2026-10-29 the application lived inside the CAE
   Fundamentals repository as one of its wings; its history there continues here. CAE Fundamentals installs this

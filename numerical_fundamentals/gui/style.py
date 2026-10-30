@@ -6,8 +6,8 @@
 """
 Look of the main window: a style sheet built from the Theme, applied on the window
 itself (the application keeps the product's base style, fundamentals_ui/base_style.py).
-Every colour is defined here once, including the colours of the Python code (CODE_COLORS;
-the figures take theirs from palette.py). One dark look: the LAB's slate and cyan
+Every colour is defined here once, but the colours of the Python code (CODE_COLORS, shared
+with CAE Fundamentals: fundamentals_ui/code.py) and the figures' (palette.py). One dark look: the LAB's slate and cyan
 (fundamentals_ui/theme.py), the hues of manim as discreet extra colours, thin
 borders, generous spacing. Interface text and headings use the system face (Segoe
 UI); long explanations a reading serif (Cambria); equations stay in Computer
@@ -23,6 +23,7 @@ from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 from fundamentals_ui import theme as lab
+from fundamentals_ui.code import CODE_COLORS  # noqa: F401 (read here as style.CODE_COLORS)
 from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -61,9 +62,6 @@ THEME = Theme(                                         # the LAB's colours (fund
     tooltip=lab.RAISED, tooltip_text=lab.TEXT, ok=manim.TEAL, warning=manim.GOLD, error=manim.RED, radius=8,
     button_radius=6)
 
-CODE_COLORS = {"background": "#1E1E1E", "default": "#D4D4D4", "keyword": "#569CD6", "control": "#C586C0",
-               "function": "#DCDCAA", "class": "#4EC9B0", "variable": "#9CDCFE", "number": "#B5CEA8",
-               "string": "#CE9178", "comment": "#6A9955", "line": "#2a3a40"}   # VS Code's Dark+ (Pylance's semantic colours)
 
 HEADING_FONT = "Segoe UI"             # the system face of Windows: headings by weight and size, not by another face
 NUMBER_FONT = "Cambria"               # the digits of the results
