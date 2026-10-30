@@ -1,0 +1,30 @@
+# On every push and pull request GitHub creates a clean Windows machine, installs the
+# project, runs the linter and the tests, and marks the commit with a check or a cross.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The job only reads the repository: its token can change nothing in it.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: windows-latest
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install the project with its test tools
+        run: python -m pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: python -m ruff check .
+      - name: "Tests (the window tests are skipped: no display on CI)"
+        run: python -m pytest

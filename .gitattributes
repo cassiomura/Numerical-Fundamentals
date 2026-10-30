@@ -1,0 +1,10 @@
+# Normalize line endings: LF inside the repository, native (CRLF on Windows) in the working copy.
+* text=auto
+
+# Binary files: never touch their bytes.
+*.xlsx binary
+*.pptx binary
+*.pdf  binary
+*.png  binary
+*.webp binary
+*.ico  binary

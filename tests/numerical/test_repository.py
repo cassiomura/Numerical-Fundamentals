@@ -23,7 +23,7 @@ import numerical_fundamentals
 ROOT = Path(numerical_fundamentals.__file__).resolve().parents[1]          # the repository of the whole project
 PACKAGE = ROOT / "numerical_fundamentals"
 PRIVATE = ("docs/", "prototypes/", "Knowledge/", "CLAUDE.local.md")            # on the author's machine only
-PUBLISHED_FOLDERS = ("numerical_fundamentals", "tests/numerical", "benchmarks/humes", ".github",
+PUBLISHED_FOLDERS = ("numerical_fundamentals", "fundamentals_ui", "tests", "benchmarks/humes", ".github",
                      ".claude/skills/translate-topic")
 TEXT = {".py", ".toml", ".json", ".md", ".yml", ".bat", ".svg"}
 WING_INSTRUCTIONS = PACKAGE / "CLAUDE.md"
@@ -71,17 +71,16 @@ def test_the_instructions_are_one_text_read_whole():
     """Claude Code loads the root CLAUDE.md in every session and the wing's when it works in this folder: both are in
     its context together, so they stay short, and there is no second copy (the AGENTS.md of other agents is gone)."""
     assert len(read(ROOT / "CLAUDE.md")) + len(read(WING_INSTRUCTIONS)) < 40_000
-    assert not any((folder / "AGENTS.md").exists() for folder in (ROOT, ROOT / "cae_lab", PACKAGE))  # no second copy
+    assert not any((folder / "AGENTS.md").exists() for folder in (ROOT, PACKAGE))  # no second copy
     root = read(ROOT / "CLAUDE.md")
     assert "numerical_fundamentals/CLAUDE.md" in root                                     # the root names the wing's rules
     assert "the wing's rules govern where they differ" in root      # the root's FEM rules are the CAE's, not the wing's
 
 def test_the_translation_skill_says_which_wing_it_serves():
-    """Two translation systems live in the project (this wing's JSON catalogs in Humes's vocabulary; the CAE window's
-    gui/translations.py in Alves Filho's): a request about the CAE's Portuguese must not load this skill."""
+    """The skill names the package whose Portuguese it writes (JSON catalogs in Humes's vocabulary)."""
     description = next(line for line in read(ROOT / ".claude/skills/translate-topic/SKILL.md").splitlines()
                        if line.startswith("description:"))
-    assert "numerical_fundamentals/" in description and "cae_fundamentals/gui/translations.py" in description
+    assert "numerical_fundamentals/" in description
 
 def test_the_rules_of_the_standalone_project_survive_the_split():
     """Rules the user gave the standalone project, kept word for word in the wing's instructions."""

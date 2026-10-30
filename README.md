@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/cover.webp" alt="The cover of Numerical Fundamentals: the six chapters as one journey, from linear systems to ordinary differential equations, each with a picture of its method computed by the app, and one sentence about the problem it answers.">
+  <img src=".github/readme/numerical/cover.webp" alt="The cover of Numerical Fundamentals: the six chapters as one journey, from linear systems to ordinary differential equations, each with a picture of its method computed by the app, and one sentence about the problem it answers.">
 </p>
 
 <p align="center">
-  <img src=".github/readme/window.webp" alt="A chapter of Numerical Fundamentals: the main laboratory beside an optional reading panel showing one actual Python function, its operations and a Humes reference.">
+  <img src=".github/readme/numerical/window.webp" alt="A chapter of Numerical Fundamentals: the main laboratory beside an optional reading panel showing one actual Python function, its operations and a Humes reference.">
 </p>
 
 ## Overview

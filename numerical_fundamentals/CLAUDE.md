@@ -1,6 +1,7 @@
 # CLAUDE.md — Numerical Fundamentals wing
 
-This folder is the Numerical Fundamentals wing of CAE Fundamentals (one project since 2026-10-14, user's decision).
+This folder is the package of Numerical Fundamentals, a repository of its own again since 2026-10-29 (a wing of CAE
+Fundamentals from 2026-10-14 to 2026-10-29, user's decisions).
 The repository rules (git, privacy, commands, CI, the language of the answers, the CHANGELOG, the version) are those
 of the `CLAUDE.md` at the root and are not repeated here. These are the rules of the wing; Claude Code loads this file
 when it works in this folder. Keep it short (`tests/numerical/test_repository.py` checks it): the chapters, the
@@ -32,8 +33,7 @@ the instructions do). Read the first two before changing the wing's content:
 3. **This file**. Where a rule here conflicts with 1 or 2, 1 and 2 win; fix the rule here in the same change. The
    exception is the section "Content rules decided by the user": those are the user's later decisions (2026-10-08 to
    2026-10-13) and prevail over a guide or over §0 to §13 of the directive.
-4. **Above all three, the user's decisions of 2026-10-14 and 2026-10-29** (root `CLAUDE.md`, "Wings of the
-   application"): an application of its own whose look is the LAB's (`fundamentals_ui`; this wing's own theme is
+4. **Above all three, the user's decisions of 2026-10-14 and 2026-10-29** (root `CLAUDE.md`): an application of its own whose look is the LAB's (`fundamentals_ui`; this wing's own theme is
    temporary); it is about the numerical methods only: no FEA application page and no link to or from CAE
    Fundamentals, which uses its algorithms; it imports nothing of `cae_fundamentals` or `cae_lab`.
 
@@ -57,7 +57,7 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
 
 ## Rules
 - No black boxes: each method is implemented explicitly, with the book's names and symbols, citing its section in the docstring (never an invented section or reference). NumPy/SciPy routines appear only in `tests/numerical/` and in `validation/library.py`. Never form an explicit inverse to solve a system.
-- The cores are the main part of the wing: faithful to the book's idea, easy to read for someone who knows a little Python (pseudocode-like, self-explanatory, no comments; not the shortest, not the most efficient). The code panel shows them without docstrings; their parts are described in `gui/code_notes.py`. Ruff's B007/B905 are off for the core modules. The CAE imports `linear_systems`, `roots` and `integration` (`cae_fundamentals/numerical/`): changing one changes its [K] and results, so run the full suite.
+- The cores are the main part of the wing: faithful to the book's idea, easy to read for someone who knows a little Python (pseudocode-like, self-explanatory, no comments; not the shortest, not the most efficient). The code panel shows them without docstrings; their parts are described in `gui/code_notes.py`. Ruff's B007/B905 are off for the core modules. CAE Fundamentals (another repository) imports `linear_systems`, `roots` and `integration`: changing one changes its [K] and results, so it moves to a new version only on purpose (root `CLAUDE.md`).
 - Algorithms stay general and reusable (e.g. Gauss-Legendre points for any n, computed, not tabulated). Concrete FEA content (stiffness matrices, shape functions, Bᵀ D B, M ü + C u̇ + K u = f) has no page in this wing (user, 2026-10-29): it belongs to CAE Fundamentals.
 - Every number shown is computed: define each measure (error, residual, evaluations, steps, factorizations); a sampled maximum is called a sampled maximum; operation counts are never presented as measured times; check the example for symmetries or special exactness that change its reading. Keep apart: error and residual; absolute and relative, local and global error; conditioning of the problem and stability of the algorithm; stability and accuracy; degree of interpolation and of exactness. Never claim that nodal values are exact, stresses continuous between elements, every stiffness matrix fit for Cholesky, a factorization reusable after any change, reduced integration always good, every implicit method unconditionally stable, or a small residual a small error.
 - Graphics represent the computation implemented: no smoothing that invents values, no areas that are not the rule, reference / approximation / samples / auxiliary constructions distinguished, clippings and scale changes indicated. No animation of computed curves (intermediate frames would be curves nobody computed); frames that reveal the stages of one computed construction are fine.

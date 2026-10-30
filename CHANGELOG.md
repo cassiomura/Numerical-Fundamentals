@@ -6,12 +6,20 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- **A repository of its own again** (2026-10-29). From 2026-10-14 to 2026-10-29 the application lived inside the CAE
+  Fundamentals repository as one of its wings; its history there continues here. CAE Fundamentals installs this
+  repository at a tag and uses its algorithms (Gauss elimination, PA = LU, Cholesky, the Gauss-Legendre rules) and
+  its look (`fundamentals_ui`: the colours, the base style and the controls that answer the hand).
+- **An application of its own**: its own window, with the language box at the right end of the chapter bar (the first
+  run follows Windows, the choice is remembered), Ctrl+Q, its own taskbar entry and settings, and its own version.
+- **A pure numerical methods course**: the cover says "a first course in numerical methods" and each chapter's card
+  states its own problem (A x = b, f(x) = 0, more data than unknowns, a curve through known values, an integral from
+  a few values, y′ = f(t, y)). The FEA application pages, their laboratories, the "Show FEA applications" button,
+  Ctrl+Shift+F and the chapter's left column are removed: each chapter is its laboratory.
 - Chapters now open on their main laboratory with optional "View code" reading units alongside the experiment.
   One actual function is shown first; related functions open on demand, line notes highlight its operations,
   and a verified Humes topic points to further study. The panel follows the mode and language and moves below
   the experiment in narrow windows. Theory subpage navigation/cards and the "In the journey" footer are removed.
-- FEA pages are preserved behind a session-only "Show FEA applications" toggle, off at launch and shared across
-  all six chapters; disabling it returns to the main laboratory without losing its state.
 - Systems keep their matrix visible, remove the data/quality toggles and prominently display conditioning measures
   with named matrix/perturbation parameters. Roots open directly in comparison, displaying final root error,
   iterations and the actual stop reason while retaining residual-based stopping.
