@@ -4,8 +4,8 @@
 #                            Title: chapters.py
 # ==============================================================================
 """
-The six chapters, in the order of the window: the mathematical journey to a finite element solver, not the order of
-the book. A chapter keeps the number it has in the book (Humes et al. 1984) as its key, in the code, in the keys of
+The six chapters, in the order of the window: each uses the ones before it (Newton's method solves linear systems,
+Gauss points are roots found by Newton, an implicit step is an equation to solve), not the order of the book. A chapter keeps the number it has in the book (Humes et al. 1984) as its key, in the code, in the keys of
 its texts and in the name of its folder of cases; the reader sees its label, 1 to 6.
 """
 from dataclasses import dataclass

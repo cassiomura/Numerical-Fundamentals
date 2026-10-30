@@ -5,7 +5,7 @@
 <h1 align="center">Numerical Fundamentals</h1>
 
 <p align="center">
-  An interactive laboratory of the numerical methods behind a finite element solver: six chapters to explore, every method written by hand in readable Python and seen at work.
+  An interactive laboratory of a first course in numerical methods: six chapters to explore, every method written by hand in readable Python and seen at work.
 </p>
 
 <p align="center">
@@ -24,9 +24,9 @@
 
 ## Overview
 
-Numerical Fundamentals revisits a first course in numerical methods for someone who has already taken it: the principles to remember, the methods, and the choices between them. It follows Humes, Melo, Yoshida & Martins, *Noções de Cálculo Numérico* (1984), and the MAP3121 syllabus, and prepares the way to Quarteroni's *Numerical Models for Differential Problems* and to the finite element solver of [CAE Fundamentals](https://github.com/cassiomura/CAE-Fundamentals).
+Numerical Fundamentals revisits a first course in numerical methods for someone who has already taken it: the principles to remember, the methods, and the choices between them. It follows Humes, Melo, Yoshida & Martins, *Noções de Cálculo Numérico* (1984), and the MAP3121 syllabus, and prepares the way to Quarteroni's *Numerical Models for Differential Problems*.
 
-Less is more: each topic is kept because the idea it shows is at work inside a finite element solver (Newton-Raphson, the LU of the stiffness matrix, its condition number, shape functions as interpolation, Gauss points, time stepping). Everything runs in IEEE double, as Quarteroni and a solver do.
+Less is more: each topic is kept for the idea it shows about computing with numbers (a factorization reused, the condition of a problem, the convergence of an iteration, the error of an interpolant, the exactness of a quadrature rule, the stability of a step). Everything runs in IEEE double, as Quarteroni does.
 
 The window opens on a cover, the map of six chapters: each card shows its method at work in a picture computed by the app. A chapter opens directly on its dominant laboratory, with sliders, direct manipulation and keyboard controls, computed measures and optional explanations.
 
@@ -40,7 +40,7 @@ The look is the product's: a dark slate screen with cyan as the accent (the LAB'
 
 ## Chapters
 
-The chapters tell the mathematical journey to a finite element solver: linear systems first, Newton's method early because the Gauss points need it, and numerical integration as the destination.
+Each chapter uses the ones before it: linear systems first, because Newton's method for systems and the normal equations of least squares solve them; Newton's method early, because the Gauss points are its roots; and the step of an ODE as the integral of its slope.
 
 | Chapter | Main experiment |
 |---|---|

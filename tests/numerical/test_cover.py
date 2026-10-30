@@ -296,7 +296,7 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
     assert window.on_cover()                                        # changing the language does not leave the cover
     assert [tile.title for tile in window.cover.tiles][:2] == ["Sistemas lineares", "Raízes de equações"]
     assert window.cover.tiles[0].topics == ()
-    assert "seis capítulos" in window.cover.lead.text() and window.cover.tiles[1].role.startswith("Quando K depende de u")
+    assert "seis capítulos" in window.cover.lead.text() and window.cover.tiles[1].role.startswith("f(x) = 0: cada aproximação")
     assert window.cover_action.text() == "Início" and window.cover_action.isChecked()
     window.cover.tiles[1].open()
     qt_app.processEvents()

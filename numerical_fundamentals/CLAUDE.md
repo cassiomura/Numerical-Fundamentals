@@ -38,10 +38,10 @@ the instructions do). Read the first two before changing the wing's content:
 
 ## What this wing is
 A virtual, interactive museum of the main concepts and methods of an undergraduate numerical methods course, for
-graduated professionals who work with simulation (structural FEA, e.g. Ansys) and want to revisit the methods and
-reconnect them to finite element practice. Not a complete course, not an exercise platform, no obligatory path. The
-chapter order tells the mathematical journey that makes a finite element solver possible: linear systems → roots
-(Newton) → least squares → interpolation → numerical integration → ODEs; floating point and splines are not in it.
+graduates who want to revisit the methods; a pure numerical methods course (user, 2026-10-29): no finite element
+motivation in its texts. Not a complete course, not an exercise platform, no obligatory path. In the chapter order
+each chapter uses the ones before it: linear systems → roots (Newton) → least squares → interpolation → numerical
+integration → ODEs; floating point and splines are not in it.
 
 Everything runs in IEEE double; the window at a glance is in `ARCHITECTURE.md`.
 
