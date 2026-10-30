@@ -8,8 +8,8 @@ architecture tour and the gotchas are in `ARCHITECTURE.md`, read it before chang
 docstring of the module it describes.
 
 Status (2026-10-14): a cover and six dominant laboratories, bilingual (English / Português), with optional real-Python
-reading panels (the FEA application pages were removed on 2026-10-29); hosted by the product window (`cae_fundamentals/shell/`), which owns
-the language and the base style.
+reading panels (the FEA application pages were removed on 2026-10-29); an application of its own since 2026-10-29, with its
+window, version (`numerical_fundamentals/__init__.py`) and settings; its look is `fundamentals_ui/`.
 
 ## Private context (git-ignored: on the author's machine only)
 Never commit or quote these, and never cite the directive, the guides or the audits in the code or the README (only
@@ -33,8 +33,9 @@ the instructions do). Read the first two before changing the wing's content:
    exception is the section "Content rules decided by the user": those are the user's later decisions (2026-10-08 to
    2026-10-13) and prevail over a guide or over §0 to §13 of the directive.
 4. **Above all three, the user's decisions of 2026-10-14 and 2026-10-29** (root `CLAUDE.md`, "Wings of the
-   application"): one product whose look is the LAB's (this wing's own theme is temporary); this wing is about the
-   numerical methods only: no FEA application page and no link to or from CAE Fundamentals, which uses its algorithms.
+   application"): an application of its own whose look is the LAB's (`fundamentals_ui`; this wing's own theme is
+   temporary); it is about the numerical methods only: no FEA application page and no link to or from CAE
+   Fundamentals, which uses its algorithms; it imports nothing of `cae_fundamentals` or `cae_lab`.
 
 ## What this wing is
 A virtual, interactive museum of the main concepts and methods of an undergraduate numerical methods course, for
@@ -48,7 +49,7 @@ Everything runs in IEEE double; the window at a glance is in `ARCHITECTURE.md`.
 Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_, McGraw-Hill do Brasil, 1984.
 
 ## Commands (the wing's; the rest at the root)
-- `python -m numerical_fundamentals` (the product window, on this wing).
+- `python -m numerical_fundamentals` (the application's window).
 - `python -m pytest tests/numerical -p no:faulthandler` (the wing's tests, about 2 minutes; `-m "not gui"` skips the
   window tests). One case: `python -m pytest tests/numerical/test_analysis.py -k Newton_bad_start -p no:faulthandler`
   (case tests are parametrized by the case's folder name).
@@ -64,7 +65,7 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
 - Every main lab mode has a real code reading (`gui/lab_code.py`), and every validation case remains the example or a variant of exactly one validation topic (`tests/numerical/test_labs.py`, `tests/numerical/test_gui_data.py`, `tests/numerical/test_cases.py`). When a change alters these requirements, change the tests deliberately with it, never delete a check silently.
 - Adding a method: the core in its chapter module, a record in `validation/records/`, `cases.METHOD_PROBLEMS`, `METHOD_PARAMETERS`, `METHOD_REQUIRES` (+ `PROBLEM_KEYS` and `build_problem` for a new problem kind), `analysis.METHODS`, `library.CHECKS`, a case folder, and a validation topic or variant in `chapter.toml`; a method exposed in a main lab has its reading in `gui/lab_code.py` and its notes in `code_notes.TOPIC_CODE`.
 - Look: the LAB's slate and cyan (`fundamentals_ui/theme.py`; the wing's sheet on its own window, never on the application), discreet extra colours to tell methods apart, surfaces told apart by tone and not by borders, generous spacing, large plots, no decoration; keyboard navigation and contrast. Colours live in `palette.py` and `gui/style.py`: one meaning per colour across a chapter's plots. Computer Modern for formulas, VS Code's Dark+ for the code panel; legends as large as the controls, the reference curve light and wide under the method's colour.
-- Two languages for what the reader reads, English and Português (Brasil) (chosen in the product bar, which remembers it; a wing built alone starts in English, `i18n.DEFAULT_LANGUAGE`); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file of the package but the name of the language (`tests/numerical/test_i18n.py`). The decimal point stays a point in both. No interface text in a widget. Every new or changed text comes with its Portuguese, in the book's vocabulary (condensação pivotal, termos independentes, mal condicionado, "cota" for a bound): the procedure and the vocabulary are in `.claude/skills/translate-topic/SKILL.md` (the skill `translate-topic`).
+- Two languages for what the reader reads, English and Português (Brasil) (chosen in the language box at the right end of the chapter bar, which remembers it; the first run follows Windows, a window built in a test starts in English, `i18n.DEFAULT_LANGUAGE`); code, identifiers, comments, commit messages and the log stay English, and Portuguese letters appear in no `.py` file of the package but the name of the language (`tests/numerical/test_i18n.py`). The decimal point stays a point in both. No interface text in a widget. Every new or changed text comes with its Portuguese, in the book's vocabulary (condensação pivotal, termos independentes, mal condicionado, "cota" for a bound): the procedure and the vocabulary are in `.claude/skills/translate-topic/SKILL.md` (the skill `translate-topic`).
 - Notation follows the international literature, consistent between formulas, plots and code. Symbols fixed (one meaning per symbol): `ε_mach` = 2⁻⁵² (`sys.float_info.epsilon`); `x*` a reference solution, `x̂` a computed one, `x̃` the solution of a perturbed system; `E` Young's modulus only (chapter 3's integrated squared error is `‖f − g‖²`, chapter 6's largest error `e_max`); `r` the root of chapter 2. Kept on purpose, the usual symbol of each field: `R` (force residual in chapter 2, amplification factor in chapter 6), σ, κ, h, q, k, P, L.
 - The book PDFs are copyrighted and stay private. The window never reaches the network (its one link, the author's profile on the About sheet, opens in the browser) and writes nothing but its settings (`tests/numerical/test_repository.py`). The icons are the project's own, no font is bundled, and no file of another author without its licence. Text files are opened with an explicit `encoding` (TOML in binary mode).
 - Ask the user about every relevant mathematical or numerical choice instead of deciding it silently. Software architecture is decided, explained briefly and listed for veto. Other questions only when indispensable information is missing; routine reversible decisions are taken and reported. Report at the end: what was implemented, how it was validated, which concrete limitations remain.

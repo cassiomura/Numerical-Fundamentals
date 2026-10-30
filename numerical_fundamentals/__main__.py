@@ -3,7 +3,7 @@
 #                      Project: Numerical Fundamentals
 #                            Title: __main__.py
 # ==============================================================================
-"""`python -m numerical_fundamentals` opens the product window on this wing."""
+"""`python -m numerical_fundamentals` opens the application's window."""
 import sys
 
 def main() -> None:

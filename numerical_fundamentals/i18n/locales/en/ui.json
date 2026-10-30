@@ -22,6 +22,7 @@
   "lab.note": "The note of this state",
   "lab.measures": "ⓘ  Measures",
   "lab.measures_tip": "What each measure of this laboratory is, and how the figure is read",
+  "app.language": "Language",
   "lab.link": "View code",
   "lab.link_tip": "Opens one real function alongside the experiment; related functions are optional.",
   "panel.view_code": "View code",

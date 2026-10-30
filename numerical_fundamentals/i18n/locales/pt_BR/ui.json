@@ -22,6 +22,7 @@
   "lab.note": "A observação deste estado",
   "lab.measures": "ⓘ  Medidas",
   "lab.measures_tip": "O que é cada medida deste laboratório, e como ler a figura",
+  "app.language": "Idioma",
   "lab.link": "Ver o código",
   "lab.link_tip": "Abre uma função real ao lado do experimento; as funções relacionadas são opcionais.",
   "panel.view_code": "Ver o código",

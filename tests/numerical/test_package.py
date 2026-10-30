@@ -8,9 +8,10 @@ from pathlib import Path
 
 import numerical_fundamentals
 
-def test_the_version_is_the_one_of_the_product():
-    import cae_fundamentals
-    assert numerical_fundamentals.__version__ == cae_fundamentals.__version__   # one version, in cae_fundamentals/__init__.py
+def test_the_application_has_a_version_of_its_own():
+    """An application of its own since 2026-10-29: its version lives in numerical_fundamentals/__init__.py."""
+    import re
+    assert re.fullmatch(r"\d+\.\d+\.\d+", numerical_fundamentals.__version__)
 
 # ------------------------------------------------------------------------------ the architecture, kept by tests
 PACKAGE = Path(numerical_fundamentals.__file__).resolve().parent

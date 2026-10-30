@@ -46,7 +46,7 @@ write it with care and verify it with the tests and a portrait of the page.
    `...speak_portuguese` / `...reads_in_portuguese` of the chapter (`-k portuguese`); the whole suite once before a commit.
 6. Look at it in Portuguese: a portrait of the page with the real Qt platform (`prototypes/numerical_fundamentals/portraits_labs.py`, private; not
    `offscreen`, which has no fonts). Without that script: open the window, choose Português in the language box at the
-   right end of the product bar and read the page.
+   right end of the chapter bar and read the page.
 
 ## What the tests refuse (`tests/numerical/test_i18n.py`)
 - an English key of a catalog without its Portuguese, or with different `{places}`;

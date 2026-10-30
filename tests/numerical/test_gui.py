@@ -63,20 +63,49 @@ def test_every_chapter_is_redesigned(window):
     assert set(CHAPTER_DESIGNS) == set(CHAPTERS)
 
 
-def test_the_wing_starts_in_english_without_a_language_box_of_its_own(window):
+def test_the_language_box_is_in_the_chapter_bar(window):
     from numerical_fundamentals import i18n
-    assert not hasattr(window, "language_box") and i18n.current_language() == "en"     # the product window has the box
+    box = window.language_box
+    assert [box.itemText(i) for i in range(box.count())] == ["English", "Português (Brasil)"]
+    assert box.currentData() == "en" and i18n.current_language() == "en" and box.toolTip() == "Language"
+    box.setCurrentIndex(box.findData("pt_BR"))
+    box.activated.emit(box.currentIndex())
+    assert i18n.current_language() == "pt_BR" and window.settings.value("language") == "pt_BR"
+    assert window.chapter_actions[3].text().startswith("1  Sistemas lineares") and box.toolTip() == "Idioma"
 
 
-def test_the_wing_opens_in_the_language_the_product_stored(qt_app, tmp_path):
+def test_the_mouse_wheel_never_changes_the_language(window):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication
+    from numerical_fundamentals import i18n
+    box = window.language_box
+    for delta in (120, -120, 120, -120):
+        event = QWheelEvent(QPointF(box.rect().center()), QPointF(box.mapToGlobal(QPoint(5, 5))), QPoint(0, 0),
+                            QPoint(0, delta), Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+        QApplication.sendEvent(box, event)
+        assert box.currentData() == "en" and i18n.current_language() == "en", delta
+
+
+def test_the_first_run_follows_the_system(qt_app, tmp_path, monkeypatch):
+    from PySide6.QtCore import QSettings
+    from numerical_fundamentals.gui import main_window
+    monkeypatch.setattr(main_window, "system_language", lambda: "pt_BR")
+    settings = QSettings(str(tmp_path / "fresh.ini"), QSettings.IniFormat)
+    main_window.first_run_language(settings)
+    assert settings.value("language") == "pt_BR"
+    settings.setValue("language", "en")                            # chosen in the bar: kept
+    main_window.first_run_language(settings)
+    assert settings.value("language") == "en"
+
+
+def test_the_window_opens_in_the_language_it_stored(qt_app, tmp_path):
     from PySide6.QtCore import QSettings
     from numerical_fundamentals import i18n
     from numerical_fundamentals.gui.main_window import MainWindow
     settings = QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
     first = MainWindow(settings=settings)
     assert i18n.current_language() == "en"
-    first.set_language("pt_BR")
-    assert settings.value("language") is None                      # the product window writes it, not the wing
     discard(first)
     settings.setValue("language", "pt_BR")
     second = MainWindow(settings=settings)
@@ -342,10 +371,26 @@ def test_the_wing_wears_the_labs_colours_on_itself_only(window, qt_app):
     assert window.styleSheet() == style.style_sheet(style.THEME) and qt_app.styleSheet() == BASE_SHEET
 
 
-def test_the_numerical_wing_keeps_the_contract(window):
-    assert window.title() == "Numerical Fundamentals" and window.language_change_allowed()
+def test_the_window_is_an_application_of_its_own(window):
+    from numerical_fundamentals import __version__
+    assert window.title() == "Numerical Fundamentals" and window.windowTitle() == f"Numerical Fundamentals {__version__}"
     window.select_chapter(5)
     assert window.shutdown() is True and window.page_key in window.scroll_states
+
+
+def test_ctrl_q_closes_the_window(window, qt_app):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication
+    window.show()
+    window.activateWindow()
+    QApplication.setActiveWindow(window)
+    for _ in range(50):
+        if QApplication.activeWindow() is window:
+            break
+        qt_app.processEvents()
+    QTest.keyClick(window, Qt.Key_Q, Qt.ControlModifier)
+    assert not window.isVisible()
 
 
 def test_arrow_keys_never_move_a_hidden_slider(qt_app):
