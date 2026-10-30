@@ -20,7 +20,7 @@ Everything answers the hand: lit under the pointer, pressed on the press (not on
 opening when the pointer leaves before the button does. Every change is a critically damped spring from the value on
 screen, so a new intention redirects a motion at any instant; with animations turned off in Windows things change at
 once. Only the look of a widget is animated, never a computed curve. The springs and the pressable widget are the
-product's (cae_fundamentals/shell/controls.py), shared with the bench selector of CAE Fundamentals.
+product's (fundamentals_ui/controls.py), shared with the bench selector of CAE Fundamentals.
 """
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
@@ -28,8 +28,8 @@ from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontMetricsF, QLinea
 from PySide6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QToolButton, QVBoxLayout,
                                QWidget)
 
-from cae_fundamentals.shell import controls as shared
-from cae_fundamentals.shell.controls import Spring, mix  # noqa: F401  (Spring: the cover's motion, tested here)
+from fundamentals_ui import controls as shared
+from fundamentals_ui.controls import Spring, mix  # noqa: F401  (Spring: the cover's motion, tested here)
 from numerical_fundamentals import __version__, cover, palette
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
@@ -64,7 +64,7 @@ ROLE_COLORS = {cover.REFERENCE: palette.SLATE, cover.ANSWER: palette.BLUE, cover
 ROLE_WIDTHS = {cover.REFERENCE: 2.8, cover.ANSWER: 2.4, cover.SECOND: 2.2, cover.GUIDE: 1.2, cover.AXIS: 1.2}
 
 class Motion(shared.Motion):
-    """The shared Motion (cae_fundamentals/shell/controls.py), asking this wing's style whether to animate."""
+    """The shared Motion (fundamentals_ui/controls.py), asking this wing's style whether to animate."""
 
     def motion_allowed(self) -> bool:
         return style.motion_allowed()

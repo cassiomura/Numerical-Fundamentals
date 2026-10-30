@@ -38,8 +38,8 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSlider,
                                QToolButton, QToolTip, QVBoxLayout, QWidget)
 
-from cae_fundamentals.shell import controls as shared
-from cae_fundamentals.shell.controls import FlowLayout
+from fundamentals_ui import controls as shared
+from fundamentals_ui.controls import FlowLayout
 from numerical_fundamentals import palette
 from numerical_fundamentals.explorers.base import Control, minus
 from numerical_fundamentals.explorers.lab import Lab, Table
@@ -75,7 +75,7 @@ def table_html(table: Table) -> str:
     return '<table cellspacing="0" cellpadding="4" width="100%">' + "".join(lines) + "</table>"
 
 class Segmented(shared.Segmented):
-    """The product's segmented control (cae_fundamentals/shell/controls.py) in this wing's colours, asking this wing's
+    """The product's segmented control (fundamentals_ui/controls.py) in this wing's colours, asking this wing's
     style whether to animate."""
 
     def __init__(self, names: list[str], exclusive: bool = True, parent: QWidget | None = None):

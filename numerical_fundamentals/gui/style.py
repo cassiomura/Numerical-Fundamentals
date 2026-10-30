@@ -5,10 +5,10 @@
 # ==============================================================================
 """
 Look of the main window: a style sheet built from the Theme, applied on the window
-itself (the application keeps the product's base style, cae_fundamentals/shell/base_style.py).
+itself (the application keeps the product's base style, fundamentals_ui/base_style.py).
 Every colour is defined here once, including the colours of the Python code (CODE_COLORS;
 the figures take theirs from palette.py). One dark look: the LAB's slate and cyan
-(cae_fundamentals/theme.py), the hues of manim as discreet extra colours, thin
+(fundamentals_ui/theme.py), the hues of manim as discreet extra colours, thin
 borders, generous spacing. Interface text and headings use the system face (Segoe
 UI); long explanations a reading serif (Cambria); equations stay in Computer
 Modern, the textbook face. Icons are SVG files in assets/, recolored by icon().
@@ -22,7 +22,7 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
-from cae_fundamentals import theme as lab
+from fundamentals_ui import theme as lab
 from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -54,7 +54,7 @@ class Theme:
     button_radius: int
     card: str = manim.CARD   # a raised card: the laboratories, the fundamentals cards
 
-THEME = Theme(                                         # the LAB's colours (cae_fundamentals/theme.py)
+THEME = Theme(                                         # the LAB's colours (fundamentals_ui/theme.py)
     window=lab.DEEP, surface=manim.BACKGROUND, raised=lab.RAISED, border=lab.BORDER,
     text=lab.TEXT, prose=lab.PROSE, muted=lab.SECONDARY, disabled=lab.DISABLED, heading=lab.TEXT,
     accent=lab.ACCENT, accent_hover=lab.ACCENT_HOVER, on_accent=lab.ON_ACCENT, highlight=lab.SELECTED,

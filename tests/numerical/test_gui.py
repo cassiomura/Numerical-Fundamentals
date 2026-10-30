@@ -331,8 +331,8 @@ def test_chapters_remain_reachable_in_a_narrow_toolbar(window, qt_app):
 
 
 def test_the_wing_wears_the_labs_colours_on_itself_only(window, qt_app):
-    from cae_fundamentals import theme as lab
-    from cae_fundamentals.shell.base_style import BASE_SHEET
+    from fundamentals_ui import theme as lab
+    from fundamentals_ui.base_style import BASE_SHEET
     from numerical_fundamentals import palette
     from numerical_fundamentals.gui import style
     assert palette.BACKGROUND == lab.SURFACE and style.THEME.surface == lab.SURFACE

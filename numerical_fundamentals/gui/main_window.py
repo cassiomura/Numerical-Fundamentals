@@ -24,7 +24,7 @@ from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (QApplication, QMainWindow, QPlainTextEdit, QSplitter, QStackedWidget,
                                QToolBar, QVBoxLayout, QWidget)
 
-from cae_fundamentals.shell.base_style import apply_base_style
+from fundamentals_ui.base_style import apply_base_style
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
