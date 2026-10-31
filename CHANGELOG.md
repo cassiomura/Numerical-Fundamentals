@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-10-31
+
 ### Added
 - **Fill-in and reordering**, a laboratory of chapter 1 opened from the Cholesky case ("Fill-in in sparse matrices ↗")
   in a window of its own. A sparse symmetric positive definite A (an arrow 5 × 5, or the 4 × 4 grid of 16 unknowns),
