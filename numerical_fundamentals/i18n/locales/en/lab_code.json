@@ -60,5 +60,8 @@
   "reading.part.combination.name": "Add the contributions",
   "reading.part.combination.text": "At x, each coefficient multiplies its basis function; the sum is the plotted value g(x).",
   "reading.part.curve.name": "Return the curve",
-  "reading.part.curve.text": "Return a function that remembers the coefficients and the basis, ready to evaluate at each plotted x."
+  "reading.part.curve.text": "Return a function that remembers the coefficients and the basis, ready to evaluate at each plotted x.",
+  "reading.fill_in.title": "Fill-in and reordering",
+  "reading.fill_in.note": "The fill-in, read from A and from the factor that the same Cholesky core computed on P A Pᵀ.",
+  "reading.fill_in.reference": "Beyond Humes. Quarteroni, Numerical Models for Differential Problems: 7.1 (Cholesky), 4.5.1 and 8.3 (the pattern depends on the numbering), exercise 6 of 4.7 (a wider band, more fill-in)."
 }

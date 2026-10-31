@@ -59,8 +59,8 @@ def collect_keys(chapter: int, required: bool = True) -> dict[str, str]:
     _recorded = {}
     try:
         chapter_title(CHAPTERS[chapter])
-        from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS
-        for key in CHAPTER_READINGS[chapter]:
+        from numerical_fundamentals.gui.lab_code import APART_READINGS, CHAPTER_READINGS, READINGS
+        for key in CHAPTER_READINGS[chapter] + APART_READINGS.get(chapter, ()):
             reading = READINGS[key]
             code_of(reading.topic)
             for field in ("title", "note", "reference"):

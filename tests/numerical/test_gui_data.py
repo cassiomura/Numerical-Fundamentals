@@ -30,11 +30,11 @@ def test_every_page_has_its_code_and_every_part_its_lines():
                 assert anchor_lines(source, anchor), (name, part.name, anchor)
 
 def test_every_validation_topic_keeps_its_core_and_every_lab_has_reading_units():
-    from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS
+    from numerical_fundamentals.gui.lab_code import APART_READINGS, CHAPTER_READINGS, READINGS
     topics = {t.name for chapter in CHAPTERS for t in load_topics(chapter)}
     assert topics <= set(TOPIC_CODE)
-    assert set(CHAPTER_READINGS) == set(CHAPTERS)
-    for keys in CHAPTER_READINGS.values():
+    assert set(CHAPTER_READINGS) == set(CHAPTERS) and set(APART_READINGS) <= set(CHAPTERS)
+    for keys in (*CHAPTER_READINGS.values(), *APART_READINGS.values()):    # a laboratory in a window of its own too
         for key in keys:
             reading = READINGS[key]
             assert reading.code(reading.function).parts, key

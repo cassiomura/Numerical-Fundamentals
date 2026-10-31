@@ -12,12 +12,17 @@ study. There are no FEA application pages (removed on 2026-10-29) and no column 
 ## Chapters (app order; internal keys and folders keep the book's numbers)
 | App | Key | Subject | The Overview lab | Optional code units |
 |---|---|---|---|---|
-| 1 | 3 | `linear_systems` | understand (drag a line, matrix always visible), methods (elimination, PA = LU, Cholesky, reused factors), conditioning (A(ε), relative data/solution change and κ₂ visible in the figure) | elimination; LU; Cholesky; condition number |
+| 1 | 3 | `linear_systems` | understand (drag a line, matrix always visible), methods (elimination, PA = LU, Cholesky, reused factors; Cholesky opens the fill-in laboratory in a window of its own), conditioning (A(ε), relative data/solution change and κ₂ visible in the figure) | elimination; LU; Cholesky; condition number; fill-in (in its window) |
 | 2 | 2 | `roots` | permanent fixed-point/Newton comparison on x³ − 2x − 5 = 0; shared dragged x₀, final root error, iterations and stop reason; residual-based stopping | fixed-point iteration; Newton's update |
 | 3 | 4 | `least_squares` | fit five points (symbolic residual squares), approximate x² on [0, 1] by a moved line, or automatically find the best approximation with 1/2/3 monomial or orthogonal functions | curve combination; normal equations; inner products; orthogonal coefficients |
 | 4 | 5 | `interpolation` | Runge through n nodes: polynomial, lines, Hermite; interior nodes move along f, fixed endpoints, no crossing; custom distribution and keyboard selection | barycentric evaluation; linear pieces; Hermite pieces |
 | 5 | 6 | `integration` | selected rule; complete signed Gauss contribution rectangles with widths equal to mapped weights; three errors visible inside the figure at the same m | trapezoids; Simpson; Gauss sum, optional points/weights |
 | 6 | 7 | `ode` | Euler/RK4 on y′ = −λy, a curve/legend click selects a method, h/rate/error/stability; no step inspector | Euler step; RK4 step; optional march and factors |
+
+The fill-in laboratory (`explorers/linear_systems_fill.py`, `gui/fill_in_window.py`) is the one laboratory opened
+apart: a command of the Cholesky case asks for it (`Lab.link` returns `"fill_in"`), the main window opens it in a
+window of its own (`MainWindow.show_fill_in`), which closes with it and comes back in the other language with its
+state. Its reading is in `lab_code.APART_READINGS`, outside the chapter's own readings.
 
 A chapter's files carry its subject: the core `<subject>.py`, the labs `explorers/<subject>*.py`, the pages
 `gui/pages_<subject>.py`, the cases `benchmarks/humes/ch<key>_<subject>/` (the lab keys, lab texts and lab tests of

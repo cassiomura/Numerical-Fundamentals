@@ -32,5 +32,17 @@
   "code.topic.conditioning.5.name": "Resíduo escalado",
   "code.topic.conditioning.5.text": "η compara o resíduo com os tamanhos dos dados e da solução. Não é o erro.",
   "page.3.overview.lead": "A x = b na sua menor forma, duas equações e duas incógnitas: o bastante para ver a eliminação, os fatores que se reutilizam e uma solução que pequenas mudanças nos dados podem deslocar.",
-  "page.3.overview.lab_title": "Laboratório de sistemas lineares"
+  "page.3.overview.lab_title": "Laboratório de sistemas lineares",
+  "code.topic.fill_in.0.name": "Fill-in",
+  "code.topic.fill_in.0.text": "Uma entrada nula em A e não nula em L, abaixo da diagonal.",
+  "code.topic.fill_in.1.name": "De onde vem",
+  "code.topic.fill_in.1.text": "Com a_ij = 0, l_ij deixa de ser zero assim que um produto l_ik l_jk de uma coluna anterior não é: as linhas i e j se encontraram na coluna k.",
+  "code.topic.fill_in.2.name": "Numerada de novo",
+  "code.topic.fill_in.2.text": "P A Pᵀ: linhas e colunas mudam juntas, então a matriz continua simétrica e a solução é a mesma, renumerada.",
+  "code.topic.fill_in.3.name": "Perfil",
+  "code.topic.fill_in.3.text": "O primeiro não nulo de cada linha: L nunca tem não nulo à esquerda dele.",
+  "code.topic.fill_in.4.name": "Camada por camada",
+  "code.topic.fill_in.4.text": "As vizinhas de cada incógnita já numerada, as de menos vizinhas primeiro: incógnitas ligadas recebem números próximos.",
+  "code.topic.fill_in.5.name": "Invertida",
+  "code.topic.fill_in.5.text": "Lidas de trás para a frente, as mesmas camadas dão um perfil que não é maior, muitas vezes menor."
 }

@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Fill-in and reordering**, a laboratory of chapter 1 opened from the Cholesky case ("Fill-in in sparse matrices ↗")
+  in a window of its own. A sparse symmetric positive definite A (an arrow 5 × 5, or the 4 × 4 grid of 16 unknowns),
+  its unknowns numbered in one of four orders (natural, reversed, a fixed shuffle, reverse Cuthill–McKee), is factored
+  column by column: the graph of A, P A Pᵀ with its profile shaded, and L with each fill-in in gold, a new edge in the
+  graph. An entry of L under the mouse says how it was computed. The strip counts the non-zeros of A and L, the
+  fill-in (and how many lie outside the profile: none), the profile against the full lower half, and the
+  half-bandwidth. It has its own "View code".
+- New cores in `linear_systems` for it: `reordered` (P A Pᵀ), `envelope` (the profile), `fill_in` and
+  `reverse_cuthill_mckee`. The existing cores are unchanged, so CAE Fundamentals' results do not move.
+
 ## [0.1.1] - 2026-10-30
 
 ### Changed

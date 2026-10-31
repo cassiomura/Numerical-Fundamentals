@@ -81,6 +81,23 @@ TOPIC_CODE = {
         part("Two triangular systems", "Ly = b, then Lᵀx = y: the second factor is the transpose of the first.",
              "y = forward_substitution(L, b)", "return back_substitution(L.T, y)"),
     )),
+    "fill_in": MethodCode((linear_systems.reordered, linear_systems.cholesky, linear_systems.envelope, linear_systems.fill_in,
+                           linear_systems.reverse_cuthill_mckee), (
+        part("Fill-in", "An entry zero in A and not zero in L, below the diagonal.",
+             "if A[i, j] == 0 and L[i, j] != 0:"),
+        part("Where it comes from", "With a_ij = 0, l_ij is not zero as soon as one product l_ik l_jk of an earlier column is: "
+                                    "rows i and j met in column k.",
+             "L[i, j] = (A[i, j] - sum(L[i, k] * L[j, k] for k in range(j))) / L[j, j]"),
+        part("Numbered again", "P A Pᵀ: rows and columns move together, so the matrix stays symmetric and the solution is the "
+                               "same, renumbered.",
+             "return np.array([[A[i, j] for j in order] for i in order], dtype=float)"),
+        part("Profile", "The first non-zero of each row: L never has a non-zero to its left.",
+             "return [next(j for j in range(i + 1) if A[i, j] != 0) for i in range(len(A))]"),
+        part("Layer by layer", "The neighbours of each unknown already numbered, fewest neighbours first: unknowns that are "
+                               "linked get numbers close together.",
+             "for j in sorted(neighbours[i], key=lambda j: degree[j]):"),
+        part("Reversed", "Read backwards, the same layers give a profile no larger, often smaller.", "return order[::-1]"),
+    )),
     "conditioning": MethodCode((linear_systems.norm, linear_systems.singular_values, linear_systems.condition_number,
                                 linear_systems.residual, linear_systems.scaled_residual), (
         part("Already orthogonal", "A pair of columns orthogonal to rounding is left alone; a sweep without rotations ends the work.",

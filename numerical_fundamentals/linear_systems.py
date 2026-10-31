@@ -6,7 +6,9 @@
 """
 Chapter 3, linear systems Ax = b (Humes et al. 1984, chapter 3): the readable numerical cores. Gaussian elimination
 with the multipliers kept below the diagonal (2b), with partial pivoting (4), PA = LU, the Cholesky factorization A = LLᵀ
-and the condition number (both beyond the book; Quarteroni 3.1). Each function is the method as the book states it;
+and the condition number (both beyond the book; Quarteroni 3.1), and, for sparse matrices, the numbering of the
+unknowns (P A Pᵀ), the profile, the fill-in of the Cholesky factor and the reverse Cuthill-McKee ordering (beyond the
+book too). Each function is the method as the book states it;
 the book's tables and the checks are built around them in validation/records. NumPy is only the container of the
 matrices: no routine of numpy.linalg is used.
 """
@@ -119,6 +121,53 @@ def cholesky_solve(L, b):
     """Once A = L L^T, each right-hand side costs two triangular systems: Ly = b, then L^T x = y."""
     y = forward_substitution(L, b)
     return back_substitution(L.T, y)
+
+# ------------------------------------------------------------------------------
+# Sparse matrices: fill-in, profile and the numbering of the unknowns
+# ------------------------------------------------------------------------------
+def reordered(A, order):
+    """
+    P A P^T: the same system with its unknowns numbered again, rows and columns alike; order[k] is the old index of the
+    new k-th unknown. The pattern of non-zeros depends on the numbering, the solution does not (Quarteroni, Numerical
+    Models for Differential Problems, 4.5.1 and 8.3).
+    """
+    return np.array([[A[i, j] for j in order] for i in order], dtype=float)
+
+def envelope(A):
+    """
+    The profile of a symmetric A (standard result, not in Quarteroni): for each row i of the lower half, the column of
+    its first non-zero. Every non-zero of the Cholesky factor L lies between that column and the diagonal.
+    """
+    return [next(j for j in range(i + 1) if A[i, j] != 0) for i in range(len(A))]
+
+def fill_in(A, L):
+    """The fill-in of A = L L^T: the entries below the diagonal that are zero in A and not zero in L."""
+    n = len(A)
+    filled = []
+    for i in range(n):
+        for j in range(i):
+            if A[i, j] == 0 and L[i, j] != 0:
+                filled.append((i, j))
+    return filled
+
+def reverse_cuthill_mckee(A):
+    """
+    A numbering that keeps the non-zeros near the diagonal (Cuthill and McKee's ordering, reversed; standard result,
+    not in Quarteroni): start at an unknown with the fewest neighbours, number its neighbours, fewest first, then
+    theirs, layer by layer (a new start for each part not reached); then read the list backwards. Only the
+    pattern of A is used, never its values.
+    """
+    n = len(A)
+    neighbours = [[j for j in range(n) if j != i and A[i, j] != 0] for i in range(n)]
+    degree = [len(neighbours[i]) for i in range(n)]
+    order = []
+    while len(order) < n:
+        order.append(min((i for i in range(n) if i not in order), key=lambda i: degree[i]))
+        for i in order:
+            for j in sorted(neighbours[i], key=lambda j: degree[j]):
+                if j not in order:
+                    order.append(j)
+    return order[::-1]
 
 # ------------------------------------------------------------------------------
 # Sensitivity: singular values, the condition number, the scaled residual

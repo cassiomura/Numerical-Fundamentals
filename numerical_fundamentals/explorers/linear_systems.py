@@ -14,7 +14,8 @@ SystemsLab: one 2 x 2 system on one picture, each equation a line and the soluti
 - Methods, one at a time on the same A and b: elimination (E2 <- E2 - alpha E1 played frame by frame, each frame a real
   equivalent system whose solution is computed again; then y, then x), PA = LU (factor, Ly = Pb, Ux = y, then new
   right-hand sides with the same factors) and Cholesky (the symmetric pair, L entry by entry, L^T its mirror, the two
-  triangular solves, the factor reused).
+  triangular solves, the factor reused); its command "Fill-in" opens the fill-in laboratory in a window of its own
+  (linear_systems_fill.py, gui/fill_in_window.py).
 - Conditioning: the controlled experiment of the family A(eps) = [[1, 1 - eps], [1 - eps, 1]] with the known reference
   x* = (1, 1), b = A x*: the right-hand side is perturbed by delta ||b|| along (1, -1)/sqrt(2), the perturbed system is
   solved numerically, and the changes of the data and of the solution are measured with the condition number
@@ -410,6 +411,7 @@ MOVE_MS, READ_MS = 60, 850
 STACK_WIDTH = 720                           # pixels: narrower, the panel goes under the plot
 PANEL_HEIGHT = 360
 GRAB = 10                                   # pixels around a line
+FILL_IN = "fill_in"                         # the command (and the request) that opens the fill-in laboratory
 LINE_COLORS = (SLATE, GOLD)
 
 def family(eps: float) -> np.ndarray:
@@ -528,6 +530,7 @@ class SystemsLab(Lab):
             Action("restore", get_text("lab.lin.restore"), get_text("lab.lin.restore_tip")),
             Action("fit", get_text("lab.lin.fit"), get_text("lab.lin.fit_tip"), toggle=True, top=True),
             Action("swap", get_text("lab.lin.swap"), get_text("lab.lin.swap_tip"), toggle=True, top=True),
+            Action(FILL_IN, get_text("lab.lin.fill"), get_text("lab.lin.fill_tip"), top=True),
             page_link())
         self.data = {"elim": 0, "lu": 0, "chol": 0, "phase": 0, "fit": False, "swap": False}
         self.height = 380
@@ -645,6 +648,8 @@ class SystemsLab(Lab):
             return stage == "assess"
         if key == "swap":
             return stage == "methods" and settings["method"] == "lu"
+        if key == FILL_IN:
+            return stage == "methods" and settings["method"] == "cholesky"
         return True
 
     @staticmethod
@@ -662,6 +667,9 @@ class SystemsLab(Lab):
         return get_text(f"lab.lin.next.{s.method}.{min(s.step, LAST_STEP - 1)}")
 
     def link(self, key: str, s) -> str:
+        """The code reading (LINK), or the fill-in laboratory, which the window opens apart."""
+        if key == FILL_IN:
+            return FILL_IN
         return self.topic(s) if key == LINK else ""
 
     def press(self, key: str, s, settings: dict) -> dict | None:

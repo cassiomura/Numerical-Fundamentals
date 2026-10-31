@@ -73,6 +73,9 @@ READINGS = {
                   (lu_steps, linear_systems.forward_substitution, linear_systems.back_substitution)),
     "cholesky": Reading("cholesky", "cholesky", linear_systems.cholesky,
                         (cholesky_steps, linear_systems.forward_substitution, linear_systems.back_substitution)),
+    "fill_in": Reading("fill_in", "fill_in", linear_systems.fill_in,
+                       (linear_systems.cholesky, linear_systems.reordered, linear_systems.envelope,
+                        linear_systems.reverse_cuthill_mckee)),
     "conditioning": Reading("conditioning", "conditioning", linear_systems.condition_number,
                             (linear_systems.singular_values, linear_systems.norm)),
     "newton": Reading("newton", "newton", roots.newton_phi,
@@ -112,6 +115,10 @@ CHAPTER_READINGS = {
     5: ("polynomial", "linear", "hermite"),
     6: ("trapezoidal", "simpson", "gauss_legendre"),
     7: ("euler", "rk4"),
+}
+
+APART_READINGS = {               # the readings of the laboratories a chapter opens in a window of their own
+    3: ("fill_in",),
 }
 
 def reading_for(chapter: int, state, settings: dict) -> Reading:
