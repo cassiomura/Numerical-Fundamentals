@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-10-31
+
 ### Added
 - **Conjugate gradient**, a fourth method in chapter 1's "Explore the methods", beside elimination, LU and Cholesky,
   on the same system and the same picture of two lines. From a dragged x⁽⁰⁾ (or moved with the arrows), the first step
