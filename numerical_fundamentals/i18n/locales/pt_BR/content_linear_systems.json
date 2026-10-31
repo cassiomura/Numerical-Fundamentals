@@ -44,5 +44,17 @@
   "code.topic.fill_in.4.name": "Camada por camada",
   "code.topic.fill_in.4.text": "As vizinhas de cada incógnita já numerada, as de menos vizinhas primeiro: incógnitas ligadas recebem números próximos.",
   "code.topic.fill_in.5.name": "Invertida",
-  "code.topic.fill_in.5.text": "Lidas de trás para a frente, as mesmas camadas dão um perfil que não é maior, muitas vezes menor."
+  "code.topic.fill_in.5.text": "Lidas de trás para a frente, as mesmas camadas dão um perfil que não é maior, muitas vezes menor.",
+  "code.topic.cg.0.name": "Resíduo pré-condicionado",
+  "code.topic.cg.0.text": "M z = r com M = diag(A) é uma divisão entrada por entrada; com M = I, z é r.",
+  "code.topic.cg.1.name": "O passo",
+  "code.topic.cg.1.text": "alpha é a menor energia ao longo de p: o novo iterado tangencia uma curva de nível.",
+  "code.topic.cg.2.name": "Resíduo atualizado",
+  "code.topic.cg.2.text": "r = b - A x sem um segundo produto por A: reaproveita-se o do passo.",
+  "code.topic.cg.3.name": "Direção conjugada",
+  "code.topic.cg.3.text": "beta torna a nova direção A-ortogonal à anterior: (A p_k)ᵀ p_{k+1} = 0.",
+  "code.topic.cg.4.name": "Parada",
+  "code.topic.cg.4.text": "O resíduo relativo contra a tolerância: o que o iterado deixa de satisfazer, não o seu erro.",
+  "code.topic.cg.5.name": "Jacobi",
+  "code.topic.cg.5.text": "O pré-condicionador é a diagonal de A, guardada como vetor."
 }

@@ -32,8 +32,8 @@ from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.cover import CoverView
-from numerical_fundamentals.gui.fill_in_window import FillInWindow
 from numerical_fundamentals.gui.lab_code import reading_for
+from numerical_fundamentals.gui.lab_window import APART, LabWindow
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title
 from numerical_fundamentals.gui.page_views import OverviewView
 from numerical_fundamentals.gui.widgets import CodePanel, clear_layout
@@ -64,7 +64,7 @@ class MainWindow(QMainWindow):
         self.page_key: str | None = None                # "<chapter>.<page>" of that page
         self.lab_states: dict[str, dict] = {}           # "<chapter>.<page>" -> {lab key: snapshot}: kept between visits
         self.scroll_states: dict[str, int] = {}
-        self.fill_in_window: FillInWindow | None = None   # the fill-in laboratory, apart (gui/fill_in_window.py)
+        self.apart: dict[str, LabWindow] = {}            # the laboratories open in windows of their own (gui/lab_window.py)
         saved = self.settings.value(LANGUAGE_SETTING, i18n.DEFAULT_LANGUAGE)
         i18n.set_language(saved if saved in LANGUAGES else i18n.DEFAULT_LANGUAGE)       # English until the reader chooses
         self.setWindowTitle(f"Numerical Fundamentals {__version__}")
@@ -187,12 +187,12 @@ class MainWindow(QMainWindow):
             return
         i18n.set_language(language)
         self.retranslate_static()
-        if self.fill_in_window is not None:              # the fill-in window comes back in the new language, as it was
-            snapshot = self.fill_in_window.snapshot()
-            self.fill_in_window.destroyed.disconnect(self.forget_fill_in)
-            self.fill_in_window.close()
-            self.fill_in_window = None
-            self.show_fill_in(snapshot)
+        for request, window in list(self.apart.items()):     # a window apart comes back in the new language, as it was
+            snapshot = window.snapshot()
+            window.destroyed.disconnect()
+            window.close()
+            del self.apart[request]
+            self.show_apart(request, snapshot)
         if self.on_cover():                            # the chapter left behind comes back in the new language when it is opened
             return
         code_open = not self.code_panel.isHidden()
@@ -267,24 +267,27 @@ class MainWindow(QMainWindow):
         view.scroll_to(self.scroll_states.get(self.page_key, 0))
 
     def requested(self, topic: str) -> None:
-        """A command of the laboratory that opens something: the fill-in laboratory, or the code reading."""
-        if topic == "fill_in":
-            self.show_fill_in()
+        """A command of the laboratory that opens something: a laboratory apart, or the code reading."""
+        if topic in APART:
+            self.show_apart(topic)
         else:
             self.show_lab_code()
 
-    def show_fill_in(self, snapshot: dict | None = None) -> None:
-        """The fill-in laboratory in its own window, raised if it is already open (its state kept)."""
-        if self.fill_in_window is None:
-            self.fill_in_window = FillInWindow(self, snapshot)
-            self.fill_in_window.setAttribute(Qt.WA_DeleteOnClose, True)
-            self.fill_in_window.destroyed.connect(self.forget_fill_in)
-        self.fill_in_window.show()
-        self.fill_in_window.raise_()
-        self.fill_in_window.activateWindow()
+    def show_apart(self, request: str, snapshot: dict | None = None) -> None:
+        """A laboratory in its own window (gui/lab_window.APART), raised if it is already open (its state kept)."""
+        window = self.apart.get(request)
+        if window is None:
+            window = self.apart[request] = LabWindow(request, self, snapshot)
+            window.setAttribute(Qt.WA_DeleteOnClose, True)
+            window.destroyed.connect(lambda _object=None, request=request, window=window: self.forget(request, window))
+        window.show()
+        window.raise_()
+        window.activateWindow()
 
-    def forget_fill_in(self, _object=None) -> None:
-        self.fill_in_window = None
+    def forget(self, request: str, window: LabWindow) -> None:
+        """A window apart closed by the reader: forgotten, unless another one has taken its place."""
+        if self.apart.get(request) is window:
+            del self.apart[request]
 
     def show_lab_code(self) -> None:
         """An optional reading unit next to the unchanged experiment."""
@@ -342,8 +345,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.shutdown()
-        if self.fill_in_window is not None:
-            self.fill_in_window.close()
+        for window in list(self.apart.values()):
+            window.close()
         super().closeEvent(event)
 
 def first_run_language(settings: QSettings) -> None:

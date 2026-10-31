@@ -76,6 +76,8 @@ READINGS = {
     "fill_in": Reading("fill_in", "fill_in", linear_systems.fill_in,
                        (linear_systems.cholesky, linear_systems.reordered, linear_systems.envelope,
                         linear_systems.reverse_cuthill_mckee)),
+    "cg": Reading("cg", "cg", linear_systems.conjugate_gradient,
+                  (linear_systems.jacobi_preconditioner, linear_systems.steepest_descent, linear_systems.norm)),
     "conditioning": Reading("conditioning", "conditioning", linear_systems.condition_number,
                             (linear_systems.singular_values, linear_systems.norm)),
     "newton": Reading("newton", "newton", roots.newton_phi,
@@ -109,7 +111,7 @@ READINGS = {
 }
 
 CHAPTER_READINGS = {
-    3: ("elimination", "lu", "cholesky", "conditioning"),
+    3: ("elimination", "lu", "cholesky", "cg", "conditioning"),
     2: ("newton", "fixed"),
     4: ("points", "function", "monomial", "orthogonal"),
     5: ("polynomial", "linear", "hermite"),

@@ -625,7 +625,7 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     assert lab.note(s) == "O encontro das retas é a solução do sistema."
     assert lab.lead(s) == "O que significa resolver? Duas equações, duas retas. A solução precisa pertencer às duas."
     assert lab.controls[0].names == ("Entender o sistema", "Explorar os métodos", "Condicionamento")
-    assert lab.controls[1].names == ("Eliminação", "LU com pivoteamento", "Cholesky")
+    assert lab.controls[1].names == ("Eliminação", "LU com pivoteamento", "Cholesky", "Gradiente conjugado")
     methods = lab.state(settings | {"stage": "methods", "method": "lu", "lu": 1})
     assert lab.note(methods) == "P registra as trocas de linhas. L registra os multiplicadores. U contém o sistema triangular."
     assess = lab.state(settings | {"stage": "assess", "eps": 0.01})

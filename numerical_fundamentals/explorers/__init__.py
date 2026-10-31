@@ -9,7 +9,7 @@ chapters (explorers/lab.py, gui/lab_views.py), by key "<chapter's subject>.<name
 experiments of its fundamentals pages.
 """
 from numerical_fundamentals.explorers import (integration, interpolation, least_squares, least_squares_pages, linear_systems,
-                                               linear_systems_fill, linear_systems_pages, ode, ode_pages, roots)
+                                               linear_systems_cg, linear_systems_fill, linear_systems_pages, ode, ode_pages, roots)
 from numerical_fundamentals.explorers.lab import Lab
 
 LABS = {
@@ -19,6 +19,7 @@ LABS = {
     "linear.sensitivity": linear_systems_pages.SensitivityLab,
     "linear.hilbert": linear_systems_pages.HilbertLab,
     "linear.fill_in": linear_systems_fill.FillInLab,
+    "linear.cg": linear_systems_cg.ConjugateGradientLab,
     "roots.overview": roots.RootsLab,
     "roots.fixed_point": roots.FixedPointLab,
     "roots.newton": roots.NewtonLab,

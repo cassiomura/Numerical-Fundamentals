@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 1, Linear systems: the fill-in laboratory, opened from the Cholesky case of the Overview in a window of its own
-(gui/fill_in_window.py). Without Qt (explorers/lab.py).
+(gui/lab_window.py). Without Qt (explorers/lab.py).
 
 FillInLab: a sparse symmetric positive definite A, its unknowns numbered in one of four orders, factored A = L L^T by
 the core column by column. Three pictures of one computation:

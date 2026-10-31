@@ -8,7 +8,8 @@ Chapter 3, linear systems Ax = b (Humes et al. 1984, chapter 3): the readable nu
 with the multipliers kept below the diagonal (2b), with partial pivoting (4), PA = LU, the Cholesky factorization A = LLᵀ
 and the condition number (both beyond the book; Quarteroni 3.1), and, for sparse matrices, the numbering of the
 unknowns (P A Pᵀ), the profile, the fill-in of the Cholesky factor and the reverse Cuthill-McKee ordering (beyond the
-book too). Each function is the method as the book states it;
+book too), and two iterative methods for a symmetric positive definite A, the gradient and the conjugate gradient with
+or without the Jacobi preconditioner (beyond the book; Quarteroni 7.2). Each function is the method as the book states it;
 the book's tables and the checks are built around them in validation/records. NumPy is only the container of the
 matrices: no routine of numpy.linalg is used.
 """
@@ -168,6 +169,69 @@ def reverse_cuthill_mckee(A):
                 if j not in order:
                     order.append(j)
     return order[::-1]
+
+# ------------------------------------------------------------------------------
+# Iterative methods for a symmetric positive definite A: the gradient and the conjugate gradient
+# ------------------------------------------------------------------------------
+def jacobi_preconditioner(A):
+    """
+    The Jacobi preconditioner M = diag(A) (Quarteroni, Numerical Models for Differential Problems, 7.2.1: P = D(A)),
+    kept as the vector of the diagonal: solving M z = r is z_i = r_i / a_ii.
+    """
+    return np.array([A[i, i] for i in range(len(A))], dtype=float)
+
+def steepest_descent(A, b, x0=None, tol=1e-8, max_iterations=None):
+    """
+    The gradient method (Quarteroni 7.2.2): x = A^-1 b is the minimum of the energy phi(y) = y^T A y / 2 - y^T b, and
+    the residual r = b - A x points downhill. Each step goes along r as far as phi decreases. Stops when
+    ||r_k|| / ||b|| <= tol. Returns x, the iterates and the relative residuals.
+    """
+    n = len(b)
+    if norm(b) == 0:
+        return np.zeros(n), [np.zeros(n)], [0.0]
+    x = np.zeros(n) if x0 is None else np.array(x0, dtype=float)
+    r = b - A @ x
+    iterates, residuals = [x.copy()], [norm(r) / norm(b)]
+    for k in range(max_iterations or 10 * n):
+        if residuals[-1] <= tol:
+            break
+        Ar = A @ r
+        alpha = (r @ r) / (r @ Ar)
+        x = x + alpha * r
+        r = r - alpha * Ar
+        iterates.append(x.copy())
+        residuals.append(norm(r) / norm(b))
+    return x, iterates, residuals
+
+def conjugate_gradient(A, b, M=None, x0=None, tol=1e-8, max_iterations=None):
+    """
+    The preconditioned conjugate gradient (Quarteroni 7.2.2). Each direction p_k+1 = z_k+1 - beta_k p_k is A-orthogonal
+    to the one before, (A p_k)^T p_k+1 = 0, and the step alpha_k is the lowest energy along it: without rounding the
+    solution is reached in at most n steps. M is the diagonal of the preconditioner (z = r / M; None: M = I, the plain
+    method); the iterations needed grow like the square root of K2(M^-1 A). Stops when ||r_k|| / ||b|| <= tol. Returns
+    x, the iterates and the relative residuals.
+    """
+    n = len(b)
+    if norm(b) == 0:
+        return np.zeros(n), [np.zeros(n)], [0.0]
+    x = np.zeros(n) if x0 is None else np.array(x0, dtype=float)
+    r = b - A @ x
+    z = r if M is None else r / M
+    p = z.copy()
+    iterates, residuals = [x.copy()], [norm(r) / norm(b)]
+    for k in range(max_iterations or 10 * n):
+        if residuals[-1] <= tol:
+            break
+        Ap = A @ p
+        alpha = (p @ r) / (Ap @ p)
+        x = x + alpha * p
+        r = r - alpha * Ap
+        z = r if M is None else r / M
+        beta = (Ap @ z) / (Ap @ p)
+        p = z - beta * p
+        iterates.append(x.copy())
+        residuals.append(norm(r) / norm(b))
+    return x, iterates, residuals
 
 # ------------------------------------------------------------------------------
 # Sensitivity: singular values, the condition number, the scaled residual

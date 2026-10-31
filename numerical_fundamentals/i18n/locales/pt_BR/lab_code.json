@@ -63,5 +63,8 @@
   "reading.part.curve.text": "Retorna-se uma função que guarda os coeficientes e a base, pronta para ser avaliada em cada x do gráfico.",
   "reading.fill_in.title": "Fill-in e reordenação",
   "reading.fill_in.note": "O fill-in, lido de A e do fator que o mesmo núcleo de Cholesky calculou sobre P A Pᵀ.",
-  "reading.fill_in.reference": "Além do Humes. Quarteroni, Numerical Models for Differential Problems: 7.1 (Cholesky), 4.5.1 e 8.3 (o padrão depende da numeração), exercício 6 de 4.7 (banda maior, mais fill-in)."
+  "reading.fill_in.reference": "Além do Humes. Quarteroni, Numerical Models for Differential Problems: 7.1 (Cholesky), 4.5.1 e 8.3 (o padrão depende da numeração), exercício 6 de 4.7 (banda maior, mais fill-in).",
+  "reading.cg.title": "Gradiente conjugado",
+  "reading.cg.note": "O gradiente conjugado que o laboratório executa, com M = I ou com o pré-condicionador de Jacobi M = diag(A); o gradiente ao lado.",
+  "reading.cg.reference": "Além do Humes. Quarteroni, Numerical Models for Differential Problems: 7.2.1 (pré-condicionador, Jacobi P = D(A)), 7.2.2 (gradiente e gradiente conjugado pré-condicionado, no máximo n passos, iterações e número de condição), 4.5.2 (o pré-condicionamento reduz o número de condição)."
 }

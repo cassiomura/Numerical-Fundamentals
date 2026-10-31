@@ -14,8 +14,11 @@ SystemsLab: one 2 x 2 system on one picture, each equation a line and the soluti
 - Methods, one at a time on the same A and b: elimination (E2 <- E2 - alpha E1 played frame by frame, each frame a real
   equivalent system whose solution is computed again; then y, then x), PA = LU (factor, Ly = Pb, Ux = y, then new
   right-hand sides with the same factors) and Cholesky (the symmetric pair, L entry by entry, L^T its mirror, the two
-  triangular solves, the factor reused); its command "Fill-in" opens the fill-in laboratory in a window of its own
-  (linear_systems_fill.py, gui/fill_in_window.py).
+  triangular solves, the factor reused; its command "Fill-in" opens the fill-in laboratory in a window of its own,
+  linear_systems_fill.py and gui/lab_window.py) and the conjugate gradient (an iterative method: from a dragged x0, two
+  steps along A-orthogonal directions on the level curves of the energy, then the gradient's zigzag from the same x0; a
+  new b starts the iterations again, there is no factor to reuse; its command "Convergence and preconditioning" opens
+  linear_systems_cg.py apart, with n large and the Jacobi preconditioner).
 - Conditioning: the controlled experiment of the family A(eps) = [[1, 1 - eps], [1 - eps, 1]] with the known reference
   x* = (1, 1), b = A x*: the right-hand side is perturbed by delta ||b|| along (1, -1)/sqrt(2), the perturbed system is
   solved numerically, and the changes of the data and of the solution are measured with the condition number
@@ -37,7 +40,7 @@ import numpy as np
 from matplotlib.patches import FancyBboxPatch
 
 from numerical_fundamentals import linear_systems
-from numerical_fundamentals.explorers.base import Control
+from numerical_fundamentals.explorers.base import Control, nearest
 from numerical_fundamentals.explorers.integration import HOVER_BOX, SUPERSCRIPTS, drawn
 from numerical_fundamentals.explorers.lab import LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, lab_axes, page_link
 from numerical_fundamentals.explorers.roots import clip
@@ -392,8 +395,8 @@ def mark(ax, point, color: str, text: str = "", ring: bool = False, offset=(12, 
 # The Overview: understand the system, explore the methods, assess the solution
 # ------------------------------------------------------------------------------
 STAGES = ("understand", "methods", "assess")
-METHODS = ("elimination", "lu", "cholesky")
-STEP_KEY = {"elimination": "elim", "lu": "lu", "cholesky": "chol"}
+METHODS = ("elimination", "lu", "cholesky", "cg")
+STEP_KEY = {"elimination": "elim", "lu": "lu", "cholesky": "chol", "cg": "cg"}
 LAST_STEP = 3                               # each method: three actions
 EPS = 0.5                                   # the matrix of the first two stages: A(0.5)
 B_VALUES = tuple(round(0.05 * k, 2) for k in range(61))                     # 0 .. 3 by 0.05
@@ -412,10 +415,24 @@ STACK_WIDTH = 720                           # pixels: narrower, the panel goes u
 PANEL_HEIGHT = 360
 GRAB = 10                                   # pixels around a line
 FILL_IN = "fill_in"                         # the command (and the request) that opens the fill-in laboratory
+CONJUGATE = "cg_convergence"                # the command (and the request) that opens the conjugate gradient with n large
+CG_START = (0.25, 2.25)                     # x0 of the conjugate gradient: two steps (from 0 it takes one, b being an
+                                            # eigenvector of A(0.5))
+CG_TOL = 1e-8                               # the conjugate gradient and the gradient stop at this relative residual
+DESCENT_LIMIT = 1000
+NUDGE = 0.05                                # an arrow key moves x0 this much, before the first step
 LINE_COLORS = (SLATE, GOLD)
 
 def family(eps: float) -> np.ndarray:
     return np.array([[1.0, 1.0 - eps], [1.0 - eps, 1.0]])
+
+def level_curve(eps: float, c: float, center, samples: int = 241) -> tuple[np.ndarray, np.ndarray]:
+    """The points y where the energy phi(y) = y^T A y / 2 - y^T b of A(eps) is c above its lowest value, at `center`:
+    u^2 (2 - eps) / 2 + v^2 eps / 2 = c, u and v the coordinates of y - center along the eigenvectors (1, 1) / sqrt 2 and
+    (1, -1) / sqrt 2 of A(eps). An ellipse, exact (no contour of samples)."""
+    t = np.linspace(0.0, 2 * math.pi, samples)
+    u, v = math.sqrt(2 * c / (2 - eps)) * np.cos(t), math.sqrt(2 * c / eps) * np.sin(t)
+    return center[0] + (u + v) / math.sqrt(2), center[1] + (u - v) / math.sqrt(2)
 
 def standard_window(zoom: float = 1.0) -> Window:
     half = HALF / zoom
@@ -485,6 +502,41 @@ class Factored:
         return (1, 0) if self.swapped else (0, 1)
 
 @dataclass(frozen=True)
+class Iterative:
+    """The conjugate gradient on the 2 x 2 system, from x0, and the gradient from the same x0."""
+    A: np.ndarray
+    b: np.ndarray
+    x0: tuple[float, float]
+    iterates: tuple                         # the conjugate gradient's x(k), from the core
+    residuals: tuple                        # its ||r(k)|| / ||b||
+    descent: tuple                          # the gradient's x(k)
+    descent_residuals: tuple
+    center: np.ndarray                      # A^-1 b by elimination: the centre of the level curves
+    step: int                               # 0 x0, 1 and 2 the steps revealed, 3 the gradient beside them
+    solved: int                             # right-hand sides solved since the start (each one iterated again)
+    window: Window
+    stage: str = "methods"
+    method: str = "cg"
+    phase: int = 0
+
+    @property
+    def ended(self) -> bool:
+        return self.step >= LAST_STEP
+
+    @property
+    def last(self) -> int:
+        return len(self.iterates) - 1
+
+    @property
+    def shown(self) -> int:
+        """The steps of the conjugate gradient on the plot."""
+        return min(self.step, self.last)
+
+    @property
+    def x(self):
+        return self.iterates[-1] if self.ended else None
+
+@dataclass(frozen=True)
 class Assess:
     eps: float
     delta: float
@@ -530,15 +582,17 @@ class SystemsLab(Lab):
             Action("restore", get_text("lab.lin.restore"), get_text("lab.lin.restore_tip")),
             Action("fit", get_text("lab.lin.fit"), get_text("lab.lin.fit_tip"), toggle=True, top=True),
             Action("swap", get_text("lab.lin.swap"), get_text("lab.lin.swap_tip"), toggle=True, top=True),
+            Action(CONJUGATE, get_text("lab.lin.cg"), get_text("lab.lin.cg_tip"), top=True),
             Action(FILL_IN, get_text("lab.lin.fill"), get_text("lab.lin.fill_tip"), top=True),
             page_link())
-        self.data = {"elim": 0, "lu": 0, "chol": 0, "phase": 0, "fit": False, "swap": False}
+        self.data = {"elim": 0, "lu": 0, "chol": 0, "cg": 0, "x0": CG_START, "phase": 0, "fit": False, "swap": False}
         self.height = 380
         self.commands_below = True
         self.restore = False
         self.frame_ms = MOVE_MS
         self.lu, self.cholesky, self.solver = lu_factors(), cholesky_factors(), lu_factors()
         self.sheet: Sheet | None = None
+        self.cg_solved, self.cg_last = 0, None              # the right-hand sides the conjugate gradient has solved
 
     def height_for(self, width: int) -> int:
         return self.height if width >= STACK_WIDTH else 280 + PANEL_HEIGHT + 46
@@ -557,6 +611,8 @@ class SystemsLab(Lab):
             return Understand(A, b, x, standard_window())
         if settings["method"] == "elimination":
             return self.elimination(A, b, settings["elim"], settings["phase"])
+        if settings["method"] == "cg":
+            return self.iterative(A, b, tuple(settings["x0"]), settings["cg"])
         swapped = settings["method"] == "lu" and settings["swap"]
         if swapped:                                                 # the same two equations, E2 written first
             A, b = A[::-1].copy(), b[::-1].copy()
@@ -589,6 +645,15 @@ class SystemsLab(Lab):
             y, x = keeper.solve(A, b)
         return Factored(method, A, b, step, phase if step == 0 else 0, P, L, U, y, x if step >= LAST_STEP else None,
                         keeper.factorizations, keeper.solved, standard_window(), swapped=swapped)
+
+    def iterative(self, A, b, x0: tuple, step: int) -> Iterative:
+        _x, iterates, residuals = linear_systems.conjugate_gradient(A, b, x0=x0, tol=CG_TOL)
+        _x, descent, descent_residuals = linear_systems.steepest_descent(A, b, x0=x0, tol=CG_TOL,
+                                                                          max_iterations=DESCENT_LIMIT)
+        if step >= LAST_STEP and self.cg_last != tuple(b):         # a new right-hand side: iterated again from x0
+            self.cg_solved, self.cg_last = self.cg_solved + 1, tuple(b)
+        return Iterative(A, b, x0, tuple(iterates), tuple(residuals), tuple(descent), tuple(descent_residuals),
+                         linear_systems.gaussian_elimination(A, b), step, self.cg_solved, standard_window())
 
     def assess(self, settings: dict) -> Assess:
         eps, delta = settings["eps"], settings["delta"]
@@ -632,6 +697,9 @@ class SystemsLab(Lab):
             start = {"b1": B_START, "b2": B_START, "phase": 0}
             if s.stage == "understand":
                 return settings | start
+            if s.method == "cg":
+                self.cg_solved, self.cg_last = 0, None
+                return settings | start | {"cg": 0, "x0": CG_START}
             if s.method != "elimination":
                 (self.lu if s.method == "lu" else self.cholesky).forget()
             return settings | start | {STEP_KEY[s.method]: 0} | ({"swap": False} if s.method == "lu" else {})
@@ -650,6 +718,8 @@ class SystemsLab(Lab):
             return stage == "methods" and settings["method"] == "lu"
         if key == FILL_IN:
             return stage == "methods" and settings["method"] == "cholesky"
+        if key == CONJUGATE:
+            return stage == "methods" and settings["method"] == "cg"
         return True
 
     @staticmethod
@@ -657,6 +727,8 @@ class SystemsLab(Lab):
         """The fundamentals page of what is on screen: elimination kept in factors is LU."""
         if s.stage == "assess":
             return "conditioning"
+        if s.method == "cg":
+            return "cg"
         return "cholesky" if s.method == "cholesky" else "lu_factorization"
 
     def naming(self, key: str, s) -> str:
@@ -667,9 +739,9 @@ class SystemsLab(Lab):
         return get_text(f"lab.lin.next.{s.method}.{min(s.step, LAST_STEP - 1)}")
 
     def link(self, key: str, s) -> str:
-        """The code reading (LINK), or the fill-in laboratory, which the window opens apart."""
-        if key == FILL_IN:
-            return FILL_IN
+        """The code reading (LINK), or a laboratory the window opens apart (fill-in, conjugate gradient)."""
+        if key in (FILL_IN, CONJUGATE):
+            return key
         return self.topic(s) if key == LINK else ""
 
     def press(self, key: str, s, settings: dict) -> dict | None:
@@ -678,6 +750,9 @@ class SystemsLab(Lab):
             index = min(max(values.index(settings[name]) + by, 0), len(values) - 1)
             return settings | {name: values[index], "phase": 0}
         forward = 1 if key in ("right", "up") else -1
+        if s.stage == "methods" and s.method == "cg" and s.step == 0:      # before the first step the arrows move x0
+            dx, dy = {"left": (-NUDGE, 0), "right": (NUDGE, 0), "up": (0, NUDGE), "down": (0, -NUDGE)}[key]
+            return self.started(settings, s.x0[0] + dx, s.x0[1] + dy)
         if s.stage == "methods":
             name = STEP_KEY[s.method]
             if key == "right" and not s.ended:
@@ -700,10 +775,19 @@ class SystemsLab(Lab):
             return s.rows
         return np.column_stack([s.A, s.b])
 
+    @staticmethod
+    def started(settings: dict, x: float, y: float) -> dict | None:
+        """x0 at (x, y), on the grid of b's values and inside the window."""
+        (xlo, xhi), (ylo, yhi) = standard_window()
+        point = tuple(round(round(min(max(v, lo), hi) / 0.05) * 0.05, 10) for v, lo, hi in ((x, xlo, xhi), (y, ylo, yhi)))
+        return None if point == tuple(settings["x0"]) else settings | {"x0": point}
+
     def hit(self, figure, s, event):
         if event is None or len(figure.axes) < 2:
             return None
         ax = figure.axes[0]
+        if isinstance(s, Iterative) and s.step == 0 and event.inaxes is ax:
+            return ("x0",) if nearest(ax, [s.x0], event) is not None else None
         if event.inaxes is ax:
             if s.stage == "assess" and not s.delta:
                 return None
@@ -721,19 +805,23 @@ class SystemsLab(Lab):
         return None
 
     def grabbable(self, hovered) -> bool:
-        return isinstance(hovered, tuple) and hovered[0] == "drag"
+        return isinstance(hovered, tuple) and hovered[0] in ("drag", "x0")
 
     def grab(self, figure, s, event):
         """A line and the distance kept between it and the pointer, measured in its right-hand side."""
         found = self.hit(figure, s, event)
         if not self.grabbable(found) or event.xdata is None:
             return None
+        if found[0] == "x0":
+            return found
         i = found[1]
         return ("drag", i, float(s.b[i] - (s.A[i, 0] * event.xdata + s.A[i, 1] * event.ydata)))
 
     def drag(self, figure, s, handle, event, settings: dict) -> dict | None:
         if event.xdata is None or event.ydata is None:
             return None
+        if handle[0] == "x0":
+            return self.started(settings, event.xdata, event.ydata)
         _kind, i, offset = handle
         value = s.A[i, 0] * event.xdata + s.A[i, 1] * event.ydata + offset
         value = B_VALUES[min(max(round(value / 0.05), 0), len(B_VALUES) - 1)]
@@ -761,6 +849,10 @@ class SystemsLab(Lab):
         elif s.method == "elimination":
             self.elimination_plot(ax, s)
             self.elimination_panel(sheet, s)
+        elif s.method == "cg":
+            self.lines(ax, s, chosen)
+            self.iterative_plot(ax, s, hovered == ("x0",))
+            self.iterative_panel(sheet, s)
         else:
             self.lines(ax, s, chosen)
             if s.x is not None:
@@ -797,6 +889,39 @@ class SystemsLab(Lab):
             mark(ax, s.solution, BLUE, pair(s.solution))
         else:
             mark(ax, s.crossing, BLUE, ring=True)
+
+    @staticmethod
+    def iterative_plot(ax, s: Iterative, held: bool) -> None:
+        """The level curves of the energy through the iterates shown, the gradient (dashed, at the third action) and the
+        conjugate gradient's steps."""
+        shown = s.iterates[:s.shown + 1]
+        def energy(x) -> float:
+            e = np.asarray(x) - s.center
+            return float(e @ s.A @ e) / 2
+        for c in sorted({energy(x) for x in shown}, reverse=True):
+            if c > 1e-12:
+                xs, ys = level_curve(EPS, c, s.center)
+                ax.plot(xs, ys, color=SLATE, alpha=0.25, linewidth=1.0, zorder=1)
+        if s.ended:
+            path = np.array(s.descent)
+            ax.plot(path[:, 0], path[:, 1], color=SLATE, linewidth=1.3, linestyle=(0, (3, 3)), zorder=5)
+            ax.scatter(path[1:, 0], path[1:, 1], s=10, color=SLATE, zorder=5)
+        path = np.array(shown)
+        ax.plot(path[:, 0], path[:, 1], color=BLUE, linewidth=2.6, zorder=6)
+        if len(path) > 1:
+            ax.scatter(path[1:, 0], path[1:, 1], s=30, color=BLUE, zorder=7)
+        ax.scatter([s.x0[0]], [s.x0[1]], s=130 if held else 100, color=BLUE, edgecolors=YELLOW if s.step == 0 else CARD,
+                   linewidths=2.0, zorder=8)
+        ax.annotate("x⁽⁰⁾", s.x0, xytext=(10, 6), textcoords="offset points", color=BLUE, fontsize=11, fontweight="bold",
+                    zorder=10, bbox=HOVER_BOX)
+        if s.shown >= 1 and s.last >= 2:
+            ax.annotate("x⁽¹⁾", shown[1], xytext=(-10, 8), textcoords="offset points", ha="right",
+                        color=BLUE, fontsize=11, zorder=10, bbox=HOVER_BOX)
+        if s.step == 0:
+            ax.text(0.985, 0.97, get_text("lab.lin.drag_x0"), transform=ax.transAxes, ha="right", va="top", color=GREY,
+                    fontsize=9.5, zorder=10)
+        elif s.shown == s.last and s.last > 0:
+            mark(ax, shown[-1], BLUE, f"x⁽{str(s.last).translate(SUPERSCRIPTS)}⁾ = " + pair(shown[-1]), offset=(12, -22))
 
     def assess_plot(self, ax, s: Assess, chosen) -> None:
         window = s.window
@@ -930,6 +1055,38 @@ class SystemsLab(Lab):
         if s.step >= 3:
             sheet.text(8, y + 4, get_text("lab.lin.panel.reused" if s.solved > 1 else "lab.lin.panel.available"), TEAL, 10)
 
+    @staticmethod
+    def iterative_panel(sheet: Sheet, s: Iterative) -> None:
+        """The computation, step by step, from the iterates of the core: x(k+1) = x(k) + alpha_k p(k)."""
+        sheet.text(8, 16, "x⁽ᵏ⁺¹⁾ = x⁽ᵏ⁾ + αₖ p⁽ᵏ⁾", WHITE, 12.5, "bold")
+        y = sheet.row(8, 34, [Grid("A", table(s.A), "A ="), Grid("b", column(s.b), "b =")], 11.5) + 12
+        x0 = np.array(s.x0)
+        r0 = s.b - s.A @ x0
+        sheet.text(8, y, f"r⁽⁰⁾ = b − A x⁽⁰⁾ = {pair(r0)} = p⁽⁰⁾", WHITE, 12)
+        y += 28
+        if s.last == 0:
+            sheet.paragraph(8, y + 4, get_text("lab.lin.panel.cg_none"), TEAL, 10)
+            return
+        if s.step == 0:
+            sheet.paragraph(8, y + 4, get_text("lab.lin.panel.cg_start"))
+            return
+        x1 = s.iterates[1]
+        alpha = float((x1 - x0) @ r0 / (r0 @ r0))
+        sheet.text(8, y, f"α₀ = {num(alpha)}:  x⁽¹⁾ = {pair(x1)}", YELLOW if s.step == 1 else WHITE, 12)
+        y += 28
+        if s.step >= 2 and s.last >= 2:
+            x2 = s.iterates[2]
+            check = float((s.A @ (x1 - x0)) @ (x2 - x1))
+            sheet.text(8, y, f"(A Δx⁽⁰⁾)ᵀ Δx⁽¹⁾ = {num(check)}", TEAL, 12)
+            y = sheet.paragraph(8, y + 22, get_text("lab.lin.panel.cg_conjugate"), TEAL, 10) + 6
+            sheet.text(8, y + 6, f"x⁽²⁾ = {pair(x2)}", YELLOW if s.step == 2 else BLUE, 12.5, "bold")
+            y += 36
+        elif s.step >= 2:
+            y = sheet.paragraph(8, y + 4, get_text("lab.lin.panel.cg_one"), TEAL, 10) + 6
+        if s.ended:
+            y = sheet.paragraph(8, y + 6, get_text("lab.lin.panel.cg_descent", k=len(s.descent) - 1), SLATE, 10) + 4
+            sheet.paragraph(8, y + 4, get_text("lab.lin.panel.cg_jacobi"), GREY, 9.5)
+
     def assess_panel(self, sheet: Sheet, s: Assess) -> None:
         y = 18.0
         for metric, color in zip(self.metrics(s), (WHITE, RED, BLUE), strict=True):
@@ -968,6 +1125,18 @@ class SystemsLab(Lab):
             if s.step >= 3:
                 items.append(Metric("x", num(s.solution[0]), "plain"))
             return items
+        if s.method == "cg":
+            if s.step == 0:
+                return []
+            items = [Metric(get_text("lab.lin.metric.cg_step"), get_text("lab.lin.metric.cg_step_value", k=s.shown, last=s.last)),
+                     Metric(get_text("lab.lin.metric.cg_residual"), num(s.residuals[s.shown], 3), "accent",
+                            get_text("lab.lin.metric.cg_residual_tip"), BLUE)]
+            if s.ended:
+                items += [Metric(get_text("lab.lin.metric.factorizations"), "0", "plain", get_text("lab.lin.metric.cg_factorizations_tip")),
+                          Metric(get_text("lab.lin.metric.solved"), str(s.solved), "plain", get_text("lab.lin.metric.cg_solved_tip")),
+                          Metric(get_text("lab.lin.metric.cg_descent"), str(len(s.descent) - 1), "plain",
+                                 get_text("lab.lin.metric.cg_descent_tip"), SLATE)]
+            return items
         if s.L is None or (s.step == 0 and s.method == "cholesky"):
             return []
         items = [Metric(get_text("lab.lin.metric.factorizations"), str(s.factorizations), "plain",
@@ -989,6 +1158,14 @@ class SystemsLab(Lab):
             if s.step <= 1:
                 return get_text("lab.lin.note.elimination.1")
             return get_text(f"lab.lin.note.elimination.{s.step}", y=num(s.solution[1]), x=num(s.solution[0]))
+        if s.method == "cg":
+            if s.last == 0:
+                return get_text("lab.lin.note.cg.none")
+            if s.ended and s.solved > 1:
+                return get_text("lab.lin.note.cg.again")
+            if s.step >= 2 and s.last == 1:
+                return get_text("lab.lin.note.cg.one")
+            return get_text(f"lab.lin.note.cg.{s.step}", k=len(s.descent) - 1)
         if s.method == "cholesky" and s.step == 0 and s.phase:
             return get_text(f"lab.lin.note.cholesky.entry.{s.phase}")
         if s.step >= 3 and s.solved > 1:

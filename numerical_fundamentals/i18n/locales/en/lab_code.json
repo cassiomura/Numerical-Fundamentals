@@ -63,5 +63,8 @@
   "reading.part.curve.text": "Return a function that remembers the coefficients and the basis, ready to evaluate at each plotted x.",
   "reading.fill_in.title": "Fill-in and reordering",
   "reading.fill_in.note": "The fill-in, read from A and from the factor that the same Cholesky core computed on P A Pᵀ.",
-  "reading.fill_in.reference": "Beyond Humes. Quarteroni, Numerical Models for Differential Problems: 7.1 (Cholesky), 4.5.1 and 8.3 (the pattern depends on the numbering), exercise 6 of 4.7 (a wider band, more fill-in)."
+  "reading.fill_in.reference": "Beyond Humes. Quarteroni, Numerical Models for Differential Problems: 7.1 (Cholesky), 4.5.1 and 8.3 (the pattern depends on the numbering), exercise 6 of 4.7 (a wider band, more fill-in).",
+  "reading.cg.title": "Conjugate gradient",
+  "reading.cg.note": "The conjugate gradient the laboratory runs, with M = I or the Jacobi preconditioner M = diag(A); the gradient beside it.",
+  "reading.cg.reference": "Beyond Humes. Quarteroni, Numerical Models for Differential Problems: 7.2.1 (preconditioner, Jacobi P = D(A)), 7.2.2 (gradient and preconditioned conjugate gradient, at most n steps, iterations and the condition number), 4.5.2 (preconditioning lowers the condition number)."
 }

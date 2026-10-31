@@ -200,17 +200,17 @@ def test_only_the_cholesky_case_offers_the_fill_in_laboratory(window, qt_app):
     assert not button.isVisibleTo(window)
 
 def test_the_command_opens_one_window_of_its_own(window, qt_app):
-    from numerical_fundamentals.gui.fill_in_window import FillInWindow
+    from numerical_fundamentals.gui.lab_window import LabWindow
     view = cholesky_case(window)
     view.choose("method", "cholesky")
     before = dict(view.settings)
     view.act("fill_in")
     qt_app.processEvents()
-    opened = window.fill_in_window
-    assert isinstance(opened, FillInWindow) and opened.isWindow() and opened.isVisible()
+    opened = window.apart.get("fill_in")
+    assert isinstance(opened, LabWindow) and opened.request == "fill_in" and opened.isWindow() and opened.isVisible()
     assert view.settings == before and window.code_panel.isHidden()          # the Overview is left as it was
     view.act("fill_in")
-    assert window.fill_in_window is opened                                  # raised, never a second one
+    assert window.apart.get("fill_in") is opened                                  # raised, never a second one
     opened.view.choose("matrix", "grid")
     opened.view.act("next")
     opened.show_code()
@@ -222,11 +222,11 @@ def test_the_window_comes_back_in_the_other_language_with_its_state(window, qt_a
     from PySide6.QtWidgets import QLabel
     view = cholesky_case(window)
     view.choose("method", "cholesky")
-    window.show_fill_in()
-    window.fill_in_window.view.choose("order", "rcm")
+    window.show_apart("fill_in")
+    window.apart.get("fill_in").view.choose("order", "rcm")
     window.set_language("pt_BR")
     qt_app.processEvents()
-    again = window.fill_in_window
+    again = window.apart.get("fill_in")
     assert again.view.settings["order"] == "rcm"
     assert again.windowTitle() == "Fill-in e reordenação"
     assert "Fill-in e reordenação" in [label.text() for label in again.findChildren(QLabel)]
@@ -234,7 +234,7 @@ def test_the_window_comes_back_in_the_other_language_with_its_state(window, qt_a
     qt_app.processEvents()
     from PySide6.QtCore import QCoreApplication, QEvent
     QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-    assert window.fill_in_window is None                                    # closed by the reader: forgotten
+    assert window.apart.get("fill_in") is None                                    # closed by the reader: forgotten
     window.set_language("en")
 
 def test_the_fill_in_window_closes_with_the_main_window(qt_app, tmp_path):
@@ -243,8 +243,8 @@ def test_the_fill_in_window_closes_with_the_main_window(qt_app, tmp_path):
     w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
     w.select_chapter(3)
     w.show()
-    w.show_fill_in()
-    opened = w.fill_in_window
+    w.show_apart("fill_in")
+    opened = w.apart.get("fill_in")
     w.close()
     assert not opened.isVisible()
     discard(w)

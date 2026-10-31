@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Conjugate gradient**, a fourth method in chapter 1's "Explore the methods", beside elimination, LU and Cholesky,
+  on the same system and the same picture of two lines. From a dragged x⁽⁰⁾ (or moved with the arrows), the first step
+  goes along the residual and the second, A-orthogonal to it, reaches the solution; the level curves of the energy
+  φ(y) = ½ yᵀA y − yᵀb are drawn through the iterates, and the panel shows the computation step by step. The third
+  action brings the gradient (steepest descent) from the same x⁽⁰⁾, with its zigzag and its steps. A new b iterates
+  again from x⁽⁰⁾: the strip counts zero factorizations, where LU and Cholesky reuse theirs.
+- **Convergence and preconditioning**, opened by the conjugate gradient's command ("Convergence and preconditioning
+  ↗") in a window of its own: the m × m grid (m = 4 … 16) with its unknowns in different scales (none, 1 to 10¹,
+  1 to 10²), solved with M = I and with the Jacobi preconditioner M = diag(A): the relative residual per iteration
+  against the tolerance (10⁻⁴, 10⁻⁸, 10⁻¹²) and the line k = n, and the iterations against κ₂ for every grid side. The
+  strip gives n, κ₂(A), κ₂(M⁻¹A), the iterations of each method and its final error. It has its own "View code".
+- New cores in `linear_systems`: `conjugate_gradient` (preconditioned by the diagonal M, or plain),
+  `jacobi_preconditioner` and `steepest_descent`, stopping on ‖r⁽ᵏ⁾‖₂ / ‖b‖₂ ≤ tol. The existing cores are unchanged,
+  so CAE Fundamentals' results do not move.
+
+### Changed
+- A laboratory opened apart is one window class, `LabWindow` in `gui/lab_window.py` (it replaces `gui/fill_in_window.py`).
+
 ## [0.1.2] - 2026-10-31
 
 ### Added
