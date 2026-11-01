@@ -15,7 +15,7 @@ def test_the_package_tested_is_the_one_of_this_repository():
     """The machine may hold an older editable install of the standalone project: the tests must read this copy."""
     assert Path(numerical_fundamentals.__file__).resolve().parent == ROOT / "numerical_fundamentals"
 
-def test_the_book_cases_are_found_beside_the_ansys_ones():
+def test_the_book_cases_are_found_under_benchmarks():
     from numerical_fundamentals.validation.cases import CASES_DIR
     assert Path(CASES_DIR) == ROOT / "benchmarks" / "humes"
     assert len(list(Path(CASES_DIR).glob("*/*/case.toml"))) == 29

@@ -304,6 +304,21 @@ def test_every_lab_computes_for_its_choices_and_says_something():
                 assert not any(re.search(r"\[lab\.", text) for text in texts), key
                 assert all(isinstance(lab.naming(action.key, state), str) for action in lab.actions), key
 
+@pytest.mark.parametrize("width", (13.4, 6.4))
+def test_every_lab_keeps_its_layout_on_a_denser_screen(width):
+    """At 125 % or 200 % scaling the canvas raises the figure's dpi and the fonts grow with it: the axes keep the same
+    fractions of the figure, so their margins grow too and no title, tick label or legend is cut (lab.size)."""
+    for key in LABS:
+        lab = lab_for(key)
+        state = lab.state(lab.settings())
+        boxes = {}
+        for dpi in (100, 125, 200):
+            fig = Figure(figsize=(width, 5), dpi=dpi)
+            FigureCanvasAgg(fig)
+            lab.draw(fig, state, None)
+            boxes[dpi] = [tuple(ax.get_position().bounds) for ax in fig.axes]
+        assert boxes[125] == pytest.approx(boxes[100]) and boxes[200] == pytest.approx(boxes[100]), key
+
 def test_the_labs_speak_portuguese():
     i18n.set_language("pt_BR")
     lab, _settings, s = overview(strategy="hermite")

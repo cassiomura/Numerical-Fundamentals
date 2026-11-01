@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- At 125 % and 200 % display scaling the laboratories cut titles, tick labels, axis labels and legends (the quadrature
+  lab's "Gauss-Legendre" at the top, its error plot's axis label at the bottom): their margins were measured in device
+  pixels while the fonts grew with the screen. Every lab now lays out in layout pixels (`lab.size`), so its picture is
+  the same at any scaling.
+
 ## [0.1.3] - 2026-10-31
 
 ### Added
@@ -393,7 +399,7 @@ All notable changes to this project are documented here. The format follows
   (P, L, U side by side, PA = LU after every stage, the cost of many right-hand sides), Cholesky A = LLᵀ (new, with a
   singular case without supports) and conditioning on the Hilbert matrices H₂ to H₁₄, each compared with
   numpy.linalg.solve. Gauss-Seidel and conjugate gradients were removed; an Overview note explains direct against
-  iterative solvers (Ansys Sparse against PCG).
+  iterative solvers (a sparse direct solver against a preconditioned conjugate gradient).
 - Organised by topic: the left column lists the chapter's Overview, its topics and Compare; a topic page shows the
   principle, the method's equations, its Python code and one example (with variants) run by its own Run button. The
   Problem, Method and Results blocks are gone; the result is shown beside the figure after Run.

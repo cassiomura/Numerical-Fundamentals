@@ -42,7 +42,7 @@ from matplotlib.patches import FancyBboxPatch
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, nearest
 from numerical_fundamentals.explorers.integration import HOVER_BOX, SUPERSCRIPTS, drawn
-from numerical_fundamentals.explorers.lab import LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, lab_axes, page_link
+from numerical_fundamentals.explorers.lab import LAYOUT_DPI, LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, lab_axes, page_link, size
 from numerical_fundamentals.explorers.roots import clip
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, RED, SLATE, TEAL, WHITE, YELLOW
@@ -211,7 +211,7 @@ class Sheet:
 
     def __init__(self, ax):
         self.ax = ax
-        scale = ax.figure.dpi / 100
+        scale = ax.figure.dpi / LAYOUT_DPI
         extent = ax.get_window_extent()
         self.width, self.height = extent.width / scale, extent.height / scale
         ax.set_xlim(0, self.width)
@@ -305,24 +305,22 @@ class Sheet:
         points = self.ax.transData.transform(np.array([self.cells[k] for k in keys]))
         distance = np.hypot(points[:, 0] - event.x, points[:, 1] - event.y)
         nearest = int(np.argmin(distance))
-        return keys[nearest] if distance[nearest] <= radius * self.ax.figure.dpi / 100 else None
+        return keys[nearest] if distance[nearest] <= radius * self.ax.figure.dpi / LAYOUT_DPI else None
 
 def split_boxes(figure, share: float, stack_width: float, panel_height: float, left: float = 46, bottom: float = 30,
                 top: float = 12) -> list[tuple[float, float, float, float]]:
     """The plot (the `share` of the width at the left) and the panel at its right; in a figure narrower than
-    stack_width pixels (at 100 dpi) the panel goes under the plot, panel_height pixels tall."""
-    scale = figure.dpi / 100
-    width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
-    x, low, total, tall = box(figure, top=top * scale, bottom=bottom * scale, left=left * scale, right=10 * scale)
-    if width / scale >= stack_width:
-        gap = 26 * scale / width
+    stack_width pixels (layout pixels, lab.size) the panel goes under the plot, panel_height pixels tall."""
+    width, height = size(figure)
+    x, low, total, tall = box(figure, top=top, bottom=bottom, left=left, right=10)
+    if width >= stack_width:
+        gap = 26 / width
         plot = (total - gap) * share
-        edge = 4 * scale / height                               # the panel has no ticks: it takes the whole height
+        edge = 4 / height                                       # the panel has no ticks: it takes the whole height
         return [(x, low, plot, tall), (x + plot + gap, edge, total - gap - plot, 1 - 2 * edge)]
-    panel = panel_height * scale / height
-    plot_low = panel + (bottom + 16) * scale / height
-    return [(x, plot_low, total, max(1 - plot_low - top * scale / height, 0.1)), (10 * scale / width, 4 * scale / height,
-                                                                                 1 - 20 * scale / width, panel)]
+    panel = panel_height / height
+    plot_low = panel + (bottom + 16) / height
+    return [(x, plot_low, total, max(1 - plot_low - top / height, 0.1)), (10 / width, 4 / height, 1 - 20 / width, panel)]
 
 # ------------------------------------------------------------------------------
 # Lines on the plane
@@ -797,7 +795,7 @@ class SystemsLab(Lab):
                 moved = np.column_stack([s.A, s.b + s.db])
                 distances = [min(d, pixels_from(ax, line_ends(*moved[i], s.window), event)) for i, d in enumerate(distances)]
             i = int(np.argmin(distances))
-            if distances[i] <= GRAB * figure.dpi / 100:
+            if distances[i] <= GRAB * figure.dpi / LAYOUT_DPI:
                 return ("drag" if self.movable(s) else "line", i)
             return None
         if self.sheet is not None and s.stage == "methods" and s.method == "cholesky":

@@ -38,7 +38,8 @@ Always through `python -m` (bare `pytest` is not on PATH on the user's machine).
 ## Non-negotiable rules
 - PRIVACY: `docs/`, `prototypes/` and `CLAUDE.local.md` are the user's private material: git-ignored, never
   committed or pushed. The repository is private (user, 2026-10-29); nothing personal goes into tracked files.
-- GIT: commit, tag or push only when the user asks, each time.
+- GIT: commit locally without asking once the work is done and its tests are green (user, 2026-11-01), only your own
+  changes, then say so in one line. Tag or push only when the user asks, each time.
 - Record user-visible changes in `CHANGELOG.md` (Keep a Changelog), under `[Unreleased]` until a version is cut.
 - The user writes in Portuguese: answer in Portuguese and explain software-engineering decisions with their
   reasoning. Code, comments, identifiers and commit messages stay in English.

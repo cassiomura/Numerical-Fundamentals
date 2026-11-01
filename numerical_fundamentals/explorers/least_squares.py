@@ -27,7 +27,8 @@ from functools import cache
 from numerical_fundamentals import least_squares
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
-from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, box, lab_axes, legend, mark_clipping, outside, page_link
+from numerical_fundamentals.explorers.lab import (LINK, Action, Lab, Metric, box, lab_axes, legend, mark_clipping, outside,
+                                                  page_link, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
 
@@ -149,7 +150,7 @@ def basis_names(count: int) -> tuple[str, ...]:
 
 def panels(figure, share: float = 0.66, top: float = 18, bottom: float = 34, left: float = 52, right: float = 14):
     """The boxes of a main plot and a smaller second panel: side by side in a wide figure, stacked in a narrow one."""
-    width = figure.get_figwidth() * figure.dpi
+    width = size(figure)[0]
     if width < SIDE_BY_SIDE:
         return (box(figure, top, bottom, left, right, gap=52, share=0.6),
                 box(figure, top, bottom, left, right, gap=52, share=0.6, lower=True))

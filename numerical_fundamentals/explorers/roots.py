@@ -28,7 +28,7 @@ from typing import Callable
 from numerical_fundamentals import roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, short, sub
-from numerical_fundamentals.explorers.lab import LINK, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link
+from numerical_fundamentals.explorers.lab import LINK, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link, size
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -244,7 +244,7 @@ def flat_tangent(ax, f: Callable[[float], float], x: float, window: tuple[float,
 def panel_boxes(figure, top: float = 46, bottom: float = 30, gap: float = 46,
                 stack: float = STACK_WIDTH) -> list[tuple[float, float, float, float]]:
     """Two panels side by side, or stacked in a narrow figure (the first on top)."""
-    width = figure.get_figwidth() * figure.dpi
+    width = size(figure)[0]
     if width >= stack:
         left, low, total, height = box(figure, top=top, bottom=bottom, left=52, right=14)
         share = gap / width
@@ -573,7 +573,7 @@ class FixedPointLab(Lab):
         return FixedPointState(key, x0, run, phi_slope(key, ROOT, x0), ratios, window, y_window, xs, tuple(ys), interval)
 
     def draw(self, figure, s: FixedPointState, hovered) -> None:
-        width = figure.get_figwidth() * figure.dpi
+        width = size(figure)[0]
         if width >= STACK_WIDTH:
             left, low, total, height = box(figure, top=20, bottom=40, left=52, right=14)
             gap = 70 / width

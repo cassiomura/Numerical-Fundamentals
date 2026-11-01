@@ -28,7 +28,7 @@ from matplotlib.ticker import MaxNLocator
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, sci
-from numerical_fundamentals.explorers.lab import Lab, Metric, lab_axes, legend, page_link
+from numerical_fundamentals.explorers.lab import Lab, Metric, lab_axes, legend, page_link, size
 from numerical_fundamentals.explorers.linear_systems_fill import grid_matrix
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, GREY, SLATE, TEAL, WHITE, YELLOW
@@ -170,10 +170,9 @@ class ConjugateGradientLab(Lab):
     # ------------------------------------------------------------------ drawing
     def boxes(self, figure) -> list[tuple[float, float, float, float]]:
         """The residuals (0.6 of the width) and the iterations side by side; in a narrow figure one above the other."""
-        scale = figure.dpi / 100
-        width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
-        left, right, top, bottom, gap = 62 * scale, 16 * scale, 36 * scale, 46 * scale, 70 * scale
-        if width / scale >= WIDE:
+        width, height = size(figure)
+        left, right, top, bottom, gap = 62, 16, 36, 46, 70
+        if width >= WIDE:
             usable = width - left - right - gap
             first = usable * 0.6
             return [(left / width, bottom / height, first / width, (height - top - bottom) / height),

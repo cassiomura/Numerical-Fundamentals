@@ -31,7 +31,8 @@ import numpy as np
 from numerical_fundamentals import ode
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
-from numerical_fundamentals.explorers.lab import LINK, Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping, page_link, segment
+from numerical_fundamentals.explorers.lab import (LINK, Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping,
+                                                  page_link, segment, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
 
@@ -249,7 +250,7 @@ CLICKABLE = ("legend", "point", "curve")    # what a press on the plot takes as 
 
 def draw_equation(figure, left: float) -> None:
     """The equation being solved, large, above the plot: it is what every number of the laboratory refers to."""
-    width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
+    width, height = size(figure)
     wide = width >= WIDE
     figure.text(left / width, 1 - 8 / height, EQUATION if wide else EQUATION_SHORT, color=WHITE, fontsize=17 if wide else 15,
                 ha="left", va="top")

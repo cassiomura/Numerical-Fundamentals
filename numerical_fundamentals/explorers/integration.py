@@ -30,7 +30,7 @@ from matplotlib.patches import ConnectionPatch, Rectangle
 from numerical_fundamentals import integration, interpolation, roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci, short
 from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, Table, box, fitted,
-                                                  lab_axes, legend, page_link)
+                                                  lab_axes, legend, page_link, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, WHITE, YELLOW
 
@@ -280,7 +280,7 @@ class QuadratureLab(Lab):
     @staticmethod
     def plot_panels(figure, errors: bool = False) -> list:
         """The rule or error plot with a persistent readout: to its right, or below it when narrow."""
-        width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
+        width, height = size(figure)
         top, bottom = (62, 44) if errors else (44, 30)
         left = 66 if errors else 48
         if width >= 740:
@@ -297,7 +297,7 @@ class QuadratureLab(Lab):
         panel.set_axis_off()
         panel.text(0, 0.99, "|Q − I|", color=WHITE, fontsize=16, va="top", fontweight="bold")
         panel.text(0, 0.87, get_text("lab.quad.panel.budget", m=s.m), color=GREY, fontsize=10, va="top")
-        narrow = panel.figure.get_figwidth() * panel.figure.dpi < 740
+        narrow = size(panel.figure)[0] < 740
         for index, run in enumerate(s.runs):
             y = 0.72 - index * 0.25
             panel.text(0, y, method_name(run.method), color=COLORS[run.method], fontsize=11, va="top")
@@ -387,7 +387,7 @@ class QuadratureLab(Lab):
         ax.set_ylim(*s.window)
         ax.set_title(method_name(run.method), color=color, fontsize=12, loc="left", pad=19, fontweight="bold")
         ax.text(0.0, 1.014, self.subtitle(run), transform=ax.transAxes, color=GREY, fontsize=9, va="bottom")
-        narrow = ax.get_position().width * figure.get_figwidth() * figure.dpi < 440            # the formula would run into the subtitle
+        narrow = ax.get_position().width * size(figure)[0] < 440            # the formula would run into the subtitle
         reference = f"I = {short(s.item.exact, 8)}" if narrow else get_text("lab.quad.exact_on_plot", exact=short(s.item.exact, 8),
                                                                            text=s.item.exact_text)
         ax.text(1.0, 1.0, reference, transform=ax.transAxes, ha="right", va="bottom", color=WHITE, fontsize=12, fontweight="bold")

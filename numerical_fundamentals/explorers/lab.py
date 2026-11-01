@@ -227,12 +227,20 @@ def lab_axes(figure, boxes, background: str = BACKGROUND) -> list:
         axes.append(ax)
     return axes
 
+LAYOUT_DPI = 100                           # the labs' layout pixels: a screen's at 100 % scaling
+
+def size(figure) -> tuple[float, float]:
+    """The figure's width and height in layout pixels, the unit of every margin and width the labs lay out with. On a
+    denser screen (125 %, 200 %) the canvas raises the figure's dpi and the fonts grow with it; measured at LAYOUT_DPI,
+    the margins grow with them, so tick labels, titles and legends keep their room at any scaling."""
+    return figure.get_figwidth() * LAYOUT_DPI, figure.get_figheight() * LAYOUT_DPI
+
 def box(figure, top: float = 16, bottom: float = 30, left: float = 56, right: float = 14, gap: float = 0, share: float = 1.0,
         lower: bool = False) -> tuple[float, float, float, float]:
-    """An axes box in figure fractions from margins in pixels, so that a legend above the axes and the tick labels keep
-    their room at any height. With gap and share < 1: the upper (or, lower=True, the lower) of two stacked boxes, the
-    upper one taking `share` of the height left."""
-    width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
+    """An axes box in figure fractions from margins in layout pixels (size), so that a legend above the axes and the
+    tick labels keep their room at any height. With gap and share < 1: the upper (or, lower=True, the lower) of two
+    stacked boxes, the upper one taking `share` of the height left."""
+    width, height = size(figure)
     usable = max(height - top - bottom - gap, 40.0)
     upper = usable * share
     x, w = left / width, max(width - left - right, 40.0) / width

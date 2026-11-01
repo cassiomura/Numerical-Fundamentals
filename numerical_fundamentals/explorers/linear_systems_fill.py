@@ -38,7 +38,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control
 from numerical_fundamentals.explorers.integration import HOVER_BOX
-from numerical_fundamentals.explorers.lab import Action, Lab, Metric, lab_axes, page_link
+from numerical_fundamentals.explorers.lab import Action, Lab, Metric, lab_axes, page_link, size
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, SLATE, TEAL, WHITE, YELLOW
 
@@ -222,10 +222,9 @@ class FillInLab(Lab):
     # ------------------------------------------------------------------ drawing
     def boxes(self, figure) -> list[tuple[float, float, float, float]]:
         """Three square panels in a row; in a narrow figure the graph above and the two matrices under it."""
-        scale = figure.dpi / 100
-        width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
-        top, bottom, gap = 52 * scale, 40 * scale, 30 * scale
-        if width / scale >= WIDE:
+        width, height = size(figure)
+        top, bottom, gap = 52, 40, 30
+        if width >= WIDE:
             side = min((width - 4 * gap) / 3, height - top - bottom)
             left = (width - 3 * side - 2 * gap) / 2
             low = bottom + (height - top - bottom - side) / 2              # centred in the height left

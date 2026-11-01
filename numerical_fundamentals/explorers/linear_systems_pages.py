@@ -32,7 +32,7 @@ import numpy as np
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, nearest
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, sub
-from numerical_fundamentals.explorers.lab import LEGEND_INK, Action, Lab, Metric, box, lab_axes
+from numerical_fundamentals.explorers.lab import LEGEND_INK, Action, Lab, Metric, box, lab_axes, size
 from numerical_fundamentals.explorers.linear_systems import (MACHINE_EPSILON, Factors, Grid, Sheet, Words, cholesky_factors, column, family,
                                                              lu_factors, lu_steps, num, pair, percent, quality, quality_text, table)
 from numerical_fundamentals.i18n import get_text
@@ -579,17 +579,16 @@ class SensitivityLab(Lab):
 
     def boxes(self, figure) -> list[tuple[float, float, float, float]]:
         """Two square plots: side by side, or one above the other in a narrow figure."""
-        scale = figure.dpi / 100
-        width, height = figure.get_figwidth() * figure.dpi, figure.get_figheight() * figure.dpi
-        if width / scale >= STACK:
-            side = min(height - 78 * scale, (width - 170 * scale) / 2)
-            low = (height - side - 20 * scale) / 2 / height
+        width, height = size(figure)
+        if width >= STACK:
+            side = min(height - 78, (width - 170) / 2)
+            low = (height - side - 20) / 2 / height
             gap = (width - 2 * side) / 3
-            return [((gap + 16 * scale) / width, low, side / width, side / height),
-                    ((2 * gap + side + 16 * scale) / width, low, side / width, side / height)]
-        side = min((height - 150 * scale) / 2, width - 120 * scale)
+            return [((gap + 16) / width, low, side / width, side / height),
+                    ((2 * gap + side + 16) / width, low, side / width, side / height)]
+        side = min((height - 150) / 2, width - 120)
         x = (width - side) / 2 / width
-        return [(x, (side + 110 * scale) / height, side / width, side / height), (x, 44 * scale / height, side / width, side / height)]
+        return [(x, (side + 110) / height, side / width, side / height), (x, 44 / height, side / width, side / height)]
 
     def draw(self, figure, s: SensState, hovered) -> None:
         left, right = lab_axes(figure, self.boxes(figure), CARD)

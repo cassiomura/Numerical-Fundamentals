@@ -28,7 +28,7 @@ from math import isfinite
 from numerical_fundamentals import interpolation
 from numerical_fundamentals.explorers.base import Control, nearest, sci, short
 from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, fitted, lab_axes,
-                                                  legend, mark_clipping, outside, page_link, segment)
+                                                  legend, mark_clipping, outside, page_link, segment, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -209,7 +209,7 @@ class InterpolationLab(Lab):
 
     # ------------------------------------------------------------------ drawing
     def draw(self, figure, s: OverviewState, hovered) -> None:
-        narrow = figure.get_figwidth() * figure.dpi < 850
+        narrow = size(figure)[0] < 850
         (top,) = lab_axes(figure, (box(figure, top=110 if narrow else 40),), CARD)
         color = COLORS[s.strategy]
         top.axhline(0, color=DARK_GREY, linewidth=0.8, zorder=1)

@@ -70,7 +70,7 @@ One module per chapter for the Overview's lab, `<subject>_pages.py` for the labs
   its docstring, cover the settings, the mouse and the keys, the commands (`Action`; `naming`, a command whose text
   names its next step; `link`, the contextual concept a command requests; `page_link()`, the code-panel access), the frames of a
   construction and what to read (`lead`, `metrics`, `note`, `caption`, `alert`, `notice`, `table`). Drawing helpers:
-  `lab_axes`, `box`, `legend` (`LEGEND_SIZE`), `segment` (a tangent along a true slope), `outside` / `mark_clipping`
+  `lab_axes`, `box` and `size` (margins in layout pixels), `legend` (`LEGEND_SIZE`), `segment` (a tangent along a true slope), `outside` / `mark_clipping`
   (clipping shown, never silent), `fitted`.
 - Reusable pieces live in a chapter's module; look there before writing one: `linear_systems.Sheet` (an axes laid
   out in pixels), `Factors` (a factorization kept while its matrix stays the same); `ode.draw_step`, `beyond`
@@ -129,6 +129,7 @@ REFERENCE: the difference is our method's own error). A failure is a stop reason
 - In `gui/style.py` the module `palette` is imported as `manim` (its hues came from there): the function `palette(theme)` builds the QPalette.
 - Caches keyed by text must include the language. `clear_layout` leaves widgets alive until the event loop runs: tests that read labels filter with `isVisibleTo(window)`.
 - Qt `offscreen` has no fonts (tofu boxes in captures): capture with the real platform (`Qt.WA_DontShowOnScreen` keeps the window off the screen; `QT_ENABLE_HIGHDPI_SCALING=0` fixes the scale, which otherwise follows the screen).
+- A figure's `dpi` follows the screen's scaling (125 %, 200 %) and its fonts grow with it: lay out margins, gaps and widths in layout pixels (`lab.size`, `box`), never with `figure.dpi`, or titles, tick labels and legends are cut on a denser screen (`tests/numerical/test_labs.py` draws every lab at 100, 125 and 200 dpi). Event coordinates and window extents are device pixels: divide by `figure.dpi / LAYOUT_DPI`.
 - Qt style sheets drop a rule with an invalid selector without a word (`QSlider:focus::handle` made the whole slider a filled bar): style one sub-control per rule. Never `.upper()` a text with Greek letters: σ becomes Σ.
 - The labels of a lab (note, caption, metric, tip) are rich text: a `<` starts a tag and eats the rest (write "k below j" in words). Text drawn on a figure is plain: no `base.sci` (it writes `<sup>`), a subscript is a Unicode one (σₕ). A text with parameters goes through `str.format`: no literal braces in it.
 - Before writing or changing a lab, read the end of the docstring of `explorers/lab.py`: where a lab with a panel at the right says its alert, the top margin a legend needs, the names a new hook must not take.
