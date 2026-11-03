@@ -316,7 +316,7 @@ def test_every_lab_keeps_its_layout_on_a_denser_screen(width):
             fig = Figure(figsize=(width, 5), dpi=dpi)
             FigureCanvasAgg(fig)
             lab.draw(fig, state, None)
-            boxes[dpi] = [tuple(ax.get_position().bounds) for ax in fig.axes]
+            boxes[dpi] = [float(value) for ax in fig.axes for value in ax.get_position().bounds]   # flat: approx takes no nesting
         assert boxes[125] == pytest.approx(boxes[100]) and boxes[200] == pytest.approx(boxes[100]), key
 
 def test_the_labs_speak_portuguese():
