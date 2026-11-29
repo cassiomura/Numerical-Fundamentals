@@ -418,8 +418,10 @@ class QuadratureLab(Lab):
         else:
             self.header(ax, s, run)
         if run.method == "gauss_legendre":
-            ax.text(0.02, 0.02, get_text("lab.quad.rectangles"), transform=ax.transAxes, color=GREY, fontsize=9,
-                    va="bottom", bbox=HOVER_BOX)
+            note = get_text("lab.quad.rectangles")
+            if phone(figure):                # broken to the plot's width, with room to spare: a newer matplotlib sets it wider
+                note = wrap(figure, note, 9, ax.get_position().width * size(figure)[0] * 0.86)
+            ax.text(0.02, 0.02, note, transform=ax.transAxes, color=GREY, fontsize=9, va="bottom", bbox=HOVER_BOX)
         self.draw_hover(ax, run, hovered)
 
     def header(self, ax, s: QuadratureState, run: RuleRun) -> None:
