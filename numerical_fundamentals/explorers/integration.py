@@ -390,7 +390,9 @@ class QuadratureLab(Lab):
         narrow = ax.get_position().width * size(figure)[0] < 440            # the formula would run into the subtitle
         reference = f"I = {short(s.item.exact, 8)}" if narrow else get_text("lab.quad.exact_on_plot", exact=short(s.item.exact, 8),
                                                                            text=s.item.exact_text)
-        ax.text(1.0, 1.0, reference, transform=ax.transAxes, ha="right", va="bottom", color=WHITE, fontsize=12, fontweight="bold")
+        beside_title = ax.get_position().width * size(figure)[0] < 340     # a phone: the subtitle takes the whole line
+        ax.annotate(reference, (1.0, 1.0), xycoords="axes fraction", xytext=(0, 19 if beside_title else 0), textcoords="offset points",
+                    ha="right", va="baseline" if beside_title else "bottom", color=WHITE, fontsize=12, fontweight="bold")
         if run.method == "gauss_legendre":
             ax.text(0.02, 0.02, get_text("lab.quad.rectangles"), transform=ax.transAxes, color=GREY, fontsize=9,
                     va="bottom", bbox=HOVER_BOX)

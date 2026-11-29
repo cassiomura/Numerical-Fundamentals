@@ -7,6 +7,8 @@
   "web.busy": "Calculando…",
   "web.error": "Algo deu errado no laboratório. A página continua.",
   "web.error_details": "Detalhes",
+  "web.close": "Fechar",
+  "web.chapters": "Capítulos",
   "web.apart.close": "Fechar",
   "web.apart.close_tip": "Volta ao capítulo (Esc)"
 }

@@ -554,3 +554,34 @@ print(json.dumps(loaded))
                           text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout.strip().splitlines()[-1]) == []
+
+
+# ------------------------------------------------------------------------------ what the page's policy needs
+def test_no_html_of_a_view_carries_an_inline_style():
+    """The page's Content-Security-Policy allows no style attribute: the window's rich text (gui/prose.prose_html, read
+    by Qt with its inline line height) reaches the page without it, in a chapter, its code panel and a layer apart."""
+    bridge = booted()
+    for chapter in CHAPTERS:
+        view = ask(bridge, op="open", chapter=chapter)[0]
+        opened = ask(bridge, op="code", open=True)[0]
+        for found in (view, opened):
+            assert "style=" not in json.dumps(found), chapter
+
+
+def test_a_command_says_when_it_opens_a_laboratory_apart():
+    """The page sends such a command without a size (nothing drawn at the chapter's box), then asks for the layer's
+    figure at the box it measures: `apart` is true exactly for the commands whose link is a laboratory apart."""
+    bridge = booted()
+    ask(bridge, op="open", chapter=3)
+    ask(bridge, op="control", key="stage", value=1)
+    for method, opens in ((2, "fill_in"), (3, "cg_convergence")):
+        view = ask(bridge, op="control", key="method", value=method)[0]
+        flagged = [a["key"] for a in view["chapter"]["lab"]["actions"] if a["apart"] and a["visible"]]
+        assert len(flagged) == 1, (method, flagged)
+        view, pixels, meta = ask(bridge, op="action", key=flagged[0], size=None)
+        assert view["apart"]["key"] == opens and pixels is None and meta == {}
+        view, pixels, meta = ask(bridge, op="render", size={"width": 900, "height": 600, "ratio": 1})
+        assert pixels is not None and meta["surface"] == "apart"
+        ask(bridge, op="apart_close")
+    view = ask(bridge, op="control", key="method", value=0)[0]
+    assert not any(a["apart"] and a["visible"] for a in view["chapter"]["lab"]["actions"])

@@ -11,8 +11,12 @@ process where PySide6 cannot be imported; the page carries a strict Content-Secu
 inline script, an inline style or a style attribute; the one third party (Pyodide on jsDelivr) is pinned to an exact
 version; code.json covers every function of every reading of "View code", its lines joining back to the source the
 desktop's panel shows; theme.css defines every variable the shell uses; texts.json says the loading screen in both
-languages; nothing private or personal is in the site; and two builds give the same bytes. No window is created: the
-build imports Qt modules only for the tokens and the theme.
+languages; nothing private or personal is in the site; and two builds give the same bytes. Then the shell's sources
+(web/shell/), read as text: every text the scripts read is one the bridge sends; no style attribute, inline script or
+style, eval or string timer; markup set only at pinned places and only from fields web/README.md marks HTML; no colour
+typed in a style sheet but in a custom property's definition; window.NF exposes the whole interface the screens use;
+every icon the scripts ask for exists. No window is created: the build imports Qt modules only for the tokens and the
+theme.
 """
 import ast
 import importlib.util
@@ -31,7 +35,7 @@ from tests.numerical.test_repository import PRIVATE
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-STAMPED = ("index.html", "app.js", "worker.js", "style.css")
+STAMPED = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "worker.js", "style.css", "lab.css")
 SVG = "http://www.w3.org/2000/svg"
 KINDS = {"default", "keyword", "control", "function", "class", "variable", "number", "string", "comment"}
 
@@ -82,7 +86,7 @@ def test_every_address_of_the_site_is_relative(site: Path) -> None:
     for name in (*STAMPED, "theme.css"):
         assert rooted.findall(read(site / name)) == [], name
     own = re.compile(r"""(?:src|href)=["']([^"']+)["']|url\(["']?([^"')]+)""")
-    for name in ("index.html", "style.css"):
+    for name in ("index.html", "style.css", "lab.css"):
         for found in own.finditer(read(site / name)):
             address = found.group(1) or found.group(2)
             if not address.startswith("https://"):
@@ -236,8 +240,13 @@ def custom_properties(css: str) -> set[str]:
     return set(re.findall(r"(--[\w-]+)\s*:", css))
 
 def test_theme_css_defines_every_variable_the_shell_uses(site: Path) -> None:
+    """Every var(--name) of the shell is defined by theme.css, by one of the shell's own style sheets (style.css names
+    the faces and the type the other sheet and the scripts may use) or set by one of its scripts (setProperty: a
+    picture's width, an icon's address)."""
     css = read(site / "theme.css")
     defined = custom_properties(css)
+    shared = set().union(*(custom_properties(read(path)) for path in site.glob("*.css")))
+    shared |= {name for path in site.glob("*.js") for name in re.findall(r"""setProperty\(\s*["'`](--[\w-]+)""", read(path))}
     for name in ("--theme-surface", "--theme-accent", "--palette-blue", "--palette-card", "--style-window", "--style-surface",
                  "--style-text", "--style-muted", "--style-accent", "--style-radius", "--code-background", "--code-keyword",
                  "--size-page-title", "--size-code-source", "--weight-lab-title"):
@@ -245,7 +254,7 @@ def test_theme_css_defines_every_variable_the_shell_uses(site: Path) -> None:
     for path in [*site.glob("*.css"), *site.glob("*.js")]:
         text = read(path)
         used = set(re.findall(r"var\(\s*(--[\w-]+)", text))
-        assert used <= defined | custom_properties(text), (path.name, sorted(used - defined - custom_properties(text)))
+        assert used <= defined | shared | custom_properties(text), (path.name, sorted(used - defined - shared - custom_properties(text)))
     kinds = {kind for entry in json.loads(read(site / "code.json"))["functions"].values() for runs in entry["lines"]
              for _, kind in runs}
     assert all(f".tok-{kind} {{ color: var(--code-{kind}); }}" in css for kind in kinds), kinds
@@ -292,3 +301,100 @@ def test_the_build_never_empties_a_folder_it_did_not_write(tmp_path) -> None:
     with pytest.raises(SystemExit):
         load("build").build(tmp_path)
     assert read(tmp_path / "notes.txt") == "kept"
+
+# ------------------------------------------------------------------------------ the shell's sources
+SHELL = WEB / "shell"
+SCRIPTS = ("app.js", "cover.js", "lab.js", "code.js")
+# The fields web/README.md marks HTML ("The view": chapter.lead, lab.lead, the metrics' title, value and detail, the
+# note's and the caption's text, the table's cells, the code panel's note, a part's html, the reference): the last
+# name of whatever the scripts set as markup.
+HTML_FIELDS = {"lead", "title", "value", "detail", "text", "note", "html", "reference", "cell"}
+# The only places markup is set (file, the line without its indentation): NF.el's "html" key and the tooltip asked
+# with {html: true} (app.js); lab.js's setter of the HTML fields and its reader of their words (a template, inert).
+MARKUP = {("app.js", 'else if (key === "html") node.innerHTML = value;'),
+          ("app.js", 'if (node.dataset.tipHtml === "true") tip.innerHTML = words;'),
+          ("lab.js", "node.innerHTML = html;"),
+          ("lab.js", "template.innerHTML = clean(text);")}
+INTERFACE = ("el", "icon", "tip", "ask", "size", "view", "texts", "geometry", "screens", "phone", "onLayout", "reducedMotion", "busy",
+             "announce", "layers")
+
+def shell_text(name: str) -> str:
+    path = WEB / "shell" / name
+    return read(path) if path.is_file() else ""
+
+def code_of(text: str) -> str:
+    """A script without its comments (what it says about texts and markup is not what it does)."""
+    return re.sub(r"(?m)(?<![:\\\"'])//.*$", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+
+def test_every_text_the_scripts_read_is_one_the_bridge_sends() -> None:
+    """view.texts holds bridge.SHELL_TEXTS; before Python runs, app.js reads texts.json's build.BOOT_TEXTS."""
+    bridge = load("bridge")
+    build = load("build")
+    read_names, boot = set(), set()
+    for name in SCRIPTS:
+        text = code_of(shell_text(name))
+        read_names |= set(re.findall(r"""(?<![\w"'/.-])texts\.(\w+)""", text))
+        read_names |= set(re.findall(r"""texts\[\s*["'](\w+)["']\s*\]""", text))
+        boot |= set(re.findall(r"""bootText\(\s*["']([\w.]+)["']""", text))
+    assert read_names, "the scripts read no text"
+    assert read_names <= set(bridge.SHELL_TEXTS), sorted(read_names - set(bridge.SHELL_TEXTS))
+    assert boot and boot <= set(build.BOOT_TEXTS), sorted(boot - set(build.BOOT_TEXTS))
+
+def test_the_shell_has_no_style_attribute_inline_code_or_string_code() -> None:
+    html = shell_text("index.html")
+    assert re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", html) == [] and "<style" not in html
+    assert not re.search(r"\son[a-z]+\s*=", html)
+    for name in (*SCRIPTS, "worker.js", "style.css", "lab.css", "index.html"):
+        text = shell_text(name)
+        assert not re.search(r"""\sstyle\s*=\s*["']""", text), name
+        assert not re.search(r"""setAttribute\(\s*["']style["']|\bcssText\b""", text), name
+        assert not re.search(r"""\beval\(|new Function\(|set(?:Timeout|Interval)\(\s*["'`]|document\.write""", text), name
+    for name in SCRIPTS:
+        assert not re.search(r"""[{,]\s*style\s*:\s*["'`]""", shell_text(name)), name      # NF.el refuses a style attribute
+
+def test_markup_is_set_only_at_pinned_places_from_fields_marked_html() -> None:
+    found = set()
+    for name in SCRIPTS:
+        for line in shell_text(name).splitlines():
+            if re.search(r"\.(?:innerHTML|outerHTML)\s*=|insertAdjacentHTML|createContextualFragment", line):
+                found.add((name, line.split("//")[0].strip()))
+    assert found <= MARKUP, sorted(found - MARKUP)
+    for name in SCRIPTS:
+        text = code_of(shell_text(name))
+        functions = set(re.findall(r"function\s+(\w+)", text))
+        sources = [match.group(2) for match in re.finditer(r"(?<!function )\b(setHTML|html)\(\s*[\w.]+\s*,\s*([\w.\[\]]+)\s*\)", text)]
+        sources += re.findall(r"\btip\(\s*[\w.]+\s*,\s*([\w.\[\]]+)\s*,\s*true\s*\)", text)
+        sources += [value for value in re.findall(r"\bhtml:\s*([\w.\[\]]+)", text) if value not in functions | {"true", "false"}]
+        for source in sources:
+            assert re.split(r"[.\[\]]", source.rstrip("]"))[-1] in HTML_FIELDS, (name, source)
+
+def test_no_colour_is_typed_in_a_style_sheet_but_in_a_custom_property() -> None:
+    """The colours are theme.css's; a tone the desktop hard-codes is named once as a custom property."""
+    for name in ("style.css", "lab.css"):
+        text = re.sub(r"/\*.*?\*/", "", shell_text(name), flags=re.S)
+        for body in re.findall(r"\{([^{}]*)\}", text):
+            for declaration in body.split(";"):
+                declaration = declaration.strip()
+                if declaration and not declaration.startswith("--"):
+                    assert not re.search(r"#[0-9A-Fa-f]{3,8}\b|\brgba?\(|\bhsla?\(", declaration), (name, declaration)
+
+def test_window_nf_exposes_the_whole_interface() -> None:
+    text = shell_text("app.js")
+    block = re.search(r"window\.NF\s*=\s*\{(.*?)\};", text, re.S)
+    assert block, "app.js defines no window.NF"
+    keys = set(re.findall(r"(?:^|[,{\s])(\w+)\s*(?=[:,}]|$)", block.group(1), re.M))
+    assert set(INTERFACE) <= keys, sorted(set(INTERFACE) - keys)
+    for name in SCRIPTS:
+        script = shell_text(name)
+        if "NF" in script and len(script.splitlines()) > 1:
+            assert '"use strict";' in script and "(() => {" in script, name                # one strict IIFE per file
+
+def test_every_icon_the_scripts_ask_for_exists() -> None:
+    icons = {path.stem for path in (ROOT / "numerical_fundamentals" / "gui" / "assets" / "icons").glob("*.svg")} | {"app"}
+    asked = set()
+    for name in SCRIPTS:
+        text = shell_text(name)
+        asked |= set(re.findall(r"""\bicon\(\s*["'](\w+)["']""", text))
+        asked |= set(re.findall(r"icons/(\w+)\.svg", text))
+    assert "app" in asked
+    assert asked <= icons, sorted(asked - icons)

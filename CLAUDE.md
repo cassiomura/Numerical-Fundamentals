@@ -21,11 +21,19 @@ Always through `python -m` (a bare `pytest` may not be on PATH).
 - Lint (CI checks it): `python -m ruff check .`. The ruff formatter is off on purpose (hand-aligned tables and
   formulas): never run `ruff format`.
 - The window: `python -m numerical_fundamentals`.
-- CI (`.github/workflows/tests.yml`): GitHub Actions, Windows, ruff and the tests on every push; window tests skipped.
+- The web version: `python web/build.py` writes the static site; `python -m http.server 8775 --directory web/dist`
+  serves it here (`.claude/launch.json`: "web"; "web-subpath" serves it from a sub-path, as GitHub Pages does).
+- CI: GitHub Actions on Windows. `.github/workflows/tests.yml`: ruff and the tests on every push, Python 3.11 and
+  3.12, window tests skipped. `.github/workflows/pages.yml`: on a push to `main`, the web's tests, the build and the
+  deployment to GitHub Pages (https://cassiomura.github.io/Numerical-Fundamentals/).
 
 ## Layout
 - `numerical_fundamentals/`: the application (cores, laboratories, window, texts, validation); its map is
   `numerical_fundamentals/ARCHITECTURE.md`. `benchmarks/humes/`: the book's worked examples, the answer keys.
+- `web/`: the same course in a browser or on a phone, as a static site: the package itself runs in the page in
+  Pyodide, `web/bridge.py` plays the window's part without Qt and `web/shell/` is the page; its design record and the
+  contract between the two is `web/README.md` (read it before changing either side). A change to a laboratory or to
+  the window's behaviour is carried to the bridge in the same change (`tests/test_web.py` compares them).
 - `fundamentals_ui/`: the look CAE Fundamentals and this application share (colours `theme.py`, `base_style.py`, the
   spring `controls.py`, `platform.py`, the Python source's colours and highlighter `code.py`). It is versioned with this
   repository: a change to it reaches CAE Fundamentals only with a new tag. It imports nothing of

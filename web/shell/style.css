@@ -1,27 +1,315 @@
 /*
- * Numerical Fundamentals, the web version: a PLACEHOLDER look, only for the pipeline check of app.js (the next phase
- * replaces both files). Its colours come from theme.css (the desktop's, written by web/build.py), its faces from the
- * site itself: Selawik, then the symbols Selawik lacks (DejaVu's subset). Addresses relative, stamped with ?v=BUILD.
+ * Numerical Fundamentals, the web version: the page's base look and the parts app.js and cover.js draw: the faces,
+ * the type, the focus ring, the loading screen, the chapter bar, the tooltip, the error dialog, the cover and its About
+ * sheet; lab.css styles the chapter, the laboratory, the layer apart and the code panel. The colours are theme.css's
+ * custom properties (written by web/build.py from the desktop's fundamentals_ui/theme.py, palette.py and gui/style.py):
+ * none is typed here but the About sheet's dimming, a tone the desktop hard-codes (gui/cover.AboutSheet.paintEvent),
+ * named below. The sizes are the desktop's points (CSS pt: 1pt = 4/3 px, the desktop's 96 dpi), read from the window's
+ * modules where they are written (gui/style.py, fundamentals_ui/base_style.py, gui/cover.py's face(...) calls).
+ * The faces: Selawik (Microsoft's open face with Segoe UI's widths, for the desktop's Segoe UI) and the symbols it lacks
+ * (DejaVu's subset), served by the site; the desktop's Cambria and Consolas as the system's own, never bundled.
+ * The phone's rules key on body[data-layout="phone"] (app.js decides it, for this sheet and lab.css alike), never on a
+ * media query of their own; motion only under (prefers-reduced-motion: no-preference).
  */
-@font-face { font-family: "Lab Sans"; font-weight: 400; font-display: swap; src: url("fonts/selawk.woff2?v={{BUILD}}") format("woff2"); }
-@font-face { font-family: "Lab Sans"; font-weight: 600; font-display: swap; src: url("fonts/selawksb.woff2?v={{BUILD}}") format("woff2"); }
-@font-face { font-family: "Lab Sans"; font-weight: 700; font-display: swap; src: url("fonts/selawkb.woff2?v={{BUILD}}") format("woff2"); }
-@font-face { font-family: "Lab Symbols"; font-weight: 400; font-display: swap; src: url("fonts/symbols.ttf?v={{BUILD}}") format("truetype"); }
-@font-face { font-family: "Lab Symbols"; font-weight: 700; font-display: swap; src: url("fonts/symbols-bold.ttf?v={{BUILD}}") format("truetype"); }
+@font-face { font-family: "Selawik"; src: url("fonts/selawk.woff2?v={{BUILD}}") format("woff2");
+            font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawksb.woff2?v={{BUILD}}") format("woff2");
+            font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Selawik"; src: url("fonts/selawkb.woff2?v={{BUILD}}") format("woff2");
+            font-weight: 700; font-style: normal; font-display: swap; }
+/* the glyphs Selawik lacks (Greek, subscripts, the minus sign, arrows): DejaVu's, as the figure draws them, the
+   subscripts lowered under the baseline (build.lower_subscripts); every address stamped ?v=BUILD by web/build.py */
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols.ttf?v={{BUILD}}") format("truetype");
+            font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lab Symbols"; src: url("fonts/symbols-bold.ttf?v={{BUILD}}") format("truetype");
+            font-weight: 700; font-style: normal; font-display: swap; }
 
-html, body { margin: 0; min-height: 100%; background: var(--style-window); color: var(--style-text); }
-body { font-family: "Lab Sans", "Lab Symbols", sans-serif; }
+/* The cover's lit, hovered and pressed states as numbers that ease (the window's springs): every colour of a card is a
+   mix by them, so one transition moves them all. Where @property is unknown they change at once. */
+@property --lit { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hover { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --press { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  --face: "Selawik", "Lab Symbols", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --prose-face: Cambria, "Charter", "Georgia", serif;          /* gui/style.PROSE_FONT, NUMBER_FONT */
+  --code-face: Consolas, "Cascadia Mono", "Menlo", monospace;  /* the code panel's face */
+  --line: 1.33;                          /* Segoe UI's (and Selawik's) line spacing: what a wrapped QLabel shows */
+  --type-ui: 9pt;                        /* fundamentals_ui/base_style: the application's font */
+  --type-bar: 10pt;                      /* gui/style.py: QToolBar#ModeBar QToolButton */
+  --type-language: 9pt;                  /* base_style: QComboBox#ProductLanguage */
+  --about-scrim: rgb(8 10 12 / 0.647);   /* gui/cover.AboutSheet.paintEvent: QColor(8, 10, 12, 165), hard-coded there */
+  --bar-height: 44px;
+  --motion-hover: 350ms;                 /* gui/cover: the springs' responses (Pressable(0.35, 0.16), the sheet's 0.42) */
+  --motion-press: 160ms;
+  --motion-sheet: 420ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);    /* a critically damped spring's arrival, near enough */
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--style-window); color: var(--style-text); font-family: var(--face); font-size: var(--type-ui);
+       line-height: var(--line);
+       -webkit-text-size-adjust: 100%; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button, a { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; font-size: inherit; font-weight: inherit; }
 [hidden] { display: none !important; }
-.loading { display: grid; place-items: center; min-height: 100vh; }
-.loading-card { width: min(420px, calc(100vw - 32px)); padding: 32px; background: var(--style-card); border-radius: var(--style-radius); }
-.loading-title { font-size: var(--size-lab-title); font-weight: 700; margin: 16px 0; }
-.loading-bar { height: 4px; background: var(--style-border); border-radius: 2px; overflow: hidden; }
-.loading-fill { height: 100%; background: var(--style-accent); transform: scaleX(0); transform-origin: left; }
-.loading-percent, .loading-stage { color: var(--style-muted); }
-.loading-error { color: var(--style-error); }
-.quiet-button { font: inherit; color: var(--style-text); background: var(--style-raised); border: 1px solid var(--style-border);
-                border-radius: var(--style-button-radius); padding: 5px 12px; }
-.screen { padding: 32px; }
-.placeholder-title { font-size: var(--size-page-title); font-weight: 700; color: var(--style-heading); }
-.placeholder-status { color: var(--style-ok); }
-.placeholder-timing { color: var(--style-muted); background: var(--code-background); padding: 12px; border-radius: var(--style-radius); }
+:focus-visible { outline: 2px solid var(--style-accent); outline-offset: 2px; }
+::selection { background: var(--style-highlight); color: var(--style-text); }
+* { scrollbar-color: var(--style-border) transparent; }
+body.busy { cursor: progress; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0);
+                   clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ------------------------------------------------------------------ icons: an SVG of gui/assets/icons as a mask */
+.icon { display: inline-block; width: 16px; height: 16px; flex: none; background: currentColor; vertical-align: -0.15em;
+        -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+
+/* ------------------------------------------------------------------ buttons the bar, the cover and the dialog share */
+.quiet-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 5px 12px;
+                color: var(--style-text); background: var(--style-raised); border: 1px solid var(--style-border);
+                border-radius: var(--style-button-radius); }
+.quiet-button:disabled { color: var(--style-disabled); background: var(--style-window); }
+
+/* ------------------------------------------------------------------ the loading screen */
+.loading { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--style-surface); }
+.loading-card { width: min(440px, 100%); text-align: center; }
+.loading-mark { display: block; width: 56px; height: 56px; margin: 0 auto; }
+.loading-title { margin: 18px 0 22px; color: var(--style-heading); font-size: 16pt; font-weight: 600; text-wrap: balance; }
+.loading-meter { display: flex; align-items: center; gap: 12px; }
+.loading-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--palette-track); overflow: hidden; }
+.loading-fill { height: 100%; background: var(--style-accent); transform: scaleX(0); transform-origin: left center; }
+.loading-percent { min-width: 4.5ch; text-align: right; color: var(--style-accent); font-size: 10pt; font-variant-numeric: tabular-nums; }
+.loading-stage { margin-top: 14px; color: var(--style-muted); font-size: 10pt; text-wrap: pretty; }
+.loading-error { margin-top: 16px; color: var(--style-warning); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10pt; }
+.loading-card > .quiet-button { margin-top: 14px; }
+.loading.failed .loading-meter { display: none; }
+
+/* ------------------------------------------------------------------ the page: the bar over the screen */
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.screen { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--style-surface); }
+
+/* ------------------------------------------------------------------ the chapter bar (gui/main_window.build_toolbar) */
+/* QToolBar#ModeBar's spacing 6 and padding 4 8, as Qt lays them: a tool button's text gets 13 px on either side and
+   the row starts 4 px in (measured on the window at 1500 x 900) */
+.bar { position: relative; z-index: 10; flex: none; display: flex; align-items: center; gap: 4px; height: var(--bar-height);
+       padding: 0 4px; padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right));
+       background: var(--style-window); border-bottom: 1px solid var(--style-border); }
+.bar-button { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 4px 13px 3px 13px;
+              color: var(--style-muted); background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+              font-size: var(--type-bar); white-space: pre; }
+.bar-button.current { color: var(--style-accent); border-bottom-color: var(--style-accent); font-weight: 600; }
+.bar-button:focus-visible { outline-offset: -2px; }
+.home.words { padding-right: 19px; }                           /* Qt's room after an icon's text */
+.home-mark { display: block; width: 24px; height: 24px; flex: none; }
+.chapters { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow: hidden; }
+.tab-text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar-spring { flex: 1 1 0; min-width: 0; }
+.busy-note { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 8px; color: var(--style-muted);
+             font-size: var(--type-ui);
+             white-space: nowrap; visibility: hidden; opacity: 0; }
+.busy-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--style-accent); }
+.busy-note.shown { visibility: visible; opacity: 1; }
+.language { position: relative; flex: none; display: inline-flex; align-items: center; gap: 10px; height: 26px; padding: 3px 6px;
+            color: var(--style-muted); font-size: var(--type-language); }
+.language-names { display: grid; }
+.language-names > span { grid-area: 1 / 1; white-space: nowrap; visibility: hidden; }
+.language-names > span.shown { visibility: visible; }
+.caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }
+.language-select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer;
+                   font-size: var(--type-language); }
+.language-select option { background: var(--style-raised); color: var(--style-text); }
+.language:focus-within { outline: 1px solid var(--style-accent); outline-offset: 0; }
+.language:has(.language-select:focus-visible) { outline: 2px solid var(--style-accent); }
+@media (hover: hover) {
+  .bar-button:hover { color: var(--style-text); background: var(--style-highlight); }
+  .bar-button.current:hover { color: var(--style-accent); }
+  .language:hover { color: var(--style-text); background: var(--style-raised); }
+}
+
+/* the bar on a phone: one row of 44 px targets; Home's icon, the chapters by number (the current one by its short
+   name, cut with an ellipsis where the row ends), the language by its code */
+body[data-layout="phone"] .bar { gap: 0; padding: 0 2px; padding-left: max(2px, env(safe-area-inset-left));
+                                 padding-right: max(2px, env(safe-area-inset-right)); }
+body[data-layout="phone"] .bar-button { height: 44px; margin-top: 0; min-width: 34px; padding: 2px 6px 0; justify-content: center; }
+body[data-layout="phone"] .home { min-width: 44px; padding: 2px 8px 0; }
+body[data-layout="phone"] .chapters { flex: 1 1 auto; gap: 0; }
+body[data-layout="phone"] .tab.current { flex: 0 1 auto; min-width: 44px; }
+body[data-layout="phone"] .bar-spring { display: none; }
+body[data-layout="phone"] .language { height: 44px; min-width: 52px; padding: 0 10px; gap: 6px; justify-content: center; }
+body[data-layout="phone"] .busy-note { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; padding: 0; gap: 0;
+                                       font-size: 0; background: var(--style-accent); transform-origin: left center; }
+body[data-layout="phone"] .busy-note::before { display: none; }
+
+/* ------------------------------------------------------------------ the tooltip, the error dialog */
+.tip { position: fixed; z-index: 100; left: 0; top: 0; max-width: 320px; padding: 6px 8px; border-radius: 4px;
+       background: var(--style-tooltip);
+       color: var(--style-tooltip-text); font-size: var(--type-ui); line-height: 1.4; white-space: pre-line; pointer-events: auto; }
+.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 20px 22px; color: var(--style-text);
+          background: var(--style-surface); border: 1px solid var(--style-border); border-radius: var(--style-radius); overflow: auto; }
+.dialog::backdrop { background: var(--about-scrim); }
+.dialog-text { color: var(--style-prose); font-size: 11pt; margin-bottom: 12px; }
+.dialog-details { margin-bottom: 14px; color: var(--style-muted); }
+.dialog-details summary { cursor: pointer; padding: 4px 0; }
+.dialog-details pre { margin: 8px 0 0; padding: 10px 12px; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+                      font-family: var(--code-face); font-size: 9pt; color: var(--code-default); background: var(--code-background);
+                      border-radius: var(--style-button-radius); }
+.dialog-row { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ------------------------------------------------------------------ the cover (gui/cover.py) */
+/* The window's numbers: cover.js sets them from view.geometry.cover, and the room-dependent ones (the title's column
+   --lede, the journey --path, a card's --row, its picture's width --picture, its texts' --text-width and --text-top)
+   from the screen; these are the same numbers until then. */
+.cover { position: absolute; inset: 0; background: var(--style-surface);
+         --rail: 64px; --node: 15px; --edge: 4px; --pad-x: 22px; --pad-y: 11px; --radius: 18px; --arrow: 24px; --stage-gap: 56px;
+         --button: 32px; --panel-width: 400px; --rise: 14px;
+         --lede: 360px; --path: 860px; --column-most: 1240px; --row: 118px; --picture: 0px; --text-width: auto; --text-top: 11px; }
+.cover-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; }
+.cover-body { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 44px 36px 20px; }
+.cover-column { flex: 1 0 auto; width: 100%; max-width: var(--column-most); display: flex; flex-direction: column; gap: var(--stage-gap); }
+.cover.wide .cover-column { flex-direction: row; }
+.lede { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--edge); }
+.cover.wide .lede { flex: none; width: var(--lede); }
+.cover.wide .lede::before { content: ""; flex: 2 1 0; }       /* a little above the middle of the journey (stretches 2 : 3) */
+.cover.wide .lede::after { content: ""; flex: 3 1 0; }
+.cover-purpose { color: var(--style-accent); font-size: 10.5pt; font-weight: 600; letter-spacing: 0.06em; }
+.cover-title { color: var(--style-heading); font-size: 30pt; font-weight: 700; letter-spacing: -0.02em; line-height: var(--line); }
+.cover.wide .cover-title { font-size: 40pt; }
+.cover-lead { color: var(--style-muted); font-size: 12pt; }
+.cover.wide .cover-lead { font-size: 12.5pt; }
+.journey { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; width: var(--path);
+           max-width: 100%; }
+.cover.wide .journey { flex: none; }
+.station { margin: 0; padding: 0; --delay: 0ms; }
+
+/* a card: the thread and its node in the rail at the left (they stay put), the card itself (it moves) */
+.tile { position: relative; display: block; width: 100%; height: var(--row); margin: 0; padding: 0; border: 0; background: none;
+        color: inherit;
+        text-align: left; --lit: 0; --hover: 0; --press: 0; }
+.tile.lit { --lit: 1; }
+.tile.hovered { --hover: 1; }
+.tile.pressed { --press: 1; }
+.tile:focus-visible { outline: none; }                         /* its ring is the card's own (below) */
+.thread { position: absolute; left: calc(var(--rail) / 2 - 1px); top: 0; bottom: 0; width: 2px; background: var(--palette-pill); }
+.station.first .thread { top: 50%; }
+.station.last .thread { bottom: 50%; }
+.node { position: absolute; left: calc(var(--rail) / 2 - var(--node) - 1px); top: calc(50% - var(--node) - 1px);
+        width: calc(2 * var(--node) + 2px); height: calc(2 * var(--node) + 2px); display: grid; place-items: center; border-radius: 50%;
+        border: 2px solid color-mix(in srgb, var(--palette-pill), var(--style-accent) calc(var(--lit) * 100%));
+        background: color-mix(in srgb, var(--style-surface), var(--style-accent) calc(var(--lit) * 16%));
+        color: color-mix(in srgb, var(--style-muted), var(--style-accent) calc(var(--lit) * 100%));
+        font-size: 8.5pt; font-weight: 600; letter-spacing: 0.04em; line-height: 1; }
+.card { position: absolute; left: var(--rail); top: var(--edge); right: var(--edge); bottom: var(--edge); border-radius: var(--radius);
+        --ground: color-mix(in srgb, color-mix(in srgb, var(--palette-card), var(--palette-hover) calc(var(--lit) * 75%)),
+                            var(--palette-pressed) calc(var(--press) * 50%));
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--ground), var(--palette-white) 3.5%), var(--ground) 50%);
+        scale: calc(1 + 0.010 * var(--hover) - 0.026 * var(--press)); }
+.tile.ring .card { box-shadow: inset 0 0 0 2px var(--style-accent); }
+.picture-box { position: absolute; left: var(--pad-x); top: var(--pad-y); bottom: var(--pad-y); width: var(--picture);
+               opacity: calc(0.86 + 0.14 * var(--lit)); }
+.cover.no-picture .picture-box { display: none; }
+.picture { position: absolute; left: -6px; top: -6px; width: calc(100% + 12px); height: calc(100% + 12px); }
+.card-texts { position: absolute; left: calc(2 * var(--pad-x) + var(--picture)); top: var(--text-top); width: var(--text-width);
+              display: flex; flex-direction: column; gap: 4px; }
+.cover.no-picture .card-texts { left: var(--pad-x); }
+.card-title { color: var(--style-heading); font-size: 14pt; font-weight: 600; letter-spacing: -0.01em; }
+.card-role { color: color-mix(in srgb, var(--style-muted), var(--style-prose) calc(55% + var(--lit) * 45%)); font-size: 10pt; }
+.arrow { position: absolute; left: calc(100% - var(--pad-x) - var(--arrow) + 10px); top: 0; bottom: 0; display: flex; align-items: center;
+         color: var(--style-accent); font-size: 12pt; opacity: var(--lit); translate: calc((var(--lit) - 1) * 6px) 0; }
+
+/* the discreet button of the sheet: a ring with an "i", quiet until the hand arrives */
+.about-button { position: absolute; z-index: 2; top: 8px; right: 14px; width: calc(var(--button) + 8px); height: calc(var(--button) + 8px);
+                display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; isolation: isolate;
+                --lit: 0; color: color-mix(in srgb, var(--style-muted), var(--style-heading) calc(var(--lit) * 100%));
+                font-size: 11pt; font-weight: 600; line-height: 1; }
+.about-button::before { content: ""; position: absolute; z-index: -1; left: 4px; top: 4px; width: var(--button); height: var(--button);
+                        border-radius: 50%; border: 1.6px solid var(--palette-pill);
+                        background: color-mix(in srgb, var(--style-surface), var(--palette-hover) calc(var(--lit) * 100%)); }
+.about-button:focus-visible { outline: none; }
+.about-button:focus-visible::before, .about-button.active::before { border-color: var(--style-accent); }
+.about-button:focus-visible, .about-button.active { --lit: 1; }
+.about-button.active { color: var(--style-accent); }
+
+/* the sheet of the author and the literature: from the right edge over the cover, the cover dimmed behind */
+.about { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
+.about-scrim { position: absolute; inset: 0; background: var(--about-scrim); opacity: 0; }
+.about.open .about-scrim { opacity: 1; }
+.about-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(var(--panel-width), max(100% - 24px, 220px));
+               display: flex; flex-direction: column; padding: 22px 30px 24px; overflow-y: auto; overscroll-behavior: contain;
+               background: var(--palette-card); border-left: 1px solid var(--palette-pill); transform: translateX(100%); }
+.about.open .about-panel { transform: none; }
+.about-panel:focus { outline: none; }
+.about-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; }
+.about-kicker { color: var(--style-muted); font-size: 9pt; font-weight: 600; letter-spacing: 0.06em; margin-bottom: 8px; }
+.about-title { font-size: 9.5pt; margin-bottom: 0; }
+.about-close { flex: none; min-width: 32px; height: 32px; padding: 0 6px; border: 0; background: transparent; color: var(--style-muted);
+               font-size: 15pt; line-height: 1; }
+.about-name { color: var(--style-heading); font-size: 21pt; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 10px; }
+.about-muted { color: var(--style-muted); font-size: 10pt; }
+.about-note { white-space: pre-line; margin-bottom: 14px; }
+.about-link { align-self: flex-start; display: inline-block; padding: 4px 0; color: var(--style-accent); font-size: 10.5pt;
+              font-weight: 600;
+              text-decoration: none; }
+.about-author, .about-literature { display: flex; flex-direction: column; }
+.about-rule { height: 1px; margin: 26px 0; border: 0; background: var(--palette-pill); }
+.about-book { color: var(--style-heading); font-size: 15pt; font-weight: 600; font-style: italic; letter-spacing: -0.01em;
+              margin-bottom: 6px; }
+.about-text { color: var(--style-prose); font-size: 11pt; }
+.about-book-note { margin-top: 12px; }
+.about-cited { margin-top: 10px; }
+.about-spring { flex: 1 0 24px; }
+.about-faint { color: var(--palette-grey); font-size: 9pt; }
+@media (hover: hover) {
+  .about-button:hover { --lit: 1; }
+  .about-close:hover, .about-link:hover { color: var(--style-heading); }
+}
+
+/* ------------------------------------------------------------------ the cover on a phone: a page that scrolls */
+body[data-layout="phone"] .cover { --rail: 40px; --node: 13px; --pad-x: 14px; --radius: 16px; --row: auto; }
+body[data-layout="phone"] .cover-body { display: block; padding: 18px 12px 28px; padding-left: max(12px, env(safe-area-inset-left));
+                                        padding-right: max(12px, env(safe-area-inset-right)); }
+body[data-layout="phone"] .cover-column { max-width: none; gap: 22px; }
+body[data-layout="phone"] .lede { padding: 0 4px; gap: 8px; }
+body[data-layout="phone"] .cover-purpose { padding-right: 48px; font-size: 9.5pt; }
+body[data-layout="phone"] .cover-title { font-size: 22pt; }
+body[data-layout="phone"] .cover-lead { font-size: 11.5pt; }
+body[data-layout="phone"] .journey { width: 100%; }
+body[data-layout="phone"] .tile { height: auto; padding: var(--edge) 0; }
+body[data-layout="phone"] .card { position: relative; left: auto; top: auto; right: auto; bottom: auto; margin-left: var(--rail);
+                                  display: flex; flex-direction: column; gap: 10px; padding: 12px var(--pad-x) 14px; }
+body[data-layout="phone"] .picture-box { position: relative; left: auto; top: auto; bottom: auto; width: 100%; height: 96px;
+                                         display: block; }
+body[data-layout="phone"] .card-texts { position: static; width: auto; }
+body[data-layout="phone"] .card-title { font-size: 13pt; }
+body[data-layout="phone"] .card-role { font-size: 10.5pt; }
+body[data-layout="phone"] .arrow { display: none; }
+body[data-layout="phone"] .about-button { top: 6px; right: 4px; width: 44px; height: 44px; }
+body[data-layout="phone"] .about-button::before { left: 6px; top: 6px; }
+body[data-layout="phone"] .about { position: fixed; z-index: 40; }
+body[data-layout="phone"] .about-panel { width: 100%; border-left: 0; padding: 12px 20px 24px;
+                                         padding-top: max(12px, env(safe-area-inset-top));
+                                         padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+body[data-layout="phone"] .about-close { min-width: 44px; height: 44px; margin-right: -10px; }
+body[data-layout="phone"] .about-link { padding: 12px 0; }
+
+/* ------------------------------------------------------------------ motion: only where the reader allows it */
+@keyframes nf-arrive { from { opacity: 0; } }
+@keyframes nf-rise { from { translate: 0 var(--rise); } }
+@keyframes nf-pulse { 50% { opacity: 0.35; } }
+@keyframes nf-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-fill { transition: transform 400ms ease; }
+  .tile { transition: --lit var(--motion-hover) var(--ease), --hover var(--motion-hover) var(--ease),
+                      --press var(--motion-press) var(--ease); }
+  .about-button { transition: --lit var(--motion-hover) var(--ease), scale var(--motion-press) var(--ease); }
+  .about-button:active { scale: 0.92; }
+  .about-scrim, .about-panel { transition: opacity var(--motion-sheet) var(--ease), transform var(--motion-sheet) var(--ease); }
+  .journey.entering .station { animation: nf-arrive 450ms var(--ease) backwards; animation-delay: var(--delay); }
+  .journey.entering .card { animation: nf-rise 450ms var(--ease) backwards; animation-delay: var(--delay); }
+  .busy-note { transition: opacity 150ms ease; }
+  .busy-note.shown::before { animation: nf-pulse 1s ease-in-out infinite; }
+  body[data-layout="phone"] .busy-note.shown { animation: nf-sweep 1.2s var(--ease) infinite; }
+  .tip:not([hidden]):not(.instant) { animation: nf-arrive 120ms ease-out; }
+}

@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **The web version** (`web/`): the same course in a browser, on a desktop or a phone, with nothing to install, at
+  https://cassiomura.github.io/Numerical-Fundamentals/. The application's own Python package runs in the page in
+  Pyodide, so every number and picture comes from the same code as the window: the cover, the six chapters with
+  their laboratories, the two laboratories apart (as a layer over the page), "View code" and both languages. On a
+  phone a chapter is a page that scrolls, and what the mouse drags a finger drags. `web/bridge.py` plays the window's
+  part without Qt, `web/shell/` is the page, `python web/build.py` writes the static site, and a workflow publishes it
+  to GitHub Pages at every push to `main`. Its map and its contract are in `web/README.md`.
+
 ### Changed
 - **The repository is public** (2026-11-29). The README is written anew for a reader who arrives from outside: what
   the laboratory is, the six chapters with the conjugate gradient and the two laboratories that open apart, "View
@@ -20,6 +29,8 @@ All notable changes to this project are documented here. The format follows
   left the repository on 2026-10-14, nor the folder `cases/`: the book's examples are in `benchmarks/humes/`.
 
 ### Fixed
+- In a figure as narrow as a phone's screen the quadrature laboratory wrote the exact integral over the rule's
+  subtitle; there it now stands on the title's line. The window's figure is unchanged, pixel for pixel.
 - At 125 % and 200 % display scaling the laboratories cut titles, tick labels, axis labels and legends (the quadrature
   lab's "Gauss-Legendre" at the top, its error plot's axis label at the bottom): their margins were measured in device
   pixels while the fonts grew with the screen. Every lab now lays out in layout pixels (`lab.size`), so its picture is

@@ -13,9 +13,13 @@ web/
     fonts/             the page's faces (see "The build")
     shell/
         index.html     the page
-        app.js         the page's script (see "The shell")
+        app.js         the page's core: the queue, the bar, the tooltip, the errors, window.NF (see "The shell")
+        cover.js       the cover and its About sheet
+        lab.js         the chapter, its laboratory and the layer apart
+        code.js        the code panel
         worker.js      the Web Worker: Pyodide, NumPy, matplotlib, app.zip unpacked, bridge.Bridge()
-        style.css      the look
+        style.css      the base look, the bar, the cover
+        lab.css        the chapter, the laboratory, the layer apart, the code panel
 ```
 
 ## The bridge
@@ -65,7 +69,9 @@ Every request is a JSON object with `op` and, while a laboratory is on screen, `
 - `size`: `{"width": number, "height": number | null, "ratio": number}`, the figure's box in CSS pixels and
   `devicePixelRatio`. `height: null` asks for the lab's least height at that width (a phone; the page then makes the box
   `meta.height` tall). The ratio is clamped to [1, 2]. Without `size` nothing is drawn and no pixels come (meta `{}`): send
-  it with EVERY request while a chapter or a layer apart is shown.
+  it with EVERY request while a chapter or a layer apart is shown. The exception is a request that changes the surface
+  (`open`, a command with `apart`): the page sends `size: null`, lays out what the answer brings, and asks `render` at the
+  box it then measures, so the new figure is drawn once and not twice.
 - `force: true` (optional, any op): send the pixels even if the page should already have them.
 
 | op | fields | what it does |
@@ -103,7 +109,7 @@ languages      [{code, name}]      the language box's options (names never trans
 motion         bool
 persist        {language}          keep it (localStorage) and give it back as boot's `saved`
 texts          {loading, loading_python, loading_failed, unsupported, retry, busy, error, error_details,
-                apart_close, apart_close_tip}       the page's own words (web.json)
+                apart_close, apart_close_tip, close, chapters}       the page's own words (web.json)
 geometry       the window's numbers (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, title, full, short, tip, current}],
                 language: {label, current, options: [{code, name}]}}
@@ -138,7 +144,9 @@ controls   [control]   in the lab's order; hide those not visible
                         fine_tip (the small slider's tip), shortcuts [{text, checked, tip}]
 actions    [action]    in the lab's order
     action   {key, label, tip, visible, enabled, toggle, checked, motion "" | "step" | "run", playing (a "run" that
-              plays: its label is then Pause), style, place, top, primary, quiet, opens}
+              plays: its label is then Pause), style, place, top, primary, quiet, opens, apart}
+        apart   true when the command opens a laboratory apart: the page sends it with `size: null` (nothing is drawn
+                at the chapter's box), shows the layer, measures its figure and asks `render`
         style   "link" (View code, a link's look), "primary" (the main command: large, filled), "quiet" (grey text),
                 "chip" (a command under the figure), "plot" (a plot command, checkable when toggle)
         place   "top": beside the controls (or beside the lab's title, below); "tools": with Restore
@@ -252,3 +260,103 @@ keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
 ## The build
 
 ## The shell
+Plain ES2020 in four scripts, one strict IIFE each, loaded with `defer` in this order; no framework, no build step, no
+inline script or style (the Content-Security-Policy refuses them), texts through `textContent` but for the fields
+marked HTML above.
+
+| file | what it draws | owns |
+|---|---|---|
+| `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, Esc and Alt+Home |
+| `cover.js` | the cover and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
+| `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, the figure's pointer and keys |
+| `code.js` | the code panel (beside, under, or a phone's sheet) | the panel's parts and functions |
+| `style.css` | the faces, the base, focus rings, loading, bar, tooltip, dialog, cover, About | the custom properties the other sheet may use: `--face`, `--prose-face` (Cambria), `--code-face` (Consolas), `--line`, `--ease` |
+| `lab.css` | the chapter, the laboratory, the layer apart, the code panel | |
+
+### `window.NF`
+The one global, defined by `app.js` before the screens load; the other scripts use nothing else of it.
+- `el(tag, attrs, ...children)`: an element. `attrs`: `class`, `id`, `text` (textContent), `html` (innerHTML: a field
+  marked HTML only), `dataset: {...}`, `on: {event: handler}`, any other key an attribute (`false`, `null`, `undefined`
+  left out, `true` an empty attribute). A `style` key throws: style through `element.style.setProperty`, which the
+  policy allows. Children: nodes, strings or arrays of them; null skipped.
+- `icon(name)`: a `span.icon` (16 px, `currentColor`, a CSS mask of `icons/<name>.svg?v=BUILD`): the files of
+  `numerical_fundamentals/gui/assets/icons/`.
+- `tip(element, text, options)`: the page's tooltip (below); empty text removes it; again replaces it;
+  `{html: true}` only for a field marked HTML.
+- `ask(request, options)`: queues `{op, ...}`; one request in flight, in order. `options.replace = "<kind>"`: a request
+  of that kind still waiting is dropped and this one goes to the end (the latest wins: pointer moves, resizes, drags).
+  At sending, a request without `size` gets `NF.size()` when `NF.size` is a function returning non-null. The answer
+  comes back through the screens' `show`.
+- `size`: `null`, or lab.js's function `() => {width, height, ratio} | null` (the topmost figure's box).
+- `view`, `texts`, `geometry`: the latest view, its `texts` and its `geometry`.
+- `screens`: `{cover: {show(view), hide()}, chapter: {show(view, picture), hide()}}`, `picture` = `{pixels: ArrayBuffer
+  | null, meta}`. On every answer app.js parses the view, sets `NF.view`, keeps `view.persist` in localStorage
+  (`numerical-fundamentals`), sets `<html lang>`, draws the bar, shows `#cover` or `#chapter` by `view.surface`, hides
+  the other screen and calls the shown one's `show` (a screen not registered is skipped; one that throws is reported
+  in the error dialog and the page goes on), then shows `view.error` when it is not empty.
+- `phone()`, `onLayout(fn)`: `body[data-layout]` is `"phone"` under 720 px of viewport, or with a coarse pointer under
+  1000 px, else `"desktop"`; both style sheets key their phone rules on it, never on a media query of their own.
+  `onLayout` listeners run 100 ms after the arrangement or the viewport's size last changed.
+- `reducedMotion()`: `prefers-reduced-motion: reduce` (sent as `motion: false` in `boot`).
+- `busy(on)`: the bar's note (`texts.busy`), shown when a request has been in flight for 400 ms; app.js calls it
+  around every request; on a phone a sweeping 2 px line under the bar, the words hidden; `#screen` gets `aria-busy`.
+- `announce(text)`: a polite live region.
+- `layers`: a stack of `{close()}`: whoever opens a layer (the About sheet, the layer apart, a phone's code sheet)
+  pushes; Esc closes the top one (app.js pops it first); a layer closed otherwise removes itself.
+- `rove(group)`: the one tab stop of a `[role="radiogroup"]` on its checked `[role="radio"]`; the arrows, Home and End
+  move along the group and click what they reach, unless a handler of the group already took the key
+  (`event.defaultPrevented`).
+- `timings`: `{op, ms, worker, pixels}` of the last 200 answers (for measuring; the console has the start's).
+
+### The start
+`texts.json` gives the loading screen its words in the language kept (localStorage), else the browser's; a browser
+without `Worker` or `WebAssembly` is told so; the worker's `progress` moves the bar and its percentage (its real
+fractions, eased by a 400 ms transition); `ready` sends `boot {saved, language: navigator.language, motion}` before any
+other request; `failed`, or an error answer to `boot`, says `loading_failed` with the reason and "Try again" (a reload).
+The first view hides the loading screen.
+
+### The bar
+As the window's (`gui/main_window.build_toolbar`, `fit_chapter_bar`; `gui/style.py`'s ModeBar): Home with the
+application's icon, its word from `geometry.bar.home_words_from` px of window; the six chapters, each showing the first
+of `full`, `short`, `label` with which ALL of them fit the row, measured on the row as laid out (the row is tried in each
+form, the window's rule: one form for all), the current one in the accent, underlined, semibold, `aria-current="page"`,
+the chapter's heading its tooltip and accessible description; a number alone is named by the full name. The language
+box at the right end: a native `<select>` (the system's own list, keyboard and screen reader) made transparent over the
+window's look (the name shown, as wide as the widest name, and its caret); `bar.language.label` its name and tooltip;
+a choice sends `language`. The arrows (and Home, End) move along Home and the chapters; Tab reaches each.
+On a phone: one 44 px row, Home's icon, the chapters by number with the current one by its short name (cut with an
+ellipsis where the row ends: 360 px holds "3  Least sq…"), the language by its code ("EN", "PT").
+
+### The cover
+`gui/cover.py`'s numbers from `geometry.cover`: from `wide` px of room the title's column (`lede_share` of the column,
+`lede_least` to `lede_most`) stands beside the journey (`stage_gap` apart, the whole at most `column` wide, centred),
+the title a little above the journey's middle (the window's stretches 2 : 3); narrower, the title above and the column
+at most `path_width`. A card's height shares the first screen up to `row_most` (or `row_narrow` when the page
+scrolls), never less than the tallest card's texts; every title stands at the same height. A card's picture is
+`picture_share` of the card up to `picture_most`, none in a card narrower than `picture_least_card`; it is painted on a
+`<canvas>` of device pixels by `geometry.picture`'s rules (`paint_picture`: the box grown by 6 px, `bold`, areas,
+lines with round caps and joins or dashed with flat caps, dots outlined in the card's ground), again when the card is
+lit, resized or the screen's density changes. A card is a `<button>` named by the chapter's heading and described by
+its role; lit (ground, node, sentence, picture, the arrow "→") under the pointer or the keyboard's focus, lifted
+(`lift`) under the pointer, sunk (`sink`) while pressed: the lit, hover and press values are registered custom
+properties (`@property --lit` ...) eased as the window's springs (350 and 160 ms), and the canvas follows `--lit` in
+script. On a desktop the cards arrive one after another (`stagger_ms`, `rise`) the first time the cover is seen. Keys while the
+cover is shown and no layer is open: the digits (`card.digit`) open a chapter, the arrows go from card to card starting
+from `cover.last`. The "i" button (top right) opens the About sheet: `panel_width` wide from the right edge over the
+cover's whole height, the cover dimmed (the window's `QColor(8, 10, 12, 165)`, named `--about-scrim`), every field of
+`cover.about`, the profile's link in a new tab (`rel="noopener noreferrer"`); Esc, its close button or a press outside
+close it; the focus goes to its close button, stays inside while it is open (Tab cycles), and comes back to the "i".
+On a phone the cover is a page that scrolls: the title (smaller), then the cards one under another with a slimmer
+thread, each with its picture across it (96 px tall) over its title and role; the About sheet takes the whole screen.
+
+### Look, keyboard, accessibility
+- Colours only from `theme.css`; sizes in the desktop's points (`pt`, 4/3 px), from the window's modules; the faces
+  Selawik (Segoe UI's metrics) and the symbols it lacks, served by the site; Cambria and Consolas from the system.
+- One focus ring everywhere (`:focus-visible`, 2 px accent); a card's ring is the window's, inside the card.
+- Tooltips: after 600 ms of rest, at once along a row once one was shown, at once for the keyboard's focus, on a long
+  press (500 ms) on touch; they stay while the pointer is on them, go with Esc, a press or a scroll (WCAG 1.4.13); the
+  same words are the element's `aria-description` unless they are its name.
+- The error dialog: a native modal `<dialog>`, `texts.error`, the technical text behind `texts.error_details` (a
+  `<details>`, textContent), `texts.close`.
+- Motion only under `prefers-reduced-motion: no-preference`; with reduce nothing slides, rises or eases.
+- Phone targets are at least 44 px tall; the bar's text never wraps.

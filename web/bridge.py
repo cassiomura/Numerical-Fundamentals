@@ -37,6 +37,7 @@ hands it back at the next start (boot). An error nothing handled never leaves ha
 import html
 import json
 import math
+import re
 import traceback
 from functools import cache
 
@@ -54,7 +55,7 @@ from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import anchor_lines, locations, readable_source
 from numerical_fundamentals.gui.lab_code import READINGS, reading_for
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, page_text
-from numerical_fundamentals.gui.prose import prose_html
+from numerical_fundamentals.gui.prose import prose_html as window_prose
 from numerical_fundamentals.i18n import LANGUAGES, get_text
 
 OVERVIEW = "overview"           # the one page of a chapter (gui/main_window.OVERVIEW)
@@ -67,6 +68,13 @@ OPS = ("boot", "language", "open", "home", "control", "pick", "action", "restore
 
 # gui/lab_window.APART, without its Qt module: the request a command sends (Lab.link) -> the laboratory's key, the keys
 # of its window's title, overline and heading, and its reading (tests/test_web.py checks it against the window's)
+INLINE_STYLE = re.compile(r'\s+style="[^"]*"')
+
+def prose_html(text: str) -> str:
+    """The window's rich text (gui/prose.prose_html) without its inline styles: the page's Content-Security-Policy
+    allows no style attribute, and its style sheet gives the line spacing Qt reads from them."""
+    return INLINE_STYLE.sub("", window_prose(text))
+
 APART = {
     "fill_in": ("linear.fill_in", ("lab.fill.window.title", "lab.fill.window.overline", "lab.fill.window.heading"), "fill_in"),
     "cg_convergence": ("linear.cg", ("lab.cg.window.title", "lab.cg.window.overline", "lab.cg.window.heading"), "cg"),
@@ -96,7 +104,8 @@ GEOMETRY = {
 # runs, from the build's texts.json (web/build.BOOT_TEXTS); here every one is sent in the view's `texts`.
 SHELL_TEXTS = {"loading": "web.loading", "loading_python": "web.loading_python", "loading_failed": "web.loading_failed",
                "unsupported": "web.unsupported", "retry": "web.retry", "busy": "web.busy", "error": "web.error",
-               "error_details": "web.error_details", "apart_close": "web.apart.close", "apart_close_tip": "web.apart.close_tip"}
+               "error_details": "web.error_details", "apart_close": "web.apart.close", "apart_close_tip": "web.apart.close_tip",
+               "close": "web.close", "chapters": "web.chapters"}
 
 class RequestError(ValueError):
     """A request the page should not have sent (an unknown op, a missing or malformed field): said in the view's error."""
@@ -526,7 +535,9 @@ class View:
                 label = action.playing_label if self.motion == "run" else named or action.label
             else:
                 label = get_text("panel.view_code") if action.opens else named or action.label
+            link = lab.link(action.key, state) if state is not None else ""
             found.append({"key": action.key, "label": label, "tip": action.tip, "visible": bool(lab.offered(action.key, self.settings)),
+                          "apart": link in APART,           # it opens a layer: the page measures that figure, then asks for it
                           "enabled": bool(state is not None and lab.enabled(action.key, state)) or playing,
                           "toggle": action.toggle, "checked": bool(action.toggle and self.settings.get(action.key)),
                           "motion": action.motion, "playing": playing, "style": self.style_of(action),

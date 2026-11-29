@@ -77,6 +77,12 @@ Two commands of chapter 1 open a laboratory in a window of its own, which keeps 
 
 The look is shared with CAE Fundamentals (`fundamentals_ui/`): a dark slate screen with cyan as the accent and, in the plots, the hues of 3Blue1Brown's manim, each with one meaning in a chapter (blue the function or the main object, yellow what is being computed, teal the solution, red an error, slate a reference). The code is coloured as in VS Code's Dark+; each method is a short function without comments, readable by someone who knows a little Python.
 
+## In a browser or on a phone
+
+The same course runs at **https://cassiomura.github.io/Numerical-Fundamentals/** with nothing to install, on a desktop or a phone. It is not a rewrite: the application's own Python package runs in the page in [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly), so every number and every picture comes from the same code as the desktop window, and "View code" shows the same functions. The page is a static site with no server behind it; it sets no cookie and runs no analytics. The first visit downloads Python, NumPy and matplotlib (a few tens of megabytes, from jsDelivr); later visits start from the browser's cache.
+
+On a phone a chapter is a page that scrolls: the controls, the figure at the width of the screen, the measures and the commands; what is dragged with the mouse is dragged with a finger. Its map and the contract between the Python side and the page are in [`web/README.md`](web/README.md).
+
 ## Validation
 
 The cores are checked against 29 worked examples of the book. Every example carries a note, and a test checks that the computation agrees with it. A number printed in the book is matched digit by digit: the result, rounded to the printed decimals, must be the printed number.
@@ -132,6 +138,7 @@ Tests and lint: `python -m pytest` (add `-m "not gui"` to skip the window tests)
 | `numerical_fundamentals/i18n/` | the texts, in English and Português (Brasil) |
 | `numerical_fundamentals/validation/` | the book's examples read from `benchmarks/humes/`, run and checked against their answer keys, and solved again by NumPy and SciPy; used by the tests, never by the window |
 | `fundamentals_ui/` | the look shared with CAE Fundamentals: the colours, the base style, the controls, the Python highlighter |
+| `web/` | the web version: `bridge.py` plays the window's part without Qt, `shell/` is the page, `build.py` writes the static site |
 | `tests/` | the cores against the book, every laboratory in every state, the window, the translation, and the rules above (only `gui/` imports Qt; the window never loads the validation; no library routine replaces a method; the window never reaches the network) |
 | [`numerical_fundamentals/ARCHITECTURE.md`](numerical_fundamentals/ARCHITECTURE.md) | the map of the application: its chapters, its modules and the pitfalls met while building it |
 | `CLAUDE.md` | the rules of the project, written for Claude Code and useful as a map for a person |

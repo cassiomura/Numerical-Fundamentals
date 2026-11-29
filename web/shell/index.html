@@ -17,6 +17,7 @@
 <link rel="preload" href="fonts/selawk.woff2?v={{BUILD}}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="theme.css?v={{BUILD}}">
 <link rel="stylesheet" href="style.css?v={{BUILD}}">
+<link rel="stylesheet" href="lab.css?v={{BUILD}}">
 </head>
 <body data-build="{{BUILD}}" data-version="{{VERSION}}">
 <div id="loading" class="loading">
@@ -34,10 +35,17 @@
 </div>
 <div id="app" class="app" hidden>
   <header class="bar" id="bar"></header>
-  <main class="screen" id="screen"></main>
+  <main class="screen" id="screen">
+    <section class="cover" id="cover" hidden></section>
+    <section class="chapter" id="chapter" hidden></section>
+  </main>
 </div>
+<div id="apart" class="apart" role="dialog" aria-modal="true" hidden></div>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <dialog id="dialog" class="dialog"></dialog>
-<script src="app.js?v={{BUILD}}"></script>
+<script src="app.js?v={{BUILD}}" defer></script>
+<script src="cover.js?v={{BUILD}}" defer></script>
+<script src="lab.js?v={{BUILD}}" defer></script>
+<script src="code.js?v={{BUILD}}" defer></script>
 </body>
 </html>

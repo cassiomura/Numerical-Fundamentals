@@ -101,7 +101,7 @@ LOCALES = PACKAGE / "i18n" / "locales"
 ASSETS = PACKAGE / "gui" / "assets"
 PYODIDE_VERSION = "0.29.5"              # Python 3.13, NumPy 2.2.5, matplotlib 3.8.4 (its pyodide-lock.json)
 PYODIDE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
-SHELL_FILES = ("index.html", "app.js", "worker.js", "style.css")
+SHELL_FILES = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "worker.js", "style.css", "lab.css")
 # The page's Content-Security-Policy, stamped into index.html as a <meta> (GitHub Pages sets no header): the site's own
 # files, Pyodide's folder of jsDelivr at its exact version (the worker's importScripts and fetches, should a browser
 # apply the page's policy to its worker), WebAssembly compiled ('wasm-unsafe-eval', never 'unsafe-eval'), no inline

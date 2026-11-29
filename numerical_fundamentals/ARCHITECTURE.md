@@ -47,6 +47,12 @@ numerical_fundamentals/
 benchmarks/humes/<chapter folder>/<CASE>/case.toml    the worked examples of the book, and chapter.toml
 ```
 
+The web version (`web/`, outside this package; its map is `web/README.md`) is a second window over the same
+laboratories: `web/bridge.py` does without Qt what `gui/` does (it imports the cores, `explorers/`, `cover.py`, and the
+Qt-free data modules of `gui/`: `chapter_pages`, `pages_*`, `code_notes`, `lab_code`, `localize`, `prose`), and the
+page in `web/shell/` draws what it answers. A module the bridge imports must stay free of Qt (`tests/test_web.py`,
+`tests/test_web_build.py`).
+
 Dependencies go one way: `gui` → `explorers` → cores; `validation` → cores; the cores import only each other, `math`
 and NumPy. Numerical core, interface state and rendering stay separate. Every module opens with a docstring that
 describes it: read it before changing the module, and keep it true.
