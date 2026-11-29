@@ -5,6 +5,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **The repository is public** (2026-11-29). The README is written anew for a reader who arrives from outside: what
+  the laboratory is, the six chapters with the conjugate gradient and the two laboratories that open apart, "View
+  code", the validation against the book, and how to install it; its pictures are taken again from the window as it is.
+- The About sheet names the author, with education and profile; it no longer names an employer.
+- The package says what it is to an index (`pyproject.toml`: keywords, classifiers, the addresses of the issues and of
+  this changelog). Continuous integration runs on Python 3.11 and 3.12, each action at the commit of its release.
+- The instructions for coding agents (`CLAUDE.md`, the translation skill) keep the rules of the code and of the
+  course, and no longer describe working material that is not in the repository.
+
+### Removed
+- The README no longer describes the double-click launcher (`Abrir Numerical Fundamentals.bat`, `run_app.py`), which
+  left the repository on 2026-10-14, nor the folder `cases/`: the book's examples are in `benchmarks/humes/`.
+
 ### Fixed
 - At 125 % and 200 % display scaling the laboratories cut titles, tick labels, axis labels and legends (the quadrature
   lab's "Gauss-Legendre" at the top, its error plot's axis label at the bottom): their margins were measured in device

@@ -11,8 +11,8 @@ Code, identifiers, comments, commits and the log stay English. Only what the rea
 vocabulary of the reference book (Humes et al.): condensação pivotal, termos independentes, mal condicionado,
 substituição retroativa, pivoteamento, nós igualmente espaçados, precisão dupla, "cota" for a bound ("limite" for a
 limit of stability or of iterations), "Visão geral", "aplicativo" (not "app"), "Início" for the button back to the
-cover, "Aplicação em MEF" for the FEA page. The decimal point stays a point. The user does not review the Portuguese:
-write it with care and verify it with the tests and a portrait of the page.
+cover. The decimal point stays a point. Nobody reviews the Portuguese afterwards: write it with care and verify it
+with the tests and a portrait of the page.
 
 ## Where a text lives
 - `i18n.get_text("key", default, **params)`; the catalogs are `numerical_fundamentals/i18n/locales/<en|pt_BR>/*.json`,
@@ -44,8 +44,8 @@ write it with care and verify it with the tests and a portrait of the page.
 4. A new chapter also enters `TRANSLATED_CHAPTERS` in `tests/numerical/conftest.py`.
 5. `python -m ruff check .`, then `python -m pytest tests/numerical/test_i18n.py -p no:faulthandler` and the tests named
    `...speak_portuguese` / `...reads_in_portuguese` of the chapter (`-k portuguese`); the whole suite once before a commit.
-6. Look at it in Portuguese: a portrait of the page with the real Qt platform (`prototypes/numerical_fundamentals/portraits_labs.py`, private; not
-   `offscreen`, which has no fonts). Without that script: open the window, choose Português in the language box at the
+6. Look at it in Portuguese: a portrait of the page with the real Qt platform (the author's portrait tool, where the
+   machine has it; not `offscreen`, which has no fonts). Without it: open the window, choose Português in the language box at the
    right end of the chapter bar and read the page.
 
 ## What the tests refuse (`tests/numerical/test_i18n.py`)
