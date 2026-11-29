@@ -4,6 +4,8 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+# the web version's site, written by web/build.py
+web/dist/
 .venv/
 
 # Tools

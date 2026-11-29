@@ -15,6 +15,15 @@ from numerical_fundamentals.gui.localize import collect_keys
 
 from .conftest import TRANSLATED_CHAPTERS
 PACKAGE = Path(i18n.__file__).resolve().parents[1]
+WEB = PACKAGE.parent / "web"                    # the web version: its bridge asks for texts, its page names them too
+
+def sources() -> list[Path]:
+    """The Python that asks for texts: the package and the web version's modules (web/bridge.py, web/build.py)."""
+    return [*PACKAGE.rglob("*.py"), *sorted(WEB.glob("*.py"))]
+
+def shell_texts() -> str:
+    """The web page's own files (web/shell/), which name the keys they show as plain strings."""
+    return " ".join(path.read_text(encoding="utf-8") for path in sorted((WEB / "shell").glob("*")) if path.suffix in (".js", ".html"))
 
 def test_the_language_starts_in_english_and_falls_back():
     assert i18n.current_language() == "en"
@@ -69,11 +78,12 @@ def key_names(paths) -> tuple[set[str], list[re.Pattern]]:
     return literals, patterns
 
 def test_every_english_text_is_named_by_the_code():
-    """A key no code names (a removed control, metric or page) is left in neither catalog: the code's strings, the keys
-    it builds after a fixed prefix and the chapters' TOML files are all the names there are."""
-    literals, patterns = key_names(PACKAGE.rglob("*.py"))
+    """A key no code names (a removed control, metric or page) is left in neither catalog: the code's strings (the web
+    version's too), the keys it builds after a fixed prefix, the chapters' TOML files and the web page's files are all
+    the names there are."""
+    literals, patterns = key_names(sources())
     tomls = " ".join(path.read_text(encoding="utf-8") for root in (PACKAGE, PACKAGE.parent / "benchmarks" / "humes")
-                     for path in root.rglob("*.toml"))
+                     for path in root.rglob("*.toml")) + " " + shell_texts()
     unused = [key for key in sorted(i18n.catalog("en"))
               if key not in literals and key not in tomls and not any(pattern.match(key) for pattern in patterns)]
     assert unused == []
@@ -92,9 +102,9 @@ def test_a_key_is_defined_in_one_file_only(tmp_path, monkeypatch):
 
 def test_the_portuguese_text_is_not_in_the_code():
     """The code, its names and its comments are English: a letter that only Portuguese has stays in the catalogs
-    (the sources of the package, apart from the catalogs themselves)."""
+    (the sources of the package and of the web version, apart from the catalogs themselves)."""
     portuguese = re.compile("[ãõçáéíóúâêôà]")
-    for path in PACKAGE.rglob("*.py"):
+    for path in sources():
         text = path.read_text(encoding="utf-8").replace("Português (Brasil)", "").replace("Céa", "")   # the name of the language, Céa's lemma
         assert not portuguese.search(text), f"{path}: {portuguese.search(text).group()!r}"
 
@@ -121,9 +131,10 @@ def test_the_widgets_hold_no_text_of_their_own(name):
     assert literal_texts(PACKAGE / "gui" / name) == []
 
 def keys_asked_for() -> tuple[set[str], set[str]]:
-    """The keys the code asks get_text for: the literal ones, and the beginnings of those written as f-strings."""
+    """The keys the code asks get_text for (the package's and the web version's): the literal ones, and the beginnings
+    of those written as f-strings."""
     literal, prefixes = set(), set()
-    for path in PACKAGE.rglob("*.py"):
+    for path in sources():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "get_text" and node.args):
                 continue

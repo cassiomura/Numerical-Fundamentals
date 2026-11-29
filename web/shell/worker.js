@@ -1,0 +1,128 @@
+/*
+ * Numerical Fundamentals, the web version: the Web Worker that runs the laboratory in Python.
+ *
+ * Pyodide (CPython compiled to WebAssembly) from jsDelivr, at the exact version web/build.py stamps here, with NumPy
+ * and matplotlib; then app.zip, the application's own package without the window (the cores, explorers/, the Qt-free
+ * part of gui/, the catalogs, fundamentals_ui's theme) and web/bridge.py, unpacked into Pyodide's file system. The
+ * figures are drawn by matplotlib's Agg canvas with its own faces, as on the desktop: no face is registered here.
+ * Every number and every picture comes from that Python code, the desktop's: the page (app.js) only shows them. The
+ * worker keeps the page from freezing while Python computes.
+ *
+ * Messages from the page:
+ *   {type: "start", build}            once: load Pyodide, the packages, app.zip?v=<build>, then bridge.Bridge()
+ *   {type: "ask", id, request}        a request of bridge.Bridge.handle: an object (sent as JSON text) or JSON text;
+ *                                     id an integer the reply carries back
+ * Messages to the page:
+ *   {type: "progress", stage, fraction}           stage "python" | "numpy" | "matplotlib" | "app" | "bridge", 0..1
+ *   {type: "ready", timing}                       timing: {python, numpy, matplotlib, app, bridge, total} in ms
+ *   {type: "failed", error}                       the start failed (a download, the import of the bridge): its text
+ *   {type: "reply", id, text, meta, pixels, timing}
+ *       text: the view as JSON text; meta: the figure's geometry as JSON text ("{}" when there is none); pixels: the
+ *       figure's RGBA pixels as a transferred ArrayBuffer, or null when the picture on the page is still the right
+ *       one; timing: {handle, copy, total} in ms (performance.now() around Bridge.handle, around the copy of the
+ *       pixels out of WebAssembly's memory, and the whole request); on an error nothing handled, text is null and
+ *       error holds its text with the stack.
+ */
+"use strict";
+const PYODIDE = "{{PYODIDE}}";
+const APP_DIR = "/app";                        // in Pyodide's in-memory file system
+let pyodide = null;
+let bridge = null;
+
+function progress(stage, fraction) {
+  postMessage({ type: "progress", stage, fraction });
+}
+
+async function start(build) {
+  const timing = {};
+  const begun = performance.now();
+  let mark = begun;
+  const lap = (name) => {
+    const now = performance.now();
+    timing[name] = Math.round(now - mark);
+    mark = now;
+  };
+  progress("python", 0.03);
+  importScripts(PYODIDE + "pyodide.js");
+  pyodide = await loadPyodide({ indexURL: PYODIDE });
+  lap("python");
+  progress("numpy", 0.4);
+  await pyodide.loadPackage("numpy");
+  lap("numpy");
+  progress("matplotlib", 0.55);
+  await pyodide.loadPackage("matplotlib");
+  lap("matplotlib");
+  progress("app", 0.85);
+  const response = await fetch("app.zip?v=" + encodeURIComponent(build));
+  if (!response.ok) {
+    throw new Error("app.zip: " + response.status + " " + response.statusText);
+  }
+  pyodide.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: APP_DIR });
+  lap("app");
+  progress("bridge", 0.93);
+  pyodide.runPython(
+    "import sys\n" +
+    "sys.path.insert(0, '" + APP_DIR + "')\n" +
+    "import matplotlib\n" +
+    "matplotlib.use('Agg')\n"
+  );
+  bridge = pyodide.pyimport("bridge").Bridge();
+  lap("bridge");
+  timing.total = Math.round(performance.now() - begun);
+  return timing;
+}
+
+function copied(array) {
+  // An RGBA picture of the bridge (a NumPy array) copied out of WebAssembly's memory into an ArrayBuffer.
+  const view = array.getBuffer("u8clamped");
+  try {
+    return new Uint8ClampedArray(view.data).buffer;
+  } finally {
+    view.release();
+    array.destroy();
+  }
+}
+
+function ask(id, request) {
+  const begun = performance.now();
+  const result = bridge.handle(typeof request === "string" ? request : JSON.stringify(request));
+  const handled = performance.now();
+  let text, meta, pixels = null;
+  const transfer = [];
+  try {
+    text = result.get(0);
+    const array = result.get(1);
+    meta = result.length > 2 ? result.get(2) : "{}";
+    if (array !== undefined && array !== null) {
+      pixels = copied(array);
+      transfer.push(pixels);
+    }
+  } finally {
+    result.destroy();
+  }
+  const done = performance.now();
+  const timing = { handle: Math.round(handled - begun), copy: Math.round(done - handled), total: Math.round(done - begun) };
+  postMessage({ type: "reply", id, text, meta: meta || "{}", pixels, timing }, transfer);
+}
+
+onmessage = async (event) => {
+  const message = event.data;                                       // only the page that made this worker can post here
+  if (!message || typeof message !== "object") return;
+  if (message.type === "start") {
+    if (pyodide !== null) return;                                   // started once
+    pyodide = false;
+    try {
+      const timing = await start(String(message.build || ""));
+      postMessage({ type: "ready", timing });
+    } catch (error) {
+      postMessage({ type: "failed", error: String(error && error.message ? error.message : error) });
+    }
+  } else if (message.type === "ask" && bridge !== null && Number.isInteger(message.id)) {
+    try {
+      ask(message.id, message.request);
+    } catch (error) {
+      postMessage({ type: "reply", id: message.id, text: null, meta: "{}", pixels: null, timing: null,
+                    error: String(error && error.stack ? error.stack : error) });
+    }
+  }
+};

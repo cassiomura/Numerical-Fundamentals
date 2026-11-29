@@ -1,0 +1,254 @@
+# Numerical Fundamentals on the web
+
+The same course in a browser, on a desktop or a phone, as a static site: no server. The application's own Python package
+runs in the browser in [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly) in a Web Worker, so every number
+and every picture comes from the same code as the desktop window; the page only shows them and sends what the reader
+does. This file is the design record and THE contract between the Python side and the page.
+
+## The map
+```
+web/
+    bridge.py          the Python side, without Qt: what gui/ does with the laboratories, ported (below)
+    build.py           the build: writes web/dist/ (see "The build")
+    fonts/             the page's faces (see "The build")
+    shell/
+        index.html     the page
+        app.js         the page's script (see "The shell")
+        worker.js      the Web Worker: Pyodide, NumPy, matplotlib, app.zip unpacked, bridge.Bridge()
+        style.css      the look
+```
+
+## The bridge
+`bridge.py` plays the window's part with the window's rules and names, so the two read side by side:
+
+| bridge.py | the desktop | what it keeps |
+|---|---|---|
+| `Bridge` | `gui/main_window.MainWindow`, `gui/cover.CoverView` | cover or chapter, the language, `lab_states` (per chapter, in memory), the code panel, the layer apart |
+| `View` | `gui/lab_views.LabView` | one laboratory: its settings and state, the frames, the pointer, its own figure |
+| `Apart` | `gui/lab_window.LabWindow` | a laboratory apart (`APART`: `fill_in`, `cg_convergence`) with its own code panel |
+| `Code` | `gui/widgets.CodePanel` | open or not, the reading on show, the function chosen |
+| `Canvas` | the QtAgg canvas | the figure's Agg canvas; `draw_idle` only marks it |
+
+It imports only Qt-free modules: the cores, `explorers/`, `cover.py`, `palette.py`, `chapters.py`, `i18n/`, and from
+`gui/` exactly `chapter_pages`, `pages_*`, `code_notes`, `lab_code`, `localize`, `prose` (app.zip must ship them). It never
+imports PySide6, `fundamentals_ui.code`, a Qt module of `gui/` or `validation/` (`tests/test_web.py` checks it in a process
+where PySide6 cannot be imported). What the page needs of the Qt modules (`APART`, the cover's colours, the window's
+numbers) is copied into the bridge and checked against the window's modules by a test that runs wherever the window
+tests run.
+
+Deliberate differences from the desktop (each small, each said here):
+- A laboratory apart is a full-screen LAYER over the page (bar included), at most one, not a second window. `open` and
+  `home` close it (forgotten, as a closed window is); a language change brings it back with its settings, and with its
+  code panel still open (the desktop's new window starts with the panel closed).
+- "View code" in a laboratory apart opens its code. On the desktop the command finds no `Lab.link` in
+  `FillInLab`/`ConjugateGradientLab` and does nothing (an open question for the owner); the bridge falls back to the
+  code for any command with `Action.opens`.
+- Frames run on the page's clock (a token per motion, below) instead of a QTimer; `motion` comes from the page's
+  `prefers-reduced-motion` instead of Windows' animation setting.
+- The desktop's log window is the view's `error`.
+
+## The wire
+### The call
+`Bridge()` once; then `Bridge.handle(request_json: str)` per request, which never raises and returns a 4-tuple:
+1. the view: JSON text (below);
+2. the pixels: a C-contiguous NumPy `uint8` array of shape `(pixel_height, pixel_width, 4)`, RGBA as Agg's buffer
+   holds it, rows from the TOP (every lab paints an opaque face: alpha 255), or `None`;
+3. meta: JSON text (below);
+4. an empty list (the sibling project's per-block pixels; kept so the same worker runs unchanged).
+
+`worker.js` copies the array out with `getBuffer("u8clamped")` and transfers it. `new ImageData(new
+Uint8ClampedArray(buffer), meta.pixel_width, meta.pixel_height)` paints it 1:1 on a canvas of that many device pixels,
+shown at `meta.width` x `meta.height` CSS pixels.
+
+### Requests
+Every request is a JSON object with `op` and, while a laboratory is on screen, `size`:
+- `size`: `{"width": number, "height": number | null, "ratio": number}`, the figure's box in CSS pixels and
+  `devicePixelRatio`. `height: null` asks for the lab's least height at that width (a phone; the page then makes the box
+  `meta.height` tall). The ratio is clamped to [1, 2]. Without `size` nothing is drawn and no pixels come (meta `{}`): send
+  it with EVERY request while a chapter or a layer apart is shown.
+- `force: true` (optional, any op): send the pixels even if the page should already have them.
+
+| op | fields | what it does |
+|---|---|---|
+| `boot` | `saved` (the object the page kept from `persist`, any shape tolerated), `language` (`navigator.language`), `motion` (false when `prefers-reduced-motion: reduce`) | starts again on the cover: language = `saved.language` if valid, else Portuguese for any `pt*`, else English; every state forgotten |
+| `language` | `language`: `"en"` or `"pt_BR"` | every text in that language; the chapter and the layer apart rebuilt with their settings; the code panel stays open (from its first function) |
+| `open` | `chapter`: a chapter's key, `bar.chapters[].number` (3, 2, 4, 5, 6, 7 in the bar's order) | that chapter, with the state it was left in; its code panel closed; the layer apart closed |
+| `home` | | the cover; the chapter keeps its state; the layer apart closed |
+| `control` | `key`, `value`: the index of the value for a `buttons` or `slider` control (0..`top`), `true`/`false` for a `check` | the control moved (ignored when it is not `visible`) |
+| `pick` | `key`, `index`: of `shortcuts` | a slider's shortcut button |
+| `action` | `key` | a command: plays, pauses or hurries frames, opens the code panel or the layer apart (a command not `visible` or not `enabled` does nothing) |
+| `restore` | | the lab's initial state (only when `restore.shown`) |
+| `frame` | `token` | the next frame of the motion that token names (a stale token does nothing) |
+| `pointer` | `kind`: `move`, `press`, `release` or `leave`; `x`, `y`: CSS pixels from the top left of the figure as drawn (`meta.width` x `meta.height`; undo any scaling of the image first); `touch`: true for a finger or a pen | hover, click, drag (below) |
+| `key` | `key`: `left`, `right`, `up`, `down` | an arrow key while the figure has the focus |
+| `code` | `open`: bool (optional), `function`: an index into `code.functions` or its `key` (optional, the panel must be open) | the code panel of the topmost surface opened (on the reading of the mode on screen) or closed; a related function chosen |
+| `apart_close` | | the layer apart closed (Esc, its close button) |
+| `render` | | nothing but the picture at `size` (a resize) |
+
+Ops that act on a laboratory (`control` ... `key`) go to the TOPMOST surface (`view.top`): the layer apart when it is
+open, else the chapter. Any other op, a missing field, a value of the wrong kind or an index out of range is refused: the
+answer is the current view with `error` set, and nothing raises.
+
+### The view
+Every text is already in the language on screen. HTML marks a field set with `innerHTML` (it comes from the app's own
+code and catalogs, never from the request); every other text is plain (`textContent`; `\n` is a line break).
+
+```
+version        str                 the application's version
+app            str                 "Numerical Fundamentals"
+surface        "cover" | "chapter" what the page shows under any layer
+top            "cover" | "chapter" | "apart"     where the figure, the code panel and the lab ops belong
+language       "en" | "pt_BR"
+languages      [{code, name}]      the language box's options (names never translated)
+motion         bool
+persist        {language}          keep it (localStorage) and give it back as boot's `saved`
+texts          {loading, loading_python, loading_failed, unsupported, retry, busy, error, error_details,
+                apart_close, apart_close_tip}       the page's own words (web.json)
+geometry       the window's numbers (below), the same in every view
+bar            {home: {label, tip, current}, chapters: [{number, label, title, full, short, tip, current}],
+                language: {label, current, options: [{code, name}]}}
+                   full "1  Linear systems", short "1  Systems", label "1": the bar shows the first form that fits
+                   (full, short, number only); tip: the chapter's heading. Home keeps only its icon under
+                   geometry.bar.home_words_from px. language.label: the box's tooltip and accessible name.
+cover          null | {purpose, title, lead, cards: [card], about, last}
+                   purpose: the kicker over the title; last: the chapter key the arrow keys start from
+    card       {chapter, number "01", digit "1" (its key on the keyboard), title, role, name (accessible name),
+                picture: {window: [x0, x1, y0, y1], marks: [{kind "line"|"area"|"dots", role, color "#RRGGBB",
+                          width (px, before bold), dashed, hollow, points: [[x, y], ...]}]}}
+    about      {about, about_tip (the "i" button's name and tip), about_title, about_close, about_close_mark,
+                author_label, author_name, author_note, author_link, author_url (open in a new tab, rel=noopener),
+                literature_label, book_title, book_authors, book_edition, book_note, book_cited, version}
+chapter        null | {number, label, lab_key, overline (already upper case), title, lead (HTML), lab_title, lab: lab}
+                   lab_title "": no title row (chapter 2)
+apart          null | {key, lab_key, title (the layer's accessible name), overline (upper case), heading, lab: lab,
+                       code: code, close: {label, tip}}
+code           code                the chapter's panel (closed on the cover)
+error          str                 "" or what went wrong: a short reason, or a Python traceback (textContent only)
+```
+
+`lab`, the same for the chapter's and the layer's:
+```
+controls   [control]   in the lab's order; hide those not visible
+    control  {key, label, tip, visible, alone (a line of its own), below (under the figure), kind, ...}
+        kind "check"    checked
+        kind "buttons"  names [str], index        a segmented control; label shown only when not ""
+        kind "slider"   index, top (largest index offered), count (values), text (the value shown beside it),
+                        ends [left, right] or [] (written at its two ends), width (its least width, px),
+                        quiet (it has shortcuts: the shortcut buttons, then a 64 px slider and a quiet value),
+                        fine_tip (the small slider's tip), shortcuts [{text, checked, tip}]
+actions    [action]    in the lab's order
+    action   {key, label, tip, visible, enabled, toggle, checked, motion "" | "step" | "run", playing (a "run" that
+              plays: its label is then Pause), style, place, top, primary, quiet, opens}
+        style   "link" (View code, a link's look), "primary" (the main command: large, filled), "quiet" (grey text),
+                "chip" (a command under the figure), "plot" (a plot command, checkable when toggle)
+        place   "top": beside the controls (or beside the lab's title, below); "tools": with Restore
+restore    {shown, label, tip}       a quiet command with the reset icon, last of the tools
+lead       HTML        one sentence beside the controls (its own line when commands_below); "" hides it
+metrics    [{title (HTML), value (HTML), kind, tip, color, detail (HTML), detail_kind}]
+               kind/detail_kind: plain | accent | error | ok | warning; color: a dot "●" before the title in it, "" none
+note       {text (HTML), label}      the lamp: hidden when text is ""; its tooltip is text; click/Enter shows it
+caption    {text (HTML), label, tip} "Measures": a toggle, CLOSED at first, shown only when text is not ""
+alert      null | {text, warning}    on the figure's top-right corner, 10 px from the right, 6 from the top
+                                     (warning: the amber kind, text starts "▲  "; else a neutral notice)
+table      null | {columns, rows, total, chosen}   cells HTML, right-aligned; chosen: the row on a lighter band
+tip        the figure's tooltip
+cursor     "" | "grab" | "grabbing" | "pointer"      the figure's CSS cursor ("" the default arrow)
+draggable  bool        the lab drags things: on a phone keep the finger for the figure (touch-action: none)
+holding    bool        the last press took hold of something (a drag under way)
+playing    null | {token, ms, motion}                 a motion plays: ask frame {token} after ms milliseconds
+layout     {commands_below, tools_row, table_beside, metrics_inside, stretch, tools_inside, extras_inside,
+            tools_wrap, height, least}
+computed   bool        false only while no state could be computed (nothing to draw)
+```
+
+How LabView places a lab (`layout`), which the page follows:
+- Not `commands_below`: one flowing row (gaps 16 x 8) of the controls not `below`, then the lead, then (when
+  `tools_inside` and not `tools_row`) the tools: the actions with place "tools" and Restore, wrapping (gaps 8 x 6) when
+  `tools_wrap`, else on one line pushed right. `tools_row` and `tools_inside`: the tools on a row of their own above, at
+  the right. Not `tools_inside` (the lab has a title): the tools beside the lab's title, top-aligned, under it when the
+  row is too narrow. Then the figure; then the strip and the table, or, with `table_beside`, the figure and the table
+  (`geometry.lab.beside_width` wide) side by side and the strip under them; the caption last.
+- `commands_below`: the controls, then (when `extras_inside`) the actions with place "top" at the right of the same row,
+  top-aligned; not `extras_inside`: those beside the lab's title instead. The lead on its own line, the figure, then: if a
+  control is `below`, one row of the tools and those controls (stretching, gap 18); else the tools inside the strip, at
+  the right of the metrics. A "primary" command is 52 px tall, a "chip" 36. The caption last.
+- The strip: the metrics (separated by thin rules), then the lamp and "Measures" at its right end. With
+  `metrics_inside` the figure draws them and the strip has none.
+
+### meta and the pixels
+```
+{}                                       the cover, or a request without size
+{width, height, least, ratio, surface, same: false}                      no state could be computed: no pixels
+{width, height, least, ratio, pixel_width, pixel_height, draws, surface, same}
+```
+- `width`, `height`: the figure in CSS pixels (width at least 120); `height` = max(size.height, `least`) for a lab that
+  stretches, else `least` (= `Lab.height_for(width)`: when the box is shorter, the page gives the figure that height and
+  lets the page scroll). `ratio`: the density used. `pixel_width` = round(width x ratio), `pixel_height` = round(height x
+  ratio); the bytes are pixel_width x pixel_height x 4. `surface`: "chapter" or "apart", whose figure it is.
+- `same: true` with pixels `None`: the page already shows this picture (same view, same draw, same size); keep it.
+- A new picture comes when the figure was drawn again: the state changed (a control, a command, a frame, a drag, a key),
+  what lies under the pointer changed (a hover redraws the whole figure), the size or ratio changed, the surface
+  changed, or `force`. Opening or closing the code panel, a language change on the cover and a stale frame draw
+  nothing new; a language change in a chapter rebuilds the lab and draws again.
+
+### The pointer, the keys, the frames
+- Coordinates are CSS pixels from the figure's top left, at the size the figure was drawn (`meta.width` x
+  `meta.height`); the bridge turns them into device pixels from the bottom, as the desktop's canvas gives them to
+  `Lab.hit/grab/drag`. Send `move` for every mouse move over the figure (latest wins in the queue), `press`/`release`
+  for the main button, `leave` when the pointer leaves it. A press outside the axes does nothing.
+- Mouse: a move hovers (the cursor and the picture follow), a press takes what `grab` finds and drags it with the moves
+  until `release` (the cursor "grabbing"). Touch (`touch: true`): no hover; a press first hovers what lies under the
+  finger (a tap shows it, an ODE curve or legend name is chosen), then grabs; moves count only while something is held
+  (else the finger is the page's scroll); capture the pointer on a press so that the release always comes.
+- `key`: the four arrows while the figure has the keyboard focus (prevent the page's scroll). The lab's own keys first;
+  left/right otherwise move its first slider on show.
+- Frames: an answer with `lab.playing` asks the page to wait `ms` milliseconds after showing it and to send
+  `{op: "frame", token}`; the answer to that may carry `playing` again (always use the newest token and ms) or null
+  (the motion ended). Any change that stops the motion on the desktop (a control, a command, a drag, a key, Restore,
+  another chapter, the cover, a language) makes the token stale: its frame does nothing. With `motion: false` a "step"
+  shows whole at once and a "run" advances one whole step per frame.
+
+### The code panel (`code`, `apart.code`)
+```
+{open: false, close}
+{open: true, close (the close button's tip), reading, chip ("Python"), title, note (HTML), functions: [{key, name}],
+ current, functions_label, functions_tip, key, name, source, lines, parts_heading, parts: [part], locations: [str],
+ reference (HTML)}
+    part  {name, text, html (HTML: the name in bold, the text), lines: [0-based line numbers of source], anchors}
+```
+- `reading` follows the lab's mode exactly as `MainWindow.show_lab_code / refresh_lab_code` do (`gui/lab_code.
+  reading_for`; the layer apart: its fixed reading, `fill_in` or `cg`): when the mode changes the reading, the panel
+  starts again from its first function. `current`: the function shown (0 its main one, whose note is the reading's;
+  another's note is the related-function sentence). Show the `functions` box only when there are two or more.
+- `source` is the function without its docstring, the text the desktop's panel shows; `key` ("roots.newton_phi": the
+  last part of its module, a dot, its name) is its entry in the build's `code.json`, whose tokens colour it (the build
+  writes the same source). Hovering or focusing a part highlights its `lines` (the desktop's line colour, full width)
+  and scrolls the first into view. `locations`: "name  (path/of/its/file.py)" under the parts. `reference`: the book.
+- Placement (`geometry.code`): beside the lab, `width` px, from a window `beside_from` px wide; narrower, under the lab,
+  `below_least` to `below_most` px tall (a third of the room). The layer apart's panel stands beside its lab.
+
+### `geometry`
+The window's numbers, copied from its Qt modules (tested against them):
+- `cover`: `gui/cover.py`'s `COLUMN` ... `BUTTON` in lower case (the journey's column, the thread's rail and nodes, the
+  cards' paddings, radius, pictures, rows, motion and the About sheet's width).
+- `picture`: how `gui/cover.paint_picture` paints the marks in a box of the card: x = left + (px - x0)/(x1 - x0) w, y =
+  bottom - (py - y0)/(y1 - y0) h; `bold` = min(max(h / stroke, 1), bold_most); clip to the box grown by 6 px; "area":
+  filled in its colour at alpha `area_alpha` + `area_alpha_lit` x lit (lit 0..1 under the pointer), no outline; "line":
+  `width` x bold, round caps and joins, `dashed` with flat caps and the dash `dash` in units of the line's width (Qt's;
+  on a canvas `setLineDash([3 w, 3 w])`); "dots": circles of radius `dot_radius` x bold with an outline `dot_pen` x bold,
+  `hollow` an outline in the colour over the card's ground, else filled in the colour with an outline in the ground. The
+  picture's opacity is 0.86 + 0.14 lit.
+- `bar.home_words_from`, `page.overview_column` and `page.lead_most` (the chapter's column and its lead's width),
+  `lab` (the table beside, the commands that make the tools wrap, the sliders' widths, the commands' heights), `code`.
+
+### Timings (CPython 3.12 on the author's Windows machine; Pyodide is several times slower)
+Importing the bridge: 0.4 s. Opening a chapter and drawing its lab at 1100 x 700: 0.09 to 0.25 s (roots the slowest);
+a phone's figure (390 px, ratio 2): 0.06 to 0.17 s; a hover that changes what is under the pointer redraws the whole
+figure (chapters 1, 4 and 5: 0.07 to 0.09 s); opening the code panel: 5 ms. The conjugate gradient apart is the slowest
+by far: its first state runs the method on every grid of its slider (n up to 256) with and without Jacobi, 1.6 s with
+its draw; another tolerance pays that again (1.1 s), another side or scale 0.4 s (`explorers/linear_systems_cg.runs`
+keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
+
+## The build
+
+## The shell

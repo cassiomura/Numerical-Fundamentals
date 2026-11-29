@@ -1,0 +1,27 @@
+/*
+ * Numerical Fundamentals, the web version: a PLACEHOLDER look, only for the pipeline check of app.js (the next phase
+ * replaces both files). Its colours come from theme.css (the desktop's, written by web/build.py), its faces from the
+ * site itself: Selawik, then the symbols Selawik lacks (DejaVu's subset). Addresses relative, stamped with ?v=BUILD.
+ */
+@font-face { font-family: "Lab Sans"; font-weight: 400; font-display: swap; src: url("fonts/selawk.woff2?v={{BUILD}}") format("woff2"); }
+@font-face { font-family: "Lab Sans"; font-weight: 600; font-display: swap; src: url("fonts/selawksb.woff2?v={{BUILD}}") format("woff2"); }
+@font-face { font-family: "Lab Sans"; font-weight: 700; font-display: swap; src: url("fonts/selawkb.woff2?v={{BUILD}}") format("woff2"); }
+@font-face { font-family: "Lab Symbols"; font-weight: 400; font-display: swap; src: url("fonts/symbols.ttf?v={{BUILD}}") format("truetype"); }
+@font-face { font-family: "Lab Symbols"; font-weight: 700; font-display: swap; src: url("fonts/symbols-bold.ttf?v={{BUILD}}") format("truetype"); }
+
+html, body { margin: 0; min-height: 100%; background: var(--style-window); color: var(--style-text); }
+body { font-family: "Lab Sans", "Lab Symbols", sans-serif; }
+[hidden] { display: none !important; }
+.loading { display: grid; place-items: center; min-height: 100vh; }
+.loading-card { width: min(420px, calc(100vw - 32px)); padding: 32px; background: var(--style-card); border-radius: var(--style-radius); }
+.loading-title { font-size: var(--size-lab-title); font-weight: 700; margin: 16px 0; }
+.loading-bar { height: 4px; background: var(--style-border); border-radius: 2px; overflow: hidden; }
+.loading-fill { height: 100%; background: var(--style-accent); transform: scaleX(0); transform-origin: left; }
+.loading-percent, .loading-stage { color: var(--style-muted); }
+.loading-error { color: var(--style-error); }
+.quiet-button { font: inherit; color: var(--style-text); background: var(--style-raised); border: 1px solid var(--style-border);
+                border-radius: var(--style-button-radius); padding: 5px 12px; }
+.screen { padding: 32px; }
+.placeholder-title { font-size: var(--size-page-title); font-weight: 700; color: var(--style-heading); }
+.placeholder-status { color: var(--style-ok); }
+.placeholder-timing { color: var(--style-muted); background: var(--code-background); padding: 12px; border-radius: var(--style-radius); }

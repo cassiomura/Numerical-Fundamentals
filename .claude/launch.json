@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8775", "--directory", "web/dist"],
+      "port": 8775
+    },
+    {
+      "name": "web-subpath",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8776", "--directory", "web"],
+      "port": 8776
+    }
+  ]
+}

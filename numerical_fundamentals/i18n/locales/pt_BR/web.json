@@ -1,0 +1,12 @@
+{
+  "web.loading": "Carregando o laboratório",
+  "web.loading_failed": "Não foi possível carregar o laboratório.",
+  "web.loading_python": "Iniciando o Python no navegador. A primeira visita baixa o Python, o NumPy e o matplotlib (algumas dezenas de megabytes); as seguintes começam do cache do navegador.",
+  "web.retry": "Tentar de novo",
+  "web.unsupported": "Este navegador não consegue executar o laboratório: ele precisa de WebAssembly e de Web Workers.",
+  "web.busy": "Calculando…",
+  "web.error": "Algo deu errado no laboratório. A página continua.",
+  "web.error_details": "Detalhes",
+  "web.apart.close": "Fechar",
+  "web.apart.close_tip": "Volta ao capítulo (Esc)"
+}

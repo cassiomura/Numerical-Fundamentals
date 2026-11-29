@@ -1,0 +1,57 @@
+# On every push to main (and by hand) GitHub builds the web version on a clean Windows machine (the build imports
+# PySide6 for the code's tokens and the desktop's theme: it imports on Windows with nothing more to install), checks it
+# with the web's tests, and publishes web/dist/ as the repository's GitHub Pages site.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Reading the repository, writing the Pages site, and the OIDC token deploy-pages proves its origin with.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; one in progress is let finish, never cancelled half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build the site
+    runs-on: windows-latest
+    steps:
+      # Each action at the commit of its release (a tag can be moved; a commit cannot); update both together.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0
+        with:
+          persist-credentials: false        # nothing here pushes: the job's token is not left in .git/config
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6.3.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install the project with its test tools
+        run: python -m pip install -e ".[dev]"
+      - name: Test the web version
+        run: python -m pytest tests/test_web.py tests/test_web_build.py -p no:faulthandler
+      - name: Build the site
+        run: python web/build.py
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d   # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9   # v5.0.0
+        with:
+          path: web/dist
+          include-hidden-files: true        # .nojekyll
+
+  deploy:
+    name: deploy the site
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346   # v5.0.1

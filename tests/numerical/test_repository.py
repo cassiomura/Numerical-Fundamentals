@@ -24,18 +24,20 @@ ROOT = Path(numerical_fundamentals.__file__).resolve().parents[1]          # the
 PACKAGE = ROOT / "numerical_fundamentals"
 PRIVATE = ("docs/", "prototypes/", "Knowledge/", "CLAUDE.local.md")            # on the author's machine only
 PUBLISHED_FOLDERS = ("numerical_fundamentals", "fundamentals_ui", "tests", "benchmarks/humes", ".github",
-                     ".claude/skills/translate-topic")
-TEXT = {".py", ".toml", ".json", ".md", ".yml", ".bat", ".svg"}
+                     ".claude/skills/translate-topic", "web")
+BUILT = ("web/dist",)                       # build products, git-ignored: never committed, so never published
+TEXT = {".py", ".toml", ".json", ".md", ".yml", ".bat", ".svg", ".js", ".html", ".css"}
 WING_INSTRUCTIONS = PACKAGE / "CLAUDE.md"
 INSTRUCTIONS = ("numerical_fundamentals/CLAUDE.md","numerical_fundamentals/ARCHITECTURE.md",
                 ".claude/skills/translate-topic/SKILL.md")
 
 def published() -> list[Path]:
-    """The text files a commit publishes for this wing: the package, its tests, the book's cases, the workflows, and
-    what stands at the root of the project."""
+    """The text files a commit publishes for this wing: the package, its tests, the book's cases, the workflows, the
+    web version's sources, and what stands at the root of the project."""
     files = [path for folder in PUBLISHED_FOLDERS for path in (ROOT / folder).rglob("*")] + list(ROOT.glob("*"))
     return sorted(path for path in files if path.is_file() and path.suffix in TEXT and "__pycache__" not in path.parts
-                  and path.name not in PRIVATE and ".egg-info" not in str(path))
+                  and path.name not in PRIVATE and ".egg-info" not in str(path)
+                  and not any(path.is_relative_to(ROOT / built) for built in BUILT))
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
@@ -44,6 +46,7 @@ def read(path: Path) -> str:
 def test_the_private_material_stays_out_of_the_repository():
     ignored = read(ROOT / ".gitignore").split()
     assert all(name in ignored for name in PRIVATE)
+    assert all(f"{built}/" in ignored for built in BUILT)                 # what the scans skip is never committed
     assert ".claude/settings.local.json" in ignored and ".claude/worktrees/" in ignored  # this machine's, never published
     assert not any(line in (".claude", ".claude/", ".claude/*") or line.startswith((".claude/rules", ".claude/skills"))
                    for line in ignored)                             # the GUI rules and the translation skill are published
@@ -136,10 +139,12 @@ def test_every_text_file_is_opened_with_its_encoding():
 
 def test_the_window_never_reaches_the_network_and_writes_no_file():
     """The application only computes and draws: its one way out is the link of the About sheet, opened by the browser,
-    and its one record is the choice of language (QSettings). The launcher is the only file that installs anything."""
+    and its one record is the choice of language (QSettings). The launcher is the only file that installs anything. The
+    web version's bridge (web/bridge.py) runs the same package in a browser under the same rules: the page keeps the
+    language, and the page opens the link."""
     forbidden = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "requests", "subprocess", "pickle", "shutil",
                  "tempfile", "webbrowser"}
-    for path in PACKAGE.rglob("*.py"):
+    for path in [*PACKAGE.rglob("*.py"), ROOT / "web" / "bridge.py"]:
         tree = ast.parse(read(path))
         imported = set()
         for node in ast.walk(tree):
