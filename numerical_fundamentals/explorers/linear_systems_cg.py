@@ -28,7 +28,8 @@ from matplotlib.ticker import MaxNLocator
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, sci
-from numerical_fundamentals.explorers.lab import Lab, Metric, lab_axes, legend, page_link, size
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, PHONE, Lab, Metric, lab_axes, legend, page_link, phone,
+                                                  size, width_of, wrap)
 from numerical_fundamentals.explorers.linear_systems_fill import grid_matrix
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, GREY, SLATE, TEAL, WHITE, YELLOW
@@ -37,6 +38,8 @@ SCALES = (0, 1, 2)                          # d_i from 1 to 10^s
 SIDES = tuple(range(4, 17))                 # the grid m x m, n = m^2 up to 256
 TOLERANCES = (1e-4, 1e-8, 1e-12)
 WIDE = 760                                  # pixels: narrower, the two panels are stacked
+PHONE_HEIGHT = 960                          # pixels: a phone's figure (lab.phone): the two panels stacked, legends above them
+PHONE_LEGEND = 21                           # pixels: a row of a phone's legend, between the title and the plot
 SUPERSCRIPTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 KAPPA = {                                   # (s, m): (K2(A), K2(M^-1 A)), from linear_systems.condition_number
@@ -133,6 +136,22 @@ def kappa(m: int, s: int) -> tuple[float, float]:
     root = 1 / np.sqrt(linear_systems.jacobi_preconditioner(A))
     return linear_systems.condition_number(A), linear_systems.condition_number(root[:, None] * A * root[None, :])
 
+def title(ax, text: str, location: str) -> None:
+    """A panel's title and its legend: the legend inside the plot at `location`, or on a phone (lab.phone), where the
+    plot is too narrow for it, in rows between the title and the plot."""
+    if phone(ax.figure):
+        rows = len(ax.get_legend_handles_labels()[1])
+        room = ax.get_position().width * size(ax.figure)[0] + 30
+        if width_of(ax.figure, text, 11) > room:                    # too long: broken after its comma first
+            first, _comma, rest = text.partition(", ")
+            text = "\n".join(wrap(ax.figure, part, 11, room) for part in ((first + ",", rest) if rest else (first,)))
+        ax.set_title(text, color=WHITE, fontsize=11, loc="left", pad=10 + rows * PHONE_LEGEND * 72 / 100)
+        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
+                  handlelength=2.0, borderaxespad=0.2, labelspacing=0.3)
+        return
+    ax.set_title(text, color=WHITE, fontsize=11, loc="left", pad=10)
+    legend(ax, location)
+
 class ConjugateGradientLab(Lab):
     """The conjugate gradient with n large: what the Jacobi preconditioner changes, and what it does not."""
 
@@ -148,6 +167,8 @@ class ConjugateGradientLab(Lab):
         self.commands_below = True
 
     def height_for(self, width: int) -> int:
+        if width < PHONE:
+            return PHONE_HEIGHT
         return self.height if width >= WIDE else 820
 
     # ------------------------------------------------------------------ the state
@@ -172,6 +193,11 @@ class ConjugateGradientLab(Lab):
         """The residuals (0.6 of the width) and the iterations side by side; in a narrow figure one above the other."""
         width, height = size(figure)
         left, right, top, bottom, gap = 62, 16, 36, 46, 70
+        if phone(figure):                                           # wider margins, each legend between title and plot
+            left, right, upper, lower = 74, 36, 36 + PHONE_LEGEND * 3, 52 + PHONE_LEGEND * 2     # a title on two lines
+            each = (height - upper - lower - 2 * bottom) / 2
+            return [(left / width, (2 * bottom + lower + each) / height, (width - left - right) / width, each / height),
+                    (left / width, bottom / height, (width - left - right) / width, each / height)]
         if width >= WIDE:
             usable = width - left - right - gap
             first = usable * 0.6
@@ -190,18 +216,23 @@ class ConjugateGradientLab(Lab):
     def residuals(ax, s: Convergence) -> None:
         """||r_k|| / ||b|| per iteration, on a logarithmic scale; the tolerance, and the line k = n."""
         method, compared, n = s.jacobi.residuals, s.plain.residuals, s.n
+        small = phone(ax.figure)
         right = max(len(method) - 1, len(compared) - 1, n) * 1.06
         ax.set_xlim(-0.02 * right, right)
         values = [r for r in (*method, *compared) if r > 0]
         low = max(min(values + [s.tol]) / 3, 1e-18)
         ax.set_yscale("log")
-        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=5) if small else MaxNLocator(integer=True))
         ax.set_ylim(low, 10.0)
         ax.axhline(s.tol, color=TEAL, linewidth=1.3, linestyle=(0, (6, 4)), zorder=2, label=get_text("lab.cg.legend.tol"))
-        near_edge = n > 0.75 * right
+        near_edge = n > (0.5 if small else 0.75) * right
         ax.axvline(n, color=GREY, linewidth=1.0, linestyle=(0, (2, 4)), zorder=2)
-        ax.annotate(get_text("lab.cg.k_n", n=n), (n, low), xytext=(-5 if near_edge else 5, 8), textcoords="offset points",
-                    color=GREY, fontsize=10, ha="right" if near_edge else "left", va="bottom", zorder=4)
+        if small:                                                   # a phone: at the top, the decade the curves leave empty
+            ax.annotate(get_text("lab.cg.k_n", n=n), (n, 10.0), xytext=(-5 if near_edge else 5, -6), textcoords="offset points",
+                        color=GREY, fontsize=10, ha="right" if near_edge else "left", va="top", zorder=4)
+        else:
+            ax.annotate(get_text("lab.cg.k_n", n=n), (n, low), xytext=(-5 if near_edge else 5, 8), textcoords="offset points",
+                        color=GREY, fontsize=10, ha="right" if near_edge else "left", va="bottom", zorder=4)
         for values, color, width, alpha, label in ((compared, SLATE, 4.0, 0.55, get_text("lab.cg.legend.plain")),
                                                    (method, BLUE, 2.0, 1.0, get_text("lab.cg.legend.jacobi"))):
             k = [i for i, r in enumerate(values) if r > 0]
@@ -210,11 +241,14 @@ class ConjugateGradientLab(Lab):
                 continue                                        # the same count: written once
             end = (len(values) - 1, max(values[-1], low))
             ax.scatter([end[0]], [end[1]], s=36, color=color, zorder=5)
-            ax.annotate(str(end[0]), end, xytext=(6, -14), textcoords="offset points", color=color, fontsize=10.5, zorder=6)
+            if small:                                               # a phone: under the point's right, into the margin
+                ax.annotate(str(end[0]), end, xytext=(5, -3), textcoords="offset points", color=color, fontsize=10.5,
+                            zorder=6, va="top", annotation_clip=False)
+            else:
+                ax.annotate(str(end[0]), end, xytext=(6, -14), textcoords="offset points", color=color, fontsize=10.5, zorder=6)
         ax.set_xlabel(get_text("lab.cg.axis.k"), color=GREY, fontsize=10)
         ax.set_ylabel("‖r⁽ᵏ⁾‖₂ / ‖b‖₂", color=GREY, fontsize=10)
-        ax.set_title(get_text("lab.cg.title.residual"), color=WHITE, fontsize=11, loc="left", pad=10)
-        legend(ax, "upper right")
+        title(ax, get_text("lab.cg.title.residual"), "upper right")
 
     @staticmethod
     def iterations(ax, s: Convergence) -> None:
@@ -229,10 +263,12 @@ class ConjugateGradientLab(Lab):
                        linewidths=2.0 if ring else 0, zorder=5)
         ax.set_xlabel(get_text("lab.cg.axis.kappa"), color=GREY, fontsize=10)
         ax.set_ylabel(get_text("lab.cg.axis.iterations", tol=power(s.tol)), color=GREY, fontsize=10)
-        ax.set_title(get_text("lab.cg.title.kappa"), color=WHITE, fontsize=11, loc="left", pad=10)
+        if phone(ax.figure):                                        # at the figure's edge, whatever the tick labels' width
+            ax.yaxis.set_label_coords(-(ax.get_position().x0 * size(ax.figure)[0] - 17) / (ax.get_position().width
+                                                                                              * size(ax.figure)[0]), 0.5)
         ax.scatter([], [], s=60, facecolors="none", edgecolors=SLATE, linewidths=1.4, label=get_text("lab.cg.legend.kappa_plain"))
         ax.scatter([], [], s=24, color=BLUE, label=get_text("lab.cg.legend.kappa_jacobi"))
-        legend(ax, "upper left")
+        title(ax, get_text("lab.cg.title.kappa"), "upper left")
 
     # ------------------------------------------------------------------ what to read
     def lead(self, s: Convergence) -> str:

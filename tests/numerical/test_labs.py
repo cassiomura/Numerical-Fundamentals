@@ -304,10 +304,11 @@ def test_every_lab_computes_for_its_choices_and_says_something():
                 assert not any(re.search(r"\[lab\.", text) for text in texts), key
                 assert all(isinstance(lab.naming(action.key, state), str) for action in lab.actions), key
 
-@pytest.mark.parametrize("width", (13.4, 6.4))
+@pytest.mark.parametrize("width", (13.4, 6.4, 3.6))
 def test_every_lab_keeps_its_layout_on_a_denser_screen(width):
     """At 125 % or 200 % scaling the canvas raises the figure's dpi and the fonts grow with it: the axes keep the same
-    fractions of the figure, so their margins grow too and no title, tick label or legend is cut (lab.size)."""
+    fractions of the figure, so their margins grow too and no title, tick label or legend is cut (lab.size). 3.6
+    inches: a phone's figure (lab.phone), whose plan is chosen in layout pixels too."""
     for key in LABS:
         lab = lab_for(key)
         state = lab.state(lab.settings())

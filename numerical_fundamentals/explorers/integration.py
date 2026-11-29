@@ -29,8 +29,8 @@ from matplotlib.patches import ConnectionPatch, Rectangle
 
 from numerical_fundamentals import integration, interpolation, roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci, short
-from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, Table, box, fitted,
-                                                  lab_axes, legend, page_link, size)
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, PHONE, Action, Lab, Metric, Table, box, fitted,
+                                                  lab_axes, legend, page_link, phone, size, wrap)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, WHITE, YELLOW
 
@@ -44,6 +44,9 @@ FLOOR = 1e-17                                # where a difference computed as ze
 SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 PIECE_REFERENCE_POINTS = 10                  # Gauss points for the integral of f - p on one piece (exact for these polynomials)
 HOVER_BOX = {"facecolor": CARD, "edgecolor": "none", "alpha": 0.88, "boxstyle": "round,pad=0.35"}
+PHONE_HEIGHT = 650                           # pixels: a phone's figure (lab.phone): the plot, then the readout under it
+PHONE_READOUT = 252                          # pixels: a phone's readout, each rule's name over its value
+PHONE_REMARK = 36                            # pixels: the error view's remark on the zeros, under the plot of a phone
 
 def sub(i: int) -> str:
     return str(i).translate(SUBSCRIPTS)
@@ -275,6 +278,8 @@ class QuadratureLab(Lab):
         self.height = 360
 
     def height_for(self, width: int) -> int:
+        if width < PHONE:
+            return PHONE_HEIGHT
         return self.height if width >= 740 else 570
 
     @staticmethod
@@ -283,7 +288,12 @@ class QuadratureLab(Lab):
         width, height = size(figure)
         top, bottom = (62, 44) if errors else (44, 30)
         left = 66 if errors else 48
-        if width >= 740:
+        if phone(figure):                                           # a header of three lines, a taller readout
+            top = 108 if errors else 90
+            remark = PHONE_REMARK if errors else 0                  # the error view's remark under the plot
+            boxes = (box(figure, top=top, bottom=bottom + remark + PHONE_READOUT + 26, left=left, right=16),
+                     (left / width, 12 / height, (width - left - 16) / width, PHONE_READOUT / height))
+        elif width >= 740:
             boxes = (box(figure, top=top, bottom=bottom, left=left, right=268),
                      ((width - 242) / width, 20 / height, 228 / width, (height - 44) / height))
         else:
@@ -292,9 +302,27 @@ class QuadratureLab(Lab):
         return lab_axes(figure, boxes, CARD)
 
     @staticmethod
-    def draw_readout(panel, s: QuadratureState) -> None:
+    def phone_readout(panel, s: QuadratureState) -> None:
+        """The readout of a phone: each rule's name over its value, laid out in pixels from the panel's top."""
+        def at(pixels: float) -> float:
+            return 1 - pixels / PHONE_READOUT
+        panel.text(0, at(0), "|Q − I|", color=WHITE, fontsize=16, va="top", fontweight="bold")
+        panel.text(0, at(28), get_text("lab.quad.panel.budget", m=s.m), color=GREY, fontsize=10, va="top")
+        for index, run in enumerate(s.runs):
+            y = 54 + 66 * index
+            panel.text(0, at(y), method_name(run.method), color=COLORS[run.method], fontsize=11, va="top")
+            panel.text(0, at(y + 17), drawn(run.error, 3), color=WHITE, fontsize=17, va="top", fontweight="bold")
+            if run.error == 0 or run.at_rounding:
+                key = "computed_zero" if run.error == 0 else "rounding"
+                panel.text(0, at(y + 45), get_text(f"lab.quad.metric.{key}"), color=GREY, fontsize=9, va="top")
+
+    @classmethod
+    def draw_readout(cls, panel, s: QuadratureState) -> None:
         """Actual absolute errors at the same counted evaluation budget; zeros and rounding stay distinct."""
         panel.set_axis_off()
+        if phone(panel.figure):
+            cls.phone_readout(panel, s)
+            return
         panel.text(0, 0.99, "|Q − I|", color=WHITE, fontsize=16, va="top", fontweight="bold")
         panel.text(0, 0.87, get_text("lab.quad.panel.budget", m=s.m), color=GREY, fontsize=10, va="top")
         narrow = size(panel.figure)[0] < 740
@@ -385,18 +413,36 @@ class QuadratureLab(Lab):
             ax.axvline(b, color=GREY, linewidth=0.7, linestyle=(0, (2, 3)), zorder=1)
         ax.set_xlim(low - 0.03 * (b - a), high + 0.03 * (b - a))
         ax.set_ylim(*s.window)
-        ax.set_title(method_name(run.method), color=color, fontsize=12, loc="left", pad=19, fontweight="bold")
-        ax.text(0.0, 1.014, self.subtitle(run), transform=ax.transAxes, color=GREY, fontsize=9, va="bottom")
-        narrow = ax.get_position().width * size(figure)[0] < 440            # the formula would run into the subtitle
-        reference = f"I = {short(s.item.exact, 8)}" if narrow else get_text("lab.quad.exact_on_plot", exact=short(s.item.exact, 8),
-                                                                           text=s.item.exact_text)
-        beside_title = ax.get_position().width * size(figure)[0] < 340     # a phone: the subtitle takes the whole line
-        ax.annotate(reference, (1.0, 1.0), xycoords="axes fraction", xytext=(0, 19 if beside_title else 0), textcoords="offset points",
-                    ha="right", va="baseline" if beside_title else "bottom", color=WHITE, fontsize=12, fontweight="bold")
+        if phone(figure):
+            self.phone_header(ax, s, run)
+        else:
+            self.header(ax, s, run)
         if run.method == "gauss_legendre":
             ax.text(0.02, 0.02, get_text("lab.quad.rectangles"), transform=ax.transAxes, color=GREY, fontsize=9,
                     va="bottom", bbox=HOVER_BOX)
         self.draw_hover(ax, run, hovered)
+
+    def header(self, ax, s: QuadratureState, run: RuleRun) -> None:
+        """The rule's name, what it uses, and the exact integral at the right of the plot's top."""
+        figure = ax.figure
+        ax.set_title(method_name(run.method), color=COLORS[run.method], fontsize=12, loc="left", pad=19, fontweight="bold")
+        ax.text(0.0, 1.014, self.subtitle(run), transform=ax.transAxes, color=GREY, fontsize=9, va="bottom")
+        narrow = ax.get_position().width * size(figure)[0] < 440            # the formula would run into the subtitle
+        reference = f"I = {short(s.item.exact, 8)}" if narrow else get_text("lab.quad.exact_on_plot", exact=short(s.item.exact, 8),
+                                                                           text=s.item.exact_text)
+        ax.annotate(reference, (1.0, 1.0), xycoords="axes fraction", xytext=(0, 0), textcoords="offset points",
+                    ha="right", va="bottom", color=WHITE, fontsize=12, fontweight="bold")
+
+    def phone_header(self, ax, s: QuadratureState, run: RuleRun) -> None:
+        """A phone's header, a line for each: the rule's name; what it uses (wrapped to the plot's width); the exact
+        integral at the right, just above the plot. Nothing shares a line, so nothing meets for any rule, m or language."""
+        figure = ax.figure
+        ax.set_title(method_name(run.method), color=COLORS[run.method], fontsize=12, loc="left", pad=50, fontweight="bold")
+        room = ax.get_position().width * size(figure)[0]
+        ax.annotate(wrap(figure, self.subtitle(run), 9, room), (0.0, 1.0), xycoords="axes fraction", xytext=(0, 47),
+                    textcoords="offset points", va="top", color=GREY, fontsize=9, linespacing=1.15)
+        ax.annotate(f"I = {short(s.item.exact, 8)}", (1.0, 1.0), xycoords="axes fraction", xytext=(0, 3), textcoords="offset points",
+                    ha="right", va="bottom", color=WHITE, fontsize=12, fontweight="bold")
 
     @staticmethod
     def subtitle(run: RuleRun) -> str:
@@ -442,8 +488,16 @@ class QuadratureLab(Lab):
                         markersize=5, label=method_name(method))
             if zeros:
                 ax.scatter(zeros, [FLOOR] * len(zeros), s=46, facecolors="none", edgecolors=COLORS[method], linewidths=1.4, zorder=6)
+        small = phone(figure)                                       # one entry per line; the remark wrapped to the plot
         if any(r.error == 0 for runs in s.errors.values() for r in runs):
-            ax.text(EVALUATIONS[0] - 0.3, FLOOR * 1.6, get_text("lab.int.zero_marks"), color=GREY, fontsize=8.5, va="bottom")
+            remark = get_text("lab.int.zero_marks")
+            if small:                                               # under the axis' name, off the curves
+                width, height = size(figure)
+                left = ax.get_position().x0
+                figure.text(left, (12 + PHONE_READOUT + 16) / height, wrap(figure, remark, 8.5, width * (1 - left) - 16),
+                            color=GREY, fontsize=8.5, va="bottom")
+            else:
+                ax.text(EVALUATIONS[0] - 0.3, FLOOR * 1.6, remark, color=GREY, fontsize=8.5, va="bottom")
         ax.axvline(s.m, color=YELLOW, linewidth=1.0, alpha=0.8)
         ax.set_xlim(EVALUATIONS[0] - 0.5, EVALUATIONS[-1] + 0.5)
         ax.set_xticks(EVALUATIONS)
@@ -451,8 +505,8 @@ class QuadratureLab(Lab):
         ax.set_xlabel(get_text("lab.quad.axis_m"), color=GREY, fontsize=9)
         ax.set_ylabel("|Q − I|", color=GREY, fontsize=9)
         ax.grid(True, which="major", axis="y", color=DARK_GREY, linewidth=0.5, alpha=0.5)
-        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
-                  borderaxespad=0.2)
+        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=1 if small else 2, frameon=False, fontsize=LEGEND_SIZE,
+                  labelcolor=LEGEND_INK, borderaxespad=0.2)
 
     def hit(self, figure, s: QuadratureState, event):
         if s.view != "rules" or event is None or event.inaxes is None or event.xdata is None or event.inaxes is not figure.axes[0]:

@@ -38,7 +38,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control
 from numerical_fundamentals.explorers.integration import HOVER_BOX
-from numerical_fundamentals.explorers.lab import Action, Lab, Metric, lab_axes, page_link, size
+from numerical_fundamentals.explorers.lab import PHONE, Action, Lab, Metric, lab_axes, page_link, phone, size
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, SLATE, TEAL, WHITE, YELLOW
 
@@ -86,6 +86,16 @@ def positions(matrix: str) -> list[tuple[float, float]]:
     return [(float(k % SIDE), -float(k // SIDE)) for k in range(SIDE * SIDE)]
 
 MATRIX = {"arrow": arrow_matrix, "grid": grid_matrix}
+
+PHONE_LEFT, PHONE_RIGHT = 30, 14            # pixels: a phone's margins (lab.phone), the numbers of the rows at the left
+PHONE_TITLE, PHONE_GAP, PHONE_BOTTOM = 52, 14, 44   # a title with the numbers of the columns, between panels, under L
+PHONE_MOST = 330                            # pixels: the widest matrix of a phone
+
+def phone_layout(width: float) -> tuple[float, float, int]:
+    """A phone's three panels stacked: the side of each matrix, the side of the graph, and the figure's height."""
+    side = min(width - PHONE_LEFT - PHONE_RIGHT, PHONE_MOST)
+    graph = round(0.72 * side)
+    return side, graph, int(PHONE_BOTTOM + 2 * (side + PHONE_TITLE + PHONE_GAP) + graph + PHONE_TITLE + 8)
 
 def numbering(matrix: str, order: str, A: np.ndarray) -> list[int]:
     n = len(A)
@@ -163,6 +173,8 @@ class FillInLab(Lab):
         self.cells: dict = {}
 
     def height_for(self, width: int) -> int:
+        if width < PHONE:
+            return phone_layout(width)[2]
         return self.height if width >= WIDE else 780
 
     # ------------------------------------------------------------------ the state
@@ -224,6 +236,13 @@ class FillInLab(Lab):
         """Three square panels in a row; in a narrow figure the graph above and the two matrices under it."""
         width, height = size(figure)
         top, bottom, gap = 52, 40, 30
+        if phone(figure):                                           # one above the other, each as wide as the screen allows
+            side, graph, _tall = phone_layout(width)
+            left = PHONE_LEFT + (width - PHONE_LEFT - PHONE_RIGHT - side) / 2
+            step = side + PHONE_TITLE + PHONE_GAP
+            return [((width - graph) / 2 / width, (PHONE_BOTTOM + 2 * step) / height, graph / width, graph / height),
+                    (left / width, (PHONE_BOTTOM + step) / height, side / width, side / height),
+                    (left / width, PHONE_BOTTOM / height, side / width, side / height)]
         if width >= WIDE:
             side = min((width - 4 * gap) / 3, height - top - bottom)
             left = (width - 3 * side - 2 * gap) / 2

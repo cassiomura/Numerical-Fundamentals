@@ -27,8 +27,8 @@ from functools import cache
 from numerical_fundamentals import least_squares
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
-from numerical_fundamentals.explorers.lab import (LINK, Action, Lab, Metric, box, lab_axes, legend, mark_clipping, outside,
-                                                  page_link, size)
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, PHONE, Action, Lab, Metric, box, lab_axes, legend,
+                                                  mark_clipping, outside, page_link, phone, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
 
@@ -38,6 +38,8 @@ SAMPLES = 201
 X_WINDOW = (-0.045, 1.045)
 Y_WINDOW = (-0.55, 1.45)
 SIDE_BY_SIDE = 700                          # pixels: a figure at least this wide puts its second panel at the right
+PHONE_HEIGHT = 560                          # pixels: a phone's figure (lab.phone): the legends above their plots
+PHONE_TOP = {"points": 104, "function": 82, "basis": 60}   # pixels: a phone's room for the legend's rows above the plot
 ROUNDING = 1e-24                            # a squared error below this is rounding: its exact value is 0
 AT_MINIMUM = 1e-12                          # a criterion this close to its minimum is the minimum, to rounding
 MODES = ("points", "function", "basis")
@@ -148,12 +150,14 @@ def squared(value: float) -> str:
 def basis_names(count: int) -> tuple[str, ...]:
     return tuple(f"φ{SUBSCRIPTS[k]}" for k in range(count))
 
-def panels(figure, share: float = 0.66, top: float = 18, bottom: float = 34, left: float = 52, right: float = 14):
-    """The boxes of a main plot and a smaller second panel: side by side in a wide figure, stacked in a narrow one."""
+def panels(figure, share: float = 0.66, top: float = 18, bottom: float = 34, left: float = 52, right: float = 14,
+           gap: float = 52):
+    """The boxes of a main plot and a smaller second panel: side by side in a wide figure, stacked in a narrow one
+    (`gap` pixels between them)."""
     width = size(figure)[0]
     if width < SIDE_BY_SIDE:
-        return (box(figure, top, bottom, left, right, gap=52, share=0.6),
-                box(figure, top, bottom, left, right, gap=52, share=0.6, lower=True))
+        return (box(figure, top, bottom, left, right, gap=gap, share=0.6),
+                box(figure, top, bottom, left, right, gap=gap, share=0.6, lower=True))
     x, y, w, h = box(figure, top, bottom, left, right)
     between = 62 / width
     wide = (w - between) * share
@@ -168,6 +172,12 @@ def draw_parts(ax, xs, curves, labels, window: tuple[float, float], title: str) 
     values = [v for curve in curves for v in curve]
     ax.set_xlim(*X_WINDOW)
     ax.set_ylim(min(window[0], min(values) - 0.1), max(window[1], max(values) + 0.1))
+    if phone(ax.figure):                                        # a phone: the names in a row above the plot, off the curves
+        ax.set_title(title, color=GREY, fontsize=9.5, loc="left", pad=26)
+        ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=len(curves), frameon=False, fontsize=LEGEND_SIZE,
+                  labelcolor=LEGEND_INK, handlelength=1.6, handletextpad=0.5, borderaxespad=0.1, borderpad=0.1,
+                  columnspacing=1.0)
+        return
     ax.set_title(title, color=GREY, fontsize=9.5, loc="left", pad=6)
     legend(ax, "lower right")
 
@@ -237,6 +247,8 @@ class ApproximationLab(Lab):
         self.least_interval = self.integrated_error(*self.best_interval)
 
     def height_for(self, width: int) -> int:
+        if width < PHONE:
+            return PHONE_HEIGHT
         return self.height if width >= SIDE_BY_SIDE else 470
 
     def sum_of_squares(self, a: float, b: float) -> float:
@@ -283,10 +295,12 @@ class ApproximationLab(Lab):
 
     def draw(self, figure, s: ApproximationState, hovered) -> None:
         from matplotlib.patches import Rectangle
+        small = phone(figure)                                       # the legend above the plot, from the figure's left edge
+        top = PHONE_TOP[s.mode] if small else 34
         if s.mode == "basis":
-            main, parts = lab_axes(figure, panels(figure, top=34), CARD)
+            main, parts = lab_axes(figure, panels(figure, top=top, gap=84 if small else 52), CARD)
         else:
-            (main,) = lab_axes(figure, (box(figure, top=34),), CARD)
+            (main,) = lab_axes(figure, (box(figure, top=top),), CARD)
             parts = None
         main.axhline(0, color=DARK_GREY, linewidth=0.8)
         ys = [target(x) for x in POINTS]
@@ -343,7 +357,13 @@ class ApproximationLab(Lab):
             main.text(x + 0.02, (y + gx) / 2, get_text("lab.ls.hover.gap", x=f"{x:.2f}", gap=drawn(y - gx)), color=WHITE,
                       fontsize=9.5, ha="left", va="center", zorder=10, bbox=HOVER_BOX)
         mark_clipping(main, s.marks, *Y_WINDOW, BLUE)
-        legend(main, "upper left")
+        if small:
+            width, height = size(figure)
+            main.legend(loc="upper left", bbox_to_anchor=(4 / width, 1 - 2 / height), bbox_transform=figure.transFigure,
+                        frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK, handlelength=1.6, borderaxespad=0.2,
+                        labelspacing=0.35)
+        else:
+            legend(main, "upper left")
         if parts is not None:
             basis = KIND_BASIS[s.kind][:s.count]
             curves = [tuple(c * phi(x) for x in self.xs) for c, phi in zip(s.c, basis, strict=True)]

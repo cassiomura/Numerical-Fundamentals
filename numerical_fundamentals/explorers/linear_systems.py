@@ -42,7 +42,8 @@ from matplotlib.patches import FancyBboxPatch
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, nearest
 from numerical_fundamentals.explorers.integration import HOVER_BOX, SUPERSCRIPTS, drawn
-from numerical_fundamentals.explorers.lab import LAYOUT_DPI, LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, lab_axes, page_link, size
+from numerical_fundamentals.explorers.lab import (LAYOUT_DPI, LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, lab_axes,
+                                                  page_link, phone, size, width_of, wrap)
 from numerical_fundamentals.explorers.roots import clip
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, RED, SLATE, TEAL, WHITE, YELLOW
@@ -207,9 +208,11 @@ def text_width(text: str, size: float) -> float:
 
 class Sheet:
     """An axes used as a sheet measured in pixels from its top-left corner (at 100 dpi; a denser screen scales them).
-    Every entry drawn is remembered by (name, i, j), so the mouse can find it."""
+    Every entry drawn is remembered by (name, i, j), so the mouse can find it. fit (a phone's sheet, lab.phone): texts
+    measured in the figure's font, a line too long for the sheet drawn smaller, paragraphs broken where they really end,
+    and more room between the items of a row."""
 
-    def __init__(self, ax):
+    def __init__(self, ax, fit: bool = False):
         self.ax = ax
         scale = ax.figure.dpi / LAYOUT_DPI
         extent = ax.get_window_extent()
@@ -218,15 +221,27 @@ class Sheet:
         ax.set_ylim(self.height, 0)
         ax.axis("off")
         self.cells: dict[tuple, tuple[float, float]] = {}
+        self.fit = fit
+        self.spacing = 26.0 if fit else 14.0                    # pixels between the items of a row
+        self.bottom = 0.0                                       # the lowest pixel written (a phone's figure fits it)
 
     def text(self, x: float, y: float, text: str, color: str = WHITE, size: float = 11.0, weight: str = "normal",
              ha: str = "left") -> None:
+        if self.fit and ha == "left":                           # a phone: a line too long is drawn smaller, not cut
+            room = self.width - x - 4
+            wide = width_of(self.ax.figure, text, size, weight)
+            if wide > room:
+                size = max(7.5, size * room / wide)
         self.ax.text(x, y, text, color=color, fontsize=size, fontweight=weight, ha=ha, va="center", zorder=5)
+        self.bottom = max(self.bottom, y + 0.75 * size * PX)
 
     def paragraph(self, x: float, y: float, text: str, color: str = GREY, size: float = 9.5) -> float:
         """Text wrapped to the sheet's width from (x, y); returns the y under it."""
-        room = max(int((self.width - x - 4) / (0.52 * size * PX)), 12)
-        for line in textwrap.wrap(text, room):
+        if self.fit:
+            lines = wrap(self.ax.figure, text, size, self.width - x - 4).split("\n")
+        else:
+            lines = textwrap.wrap(text, max(int((self.width - x - 4) / (0.52 * size * PX)), 12))
+        for line in lines:
             self.text(x, y, line, color, size)
             y += 1.5 * size * PX
         return y
@@ -248,9 +263,10 @@ class Sheet:
     def item_height(self, item, size: float) -> float:
         return 1.5 * size * PX if isinstance(item, Words) else self.pitch(size) * len(item.rows)
 
-    def row(self, x: float, y: float, items, size: float = 12.0, gap: float = 14.0) -> float:
-        """Items side by side from (x, y); the font shrinks (not below 7.5 points) until the row fits the sheet.
-        Returns the y under the row."""
+    def row(self, x: float, y: float, items, size: float = 12.0, gap: float | None = None) -> float:
+        """Items side by side from (x, y), `gap` pixels apart (the sheet's spacing); the font shrinks (not below 7.5
+        points) until the row fits the sheet. Returns the y under the row."""
+        gap = self.spacing if gap is None else gap
         room = self.width - x - 12
         natural = sum(self.item_width(item, size) for item in items) + gap * (len(items) - 1)
         if natural > room:
@@ -290,6 +306,7 @@ class Sheet:
                 self.cells[(grid.name, i, j)] = (cx, cy)
         right = x + 14 + cell * columns + (8 if grid.bar is not None else 0)
         bottom = y + pitch * len(grid.rows)
+        self.bottom = max(self.bottom, bottom)
         for side, inward in ((x + 1, 5), (right - 1, -5)):
             self.ax.plot([side + inward, side, side, side + inward], [y + 2, y + 2, bottom - 2, bottom - 2], color=GREY,
                          linewidth=1.1, zorder=3)
@@ -308,11 +325,11 @@ class Sheet:
         return keys[nearest] if distance[nearest] <= radius * self.ax.figure.dpi / LAYOUT_DPI else None
 
 def split_boxes(figure, share: float, stack_width: float, panel_height: float, left: float = 46, bottom: float = 30,
-                top: float = 12) -> list[tuple[float, float, float, float]]:
+                top: float = 12, right: float = 10) -> list[tuple[float, float, float, float]]:
     """The plot (the `share` of the width at the left) and the panel at its right; in a figure narrower than
     stack_width pixels (layout pixels, lab.size) the panel goes under the plot, panel_height pixels tall."""
     width, height = size(figure)
-    x, low, total, tall = box(figure, top=top, bottom=bottom, left=left, right=10)
+    x, low, total, tall = box(figure, top=top, bottom=bottom, left=left, right=right)
     if width >= stack_width:
         gap = 26 / width
         plot = (total - gap) * share
@@ -376,18 +393,41 @@ def draw_line(ax, row, window: Window, color: str, width: float = 2.4, dashed: b
             zorder=zorder, solid_capstyle="round")
     if label:
         t = 0.07
-        ax.annotate(label, (px + t * (qx - px), py + t * (qy - py)), xytext=(9, 7), textcoords="offset points", color=color,
-                    fontsize=11.5, fontweight="bold", zorder=6)
+        at, offset, align, rise = (px + t * (qx - px), py + t * (qy - py)), (9, 7), "left", "baseline"
+        if phone(ax.figure, PHONE_WIDTH):                           # a phone: turned inwards where an edge would cut it
+            scale = ax.figure.dpi / LAYOUT_DPI
+            x, y = ax.transData.transform(at) / scale
+            wide = 9 * PX + width_of(ax.figure, label, 11.5, "bold")
+            if y + 7 * PX + 16 > ax.figure.bbox.y1 / scale - 2:        # entering at the top: under it, at its left
+                offset, rise = (offset[0], -7), "top"
+                if x - wide > ax.get_window_extent().x0 / scale:
+                    offset, align = (-offset[0], offset[1]), "right"
+            elif x + wide > ax.figure.bbox.x1 / scale - 4:
+                offset, align = (-offset[0], offset[1]), "right"
+        ax.annotate(label, at, xytext=offset, textcoords="offset points", color=color, fontsize=11.5, fontweight="bold",
+                    zorder=6, ha=align, va=rise)
 
 def mark(ax, point, color: str, text: str = "", ring: bool = False, offset=(12, 10)) -> None:
-    """A solution on the plane: a dot (or a ring, while it is not named yet) and its coordinates."""
+    """A solution on the plane: a dot (or a ring, while it is not named yet) and its coordinates (on a phone at the
+    dot's left when the plot's right edge would cut them)."""
     if ring:
         ax.scatter([point[0]], [point[1]], s=120, facecolors="none", edgecolors=color, linewidths=1.6, zorder=8)
     else:
         ax.scatter([point[0]], [point[1]], s=90, color=color, edgecolors=CARD, linewidths=1.3, zorder=8)
     if text:
+        align = "left"
+        if phone(ax.figure, PHONE_WIDTH):                           # at the right, else at the left, else centred
+            scale = ax.figure.dpi / LAYOUT_DPI
+            x = ax.transData.transform(point)[0] / scale
+            extent = ax.get_window_extent()
+            wide = width_of(ax.figure, text, 11, "bold") + 8            # with the box's padding
+            if x + offset[0] * PX + wide > extent.x1 / scale - 2:
+                if x - offset[0] * PX - wide >= extent.x0 / scale + 2:
+                    offset, align = (-offset[0], offset[1]), "right"
+                else:
+                    offset, align = (0, offset[1]), "center"
         ax.annotate(text, point, xytext=offset, textcoords="offset points", color=color, fontsize=11, fontweight="bold",
-                    zorder=10, bbox=HOVER_BOX)
+                    zorder=10, bbox=HOVER_BOX, ha=align)
 
 # ------------------------------------------------------------------------------
 # The Overview: understand the system, explore the methods, assess the solution
@@ -411,6 +451,10 @@ ENTRIES = ((0, 0), (1, 0), (1, 1))          # the order in which Cholesky comput
 MOVE_MS, READ_MS = 60, 850
 STACK_WIDTH = 720                           # pixels: narrower, the panel goes under the plot
 PANEL_HEIGHT = 360
+PHONE_WIDTH = 400                           # pixels: narrower, a phone's plan (lab.phone): the window draws this laboratory
+                                            # at least 413 pixels wide, so it never takes this plan
+PHONE_PANELS = {"understand": 212, "elimination": 252, "lu": 380,  # pixels: a phone's panel, as tall as the most that stage
+                "cholesky": 336, "cg": 446, "assess": 344}         # (or method) writes at 320 to 399 pixels wide, in either language
 GRAB = 10                                   # pixels around a line
 FILL_IN = "fill_in"                         # the command (and the request) that opens the fill-in laboratory
 CONJUGATE = "cg_convergence"                # the command (and the request) that opens the conjugate gradient with n large
@@ -591,8 +635,14 @@ class SystemsLab(Lab):
         self.lu, self.cholesky, self.solver = lu_factors(), cholesky_factors(), lu_factors()
         self.sheet: Sheet | None = None
         self.cg_solved, self.cg_last = 0, None              # the right-hand sides the conjugate gradient has solved
+        self.showing = STAGES[0]                             # the stage, or the method, of the last state computed
 
     def height_for(self, width: int) -> int:
+        """On a phone, the panel only as tall as what the stage (or the method) on show writes in it: the one the last
+        state computed was for, since a view asks for its state before it lays its figure out (gui/lab_views.py,
+        web/bridge.py)."""
+        if width < PHONE_WIDTH:
+            return 280 + PHONE_PANELS[self.showing] + 46
         return self.height if width >= STACK_WIDTH else 280 + PANEL_HEIGHT + 46
 
     def frame_time(self, settings: dict) -> int:
@@ -601,6 +651,7 @@ class SystemsLab(Lab):
     # ------------------------------------------------------------------ the state
     def state(self, settings: dict):
         stage = settings["stage"]
+        self.showing = settings["method"] if stage == "methods" else stage
         if stage == "assess":
             return self.assess(settings)
         A, b = family(EPS), np.array([settings["b1"], settings["b2"]], dtype=float)
@@ -828,11 +879,18 @@ class SystemsLab(Lab):
 
     # ------------------------------------------------------------------ drawing
     def draw(self, figure, s, hovered) -> None:
-        ax, panel = lab_axes(figure, split_boxes(figure, 0.62, STACK_WIDTH, PANEL_HEIGHT), CARD)
-        self.sheet = sheet = Sheet(panel)
+        small = phone(figure, PHONE_WIDTH)                          # a phone: the panel fitted to the stage, wider margins
+        if small:
+            boxes = split_boxes(figure, 0.62, STACK_WIDTH, PHONE_PANELS[s.method if s.stage == "methods" else s.stage], right=24)
+        else:
+            boxes = split_boxes(figure, 0.62, STACK_WIDTH, PANEL_HEIGHT)
+        ax, panel = lab_axes(figure, boxes, CARD)
+        self.sheet = sheet = Sheet(panel, fit=small)
         plane(ax, s.window)
         warning = self.outside(s)                                   # said on the plot: the panel stands where an alert would go
         corner = ("▲  " + warning) if warning else self.framing(s)
+        if corner and small:
+            corner = wrap(figure, corner, 10, ax.get_position().width * size(figure)[0] - 24)
         if corner:
             ax.text(0.012, 0.03, corner, transform=ax.transAxes, ha="left", va="bottom", color=GOLD if warning else GREY,
                     fontsize=10, zorder=10, bbox=HOVER_BOX)
@@ -915,9 +973,12 @@ class SystemsLab(Lab):
         if s.shown >= 1 and s.last >= 2:
             ax.annotate("x⁽¹⁾", shown[1], xytext=(-10, 8), textcoords="offset points", ha="right",
                         color=BLUE, fontsize=11, zorder=10, bbox=HOVER_BOX)
-        if s.step == 0:
-            ax.text(0.985, 0.97, get_text("lab.lin.drag_x0"), transform=ax.transAxes, ha="right", va="top", color=GREY,
-                    fontsize=9.5, zorder=10)
+        if s.step == 0:                                         # a phone: on two lines, clear of x0's first place
+            hint, lines = get_text("lab.lin.drag_x0"), {}
+            if phone(ax.figure, PHONE_WIDTH):
+                hint = wrap(ax.figure, hint, 9.5, 0.45 * ax.get_position().width * size(ax.figure)[0])
+                lines = {"multialignment": "right"}
+            ax.text(0.985, 0.97, hint, transform=ax.transAxes, ha="right", va="top", color=GREY, fontsize=9.5, zorder=10, **lines)
         elif s.shown == s.last and s.last > 0:
             mark(ax, shown[-1], BLUE, f"x⁽{str(s.last).translate(SUPERSCRIPTS)}⁾ = " + pair(shown[-1]), offset=(12, -22))
 

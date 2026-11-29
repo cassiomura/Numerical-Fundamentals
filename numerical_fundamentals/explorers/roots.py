@@ -28,7 +28,7 @@ from typing import Callable
 from numerical_fundamentals import roots
 from numerical_fundamentals.explorers.base import Control, nearest, number, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn, short, sub
-from numerical_fundamentals.explorers.lab import LINK, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link, size
+from numerical_fundamentals.explorers.lab import LINK, Lab, Metric, Table, box, fitted, lab_axes, legend, page_link, phone, size
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -447,7 +447,7 @@ class RootsLab(Lab):
         ax.plot(window, window, color=GREY, linewidth=1.1, linestyle=(0, (4, 3)), zorder=2)
         ax.plot(s.xs, [phi_cbrt(x) for x in s.xs], color=SLATE, linewidth=2.8, zorder=3, solid_capstyle="round")
         span = window[1] - window[0]
-        at = window[0] + 0.1 * span
+        at = window[0] + (0.6 if phone(ax.figure) else 0.1) * span     # a phone's short plot: mid-way, under the diagonal
         ax.annotate("y = x", (at, at), xytext=(10, -4), textcoords="offset points", ha="left", va="top", color=GREY, fontsize=11,
                     zorder=4)
         at = window[0] + 0.3 * span

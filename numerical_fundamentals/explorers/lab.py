@@ -29,11 +29,20 @@ Two things about room on the figure. The view writes its own alert on the figure
 has a panel at the right says its alert and its notice on the plot instead. A legend at the top needs a top margin of
 32 px (44 px with a titled panel at the right). And a new hook must not take the name of a helper some lab already has
 (RootsLab.label existed: the hook is naming).
+
+A phone's figure (web/bridge.py: as wide as the screen, 320 to 430 CSS pixels, its height the lab's height_for) has a
+plan of its own, behind phone(figure) (narrower than PHONE layout pixels): legends above the plot, labels moved off the
+curves, a taller figure. The desktop window keeps its own plans: at its least width (measured on the window, 2026-11-29)
+it draws roots 509 pixels wide, least squares 547, the ODEs 473, the two laboratories apart 643 and 855, and chapter 1
+413 (its phone's plan starts at 400, linear_systems.PHONE_WIDTH); interpolation and integration only it can squeeze
+below PHONE (down to 356 and 326 pixels, in a window narrower than about 560 pixels), and there it draws the phone's
+plan.
 """
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from matplotlib.font_manager import FontProperties
 
 from numerical_fundamentals.explorers.base import Control, style_axes
 from numerical_fundamentals.i18n import get_text
@@ -234,6 +243,29 @@ def size(figure) -> tuple[float, float]:
     denser screen (125 %, 200 %) the canvas raises the figure's dpi and the fonts grow with it; measured at LAYOUT_DPI,
     the margins grow with them, so tick labels, titles and legends keep their room at any scaling."""
     return figure.get_figwidth() * LAYOUT_DPI, figure.get_figheight() * LAYOUT_DPI
+
+PHONE = 440                                # layout pixels: a narrower figure is a phone's (the docstring above)
+
+def phone(figure, below: float = PHONE) -> bool:
+    """Whether the figure is a phone's: narrower than `below` layout pixels (size)."""
+    return size(figure)[0] < below
+
+def width_of(figure, text: str, fontsize: float, weight: str = "normal") -> float:
+    """The width of one line of plain text in layout pixels, measured in the figure's font at `fontsize` points."""
+    font = FontProperties(size=fontsize, weight=weight)
+    width = figure.canvas.get_renderer().get_text_width_height_descent(text, font, ismath=False)[0]
+    return width * LAYOUT_DPI / figure.dpi
+
+def wrap(figure, text: str, fontsize: float, pixels: float, weight: str = "normal") -> str:
+    """The text broken at its spaces into lines at most `pixels` layout pixels wide (width_of; a word longer than the
+    line keeps a line of its own)."""
+    lines: list[str] = []
+    for word in text.split(" "):
+        if lines and width_of(figure, lines[-1] + " " + word, fontsize, weight) <= pixels:
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return "\n".join(lines)
 
 def box(figure, top: float = 16, bottom: float = 30, left: float = 56, right: float = 14, gap: float = 0, share: float = 1.0,
         lower: bool = False) -> tuple[float, float, float, float]:

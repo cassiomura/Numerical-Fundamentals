@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   a drag does. The browser's Back goes to the cover or closes a sheet, a chapter has an address (`#/1` to `#/6`) that
   a reload keeps, loading says its step, and a figure is drawn at a narrow phone's own width. Pressed, chosen and
   hovered states no longer rest on colour alone or stick after a tap, and the code sheet keeps the focus inside.
+- **A phone's plan for every figure.** In a figure narrower than 440 px (chapter 1: 400 px) a laboratory puts its
+  legend above the plot, keeps every label inside the figure and off the curves, gives the exact integral a line of
+  its own, stacks the three panels of the fill-in laboratory, and fits chapter 1's height to the stage on screen
+  instead of leaving an empty band. From 440 px on every figure is as it was, pixel for pixel; the window reaches
+  narrower figures only in interpolation and integration, when it is shrunk under about 560 px, and there it now
+  draws this plan instead of the clipped one.
 
 ### Changed
 - **The repository is public** (2026-11-29). The README is written anew for a reader who arrives from outside: what

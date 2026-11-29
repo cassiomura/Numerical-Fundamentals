@@ -27,8 +27,8 @@ from math import isfinite
 
 from numerical_fundamentals import interpolation
 from numerical_fundamentals.explorers.base import Control, nearest, sci, short
-from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, Action, Lab, Metric, box, fitted, lab_axes,
-                                                  legend, mark_clipping, outside, page_link, segment, size)
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, PHONE, Action, Lab, Metric, box, fitted,
+                                                  lab_axes, legend, mark_clipping, outside, page_link, phone, segment, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
@@ -39,6 +39,7 @@ DISTRIBUTIONS = ("uniform", "chebyshev")
 COLORS = {"lagrange": BLUE, "linear": GOLD, "hermite": GREEN}
 NODE_SIZE = 46
 TANGENT_PIXELS = 34
+PHONE_HEIGHT = 420                     # pixels: a phone's figure (lab.phone), its legend above and its hints under the plot
 
 def runge(x: float) -> float:
     """f(x) = 1/(1 + 25 x^2), Runge's function."""
@@ -207,14 +208,20 @@ class InterpolationLab(Lab):
         return OverviewState(n, strategy, distribution, active, window, settings["fit"], grid, self.cache.reference,
                              tuple(outside(grid, active.curve, *window)), min(max(settings.get("chosen", n // 2), 1), n - 2))
 
+    def height_for(self, width: int) -> int:
+        return PHONE_HEIGHT if width < PHONE else self.height
+
     # ------------------------------------------------------------------ drawing
     def draw(self, figure, s: OverviewState, hovered) -> None:
-        narrow = size(figure)[0] < 850
-        (top,) = lab_axes(figure, (box(figure, top=110 if narrow else 40),), CARD)
+        width, height = size(figure)
+        narrow = width < 850
+        small = phone(figure)                                     # the legend above, the hints under the plot
+        margins = {"top": 130, "bottom": 62, "right": 18} if small else {"top": 110 if narrow else 40}
+        (top,) = lab_axes(figure, (box(figure, **margins),), CARD)
         color = COLORS[s.strategy]
         top.axhline(0, color=DARK_GREY, linewidth=0.8, zorder=1)
         top.plot(s.grid, s.reference, color=SLATE, linewidth=2.8, zorder=2, solid_capstyle="round",
-                 label=get_text("lab.interp.legend.reference") + r"   $f(x) = 1\,/\,(1 + 25x^2)$")
+                 label=get_text("lab.interp.legend.reference") + ("\n" if small else "   ") + r"$f(x) = 1\,/\,(1 + 25x^2)$")
         label = configuration_name(s.strategy, s.distribution)
         if narrow and s.strategy == "lagrange":
             label = label.replace(", ", "\n", 1)
@@ -231,12 +238,23 @@ class InterpolationLab(Lab):
         top.scatter([s.active.nodes[selected]], [s.active.values[selected]], s=155, facecolors="none", edgecolors=YELLOW,
                     linewidths=1.2, zorder=8)
         hint = get_text("lab.interp.drag_hint_narrow" if narrow else "lab.interp.drag_hint")
-        top.text(0.02, 0.035, hint, transform=top.transAxes, color=GREY, fontsize=9, va="bottom")
+        if small:                                                   # under the tick labels, off the curves
+            figure.text(8 / width, 6 / height, hint, color=GREY, fontsize=9, va="bottom", linespacing=1.3)
+        else:
+            top.text(0.02, 0.035, hint, transform=top.transAxes, color=GREY, fontsize=9, va="bottom")
         if s.distribution == "custom":
-            top.text(0.98, 0.035, distribution_name("custom"), transform=top.transAxes, color=YELLOW, fontsize=9,
-                     ha="right", va="bottom")
+            if small:
+                figure.text(1 - 8 / width, 6 / height, distribution_name("custom"), color=YELLOW, fontsize=9, ha="right",
+                            va="bottom")
+            else:
+                top.text(0.98, 0.035, distribution_name("custom"), transform=top.transAxes, color=YELLOW, fontsize=9,
+                         ha="right", va="bottom")
         mark_clipping(top, s.marks, *s.window, color)
         self.draw_hover(top, s, s.active.nodes[hovered[1]] if isinstance(hovered, tuple) else hovered)
+        if small:                                                   # from the figure's left edge: the whole width
+            top.legend(loc="upper left", bbox_to_anchor=(4 / width, 1 - 4 / height), bbox_transform=figure.transFigure,
+                       frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK, handlelength=1.6, borderaxespad=0.2)
+            return
         top.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=1 if narrow else 3,
                    frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK,
                    handlelength=2.6, borderaxespad=0.2, columnspacing=1.8)

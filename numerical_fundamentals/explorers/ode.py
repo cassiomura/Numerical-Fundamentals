@@ -31,8 +31,8 @@ import numpy as np
 from numerical_fundamentals import ode
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
-from numerical_fundamentals.explorers.lab import (LINK, Action, Lab, Metric, box, fitted, lab_axes, legend, mark_clipping,
-                                                  page_link, segment, size)
+from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, PHONE, Action, Lab, Metric, box, fitted,
+                                                  lab_axes, legend, mark_clipping, page_link, phone, segment, size)
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
 
@@ -244,6 +244,7 @@ def draw_step(ax, r: Run, n: int, shown: int, title: str = "", hovered: int | No
 EQUATION = r"$y' = {-}\lambda\,y,\qquad y(0) = 1,\qquad 0 \leq t \leq 4$"
 EQUATION_SHORT = r"$y' = {-}\lambda\,y,\qquad y(0) = 1$"       # a narrow figure: the interval is in the caption and the axis
 WIDE = 950                                  # pixels: the figure that holds the whole equation beside the view's alert
+PHONE_HEIGHT = 540                          # pixels: a phone's figure (lab.phone): the legend between the equation and the plot
 FADED = 0.16                                # the method that is not examined stays on the plot, without competing
 PREVIEW = 0.55                              # ... and answers the mouse that is over it
 CLICKABLE = ("legend", "point", "curve")    # what a press on the plot takes as "examine this method"
@@ -316,6 +317,8 @@ class EvolutionLab(Lab):
         self.height = 300
 
     def height_for(self, width: int) -> int:
+        if width < PHONE:
+            return PHONE_HEIGHT
         return self.height if width >= 700 else 470
 
     @staticmethod
@@ -360,7 +363,9 @@ class EvolutionLab(Lab):
 
     # ------------------------------------------------------------------ figure
     def draw(self, figure, s: EvolutionState, hovered) -> None:
-        (main,) = lab_axes(figure, (box(figure, top=44, bottom=34, left=52, right=14),), CARD)
+        small = phone(figure)                                       # the legend above the plot, off the curves
+        margins = {"top": 112, "bottom": 42, "right": 20} if small else {"top": 44, "bottom": 34, "right": 14}
+        (main,) = lab_axes(figure, (box(figure, left=52, **margins),), CARD)
         draw_equation(figure, 52)
         r = s.selected
         pointed = hovered[1] if isinstance(hovered, tuple) and hovered[0] in ("legend", "curve") else None
@@ -386,7 +391,13 @@ class EvolutionLab(Lab):
         main.set_xlabel("t", color=GREY, fontsize=10, labelpad=1)
         for method, marks in s.marks:
             mark_clipping(main, marks, *s.window, COLORS[method])
-        legend(main, "upper right")                                 # a decaying curve leaves the upper right of the plot empty
+        if small:                                                   # under the equation; its names still answer a click
+            width, height = size(figure)
+            main.legend(loc="upper left", bbox_to_anchor=(4 / width, 1 - 40 / height), bbox_transform=figure.transFigure,
+                        frameon=False, fontsize=LEGEND_SIZE, labelcolor=LEGEND_INK, handlelength=2.6, borderaxespad=0.2,
+                        labelspacing=0.35)
+        else:
+            legend(main, "upper right")                             # a decaying curve leaves the upper right of the plot empty
         key = main.get_legend()
         if key is not None and s.focus:                             # the name of the method left aside fades with its curve
             for shown, text, line in zip(s.runs, key.get_texts()[1:], key.get_lines()[1:]):
@@ -416,10 +427,10 @@ class EvolutionLab(Lab):
         if not figure.axes or event is None:
             return None
         main = figure.axes[0]
+        entry = self.legend_entry(figure, event)                    # inside the plot, or above it on a phone
+        if entry is not None:
+            return ("legend", entry)
         if event.inaxes is main:
-            entry = self.legend_entry(figure, event)
-            if entry is not None:
-                return ("legend", entry)
             for r in s.active:
                 n = nearest(main, list(zip(r.times[:r.finite], r.values[:r.finite])), event, radius=13)
                 if n is not None:
