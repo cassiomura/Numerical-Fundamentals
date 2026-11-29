@@ -33,6 +33,7 @@
   const LONG_PRESS = 500;                           // milliseconds a finger rests before the tooltip of what it presses
   const SETTLE_MS = 100;                            // the viewport resized: onLayout's calls wait for it to settle
   const PHONE_WIDTH = 720, COARSE_WIDTH = 1000;     // the phone arrangement: narrower, or a coarse pointer and narrower
+  const PHONE_TAB = 44;                             // pixels: a phone's chapter tab, wide and tall (style.css)
   const byId = (id) => document.getElementById(id);
   const motionQuery = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   const coarseQuery = window.matchMedia ? matchMedia("(pointer: coarse)") : null;
@@ -120,26 +121,37 @@
   document.body.dataset.layout = arrangement();
   lastSize = window.innerWidth + "x" + window.innerHeight + document.body.dataset.layout;
   window.addEventListener("resize", relayout);
+  if (window.ResizeObserver) {                                       // the bar's room, once laid out (a resize may come first)
+    new ResizeObserver(() => {
+      cancelAnimationFrame(layoutFrame);
+      layoutFrame = requestAnimationFrame(() => { if (NF.view) drawBar(NF.view, true); });
+    }).observe(byId("bar"));
+  }
   if (coarseQuery && coarseQuery.addEventListener) coarseQuery.addEventListener("change", relayout);
 
   // ---------------------------------------------------------------- the worker and its queue
   let worker = null;
   let ready = false;
-  let pending = [];                                                  // [{request, replace}] in order
-  let flight = null;                                                 // {id, op, at}
+  let pending = [];                                                  // [{request, replace, navigation}] in order
+  let flight = null;                                                 // {id, op, at, navigation}
   let nextId = 1;
 
   function ask(request, options) {
+    queue(request, (options && options.replace) || null, false);
+  }
+
+  // navigation: the request answers the address (Back, Forward, a hash typed, a chapter linked to): its answer pushes
+  // no address of its own (see "the address" below)
+  function queue(request, replace, navigation) {
     if (!request || typeof request !== "object" || typeof request.op !== "string") return;
-    const replace = (options && options.replace) || null;
     if (replace) pending = pending.filter((item) => item.replace !== replace);   // the latest of its kind wins
-    pending.push({ request: Object.assign({}, request), replace });
+    pending.push({ request: Object.assign({}, request), replace, navigation: !!navigation });
     pump();
   }
 
   function pump() {
     if (flight || !ready || !pending.length) return;
-    const { request } = pending.shift();
+    const { request, navigation } = pending.shift();
     if (request.size === undefined && typeof NF.size === "function") {
       let size = null;
       try {
@@ -149,7 +161,7 @@
       }
       if (size) request.size = size;
     }
-    flight = { id: nextId++, op: request.op, at: performance.now() };
+    flight = { id: nextId++, op: request.op, at: performance.now(), navigation };
     busy(true);
     worker.postMessage({ type: "ask", id: flight.id, request });
   }
@@ -173,7 +185,10 @@
       } catch (error) {
         showError(trace(error));
       }
-      if (view) show(view, { pixels: message.pixels || null, meta });
+      if (view) {
+        show(view, { pixels: message.pixels || null, meta });
+        follow(done);
+      }
     }
     pump();
   }
@@ -185,9 +200,12 @@
     NF.geometry = view.geometry || {};
     if (view.persist && typeof view.persist === "object") save(view.persist);
     document.documentElement.lang = view.language === "pt_BR" ? "pt-BR" : "en";
-    if (view.app) document.title = view.app;
+    const heading = view.surface !== "cover" && view.chapter && view.chapter.title;
+    if (view.app) document.title = heading ? heading + " · " + view.app : view.app;
     const loading = byId("loading");
-    if (!loading.hidden) {
+    const first = !loading.hidden;
+    if (first) {
+      cancelAnimationFrame(meter.frame);
       loading.hidden = true;
       byId("app").hidden = false;
       console.info("Numerical Fundamentals: first view", Math.round(performance.now()), "ms after the page began");
@@ -200,6 +218,7 @@
     if (cover) call("cover", "show", view);
     else call("chapter", "show", view, picture);
     if (view.error) showError(view.error);
+    if (first) linked(view);
   }
 
   function call(name, method, ...args) {                             // a screen that throws never stops the page
@@ -216,7 +235,98 @@
     return String(error && error.stack ? error.stack : error);
   }
 
+  // ---------------------------------------------------------------- the address: Back, a reload, a link to a chapter
+  // The cover is the page's own address (no hash), a chapter is #/<n>, n its label in the bar ("1" to "6"). The entry
+  // the page opened on becomes the cover's (the base, under which Back leaves the site); a chapter the address asked
+  // for is opened after boot and pushed over it, so Back from a chapter linked to lands on the cover. Every answer that
+  // puts the page in another place pushes that place's address, but for the answers to the address itself (Back,
+  // Forward, a hash typed by hand). Back with a layer open (the About sheet, the layer apart, a code sheet, a note)
+  // closes that layer instead and pushes the place again, so the chapter stays. A reload keeps the hash: the entry
+  // this page pushed stays where it is, its chapter opened again after boot.
+  const ENTRY = "numerical-fundamentals";                         // history.state of the entries this page writes
+  let known = location.href;                                         // the address last seen or written
+  let asked = "";                                                    // the chapter's label the address asked for at the start
+
+  function placeOfHash(hash) {                                       // "#/3" -> "3"; no hash, or another one, -> ""
+    const found = /^#\/(\w+)$/.exec(hash || "");
+    return found ? found[1] : "";
+  }
+
+  function placeOf(view) {                                           // the view's place: "" the cover, else its chapter's label
+    if (!view || view.surface === "cover") return "";
+    const current = view.bar && view.bar.chapters.find((chapter) => chapter.current);
+    return String((view.chapter && view.chapter.label) || (current && current.label) || "");
+  }
+
+  function chapterOf(label, view) {                                  // the bar's chapter of that label, or null
+    return (label && view && view.bar && view.bar.chapters.find((chapter) => String(chapter.label) === label)) || null;
+  }
+
+  function write(place, push, base) {
+    const address = location.pathname + location.search + (place ? "#/" + place : "");
+    const state = { page: ENTRY, place, base: !!base };
+    try {
+      if (push) history.pushState(state, "", address);
+      else history.replaceState(state, "", address);
+    } catch (error) {
+      /* a page that may not write its history (a sandbox): Back leaves it, everything else works */
+    }
+    known = location.href;
+  }
+
+  function startAddress() {
+    asked = placeOfHash(location.hash);
+    const entry = history.state;
+    const ours = !!(entry && typeof entry === "object" && entry.page === ENTRY && !entry.base);
+    if (!ours) write("", false, true);                               // a reload of a pushed entry keeps it (the base is under it)
+  }
+
+  function linked(view) {                                            // the first view: the chapter the address asked for
+    const chapter = chapterOf(asked, view);
+    if (chapter) queue({ op: "open", chapter: chapter.number, size: null }, null, placeOfHash(location.hash) === asked);
+    else if (location.hash) write("", false);
+  }
+
+  function follow(done) {                                            // an answer moved the page: its address
+    if (!NF.view || (flight && flight.navigation) || pending.some((item) => item.navigation)) return;
+    const place = placeOf(NF.view);
+    if (place === placeOfHash(location.hash) && (place || !location.hash)) return;
+    write(place, !(done && done.navigation));
+  }
+
+  function navigated() {                                             // popstate, and hashchange (a hash typed by hand)
+    if (location.href === known) return;                             // the hashchange of a popstate, or an address written here
+    known = location.href;
+    if (!NF.view) {
+      asked = placeOfHash(location.hash);
+      return;
+    }
+    hideTip();
+    const top = NF.layers.pop();
+    if (top) {
+      try {
+        top.close();
+      } catch (error) {
+        showError(trace(error));
+      }
+      write(placeOf(NF.view), true);
+      return;
+    }
+    const chapter = chapterOf(placeOfHash(location.hash), NF.view);
+    if ((chapter ? String(chapter.label) : "") === placeOf(NF.view)) {
+      follow({ navigation: true });                                  // already there: an address that names nothing is the cover's
+      return;
+    }
+    queue(chapter ? { op: "open", chapter: chapter.number, size: null } : { op: "home" }, null, true);
+  }
+  window.addEventListener("popstate", navigated);
+  window.addEventListener("hashchange", navigated);
+
   // ---------------------------------------------------------------- the busy note, the live region
+  // On a desktop the note sits in the bar; a phone draws a sweeping line instead, outside the page (#app is a stacking
+  // context of its own) so that it shows over the layers too: under the bar, or at the top edge while a layer is open.
+  const busyLine = el("div", { class: "busy-line", "aria-hidden": "true" });
+  document.body.append(busyLine);
   let busyTimer = 0;
   function busy(on) {
     clearTimeout(busyTimer);
@@ -226,11 +336,14 @@
         document.body.classList.add("busy");
         byId("screen").setAttribute("aria-busy", "true");
         if (note) note.classList.add("shown");
+        busyLine.classList.toggle("over", NF.layers.length > 0);
+        if (!byId("app").hidden) busyLine.classList.add("shown");           // not over the loading screen
       }, BUSY_AFTER);
     } else {
       document.body.classList.remove("busy");
       byId("screen").removeAttribute("aria-busy");
       if (note) note.classList.remove("shown");
+      busyLine.classList.remove("shown");
     }
   }
 
@@ -325,8 +438,17 @@
       else tab.removeAttribute("aria-label");
     };
     const put = (form) => { for (const tab of tabs) name(tab, form); };
-    if (phone) {
-      for (const tab of tabs) name(tab, tab.classList.contains("current") ? "short" : "label");
+    if (phone) {                                                    // the current one by its short name only where it fits whole
+      put("label");
+      const current = tabs.find((tab) => tab.classList.contains("current"));
+      if (!current) return;
+      const room = nav.clientWidth - (tabs.length - 1) * PHONE_TAB;
+      name(current, "short");
+      current.classList.add("named");
+      if (current.getBoundingClientRect().width > room + 0.5) {
+        current.classList.remove("named");
+        name(current, "label");
+      }
       return;
     }
     for (const form of ["full", "short", "label"]) {
@@ -572,13 +694,45 @@
     return String(languages[0] || "").toLowerCase().startsWith("pt") ? "pt_BR" : "en";
   }
 
-  function progress(fraction) {
-    const share = Math.min(Math.max(Number(fraction) || 0, 0), 1);
-    byId("loading-fill").style.setProperty("transform", `scaleX(${share.toFixed(3)})`);
-    byId("loading-percent").textContent = Math.round(100 * share) + " %";
+  // The worker says where each stage of the start begins (fraction), where the next one begins (next) and how long it
+  // usually takes (expected, ms). Within a stage the fill creeps toward the next stage's share, slower and slower, and
+  // never reaches it (a stage longer than usual still moves); with reduced motion it jumps from stage to stage. "Step n
+  // of N" changes once per stage (a live region: the stages are said, not the percentages).
+  const CREEP_SHARE = 0.9;                                           // of the way to the next stage: the most a stage creeps
+  const meter = { value: 0, frame: 0, step: 0 };
+  const share = (value) => Math.min(Math.max(Number(value) || 0, 0), 1);
+
+  function draw(value) {                                             // never backwards
+    meter.value = Math.max(meter.value, share(value));
+    byId("loading-fill").style.setProperty("transform", `scaleX(${meter.value.toFixed(4)})`);
+    const percent = Math.round(100 * meter.value) + " %";
+    const node = byId("loading-percent");
+    if (node.textContent !== percent) node.textContent = percent;
+  }
+
+  function progress(message) {
+    cancelAnimationFrame(meter.frame);
+    const fraction = share(message.fraction);
+    draw(fraction);
+    const step = Number(message.step) || 0, steps = Number(message.steps) || 0;
+    if (step && steps && step !== meter.step) {
+      meter.step = step;
+      byId("loading-step").textContent = bootText("web.loading_step").replace("{n}", String(step)).replace("{total}", String(steps));
+    }
+    const next = share(message.next);
+    if (NF.reducedMotion() || !(next > fraction)) return;
+    const from = meter.value, cap = fraction + CREEP_SHARE * (next - fraction);
+    const lasts = Math.max(Number(message.expected) || 2000, 200) / 2, begun = performance.now();
+    if (cap <= from) return;
+    const creep = (now) => {
+      draw(from + (cap - from) * (1 - Math.exp(-(now - begun) / lasts)));    // an ease-out that slows toward the cap
+      meter.frame = cap - meter.value > 0.0005 ? requestAnimationFrame(creep) : 0;
+    };
+    meter.frame = requestAnimationFrame(creep);
   }
 
   function failed(error) {
+    cancelAnimationFrame(meter.frame);
     const box = byId("loading-error");
     box.textContent = bootText("web.loading_failed") + (error ? "\n" + error : "");
     box.hidden = false;
@@ -599,15 +753,15 @@
       return;
     }
     byId("loading-stage").textContent = bootText("web.loading_python");
-    progress(0.01);
+    progress({ fraction: 0.01 });
     worker = new Worker("worker.js?v=" + encodeURIComponent(BUILD));
     worker.onmessage = (event) => {
       const message = event.data || {};
-      if (message.type === "progress") progress(message.fraction);
+      if (message.type === "progress") progress(message);
       else if (message.type === "failed") failed(message.error);
       else if (message.type === "reply") received(message);
       else if (message.type === "ready") {
-        progress(0.97);
+        progress({ fraction: 0.97 });
         console.info("Numerical Fundamentals: Python ready", message.timing);
         ready = true;
         pending.unshift({ request: { op: "boot", saved: load(), language: navigator.language || "en", motion: !NF.reducedMotion() },
@@ -623,6 +777,7 @@
     worker.postMessage({ type: "start", build: BUILD });
   }
 
+  startAddress();
   const language = firstLanguage();
   document.documentElement.lang = language === "pt_BR" ? "pt-BR" : "en";
   fetch("texts.json?v=" + encodeURIComponent(BUILD))

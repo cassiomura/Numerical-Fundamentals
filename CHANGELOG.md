@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format follows
   phone a chapter is a page that scrolls, and what the mouse drags a finger drags. `web/bridge.py` plays the window's
   part without Qt, `web/shell/` is the page, `python web/build.py` writes the static site, and a workflow publishes it
   to GitHub Pages at every push to `main`. Its map and its contract are in `web/README.md`.
+- **The web version on a phone, reviewed as it is used.** A chapter keeps only what is needed to act and to read
+  the result: its title, the choices that decide the figure, the laboratory's own sentence, the figure, the main
+  command, the sliders beside the numbers they move, then the other commands; the chapter's overline, its paragraph
+  and the laboratory's title are left to the desktop. The cover shows its six chapters on one screen. In a figure
+  that drags, only the plot keeps the finger: the rest of the figure scrolls the page, and four arrow buttons do what
+  a drag does. The browser's Back goes to the cover or closes a sheet, a chapter has an address (`#/1` to `#/6`) that
+  a reload keeps, loading says its step, and a figure is drawn at a narrow phone's own width. Pressed, chosen and
+  hovered states no longer rest on colour alone or stick after a tap, and the code sheet keeps the focus inside.
 
 ### Changed
 - **The repository is public** (2026-11-29). The README is written anew for a reader who arrives from outside: what

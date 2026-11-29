@@ -105,7 +105,9 @@ GEOMETRY = {
 SHELL_TEXTS = {"loading": "web.loading", "loading_python": "web.loading_python", "loading_failed": "web.loading_failed",
                "unsupported": "web.unsupported", "retry": "web.retry", "busy": "web.busy", "error": "web.error",
                "error_details": "web.error_details", "apart_close": "web.apart.close", "apart_close_tip": "web.apart.close_tip",
-               "close": "web.close", "chapters": "web.chapters"}
+               "close": "web.close", "chapters": "web.chapters",
+               "nudge": "web.nudge", "nudge_left": "web.nudge_left", "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up",
+               "nudge_down": "web.nudge_down"}
 
 class RequestError(ValueError):
     """A request the page should not have sent (an unknown op, a missing or malformed field): said in the view's error."""
@@ -490,8 +492,23 @@ class View:
             self.canvas.wanted = False
         pixels = np.asarray(self.canvas.buffer_rgba())
         meta = {"width": wide, "height": tall, "least": least, "ratio": ratio, "pixel_width": int(pixels.shape[1]),
-                "pixel_height": int(pixels.shape[0]), "draws": self.draws}
+                "pixel_height": int(pixels.shape[0]), "draws": self.draws, "plots": self.plots(wide, tall)}
         return pixels, meta
+
+    def plots(self, width: int, height: int) -> list:
+        """The figure's PLOTS as drawn: [x, y, width, height] in CSS pixels from its top left, one per visible axes whose
+        axis is on (a sheet of text or a matrix drawn with the axis off is not a plot). Every grab of every lab lies in
+        one (tests/test_web.py): a phone keeps the finger only there, the rest of the figure scrolls the page."""
+        found = []
+        for ax in self.figure.axes:
+            if not (ax.axison and ax.get_visible()):
+                continue
+            box = ax.get_position()                             # figure fractions from the bottom left, after the draw
+            x0, x1 = max(box.x0, 0.0) * width, min(box.x1, 1.0) * width
+            top, bottom = (1.0 - min(box.y1, 1.0)) * height, (1.0 - max(box.y0, 0.0)) * height
+            if x1 > x0 and bottom > top:
+                found.append([round(x0, 2), round(top, 2), round(x1 - x0, 2), round(bottom - top, 2)])
+        return found
 
     # ------------------------------------------------------------------ what the page shows
     def controls_view(self) -> list:

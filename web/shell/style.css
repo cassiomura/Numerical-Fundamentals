@@ -53,7 +53,7 @@ body { background: var(--style-window); color: var(--style-text); font-family: v
        -webkit-text-size-adjust: 100%; overflow: hidden; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button, a { -webkit-tap-highlight-color: transparent; }
+button, a, input, select, [role="radio"] { -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p { margin: 0; font-size: inherit; font-weight: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--style-accent); outline-offset: 2px; }
@@ -82,10 +82,12 @@ body.busy { cursor: progress; }
 .loading-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--palette-track); overflow: hidden; }
 .loading-fill { height: 100%; background: var(--style-accent); transform: scaleX(0); transform-origin: left center; }
 .loading-percent { min-width: 4.5ch; text-align: right; color: var(--style-accent); font-size: 10pt; font-variant-numeric: tabular-nums; }
+.loading-step { margin-top: 8px; text-align: left; color: var(--style-muted); font-size: 9pt; font-variant-numeric: tabular-nums; }
+.loading-step:empty { display: none; }
 .loading-stage { margin-top: 14px; color: var(--style-muted); font-size: 10pt; text-wrap: pretty; }
 .loading-error { margin-top: 16px; color: var(--style-warning); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10pt; }
 .loading-card > .quiet-button { margin-top: 14px; }
-.loading.failed .loading-meter { display: none; }
+.loading.failed .loading-meter, .loading.failed .loading-step { display: none; }
 
 /* ------------------------------------------------------------------ the page: the bar over the screen */
 .app { position: fixed; inset: 0; display: flex; flex-direction: column; }
@@ -129,34 +131,51 @@ body.busy { cursor: progress; }
   .language:hover { color: var(--style-text); background: var(--style-raised); }
 }
 
-/* the bar on a phone: one row of 44 px targets; Home's icon, the chapters by number (the current one by its short
-   name, cut with an ellipsis where the row ends), the language by its code */
+/* the bar on a phone: one row of 44 x 44 px targets (the safe areas kept at its sides in landscape); Home's icon, the
+   chapters by number, the current one by its short name only when the whole row holds it uncut (app.js measures:
+   class "named"), else by its number too; the language by its code. Under 360 px the row cannot hold eight targets of
+   44 px: the chapters share what is left, never under 36 px. The busy note is the sweeping line below (.busy-line). */
 body[data-layout="phone"] .bar { gap: 0; padding: 0 2px; padding-left: max(2px, env(safe-area-inset-left));
                                  padding-right: max(2px, env(safe-area-inset-right)); }
-body[data-layout="phone"] .bar-button { height: 44px; margin-top: 0; min-width: 34px; padding: 2px 6px 0; justify-content: center; }
-body[data-layout="phone"] .home { min-width: 44px; padding: 2px 8px 0; }
+body[data-layout="phone"] .bar-button { height: 44px; margin-top: 0; min-width: 44px; padding: 2px 6px 0; justify-content: center; }
+body[data-layout="phone"] .home { padding: 2px 8px 0; }
 body[data-layout="phone"] .chapters { flex: 1 1 auto; gap: 0; }
-body[data-layout="phone"] .tab.current { flex: 0 1 auto; min-width: 44px; }
+body[data-layout="phone"] .tab { flex: 0 1 44px; min-width: 36px; padding: 2px 4px 0; }
+body[data-layout="phone"] .tab.named { flex: none; padding: 2px 8px 0; }
 body[data-layout="phone"] .bar-spring { display: none; }
-body[data-layout="phone"] .language { height: 44px; min-width: 52px; padding: 0 10px; gap: 6px; justify-content: center; }
-body[data-layout="phone"] .busy-note { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; padding: 0; gap: 0;
-                                       font-size: 0; background: var(--style-accent); transform-origin: left center; }
-body[data-layout="phone"] .busy-note::before { display: none; }
+body[data-layout="phone"] .language { height: 44px; min-width: 44px; padding: 0 6px; gap: 5px; justify-content: center; }
+body[data-layout="phone"] .language-select { font-size: 16px; }      /* iOS zooms the page into a smaller one on focus */
+body[data-layout="phone"] .busy-note { display: none; }
+
+/* the busy line of a phone (app.js: outside #app, whose stacking context the layers cover): 2 px under the bar, or at
+   the top edge over a layer (the layer apart 40, the code sheet 45; the tooltip 100) */
+.busy-line { display: none; }
+body[data-layout="phone"] .busy-line.shown { display: block; position: fixed; z-index: 50; left: 0; right: 0;
+                                             top: calc(var(--bar-height) - 1px); height: 2px; pointer-events: none;
+                                             background: var(--style-accent); transform-origin: left center; }
+body[data-layout="phone"] .busy-line.shown.over { top: env(safe-area-inset-top, 0px); }
 
 /* ------------------------------------------------------------------ the tooltip, the error dialog */
-.tip { position: fixed; z-index: 100; left: 0; top: 0; max-width: 320px; padding: 6px 8px; border-radius: 4px;
-       background: var(--style-tooltip);
+.tip { position: fixed; z-index: 100; left: 0; top: 0; max-width: 320px; padding: 6px 8px; border-radius: 6px;
+       background: var(--style-tooltip); border: 1px solid var(--theme-field-border);
        color: var(--style-tooltip-text); font-size: var(--type-ui); line-height: 1.4; white-space: pre-line; pointer-events: auto; }
-.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 20px 22px; color: var(--style-text);
-          background: var(--style-surface); border: 1px solid var(--style-border); border-radius: var(--style-radius); overflow: auto; }
+.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 20px 22px;
+          color: var(--style-text); background: var(--style-surface); border: 1px solid var(--style-border);
+          border-radius: var(--style-radius); overflow: auto; overscroll-behavior: contain; }
 .dialog::backdrop { background: var(--about-scrim); }
 .dialog-text { color: var(--style-prose); font-size: 11pt; margin-bottom: 12px; }
 .dialog-details { margin-bottom: 14px; color: var(--style-muted); }
 .dialog-details summary { cursor: pointer; padding: 4px 0; }
-.dialog-details pre { margin: 8px 0 0; padding: 10px 12px; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+.dialog-details pre { margin: 8px 0 0; padding: 10px 12px; max-height: 40vh; max-height: 40dvh; overflow: auto;
+                      overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere;
                       font-family: var(--code-face); font-size: 9pt; color: var(--code-default); background: var(--code-background);
                       border-radius: var(--style-button-radius); }
 .dialog-row { display: flex; justify-content: flex-end; gap: 10px; }
+body[data-layout="phone"] .tip { font-size: 14px; }
+body[data-layout="phone"] .dialog .quiet-button,
+body[data-layout="phone"] .loading-card > .quiet-button { min-width: 44px; min-height: 44px; }
+body[data-layout="phone"] .dialog-details summary { min-height: 44px; padding: 12px 0; }
+body[data-layout="phone"] .loading-stage { line-height: 1.45; }
 
 /* ------------------------------------------------------------------ the cover (gui/cover.py) */
 /* The window's numbers: cover.js sets them from view.geometry.cover, and the room-dependent ones (the title's column
@@ -205,7 +224,7 @@ body[data-layout="phone"] .busy-note::before { display: none; }
         --ground: color-mix(in srgb, color-mix(in srgb, var(--palette-card), var(--palette-hover) calc(var(--lit) * 75%)),
                             var(--palette-pressed) calc(var(--press) * 50%));
         background: linear-gradient(to bottom, color-mix(in srgb, var(--ground), var(--palette-white) 3.5%), var(--ground) 50%);
-        scale: calc(1 + 0.010 * var(--hover) - 0.026 * var(--press)); }
+        scale: calc(1 + 0.010 * var(--hover) * (1 - var(--press)) - 0.04 * var(--press)); }   /* pressed: 0.96, as every button */
 .tile.ring .card { box-shadow: inset 0 0 0 2px var(--style-accent); }
 .picture-box { position: absolute; left: var(--pad-x); top: var(--pad-y); bottom: var(--pad-y); width: var(--picture);
                opacity: calc(0.86 + 0.14 * var(--lit)); }
@@ -266,26 +285,30 @@ body[data-layout="phone"] .busy-note::before { display: none; }
   .about-close:hover, .about-link:hover { color: var(--style-heading); }
 }
 
-/* ------------------------------------------------------------------ the cover on a phone: a page that scrolls */
-body[data-layout="phone"] .cover { --rail: 40px; --node: 13px; --pad-x: 14px; --radius: 16px; --row: auto; }
-body[data-layout="phone"] .cover-body { display: block; padding: 18px 12px 28px; padding-left: max(12px, env(safe-area-inset-left));
-                                        padding-right: max(12px, env(safe-area-inset-right)); }
-body[data-layout="phone"] .cover-column { max-width: none; gap: 22px; }
-body[data-layout="phone"] .lede { padding: 0 4px; gap: 8px; }
-body[data-layout="phone"] .cover-purpose { padding-right: 48px; font-size: 9.5pt; }
-body[data-layout="phone"] .cover-title { font-size: 22pt; }
-body[data-layout="phone"] .cover-lead { font-size: 11.5pt; }
-body[data-layout="phone"] .journey { width: 100%; }
-body[data-layout="phone"] .tile { height: auto; padding: var(--edge) 0; }
-body[data-layout="phone"] .card { position: relative; left: auto; top: auto; right: auto; bottom: auto; margin-left: var(--rail);
-                                  display: flex; flex-direction: column; gap: 10px; padding: 12px var(--pad-x) 14px; }
-body[data-layout="phone"] .picture-box { position: relative; left: auto; top: auto; bottom: auto; width: 100%; height: 96px;
+/* ------------------------------------------------------------------ the cover on a phone: the six chapters at hand */
+/* Only what leads into a chapter: the title on one line beside the "i" (the kicker repeats the title and the lead is
+   the About sheet's kind of reading: both hidden here, kept on the desktop), no thread, and six compact rows, each one
+   button: its picture at the left (88 x 64, painted for that size by cover.js), its title and its role at the right. */
+body[data-layout="phone"] .cover { --pad-x: 8px; --radius: 14px; --row: auto; }
+body[data-layout="phone"] .cover-body { display: block; padding: 6px 12px 20px; padding-left: max(12px, env(safe-area-inset-left));
+                                        padding-right: max(12px, env(safe-area-inset-right));
+                                        padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+body[data-layout="phone"] .cover-column { max-width: none; gap: 8px; }
+body[data-layout="phone"] .lede { min-height: 44px; justify-content: center; gap: 0; padding: 0 48px 0 4px; }
+body[data-layout="phone"] .cover-purpose, body[data-layout="phone"] .cover-lead { display: none; }
+body[data-layout="phone"] .cover-title { font-size: min(18pt, 6.4vw); line-height: 1.2; white-space: nowrap; }
+body[data-layout="phone"] .journey { width: 100%; gap: 8px; }
+body[data-layout="phone"] .thread, body[data-layout="phone"] .node { display: none; }
+body[data-layout="phone"] .tile { height: auto; padding: 0; }
+body[data-layout="phone"] .card { position: relative; left: auto; top: auto; right: auto; bottom: auto; display: flex; align-items: center;
+                                  gap: 12px; min-height: 64px; padding: 8px 12px 8px var(--pad-x); }
+body[data-layout="phone"] .picture-box { position: relative; left: auto; top: auto; bottom: auto; flex: none; width: 88px; height: 64px;
                                          display: block; }
-body[data-layout="phone"] .card-texts { position: static; width: auto; }
-body[data-layout="phone"] .card-title { font-size: 13pt; }
-body[data-layout="phone"] .card-role { font-size: 10.5pt; }
+body[data-layout="phone"] .card-texts { position: static; flex: 1 1 auto; width: auto; min-width: 0; gap: 2px; }
+body[data-layout="phone"] .card-title { font-size: 12pt; line-height: 1.25; }
+body[data-layout="phone"] .card-role { font-size: 10pt; line-height: 1.45; }
 body[data-layout="phone"] .arrow { display: none; }
-body[data-layout="phone"] .about-button { top: 6px; right: 4px; width: 44px; height: 44px; }
+body[data-layout="phone"] .about-button { top: 6px; right: max(4px, env(safe-area-inset-right)); width: 44px; height: 44px; }
 body[data-layout="phone"] .about-button::before { left: 6px; top: 6px; }
 body[data-layout="phone"] .about { position: fixed; z-index: 40; }
 body[data-layout="phone"] .about-panel { width: 100%; border-left: 0; padding: 12px 20px 24px;
@@ -293,6 +316,13 @@ body[data-layout="phone"] .about-panel { width: 100%; border-left: 0; padding: 1
                                          padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 body[data-layout="phone"] .about-close { min-width: 44px; height: 44px; margin-right: -10px; }
 body[data-layout="phone"] .about-link { padding: 12px 0; }
+body[data-layout="phone"] .about-text, body[data-layout="phone"] .about-muted { line-height: 1.45; }
+
+/* ------------------------------------------------------------------ forced colours (Windows' contrast themes) */
+@media (forced-colors: active) {
+  .icon { forced-color-adjust: none; background: CanvasText; }
+  .busy-line, .busy-note::before, .loading-fill { background: Highlight; }
+}
 
 /* ------------------------------------------------------------------ motion: only where the reader allows it */
 @keyframes nf-arrive { from { opacity: 0; } }
@@ -300,16 +330,18 @@ body[data-layout="phone"] .about-link { padding: 12px 0; }
 @keyframes nf-pulse { 50% { opacity: 0.35; } }
 @keyframes nf-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  .loading-fill { transition: transform 400ms ease; }
+  .loading-fill { transition: transform 400ms ease-out; }
   .tile { transition: --lit var(--motion-hover) var(--ease), --hover var(--motion-hover) var(--ease),
                       --press var(--motion-press) var(--ease); }
-  .about-button { transition: --lit var(--motion-hover) var(--ease), scale var(--motion-press) var(--ease); }
-  .about-button:active { scale: 0.92; }
+  /* one press for the page's own buttons (lab.css gives the lab's commands the same) */
+  .bar-button { transition: scale 150ms ease-out; }
+  .about-button { transition: --lit var(--motion-hover) var(--ease), scale 150ms ease-out; }
+  .bar-button:active, .about-button:active { scale: 0.96; }
   .about-scrim, .about-panel { transition: opacity var(--motion-sheet) var(--ease), transform var(--motion-sheet) var(--ease); }
   .journey.entering .station { animation: nf-arrive 450ms var(--ease) backwards; animation-delay: var(--delay); }
   .journey.entering .card { animation: nf-rise 450ms var(--ease) backwards; animation-delay: var(--delay); }
   .busy-note { transition: opacity 150ms ease; }
   .busy-note.shown::before { animation: nf-pulse 1s ease-in-out infinite; }
-  body[data-layout="phone"] .busy-note.shown { animation: nf-sweep 1.2s var(--ease) infinite; }
+  body[data-layout="phone"] .busy-line.shown { animation: nf-sweep 1.2s var(--ease) infinite; }
   .tip:not([hidden]):not(.instant) { animation: nf-arrive 120ms ease-out; }
 }

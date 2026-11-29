@@ -9,8 +9,9 @@
  * Placed by the window's numbers (view.geometry.cover, CoverView.arrange): the title beside the journey from a width
  * of `wide` px, above it in a narrower window; the six cards share the first screen's height up to `row_most` each, or
  * keep `row_narrow` when the page scrolls; every card's title stands at the same height (the tallest card's texts
- * centred). On a phone (body[data-layout="phone"]) a page that scrolls: the title on top, then the cards one under
- * another, each with its picture across it. A card is a button: a click, Enter or Space, or its digit (1 to 6) open
+ * centred). On a phone (body[data-layout="phone"]) only what leads into a chapter: the title on one line beside the
+ * "i" (no purpose, no lead, no thread), then six compact rows, each its picture at the left, painted for the box
+ * style.css gives it, and its title and role at the right. A card is a button: a click, Enter or Space, or its digit (1 to 6) open
  * the chapter; the arrow keys go from card to card, starting from the chapter last open (cover.last). Under the hand
  * or the keyboard's focus a card is lit (its ground, its node, its picture, the way in "→"), lifted under the pointer
  * and sunk while pressed, as the window's springs do; the cards arrive one after another the first time the cover is
@@ -129,7 +130,7 @@
     const g = NF.geometry.cover;
     const style = root.style;
     if (NF.phone() || !g) {
-      root.classList.remove("wide", "narrow");
+      root.classList.remove("wide", "narrow", "no-picture");      // a phone's row: its picture box is style.css's (88 x 64)
       for (const name of ["--lede", "--path", "--column-most", "--row", "--picture", "--text-width", "--text-top"]) {
         style.removeProperty(name);
       }

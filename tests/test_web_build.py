@@ -15,7 +15,8 @@ languages; nothing private or personal is in the site; and two builds give the s
 (web/shell/), read as text: every text the scripts read is one the bridge sends; no style attribute, inline script or
 style, eval or string timer; markup set only at pinned places and only from fields web/README.md marks HTML; no colour
 typed in a style sheet but in a custom property's definition; window.NF exposes the whole interface the screens use;
-every icon the scripts ask for exists. No window is created: the build imports Qt modules only for the tokens and the
+every icon the scripts ask for exists; both style sheets hover only under @media (hover: hover); app.js keeps the
+address (a chapter's hash, the history). No window is created: the build imports Qt modules only for the tokens and the
 theme.
 """
 import ast
@@ -266,6 +267,8 @@ def test_texts_json_says_the_loading_screen_in_both_languages(site: Path) -> Non
     for language, table in texts.items():
         assert set(table) == set(build.BOOT_TEXTS) and all(table.values()), language
     assert texts["en"] != texts["pt_BR"]
+    for table in texts.values():                                   # app.js fills in the stage: "Step {n} of {total}"
+        assert "{n}" in table["web.loading_step"] and "{total}" in table["web.loading_step"]
 
 def test_a_text_missing_from_the_catalogs_stops_the_build_naming_its_key(monkeypatch) -> None:
     build = load("build")
@@ -398,3 +401,46 @@ def test_every_icon_the_scripts_ask_for_exists() -> None:
         asked |= set(re.findall(r"icons/(\w+)\.svg", text))
     assert "app" in asked
     assert asked <= icons, sorted(asked - icons)
+
+def css_rules(text: str) -> list[tuple[str, tuple[str, ...]]]:
+    """Each rule of a style sheet: its prelude (a selector, or an at-rule's head) and the preludes of the blocks around
+    it, outermost first."""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    rules, stack, start = [], [], 0
+    for at, character in enumerate(text):
+        if character == "{":
+            prelude = " ".join(text[start:at].split())
+            rules.append((prelude, tuple(stack)))
+            stack.append(prelude)
+            start = at + 1
+        elif character == "}":
+            if stack:
+                stack.pop()
+            start = at + 1
+        elif character == ";":
+            start = at + 1
+    return rules
+
+def hover_outside_hover_media(name: str) -> list[str]:
+    """The rules of a shell style sheet that hover outside @media (hover: hover): on a touch screen a hover sticks after
+    a tap and shows a state that is not there."""
+    hover = re.compile(r"@media[^{]*\(\s*hover\s*:\s*hover\s*\)")
+    return [prelude for prelude, around in css_rules(shell_text(name))
+            if ":hover" in prelude and not any(hover.search(outer) for outer in around)]
+
+def test_style_css_hovers_only_where_a_pointer_hovers() -> None:
+    assert css_rules(".a { x: 1; } @media (hover: hover) { .b:hover { y: 2; } }") == [
+        (".a", ()), ("@media (hover: hover)", ()), (".b:hover", ("@media (hover: hover)",))]
+    assert hover_outside_hover_media("style.css") == []
+
+def test_lab_css_hovers_only_where_a_pointer_hovers() -> None:
+    assert hover_outside_hover_media("lab.css") == []
+
+def test_the_address_follows_the_place() -> None:
+    """Back, a reload and a link reach a chapter (web/README.md, "The address"): the cover has no hash, a chapter is
+    #/<n>; app.js writes the history, answers popstate and a hash typed by hand, and names the page after its place."""
+    text = code_of(shell_text("app.js"))
+    for needed in ("history.pushState(", "history.replaceState(", '"popstate"', '"hashchange"', '"#/"', "document.title ="):
+        assert needed in text, needed
+    handlers = {event: re.search(rf'addEventListener\(\s*"{event}",\s*(\w+)\)', text) for event in ("popstate", "hashchange")}
+    assert all(handlers.values()) and len({found.group(1) for found in handlers.values()}) == 1      # one handler for both

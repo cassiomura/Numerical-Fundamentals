@@ -109,7 +109,8 @@ languages      [{code, name}]      the language box's options (names never trans
 motion         bool
 persist        {language}          keep it (localStorage) and give it back as boot's `saved`
 texts          {loading, loading_python, loading_failed, unsupported, retry, busy, error, error_details,
-                apart_close, apart_close_tip, close, chapters}       the page's own words (web.json)
+                apart_close, apart_close_tip, close, chapters, nudge, nudge_left, nudge_right, nudge_up,
+                nudge_down}         the page's own words (web.json); nudge*: a phone's four arrow buttons
 geometry       the window's numbers (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, title, full, short, tip, current}],
                 language: {label, current, options: [{code, name}]}}
@@ -161,7 +162,8 @@ alert      null | {text, warning}    on the figure's top-right corner, 10 px fro
 table      null | {columns, rows, total, chosen}   cells HTML, right-aligned; chosen: the row on a lighter band
 tip        the figure's tooltip
 cursor     "" | "grab" | "grabbing" | "pointer"      the figure's CSS cursor ("" the default arrow)
-draggable  bool        the lab drags things: on a phone keep the finger for the figure (touch-action: none)
+draggable  bool        the lab drags things: on a phone the plots of `meta.plots` keep the finger (touch-action:
+                       none), the rest of the figure scrolls the page, and four arrow buttons send `key`
 holding    bool        the last press took hold of something (a drag under way)
 playing    null | {token, ms, motion}                 a motion plays: ask frame {token} after ms milliseconds
 layout     {commands_below, tools_row, table_beside, metrics_inside, stretch, tools_inside, extras_inside,
@@ -187,12 +189,16 @@ How LabView places a lab (`layout`), which the page follows:
 ```
 {}                                       the cover, or a request without size
 {width, height, least, ratio, surface, same: false}                      no state could be computed: no pixels
-{width, height, least, ratio, pixel_width, pixel_height, draws, surface, same}
+{width, height, least, ratio, pixel_width, pixel_height, draws, plots, surface, same}
 ```
 - `width`, `height`: the figure in CSS pixels (width at least 120); `height` = max(size.height, `least`) for a lab that
   stretches, else `least` (= `Lab.height_for(width)`: when the box is shorter, the page gives the figure that height and
   lets the page scroll). `ratio`: the density used. `pixel_width` = round(width x ratio), `pixel_height` = round(height x
   ratio); the bytes are pixel_width x pixel_height x 4. `surface`: "chapter" or "apart", whose figure it is.
+- `plots`: `[[x, y, width, height], ...]` in CSS pixels from the figure's top left as drawn: one box per visible axes
+  whose axis is on (`ax.axison`; a sheet of text or a matrix drawn with the axis off is not a plot), measured after the
+  draw. Every grab of every lab lies in one (`tests/test_web.py`): on a phone a lab that drags keeps the finger only over
+  these boxes (grown by 12 px, never within 12 px of the screen's right edge) and the rest of the figure scrolls the page.
 - `same: true` with pixels `None`: the page already shows this picture (same view, same draw, same size); keep it.
 - A new picture comes when the figure was drawn again: the state changed (a control, a command, a frame, a drag, a key),
   what lies under the pointer changed (a hover redraws the whole figure), the size or ratio changed, the surface
@@ -203,7 +209,8 @@ How LabView places a lab (`layout`), which the page follows:
 - Coordinates are CSS pixels from the figure's top left, at the size the figure was drawn (`meta.width` x
   `meta.height`); the bridge turns them into device pixels from the bottom, as the desktop's canvas gives them to
   `Lab.hit/grab/drag`. Send `move` for every mouse move over the figure (latest wins in the queue), `press`/`release`
-  for the main button, `leave` when the pointer leaves it. A press outside the axes does nothing.
+  for the main button, `leave` when the pointer leaves it. A press outside the axes does nothing. The page hears the
+  pointer on the figure's box (the canvas and, on a phone, the plots' boxes over it), with the capture on that box.
 - Mouse: a move hovers (the cursor and the picture follow), a press takes what `grab` finds and drags it with the moves
   until `release` (the cursor "grabbing"). Touch (`touch: true`): no hover; a press first hovers what lies under the
   finger (a tap shows it, an ODE curve or legend name is chosen), then grabs; moves count only while something is held
@@ -266,7 +273,7 @@ marked HTML above.
 
 | file | what it draws | owns |
 |---|---|---|
-| `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, Esc and Alt+Home |
+| `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, the address and the history, Esc and Alt+Home |
 | `cover.js` | the cover and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
 | `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, the figure's pointer and keys |
 | `code.js` | the code panel (beside, under, or a phone's sheet) | the panel's parts and functions |
@@ -299,7 +306,9 @@ The one global, defined by `app.js` before the screens load; the other scripts u
   `onLayout` listeners run 100 ms after the arrangement or the viewport's size last changed.
 - `reducedMotion()`: `prefers-reduced-motion: reduce` (sent as `motion: false` in `boot`).
 - `busy(on)`: the bar's note (`texts.busy`), shown when a request has been in flight for 400 ms; app.js calls it
-  around every request; on a phone a sweeping 2 px line under the bar, the words hidden; `#screen` gets `aria-busy`.
+  around every request; `#screen` gets `aria-busy`. On a phone a sweeping 2 px line instead of the words, outside `#app`
+  (`.busy-line`, z-index 50: over the layer apart's 40 and the code sheet's 45), under the bar, or at the viewport's top
+  edge when `NF.layers` is not empty as it shows.
 - `announce(text)`: a polite live region.
 - `layers`: a stack of `{close()}`: whoever opens a layer (the About sheet, the layer apart, a phone's code sheet)
   pushes; Esc closes the top one (app.js pops it first); a layer closed otherwise removes itself.
@@ -310,10 +319,31 @@ The one global, defined by `app.js` before the screens load; the other scripts u
 
 ### The start
 `texts.json` gives the loading screen its words in the language kept (localStorage), else the browser's; a browser
-without `Worker` or `WebAssembly` is told so; the worker's `progress` moves the bar and its percentage (its real
-fractions, eased by a 400 ms transition); `ready` sends `boot {saved, language: navigator.language, motion}` before any
-other request; `failed`, or an error answer to `boot`, says `loading_failed` with the reason and "Try again" (a reload).
-The first view hides the loading screen.
+without `Worker` or `WebAssembly` is told so (and which browsers will do). The worker's five stages (`worker.js`
+`STAGES`: Python, NumPy, matplotlib, app.zip, the bridge) each post `progress {stage, fraction, next, step, steps,
+expected}`: the bar jumps to `fraction`, then creeps toward `next` (an ease-out in `requestAnimationFrame` that slows
+and never passes 90 % of the way, so a stage longer than `expected` still moves; with reduced motion it only jumps), and
+`web.loading_step` ("Step {n} of {total}") under it changes once per stage, the one live region (stages are said, not
+percentages). `ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
+or an error answer to `boot`, says `loading_failed` with the reason and "Try again" (a reload). The first view hides
+the loading screen.
+
+### The address
+The cover is the page's own address (no hash); a chapter is `#/<n>`, `n` its `bar.chapters[].label` ("1" to "6"),
+mapped to `chapters[].number` for `open`. The page writes `history.state = {page: "numerical-fundamentals", place,
+base}`:
+- At the start the hash asked for is remembered and the entry becomes the cover's (`replaceState`, `base: true`: one
+  more Back leaves the site); after the first view a chapter asked for is opened and pushed over it, so Back from a
+  chapter linked to lands on the cover. A reload of an entry the page pushed keeps it (the base is under it): the same
+  chapter after boot, in the language kept, no entry added.
+- After every answer whose place (cover, or chapter n) differs from the address: `pushState` that place; but not for an
+  answer to the address itself (Back, Forward, a hash typed by hand: `popstate` and `hashchange`, one handler), which
+  only replaces an address that names no chapter by the cover's.
+- Back with a layer open (`NF.layers`: the About sheet, the layer apart, a code sheet, a note) closes the top layer, as
+  Esc does, and pushes the place again: the chapter stays. On the base cover Back leaves the site even with the About
+  sheet open (no entry is pushed for a layer).
+- `document.title`: the chapter's title, " · ", `view.app`; on the cover `view.app`. The place is not kept in
+  localStorage: the hash survives a reload.
 
 ### The bar
 As the window's (`gui/main_window.build_toolbar`, `fit_chapter_bar`; `gui/style.py`'s ModeBar): Home with the
@@ -324,8 +354,11 @@ the chapter's heading its tooltip and accessible description; a number alone is 
 box at the right end: a native `<select>` (the system's own list, keyboard and screen reader) made transparent over the
 window's look (the name shown, as wide as the widest name, and its caret); `bar.language.label` its name and tooltip;
 a choice sends `language`. The arrows (and Home, End) move along Home and the chapters; Tab reaches each.
-On a phone: one 44 px row, Home's icon, the chapters by number with the current one by its short name (cut with an
-ellipsis where the row ends: 360 px holds "3  Least sq…"), the language by its code ("EN", "PT").
+On a phone: one 44 px row (the safe areas kept at its sides), every target 44 x 44 px: Home's icon, the chapters by
+number, the language by its code ("EN", "PT"; its `<select>` at 16 px so that iOS does not zoom on focus). The current
+chapter shows its short name only when the row holds it whole beside five 44 px tabs (measured: 430 px holds "5
+Integração", 390 px "2  Roots"; at 430 px "3  Mín. quadrados" is "3"), else its number, underlined and `aria-current` alike; never
+an ellipsis. Under 360 px eight 44 px targets do not fit: the six tabs share what is left (38 px at 320).
 
 ### The cover
 `gui/cover.py`'s numbers from `geometry.cover`: from `wide` px of room the title's column (`lede_share` of the column,
@@ -346,8 +379,12 @@ from `cover.last`. The "i" button (top right) opens the About sheet: `panel_widt
 cover's whole height, the cover dimmed (the window's `QColor(8, 10, 12, 165)`, named `--about-scrim`), every field of
 `cover.about`, the profile's link in a new tab (`rel="noopener noreferrer"`); Esc, its close button or a press outside
 close it; the focus goes to its close button, stays inside while it is open (Tab cycles), and comes back to the "i".
-On a phone the cover is a page that scrolls: the title (smaller), then the cards one under another with a slimmer
-thread, each with its picture across it (96 px tall) over its title and role; the About sheet takes the whole screen.
+On a phone the cover keeps only what leads into a chapter (the owner's choice: no additional information there): the
+title on one line beside the "i", without the kicker (it repeats the title) or the lead (the About sheet's kind of
+reading), and without the thread and its nodes; then six compact rows 8 px apart, each one button at least 64 px tall:
+its picture at the left (88 x 64 px, painted for that box at the screen's density), its title and role at the right,
+wrapped, never cut. At 390 x 844 and 360 x 780 the six fit the first screen; at 320 x 640 the roles take four lines
+and the cover scrolls a third of a screen. The About sheet keeps everything and takes the whole screen.
 
 ### Look, keyboard, accessibility
 - Colours only from `theme.css`; sizes in the desktop's points (`pt`, 4/3 px), from the window's modules; the faces
@@ -356,7 +393,13 @@ thread, each with its picture across it (96 px tall) over its title and role; th
 - Tooltips: after 600 ms of rest, at once along a row once one was shown, at once for the keyboard's focus, on a long
   press (500 ms) on touch; they stay while the pointer is on them, go with Esc, a press or a scroll (WCAG 1.4.13); the
   same words are the element's `aria-description` unless they are its name.
-- The error dialog: a native modal `<dialog>`, `texts.error`, the technical text behind `texts.error_details` (a
-  `<details>`, textContent), `texts.close`.
+- The error dialog: a native modal `<dialog>`, `texts.error` (what to do next: go on, or reload), the technical text
+  behind `texts.error_details` (a `<details>`, textContent), `texts.close`; its heights in `dvh` (a `vh` line first),
+  `overscroll-behavior: contain`; on a phone its button and summary 44 px tall.
+- Hover only under `@media (hover: hover)` (a hover sticks after a tap; `tests/test_web_build.py` parses both sheets);
+  one press for the page's buttons: `scale: 0.96` in 150 ms ease-out (the bar, the "i", the lab's commands; a cover card
+  by its `--press`), no tap highlight. The tooltip has the lamp note's edge (1 px `--theme-field-border`, 6 px radius),
+  14 px text on a phone. Under `forced-colors: active` the mask icons are `CanvasText` and the busy marks `Highlight`.
 - Motion only under `prefers-reduced-motion: no-preference`; with reduce nothing slides, rises or eases.
-- Phone targets are at least 44 px tall; the bar's text never wraps.
+- Phone targets are at least 44 px tall; the bar's text never wraps. Text that wraps to three lines or more on a phone
+  (a card's role, the About texts, the loading sentence) has a line height of 1.45.

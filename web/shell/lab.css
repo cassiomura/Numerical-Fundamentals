@@ -6,6 +6,8 @@
  * Qt's sheet says them; a CSS point is 4/3 of a pixel, the desktop's at 96 dpi). Faces: the body's (Selawik, the page's
  * Segoe UI) for the interface, Cambria for the numbers and the parts of the code, Consolas for code and tables, each
  * with the system faces that stand in for them. The phone's rules key on body[data-layout="phone"] (app.js decides).
+ * A hover is only a hover where the pointer can hover (@media (hover: hover)): after a tap it would stick and show a
+ * state that is not there. Motion only under (prefers-reduced-motion: no-preference).
  */
 :root {
   --lab-track: var(--palette-track);     /* the segmented track, the chips, the strip's rule */
@@ -13,14 +15,21 @@
   --lab-hover: var(--palette-hover);
   --lab-pressed: var(--palette-pressed);
   --lab-alert-tint: var(--palette-alert-tint);
-  --lab-serif: Cambria, "Charter", "Georgia", serif;
-  --lab-mono: Consolas, "Cascadia Mono", "Menlo", monospace;
+  /* A described part's lines in the code panel: the desktop's --code-line (#2a3a40) leaves the comment (3.54:1) and the
+     keyword (4.01:1) under WCAG's 4.5:1; on this darker ground every --code-* token passes (the least: comment 4.58,
+     keyword 5.18, control 5.49, string 5.78). The one tone theme.css does not have. */
+  --lab-code-marked: #1C272B;
+  --lab-serif: Cambria, "Charter", "Georgia", "Lab Symbols", serif;
+  --lab-mono: Consolas, "Cascadia Mono", "Menlo", "Lab Symbols", monospace;
   --lab-slide: 240ms cubic-bezier(0.33, 1, 0.68, 1);   /* fundamentals_ui/controls.SLIDE_MS, OutCubic */
   --lab-handle: 5px;                     /* the splitter's handle between the page and the code panel */
+  --lab-gutter-left: max(16px, env(safe-area-inset-left));      /* a phone's side margins, clear of a notch */
+  --lab-gutter-right: max(16px, env(safe-area-inset-right));
 }
 
 /* ------------------------------------------------------------------ the screen: the page and the code panel */
 .lab-screen[hidden], .apart[hidden], .code-panel[hidden] { display: none; }
+.lab-screen [hidden], .apart [hidden] { display: none !important; }    /* whatever lab.js hides, whatever its display */
 .lab-screen { display: block; color: var(--style-text); }
 /* the desktop: the chapter fills the screen under the bar (app.js's main#screen); its page scrolls inside, the code stays */
 body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; overflow: hidden; }
@@ -33,10 +42,10 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
               display: flex; flex-direction: column; gap: 12px; }
 .lab-screen p, .apart p { margin: 0; }
 .lab-overline { color: var(--style-accent); font-size: var(--size-page-overline); font-weight: var(--weight-page-overline);
-                letter-spacing: 1.2px; line-height: 1.4; }
+                letter-spacing: 0.1em; line-height: 1.4; }
 .lab-heading { margin: 0; color: var(--style-heading); font-size: var(--size-page-title); font-weight: var(--weight-page-title);
                line-height: 1.25; }
-.lab-screen .lab-heading:focus, .apart .lab-heading:focus { outline: none; }   /* the layer's first focus: a place, not a control */
+.lab-screen .lab-heading:focus, .apart .lab-heading:focus { outline: none; }   /* a first focus: a place, not a control */
 .lab-page-lead { max-width: 980px; color: var(--style-muted); font-size: var(--size-page-lead); line-height: 1.75; }
 .lab-screen sub, .lab-screen sup, .apart sub, .apart sup { line-height: 0; }
 
@@ -66,8 +75,9 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .lab-control-label { color: var(--style-muted); font-size: var(--size-lab-control-label); white-space: nowrap; }
 .lab-control-end { color: var(--style-muted); font-size: var(--size-lab-control-end); white-space: nowrap; }
 .lab-scrub-label { color: var(--style-prose); font-size: var(--size-lab-scrub-label); font-weight: var(--weight-lab-scrub-label); }
+/* the numbers that change as a slider moves: lining figures of one width (a serif's old-style digits would jitter) */
 .lab-value { min-width: 48px; color: var(--style-text); font-family: var(--lab-serif); font-size: var(--size-lab-value);
-             white-space: nowrap; }
+             font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .lab-value.quiet { min-width: 44px; color: var(--style-muted); font-size: var(--size-lab-value-quiet); }
 .lab-slider-control.quiet .segmented { margin-right: 6px; }
 .lab-lead { padding: 2px 0 0 2px; color: var(--style-prose); font-size: var(--size-lab-lead); line-height: 1.4; }
@@ -78,12 +88,18 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .segment { position: relative; z-index: 1; padding: 4px 13px; border: none; border-radius: 7px; background: transparent;
            color: var(--style-prose); font: inherit; font-size: var(--size-segment); line-height: 1.35; white-space: nowrap;
            cursor: pointer; }
-.segment:hover, .segment.checked { color: var(--style-heading); }
+.segment.checked { color: var(--style-heading); }
+@media (hover: hover) {
+  .segment:hover { color: var(--style-heading); }
+}
 .segment:active { background: var(--lab-pressed); }
 .segment:focus-visible { color: var(--style-accent); outline: 2px solid var(--style-accent); outline-offset: -2px; }
+.segment-bold { display: none; }        /* a phone's: the chosen name's bold width, kept by every segment (below) */
 .segment-pill { position: absolute; z-index: 0; left: 0; top: 0; width: var(--w, 0); height: var(--h, 0); border-radius: 7px;
-                background: var(--lab-pill); transform: translate(var(--x, 0), var(--y, 0));
-                transition: transform var(--lab-slide), width var(--lab-slide), height var(--lab-slide); }
+                background: var(--lab-pill); transform: translate(var(--x, 0), var(--y, 0)); }
+@media (prefers-reduced-motion: no-preference) {
+  .segment-pill { transition: transform var(--lab-slide), width var(--lab-slide), height var(--lab-slide); }
+}
 .segment-pill.still { transition: none; }
 
 /* the sliders (QSlider#LabSlider, #LabSliderQuiet, #LabScrub): a native range over the values' indexes */
@@ -94,17 +110,23 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
   background: linear-gradient(to right, var(--travelled) var(--fill, 0%), var(--track) var(--fill, 0%)); }
 .lab-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px;
                                    border: none; border-radius: 50%; background: var(--style-heading); }
-.lab-range:hover::-webkit-slider-thumb { background: var(--style-accent); }
+@media (hover: hover) {
+  .lab-range:hover::-webkit-slider-thumb { background: var(--style-accent); }
+}
 .lab-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--style-card), 0 0 0 4px var(--style-accent); }
 .lab-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
 .lab-range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--travelled); }
 .lab-range::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: var(--style-heading); }
-.lab-range:hover::-moz-range-thumb { background: var(--style-accent); }
+@media (hover: hover) {
+  .lab-range:hover::-moz-range-thumb { background: var(--style-accent); }
+}
 .lab-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--style-card), 0 0 0 4px var(--style-accent); }
 .lab-range.quiet { width: 64px; height: 16px; --travelled: var(--style-muted); }
 .lab-range.quiet::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; }
 .lab-range.quiet::-webkit-slider-thumb { width: 9px; height: 9px; margin-top: -3.5px; background: var(--style-muted); }
-.lab-range.quiet:hover::-webkit-slider-thumb { background: var(--style-accent); }
+@media (hover: hover) {
+  .lab-range.quiet:hover::-webkit-slider-thumb { background: var(--style-accent); }
+}
 .lab-range.quiet::-moz-range-track, .lab-range.quiet::-moz-range-progress { height: 2px; border-radius: 1px; }
 .lab-range.quiet::-moz-range-thumb { width: 9px; height: 9px; background: var(--style-muted); }
 .lab-range.scrub { height: 30px; --track: var(--lab-track); }
@@ -135,13 +157,17 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
                -webkit-tap-highlight-color: transparent; }
 .lab-command[aria-disabled="true"] { cursor: default; }
 .lab-link { padding: 5px 10px; border-radius: 12px; background: transparent; color: var(--style-accent); font-size: var(--size-lab-link); }
-.lab-link:hover { background: var(--lab-hover); color: var(--style-accent-hover); }
+@media (hover: hover) {
+  .lab-link:hover { background: var(--lab-hover); color: var(--style-accent-hover); }
+}
 .lab-link:active { color: var(--style-muted); }
 .lab-plot { padding: 4px 14px; border-color: var(--lab-track); border-radius: 12px; background: var(--lab-track); color: var(--style-prose);
             font-size: var(--size-plot-action); }
 .lab-chip { min-height: 36px; padding: 6px 18px; border-color: var(--lab-track); border-radius: 17px; background: var(--lab-track);
             color: var(--style-prose); font-size: var(--size-tool-chip); }
-.lab-plot:hover, .lab-chip:hover { background: var(--lab-hover); color: var(--style-heading); }
+@media (hover: hover) {
+  .lab-plot:hover, .lab-chip:hover { background: var(--lab-hover); color: var(--style-heading); }
+}
 .lab-plot:active, .lab-chip:active { background: var(--lab-pressed); }
 .lab-plot.checked, .lab-chip.checked { border-color: var(--style-accent); background: var(--style-accent); color: var(--style-on-accent);
                                        font-weight: 600; }
@@ -149,25 +175,42 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .lab-primary { min-height: 52px; padding: 10px 38px; border-color: var(--style-accent); border-radius: 26px;
                background: var(--style-accent);
                color: var(--style-on-accent); font-size: var(--size-primary-action); font-weight: var(--weight-primary-action); }
-.lab-primary:hover { border-color: var(--style-accent-hover); background: var(--style-accent-hover); }
+@media (hover: hover) {
+  .lab-primary:hover { border-color: var(--style-accent-hover); background: var(--style-accent-hover); }
+}
 .lab-primary:active { border-color: var(--style-muted); background: var(--style-muted); }
 .lab-primary[aria-disabled="true"] { border-color: var(--lab-track); background: var(--lab-track); color: var(--style-disabled); }
 .lab-quiet { padding: 5px 10px; border-radius: 12px; background: transparent; color: var(--style-muted); }
-.lab-quiet:hover { background: var(--lab-hover); color: var(--style-text); }
+@media (hover: hover) {
+  .lab-quiet:hover { background: var(--lab-hover); color: var(--style-text); }
+}
 .lab-quiet:active { background: var(--lab-pressed); }
-.lab-quiet.checked { color: var(--style-accent); }
+/* pressed, said by more than a hue (the muted grey and the accent are the same luminance): its border and its weight */
+.lab-quiet.checked { border-color: var(--style-accent); color: var(--style-accent); font-weight: 600; }
 .lab-quiet[aria-disabled="true"] { background: transparent; color: var(--style-disabled); }
+/* a command that opens a layer apart, pressed: so it looks until the answer comes */
+.lab-command[aria-busy="true"] { background: var(--lab-pressed); }
+.lab-primary[aria-busy="true"] { border-color: var(--style-muted); background: var(--style-muted); }
 .lab-restore { gap: 4px; }
 .lab-restore .icon { width: 14px; height: 14px; }
+/* one feedback for a press, everywhere: the command or segment gives a little under the finger or the mouse */
+@media (prefers-reduced-motion: no-preference) {
+  .lab-command, .segment { transition: scale 150ms ease-out; }
+  .lab-command:not([aria-disabled="true"]):active, .segment:active { scale: 0.96; }
+}
 
 /* ------------------------------------------------------------------ the figure */
 .lab-figure-row { display: flex; align-items: flex-start; gap: 18px; min-width: 0; }
 .lab-figure { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; background: var(--style-card); }
 .lab-canvas { display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
               -webkit-tap-highlight-color: transparent; }
-.lab-figure.drags .lab-canvas { touch-action: none; }
+body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: none; }
 .lab-canvas:focus { outline: none; }
 .lab-canvas:focus-visible { outline: 2px solid var(--style-accent); outline-offset: -2px; }
+/* a phone's plots that keep the finger (lab.js placePlots): transparent, over the canvas */
+.lab-plots { position: absolute; inset: 0; pointer-events: none; }
+.lab-plot-box { position: absolute; pointer-events: auto; touch-action: none; -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent; }
 .lab-alert { position: absolute; top: 6px; right: 10px; max-width: calc(100% - 20px); box-sizing: border-box; padding: 4px 12px;
              border-radius: 11px; background: var(--lab-alert-tint); color: var(--style-warning); font-size: var(--size-lab-alert);
              pointer-events: none; white-space: pre-wrap; }
@@ -182,7 +225,7 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .metric-title { color: var(--style-muted); font-size: var(--size-metric-title); }
 .metric-dot { margin-right: 0.6em; }
 .metric-value { color: var(--style-heading); font-size: var(--size-metric-value); font-weight: var(--weight-metric-value);
-                line-height: 1.3; }
+                font-variant-numeric: lining-nums tabular-nums; line-height: 1.3; }
 .metric-value[data-kind="error"] { color: var(--style-error); font-size: var(--size-metric-value-error);
                                    font-weight: var(--weight-metric-value-error); }
 .metric-value[data-kind="ok"] { color: var(--style-ok); }
@@ -192,22 +235,28 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .lab-lamp { display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 5px; border: 1px solid transparent;
             border-radius: 12px; background: transparent; color: var(--style-accent); cursor: pointer; }
 .lab-lamp .icon { width: 18px; height: 18px; }
-.lab-lamp:hover, .lab-lamp[aria-expanded="true"] { background: var(--lab-hover); }
+.lab-lamp[aria-expanded="true"] { background: var(--lab-hover); }
+@media (hover: hover) {
+  .lab-lamp:hover { background: var(--lab-hover); }
+}
 .lab-lamp:active { background: var(--lab-pressed); }
 .lab-note { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; box-sizing: border-box; width: max-content;
-            max-width: min(320px, calc(100vw - 32px)); padding: 6px 8px; border: 1px solid var(--theme-field-border); border-radius: 6px;
+            max-width: min(320px, calc(100vw - 32px)); max-width: min(320px, calc(100dvw - 32px)); padding: 6px 8px;
+            border: 1px solid var(--theme-field-border); border-radius: 6px;
             background: var(--style-tooltip); color: var(--style-tooltip-text); font-size: 9pt; line-height: 1.45; }
-.lab-caption { color: var(--style-disabled); font-size: var(--size-lab-caption); line-height: 1.45; }
+.lab-caption { color: var(--style-muted); font-size: var(--size-lab-caption); line-height: 1.45; }
 .lab-caption[hidden], .lab-table[hidden], .lab-lead[hidden] { display: none; }
 
 /* the table (gui/lab_views.table_html): right-aligned, quiet headings, the chosen row on a lighter band, the total ruled */
 .lab-table { min-width: 0; padding-top: 6px; overflow-x: auto; }
+.lab-table:focus-visible { outline-offset: -2px; }
 .lab-table.beside { flex: 0 0 330px; padding-top: 18px; }
 .lab-table-grid { width: 100%; border-collapse: collapse; color: var(--style-text); font-family: var(--lab-mono);
                   font-size: var(--size-lab-table); }
 .lab-table.beside .lab-table-grid { font-size: var(--size-lab-table-beside); }
-.lab-table-grid td { padding: 4px; color: var(--palette-white); text-align: right; white-space: nowrap; }
-.lab-table-grid tr.head td { color: var(--palette-grey); }
+.lab-table-grid td, .lab-table-grid th { padding: 4px; color: var(--palette-white); font-weight: inherit; text-align: right;
+                                         white-space: nowrap; }
+.lab-table-grid tr.head th { color: var(--palette-grey); }
 .lab-table-grid tr.chosen td { background: var(--lab-pill); }
 .lab-table-grid tr.total td { border-top: 1px solid var(--palette-dark-grey); font-weight: 600; }
 
@@ -220,7 +269,9 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .apart-close { display: inline-flex; flex: none; align-items: center; gap: 8px; margin: 0; padding: 6px 12px;
                border: 1px solid var(--style-border); border-radius: 12px; background: var(--style-raised); color: var(--style-text);
                font: inherit; font-size: 10pt; cursor: pointer; }
-.apart-close:hover { background: var(--style-highlight); }
+@media (hover: hover) {
+  .apart-close:hover { background: var(--style-highlight); }
+}
 .apart-close-mark { color: var(--style-muted); }
 body.lab-apart-open .screen { overflow: hidden; }
 
@@ -237,11 +288,13 @@ body.lab-apart-open .screen { overflow: hidden; }
               font-weight: var(--weight-code-title); line-height: 1.35; }
 .code-close { flex: none; margin: 0; padding: 2px 8px; border: none; border-radius: 6px; background: transparent; color: var(--style-muted);
               font: inherit; font-size: var(--size-close-code); cursor: pointer; }
-.code-close:hover { color: var(--style-text); }
+@media (hover: hover) {
+  .code-close:hover { color: var(--style-text); }
+}
 .code-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 8px;
              font-size: 9pt; }
 .code-select { display: block; }
-.code-functions { box-sizing: border-box; width: 100%; padding: 3px 6px; border: 1px solid var(--theme-field-border); border-radius: 3px;
+.code-functions { box-sizing: border-box; width: 100%; padding: 3px 6px; border: 1px solid var(--theme-check-border); border-radius: 3px;
                   background: var(--style-raised); color: var(--style-text); font: inherit; font-size: 9pt; }
 .code-note { color: var(--style-text); line-height: 1.6; }
 .code-source { position: relative; flex: none; margin: 0; padding: 6px 0 calc(1.25em + 6px); overflow-x: auto;
@@ -251,11 +304,15 @@ body.lab-apart-open .screen { overflow: hidden; }
 .code-lines { display: inline-block; min-width: 100%; font: inherit; }
 .code-line { display: block; padding: 0 8px; white-space: pre; }
 .code-line:empty::before { content: " "; }
-.code-line.marked { background: var(--code-line); }
+/* a described part's lines: a ground every token stands out on, and the accent's bar at the left, as the part has */
+.code-line.marked { background: var(--lab-code-marked); box-shadow: inset 3px 0 0 var(--style-accent); }
 .code-parts-heading { margin: 0; color: var(--style-text); font-size: inherit; font-weight: 600; }
 .code-part { padding: 6px; border-bottom: 1px solid var(--style-border); border-left: 3px solid transparent; color: var(--style-prose);
              font-family: var(--lab-serif); font-size: var(--size-code-part); line-height: 1.45; cursor: pointer; }
-.code-part:hover, .code-part.current { border-left-color: var(--style-accent); background: var(--style-highlight); }
+.code-part.current { border-left-color: var(--style-accent); background: var(--style-highlight); }
+@media (hover: hover) {
+  .code-part:hover { border-left-color: var(--style-accent); background: var(--style-highlight); }
+}
 .code-part:focus-visible { outline-offset: -2px; }
 .code-location { color: var(--style-muted); }
 .code-reference { color: var(--style-text); line-height: 1.6; }
@@ -269,50 +326,97 @@ body.lab-sheet-open .screen { overflow: hidden; }
   body:not([data-layout="phone"]) .lab-card { padding: 10px 14px 8px; }
 }
 
-/* ------------------------------------------------------------------ the phone: a page that scrolls */
+/* ------------------------------------------------------------------ the phone: a page that scrolls, in reading order */
 body[data-layout="phone"] .lab-screen { height: auto; overflow: visible; }
 body[data-layout="phone"] .lab-split { display: block; height: auto; }
 body[data-layout="phone"] .lab-page { overflow: visible; }
-body[data-layout="phone"] .lab-column { width: auto; padding: 16px 16px 28px; gap: 10px; }
-body[data-layout="phone"] .lab-overline { font-size: 11px; }
-body[data-layout="phone"] .lab-heading { font-size: 25px; }
-body[data-layout="phone"] .lab-page-lead { font-size: 15px; line-height: 1.55; }
-body[data-layout="phone"] .lab-card { gap: 10px; padding: 14px 12px 14px; border-radius: 12px; }
-body[data-layout="phone"] .lab-title { font-size: 17px; }
+body[data-layout="phone"] .lab-column { width: auto; padding: 14px var(--lab-gutter-right) 28px var(--lab-gutter-left); gap: 8px; }
+/* the chapter's title alone: the bar says the chapter's number, the lab card says what to do */
+body[data-layout="phone"] .lab-overline, body[data-layout="phone"] .lab-page-lead { display: none; }
+body[data-layout="phone"] .lab-heading { font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+body[data-layout="phone"] .lab-card { gap: 10px; margin: 2px 0 0; padding: 12px 12px 14px; border-radius: 12px; }
+body[data-layout="phone"] .lab-title { font-size: 17px; line-height: 1.25; }
 body[data-layout="phone"] .lab-controls { gap: 10px; }
 body[data-layout="phone"] .lab-control { flex: 1 1 100%; flex-wrap: wrap; gap: 6px 10px; }
 body[data-layout="phone"] .lab-control-label, body[data-layout="phone"] .lab-control-end { font-size: 13px; }
 body[data-layout="phone"] .segmented { flex: 1 1 auto; flex-wrap: wrap; max-width: 100%; }
 body[data-layout="phone"] .segment { flex: 1 1 auto; min-height: 44px; padding: 4px 12px; font-size: 14px; }
+/* the chosen segment: its pill outlined (pill on track alone is 1.40:1) and its name bold, in a width every name keeps */
+body[data-layout="phone"] .segment-pill { box-shadow: inset 0 0 0 1px var(--theme-check-border); }
+body[data-layout="phone"] .segment-text { display: inline-grid; }
+body[data-layout="phone"] .segment-text > span { grid-area: 1 / 1; }
+body[data-layout="phone"] .segment-bold { display: inline; visibility: hidden; font-weight: 600; }
+body[data-layout="phone"] .segment.checked .segment-text > span:first-child { font-weight: 600; }
 body[data-layout="phone"] .lab-range { flex: 1 1 auto; width: auto; min-width: 120px; height: 44px; }
-body[data-layout="phone"] .lab-range.quiet { flex: 1 1 64px; }
+body[data-layout="phone"] .lab-range.quiet { flex: 1 1 64px; min-width: 64px; }
 body[data-layout="phone"] .lab-value { font-size: 15px; }
 body[data-layout="phone"] .lab-check { min-height: 44px; }
 body[data-layout="phone"] .lab-check-box { width: 20px; height: 20px; }
-body[data-layout="phone"] .lab-lead { font-size: 15px; line-height: 1.45; }
-/* the figure at the screen's full width (the column's 16 px and the card's 12 px given back), never narrower than 360 */
-body[data-layout="phone"] .lab-figure-row { display: block; margin-inline: -28px; overflow-x: auto; overscroll-behavior-x: contain; }
-body[data-layout="phone"] .lab-figure { min-width: 360px; }
+body[data-layout="phone"] .lab-lead { padding: 0; font-size: 14px; line-height: 1.45; }
+/* a slider, one row: label | track | value; its ends' words small under the track; a quiet one's shortcuts with its track */
+body[data-layout="phone"] .lab-slider-control { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto;
+                                                align-items: center; gap: 0 10px; }
+body[data-layout="phone"] .lab-slider-control > .lab-control-label,
+body[data-layout="phone"] .lab-slider-control > .lab-scrub-label { white-space: normal; line-height: 1.25; }
+body[data-layout="phone"] .lab-slider-control > .lab-range { min-width: 0; }
+body[data-layout="phone"] .lab-slider-control > .lab-value { min-width: 0; text-align: right; }
+body[data-layout="phone"] .lab-control-ends { grid-column: 2; display: flex; justify-content: space-between; gap: 8px;
+                                              margin-top: -8px; }
+body[data-layout="phone"] .lab-control-ends .lab-control-end { font-size: 12px; }
+body[data-layout="phone"] .lab-quiet-track { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+body[data-layout="phone"] .lab-quiet-track > .segmented { flex: 0 1 auto; margin-right: 0; }
+/* the figure at the screen's full width (the column's margin and the card's 12 px given back), clear of a notch */
+body[data-layout="phone"] .lab-figure-row { display: block;
+  margin-left: calc(min(env(safe-area-inset-left) - 16px, 0px) - 12px);
+  margin-right: calc(min(env(safe-area-inset-right) - 16px, 0px) - 12px); }
 body[data-layout="phone"] .lab-primaries { display: flex; flex-direction: column; gap: 8px; }
 body[data-layout="phone"] .lab-primary { width: 100%; }
 body[data-layout="phone"] .lab-command { min-height: 44px; font-size: 14px; }
-body[data-layout="phone"] .lab-primary { font-size: 17px; }
+body[data-layout="phone"] .lab-primary { min-height: 52px; font-size: 17px; }
+body[data-layout="phone"] .lab-settings { gap: 4px 10px; }
 body[data-layout="phone"] .lab-tools.wrap { gap: 8px; }
+/* the arrows as buttons: four 44 px squares together, in the row of chips */
+.lab-nudge { display: flex; flex: none; gap: 4px; }
+body[data-layout="phone"] .lab-nudge-button { width: 44px; min-width: 44px; padding: 0; font-size: 18px; touch-action: manipulation;
+                                              user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body[data-layout="phone"] .lab-strip { display: block; }
 body[data-layout="phone"] .lab-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
 body[data-layout="phone"] .lab-metric { min-width: 0; padding: 0; overflow-wrap: anywhere; }
-body[data-layout="phone"] .metric-title { font-size: 12px; }
-body[data-layout="phone"] .lab-strip-end { justify-content: flex-end; gap: 4px; margin: 8px 0 0; }
+body[data-layout="phone"] .metric-title { font-size: 13px; }
+/* the lamp and "Measures" at the right; the lamp's note opens above them, in the page's flow (it covers no command) */
+body[data-layout="phone"] .lab-strip-end { flex-wrap: wrap; justify-content: flex-end; gap: 8px 4px; margin: 0; }
+body[data-layout="phone"] .lab-note { position: static; order: -1; flex: 1 0 100%; width: auto; max-width: none; padding: 8px 10px;
+                                      font-size: 14px; }
 body[data-layout="phone"] .lab-lamp { min-width: 44px; min-height: 44px; }
-body[data-layout="phone"] .lab-caption { font-size: 13px; }
+body[data-layout="phone"] .lab-caption { font-size: 15px; line-height: 1.5; }
+/* the layer apart: a page of its own, its header (and its close button) always on top while it scrolls */
 body[data-layout="phone"] .apart { overflow-y: auto; overscroll-behavior: contain; }
 body[data-layout="phone"] .apart-split { height: auto; }
-body[data-layout="phone"] .apart-column { padding: 12px 16px 28px; }
+body[data-layout="phone"] .apart-column { padding: 0 var(--lab-gutter-right) max(28px, env(safe-area-inset-bottom))
+                                                    var(--lab-gutter-left); }
+body[data-layout="phone"] .apart-head { position: sticky; top: 0; z-index: 3; align-items: center; gap: 12px;
+                                        margin: 0 calc(-1 * var(--lab-gutter-right)) 0 calc(-1 * var(--lab-gutter-left));
+                                        padding: max(8px, env(safe-area-inset-top)) var(--lab-gutter-right) 8px var(--lab-gutter-left);
+                                        background: var(--style-surface); }
 body[data-layout="phone"] .apart-close { min-height: 44px; }
+/* a long heading stays a header, not half the screen: at most two lines on top (the whole of it is still read) */
+body[data-layout="phone"] .apart .lab-heading { display: -webkit-box; overflow: hidden; font-size: 18px;
+                                                -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* the code panel as a sheet over the page (or over the layer apart) */
 body[data-layout="phone"] .code-panel[data-mode="sheet"] { position: fixed; inset: 0; z-index: 45; overflow: hidden; }
-body[data-layout="phone"] .code-panel[data-mode="sheet"] .code-inner { padding: 10px 12px max(16px, env(safe-area-inset-bottom)) 16px; }
+body[data-layout="phone"] .code-panel[data-mode="sheet"] .code-inner {
+  padding: max(10px, env(safe-area-inset-top)) var(--lab-gutter-right) max(16px, env(safe-area-inset-bottom)) var(--lab-gutter-left); }
 body[data-layout="phone"] .code-close { min-width: 44px; min-height: 44px; font-size: 18px; }
-body[data-layout="phone"] .code-functions { min-height: 44px; font-size: 15px; }
+body[data-layout="phone"] .code-functions { min-height: 44px; font-size: 16px; }         /* 16 px: iOS zooms into a smaller field */
 body[data-layout="phone"] .code-body { font-size: 13px; }
-body[data-layout="phone"] .code-source { max-height: 45vh; overflow: auto; font-size: 13px; }
+body[data-layout="phone"] .code-source { max-height: 45vh; max-height: 45dvh; overflow: auto; font-size: 13px; }
+
+/* ------------------------------------------------------------------ motion and forced colours */
+@keyframes lab-arrive { from { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: no-preference) {
+  body[data-layout="phone"] .apart:not([hidden]),
+  body[data-layout="phone"] .code-panel[data-mode="sheet"]:not([hidden]) { animation: lab-arrive 150ms ease-out; }
+}
+@media (forced-colors: active) {
+  .segment.checked, .lab-quiet.checked { outline: 2px solid Highlight; outline-offset: -2px; }
+}

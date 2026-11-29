@@ -360,6 +360,73 @@ def test_a_key_the_lab_does_not_take_moves_its_first_slider_on_show():
     view.press("up")
     assert view.settings == {"hidden": 1, "k": 2}
 
+# ------------------------------------------------------------------------------ the plots: where a phone keeps the finger
+def inside(box: list, width: int, height: int) -> bool:
+    x, y, w, h = box
+    return w > 0 and h > 0 and -0.01 <= x and x + w <= width + 0.01 and -0.01 <= y and y + h <= height + 0.01
+
+def test_every_lab_says_where_its_plots_are():
+    """meta.plots: the boxes of the axes that are plots, inside the figure, at a desktop's size and a phone's; at least
+    one in a lab that drags, in each of its modes, and in every laboratory apart."""
+    bridge = booted()
+    for n in CHAPTERS:
+        ask(bridge, op="open", chapter=n)
+        view = bridge.view()
+        groups = [c for c in lab(view)["controls"] if c["kind"] == "buttons" and c["visible"]]
+        for item in groups or [None]:
+            for index in range(len(item["names"])) if item else [None]:
+                if item:
+                    ask(bridge, op="control", key=item["key"], value=index)
+                for size in (DESKTOP, {"width": 320, "height": None, "ratio": 2.0}, {"width": 390, "height": None, "ratio": 2.0}):
+                    view, _pixels, meta = ask(bridge, op="render", size=size, force=True)
+                    assert all(inside(box, meta["width"], meta["height"]) for box in meta["plots"]), (n, meta["plots"])
+                    assert len(meta["plots"]) == sum(ax.axison for ax in bridge.page.figure.axes)
+                    if lab(view)["draggable"]:
+                        assert meta["plots"], (n, item and item["key"], index)
+    for method, command in (("cholesky", "fill_in"), ("cg", "cg_convergence")):
+        open_apart(bridge, method, command)
+        meta = ask(bridge, op="render", size={"width": 390, "height": None, "ratio": 2.0})[2]
+        assert meta["surface"] == "apart" and meta["plots"]
+        assert all(inside(box, meta["width"], meta["height"]) for box in meta["plots"])
+        ask(bridge, op="apart_close")
+
+@pytest.mark.parametrize("n, settings", [(3, {}), (3, {"stage": "methods", "method": "cg"}), (2, {}), (4, {}), (5, {}), (7, {})])
+def test_every_grab_lies_in_a_plot(n, settings):
+    """Sampled every 5 px of a phone's figure: wherever a press takes hold of something, that point is in a box of
+    meta.plots (a drag never starts where a phone's finger scrolls the page)."""
+    from matplotlib.backend_bases import MouseButton
+    bridge = booted()
+    ask(bridge, op="open", chapter=n)
+    for key, value in settings.items():
+        choose(bridge, key, value)
+    meta = ask(bridge, op="render", size={"width": 390, "height": None, "ratio": 1.0})[2]
+    view = bridge.page
+    taken = 0
+    for y in range(0, meta["height"], 5):
+        for x in range(0, meta["width"], 5):
+            event = load().mouse_event(view.canvas, "button_press_event", x, y, MouseButton.LEFT)
+            if event.inaxes is None or view.lab.grab(view.figure, view.state, event) is None:
+                continue
+            taken += 1
+            assert any(bx <= x <= bx + bw and by <= y <= by + bh for bx, by, bw, bh in meta["plots"]), (n, x, y)
+    assert taken, n
+
+def test_a_figure_with_no_plot_has_no_box():
+    from numerical_fundamentals.explorers.lab import Lab
+
+    class Sheet(Lab):
+        def state(self, settings):
+            return dict(settings)
+
+        def draw(self, figure, state, hovered):
+            figure.clear()
+            ax = figure.add_axes((0.1, 0.1, 0.8, 0.8))
+            ax.set_axis_off()
+            ax.text(0.5, 0.5, "a sheet")
+    view = load().View(booted(), Sheet())
+    pixels, meta = view.render(390, None, 1.0)
+    assert pixels is not None and meta["plots"] == []
+
 # ------------------------------------------------------------------------------ the laboratories apart
 def open_apart(bridge, method: str, command: str) -> dict:
     ask(bridge, op="open", chapter=3)

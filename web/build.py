@@ -34,8 +34,8 @@ What it writes (`build(dist)`; the directory is emptied first):
   (ZIP_TIME), in the order of its name: the same sources give the same bytes.
 - texts.json: what the page must say before Python has started, in both languages, from the catalogs' keys BOOT_TEXTS
   (the shell's own catalog, i18n/locales/<language>/web.json). A key missing from a language stops the build.
-      {"en": {"web.loading": "...", "web.loading_python": "...", "web.loading_failed": "...",
-              "web.unsupported": "...", "web.retry": "..."},
+      {"en": {"web.loading": "...", "web.loading_python": "...", "web.loading_step": "Step {n} of {total}",
+              "web.loading_failed": "...", "web.unsupported": "...", "web.retry": "..."},
        "pt_BR": {...the same keys...}}
 - code.json: the Python source of every function a reading of "View code" can show (every function of every
   gui/lab_code.READINGS entry: the primary function and its related ones; CHAPTER_READINGS and APART_READINGS name
@@ -123,7 +123,7 @@ CSP = "; ".join((
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)        # every member of app.zip: the same bytes for the same sources
 QT = ("PySide6", "shiboken6")
 LEFT_OUT = ("numerical_fundamentals.validation",)       # the comparison with the book and with SciPy, not the laboratory
-BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_failed", "web.unsupported", "web.retry")
+BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_step", "web.loading_failed", "web.unsupported", "web.retry")
 FACES = ("selawk", "selawksb", "selawkb")               # regular 400, semibold 600, bold 700
 SYMBOLS = {"symbols.ttf": "DejaVuSans.ttf", "symbols-bold.ttf": "DejaVuSans-Bold.ttf"}    # the glyphs Selawik lacks
 # The subscripts of the page's symbols (digits, signs, and the Latin letters U+1D62 to U+1D6A, U+2090 to U+209C, U+2C7C):
@@ -456,8 +456,9 @@ def build(dist: Path = DIST) -> Path:
 if __name__ == "__main__":
     if not BRIDGE.is_file():
         print("web/bridge.py does not exist yet: app.zip is written without it, and the page stops after loading Python")
-    site = build()
+    site = build(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else build()     # another folder: `build.py <folder>`
     files = [path for path in site.rglob("*") if path.is_file()]
     size = sum(path.stat().st_size for path in files)
-    print(f"{site.relative_to(ROOT).as_posix()}: {len(files)} files, {size / 1024:.0f} KiB, app.zip "
+    shown = site.relative_to(ROOT).as_posix() if site.is_relative_to(ROOT) else site.name
+    print(f"{shown}: {len(files)} files, {size / 1024:.0f} KiB, app.zip "
           f"{(site / 'app.zip').stat().st_size / 1024:.0f} KiB (Pyodide {PYODIDE_VERSION} from jsDelivr)")

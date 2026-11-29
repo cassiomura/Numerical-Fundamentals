@@ -1,14 +1,20 @@
 {
   "web.loading": "Loading the laboratory",
   "web.loading_failed": "The laboratory could not be loaded.",
-  "web.loading_python": "Starting Python in the browser. The first visit downloads Python, NumPy and matplotlib (a few tens of megabytes); later visits start from the browser's cache.",
+  "web.loading_python": "Starting Python in the browser. The first visit downloads a few tens of megabytes; later visits load from the cache.",
+  "web.loading_step": "Step {n} of {total}",
   "web.retry": "Try again",
-  "web.unsupported": "This browser cannot run the laboratory: it needs WebAssembly and Web Workers.",
+  "web.unsupported": "This browser cannot run the laboratory. Open this page in a current version of Chrome, Firefox, Safari or Edge.",
   "web.busy": "Computing…",
-  "web.error": "Something went wrong in the laboratory. The page goes on.",
+  "web.error": "That action could not be completed. Go on using the laboratory; if it happens again, reload the page.",
   "web.error_details": "Details",
   "web.close": "Close",
   "web.chapters": "Chapters",
+  "web.nudge": "Move with buttons",
+  "web.nudge_left": "Left",
+  "web.nudge_right": "Right",
+  "web.nudge_up": "Up",
+  "web.nudge_down": "Down",
   "web.apart.close": "Close",
   "web.apart.close_tip": "Back to the chapter (Esc)"
 }

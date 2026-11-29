@@ -1,14 +1,20 @@
 {
   "web.loading": "Carregando o laboratório",
   "web.loading_failed": "Não foi possível carregar o laboratório.",
-  "web.loading_python": "Iniciando o Python no navegador. A primeira visita baixa o Python, o NumPy e o matplotlib (algumas dezenas de megabytes); as seguintes começam do cache do navegador.",
+  "web.loading_python": "Iniciando o Python no navegador. A primeira visita baixa algumas dezenas de megabytes; as seguintes carregam do cache.",
+  "web.loading_step": "Etapa {n} de {total}",
   "web.retry": "Tentar de novo",
-  "web.unsupported": "Este navegador não consegue executar o laboratório: ele precisa de WebAssembly e de Web Workers.",
+  "web.unsupported": "Este navegador não consegue executar o laboratório. Abra esta página numa versão atual do Chrome, Firefox, Safari ou Edge.",
   "web.busy": "Calculando…",
-  "web.error": "Algo deu errado no laboratório. A página continua.",
+  "web.error": "Não foi possível concluir essa ação. Continue usando o laboratório; se acontecer de novo, recarregue a página.",
   "web.error_details": "Detalhes",
   "web.close": "Fechar",
   "web.chapters": "Capítulos",
+  "web.nudge": "Mover com botões",
+  "web.nudge_left": "Esquerda",
+  "web.nudge_right": "Direita",
+  "web.nudge_up": "Para cima",
+  "web.nudge_down": "Para baixo",
   "web.apart.close": "Fechar",
   "web.apart.close_tip": "Volta ao capítulo (Esc)"
 }

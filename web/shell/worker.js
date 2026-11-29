@@ -13,7 +13,10 @@
  *   {type: "ask", id, request}        a request of bridge.Bridge.handle: an object (sent as JSON text) or JSON text;
  *                                     id an integer the reply carries back
  * Messages to the page:
- *   {type: "progress", stage, fraction}           stage "python" | "numpy" | "matplotlib" | "app" | "bridge", 0..1
+ *   {type: "progress", stage, fraction, next, step, steps, expected}
+ *       a stage begins: stage "python" | "numpy" | "matplotlib" | "app" | "bridge" (STAGES), fraction the share of the
+ *       start it begins at and next the share the next stage begins at (0..1), step its number (1..steps), expected
+ *       how long it usually takes on a first visit, in ms (the page creeps toward next meanwhile, never reaching it)
  *   {type: "ready", timing}                       timing: {python, numpy, matplotlib, app, bridge, total} in ms
  *   {type: "failed", error}                       the start failed (a download, the import of the bridge): its text
  *   {type: "reply", id, text, meta, pixels, timing}
@@ -28,9 +31,16 @@ const PYODIDE = "{{PYODIDE}}";
 const APP_DIR = "/app";                        // in Pyodide's in-memory file system
 let pyodide = null;
 let bridge = null;
+// The stages of the start in order: [name, the share of the start it begins at, its usual length on a first visit in
+// ms (Python's download is the largest)]; the page is ready at READY.
+const STAGES = [["python", 0.03, 6000], ["numpy", 0.4, 2500], ["matplotlib", 0.55, 5000], ["app", 0.85, 800], ["bridge", 0.93, 1500]];
+const READY = 0.97;
 
-function progress(stage, fraction) {
-  postMessage({ type: "progress", stage, fraction });
+function progress(stage) {
+  const at = STAGES.findIndex((entry) => entry[0] === stage);
+  const [, fraction, expected] = STAGES[at];
+  const next = at + 1 < STAGES.length ? STAGES[at + 1][1] : READY;
+  postMessage({ type: "progress", stage, fraction, next, step: at + 1, steps: STAGES.length, expected });
 }
 
 async function start(build) {
@@ -42,24 +52,24 @@ async function start(build) {
     timing[name] = Math.round(now - mark);
     mark = now;
   };
-  progress("python", 0.03);
+  progress("python");
   importScripts(PYODIDE + "pyodide.js");
   pyodide = await loadPyodide({ indexURL: PYODIDE });
   lap("python");
-  progress("numpy", 0.4);
+  progress("numpy");
   await pyodide.loadPackage("numpy");
   lap("numpy");
-  progress("matplotlib", 0.55);
+  progress("matplotlib");
   await pyodide.loadPackage("matplotlib");
   lap("matplotlib");
-  progress("app", 0.85);
+  progress("app");
   const response = await fetch("app.zip?v=" + encodeURIComponent(build));
   if (!response.ok) {
     throw new Error("app.zip: " + response.status + " " + response.statusText);
   }
   pyodide.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: APP_DIR });
   lap("app");
-  progress("bridge", 0.93);
+  progress("bridge");
   pyodide.runPython(
     "import sys\n" +
     "sys.path.insert(0, '" + APP_DIR + "')\n" +
