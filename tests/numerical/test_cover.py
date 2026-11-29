@@ -364,7 +364,7 @@ def test_the_sheet_comes_from_the_right_edge_and_goes_back_there(window, qt_app,
     assert sheet.panel.x() + sheet.panel.width() == sheet.width()   # at the right edge, from top to bottom
     assert sheet.panel.height() == sheet.height() and sheet.panel.width() <= 400
     assert sheet.author_name.text() == "Cássio Murakami" and sheet.book_title.text() == "Noções de Cálculo Numérico"
-    assert "ESSS" in sheet.author_role.text() and "Politécnica da USP" in sheet.author_note.text()
+    assert not hasattr(sheet, "author_role") and "Politécnica da USP" in sheet.author_note.text()   # no employer on the sheet
     assert "Politecnico di Milano" in sheet.author_note.text() and "\n" in sheet.author_note.text()
     assert "Humes" in sheet.book_authors.text() and "1984" in sheet.book_edition.text()
     QTest.keyClick(sheet.close_button, Qt.Key_Escape)               # Esc: back where it came from
@@ -403,7 +403,7 @@ def test_the_sheet_follows_the_language_and_opens_the_profile(window, qt_app, mo
     assert sheet.author_label.text() == "Developed by" and sheet.version.text().startswith("Version ")
     window.set_language("pt_BR")
     assert sheet.author_label.text() == "Desenvolvido por" and sheet.literature_label.text() == "Literatura principal"
-    assert sheet.author_role.text().startswith("Especialista CAE na ESSS") and "Mestre em Engenharia Matemática" in sheet.author_note.text()
+    assert "Mestre em Engenharia Matemática" in sheet.author_note.text()
     assert window.cover.purpose.text() == "Um laboratório interativo de métodos numéricos"
     assert sheet.version.text().startswith("Versão ") and window.cover.about_button.toolTip().startswith("Sobre o projeto")
     sheet.link.click()
