@@ -19,10 +19,10 @@ because two things it exports live in modules that import Qt: the code's tokens 
 and the desktop's theme (gui/style.THEME and its type scale). The site never imports Qt.
 
 What it writes (`build(dist)`; the directory is emptied first):
-- index.html, app.js, worker.js, style.css: the shell (web/shell/), with {{BUILD}} (the build's fingerprint, the first
-  12 hex digits of a SHA-256 over everything the site holds, so a browser never mixes two builds: every address of the
-  site's own files carries ?v=BUILD), {{PYODIDE}} (PYODIDE_URL), {{VERSION}} (numerical_fundamentals.__version__) and
-  {{CSP}} (the Content-Security-Policy below) replaced.
+- index.html, app.js, cover.js, lab.js, code.js, worker.js, style.css, lab.css: the shell (web/shell/, SHELL_FILES),
+  with {{BUILD}} (the build's fingerprint, the first 12 hex digits of a SHA-256 over everything the site holds, so a
+  browser never mixes two builds: every address of the site's own files carries ?v=BUILD), {{PYODIDE}} (PYODIDE_URL),
+  {{VERSION}} (numerical_fundamentals.__version__) and {{CSP}} (the Content-Security-Policy below) replaced.
 - app.zip: what the worker unpacks into Pyodide's in-memory file system (/app, put first on sys.path). Its members
   are the .py modules of numerical_fundamentals/ and fundamentals_ui/ that do not need Qt, the catalogs
   (numerical_fundamentals/i18n/locales/*/*.json) at their paths in the repository, and web/bridge.py as bridge.py.
@@ -111,7 +111,7 @@ CSP = "; ".join((
     f"script-src 'self' {PYODIDE_URL} 'wasm-unsafe-eval'",
     "worker-src 'self'",
     f"connect-src 'self' {PYODIDE_URL}",
-    "img-src 'self' data: blob:",
+    "img-src 'self'",
     "style-src 'self'",
     "font-src 'self'",
     "media-src 'none'",
@@ -196,24 +196,23 @@ def left_out(found: dict[str, Path]) -> dict[str, str]:
 
 def shipped() -> list[tuple[Path, str]]:
     """The files of app.zip and their names in it, in the order of the names: the modules that need no Qt, the
-    catalogs, and the bridge (when web/bridge.py exists: the build of the shell alone works without it)."""
+    catalogs, and the bridge (which must import nothing the site leaves out)."""
     found = sources()
     out = left_out(found)
     files = [(path, path.relative_to(ROOT).as_posix()) for name, path in found.items() if name not in out]
     files += [(path, path.relative_to(ROOT).as_posix()) for path in sorted(LOCALES.glob("*/*.json"))]
-    if BRIDGE.is_file():
-        needed = sorted(module for module in imports(BRIDGE, found) if module in out or module.split(".")[0] in QT)
-        if needed:
-            raise SystemExit(f"web/bridge.py imports {needed[0]}, which the site does not ship")
-        files.append((BRIDGE, "bridge.py"))
+    needed = sorted(module for module in imports(BRIDGE, found) if module in out or module.split(".")[0] in QT)
+    if needed:
+        raise SystemExit(f"web/bridge.py imports {needed[0]}, which the site does not ship")
+    files.append((BRIDGE, "bridge.py"))
     return sorted(files, key=lambda item: item[1])
 
 def write_zip(target: Path) -> None:
-    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    """app.zip, every member deflated at level 9 (a member written from a ZipInfo takes no level from the archive)."""
+    with zipfile.ZipFile(target, "w") as archive:
         for path, name in shipped():
-            info = zipfile.ZipInfo(name, date_time=ZIP_TIME)
-            info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, text_bytes(path))
+            archive.writestr(zipfile.ZipInfo(name, date_time=ZIP_TIME), text_bytes(path), compress_type=zipfile.ZIP_DEFLATED,
+                             compresslevel=9)
 
 def text_bytes(path: Path) -> bytes:
     """A text file of the repository as UTF-8 with LF line ends, whatever the working copy's (CRLF on Windows)."""
@@ -235,7 +234,7 @@ def symbol_characters() -> str:
     faces hold."""
     from fontTools.ttLib import TTFont
     written = set()
-    paths = [path for path, _ in shipped()] + [SHELL / name for name in SHELL_FILES if (SHELL / name).is_file()]
+    paths = [path for path, _ in shipped()] + [SHELL / name for name in SHELL_FILES]
     for path in paths:
         text = path.read_text(encoding="utf-8")
         written.update("".join(strings(json.loads(text))) if path.suffix == ".json" else text)
@@ -408,7 +407,7 @@ def code() -> dict:
 
 # ------------------------------------------------------------------------------ the site
 def write_json(path: Path, data) -> None:
-    path.write_bytes(json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=False).encode("utf-8"))
+    path.write_bytes(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 def emptied(dist: Path) -> None:
     """`dist` made empty: only an empty directory or one this build wrote (its .nojekyll, written first, so that a
@@ -454,8 +453,6 @@ def build(dist: Path = DIST) -> Path:
     return dist
 
 if __name__ == "__main__":
-    if not BRIDGE.is_file():
-        print("web/bridge.py does not exist yet: app.zip is written without it, and the page stops after loading Python")
     site = build(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else build()     # another folder: `build.py <folder>`
     files = [path for path in site.rglob("*") if path.is_file()]
     size = sum(path.stat().st_size for path in files)

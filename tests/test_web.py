@@ -35,10 +35,10 @@ DESKTOP = {"width": 1100, "height": 700, "ratio": 1.0}
 PHONES = (360, 390, 412)
 LANGUAGES = ("en", "pt_BR")
 ON_CI = bool(os.environ.get("CI"))
-VIEW_FIELDS = {"version", "app", "surface", "language", "languages", "motion", "bar", "persist", "texts", "geometry", "cover",
-               "chapter", "code", "apart", "top", "error"}
+VIEW_FIELDS = {"app", "surface", "language", "bar", "persist", "texts", "geometry", "cover", "chapter", "code", "apart", "top",
+               "error"}
 LAB_FIELDS = {"controls", "actions", "restore", "lead", "metrics", "note", "caption", "alert", "table", "tip", "cursor",
-              "draggable", "holding", "playing", "layout", "computed"}
+              "draggable", "holding", "playing", "layout"}
 
 def load():
     """web/bridge.py (web/ is not a package), imported once."""
@@ -127,7 +127,8 @@ def test_the_bridge_boots_on_the_cover(language):
         assert len(picture["window"]) == 4 and picture["marks"]
         for mark in picture["marks"]:
             assert mark["kind"] in ("line", "area", "dots") and mark["color"].startswith("#") and mark["points"]
-    assert cover["about"]["author_url"].startswith("https://") and cover["about"]["version"].endswith(view["version"])
+    from numerical_fundamentals import __version__
+    assert cover["about"]["author_url"].startswith("https://") and cover["about"]["version"].endswith(__version__)
     bar = view["bar"]
     assert bar["home"]["current"] and not any(chapter["current"] for chapter in bar["chapters"])
     assert [option["code"] for option in bar["language"]["options"]] == list(i18n.LANGUAGES)
@@ -148,7 +149,7 @@ def test_every_chapter_opens_and_draws_at_a_desktop_and_a_phone(language):
     for n, chapter in CHAPTERS.items():
         view, pixels, meta = ask(bridge, op="open", chapter=n, size=DESKTOP)
         assert set(view) == VIEW_FIELDS and view["surface"] == "chapter" and view["apart"] is None
-        assert set(view["chapter"]["lab"]) == LAB_FIELDS and view["chapter"]["lab"]["computed"]
+        assert set(view["chapter"]["lab"]) == LAB_FIELDS
         assert view["chapter"]["number"] == n and view["chapter"]["overline"] == i18n.get_text("page.chapter_overline",
                                                                                                 label=chapter.label).upper()
         assert view["chapter"]["lead"].startswith("<p") and view["code"]["open"] is False
@@ -223,7 +224,7 @@ def play(bridge) -> int:
     view = bridge.view()
     while lab(view)["playing"] is not None:
         playing = lab(view)["playing"]
-        assert playing["ms"] > 0 and playing["motion"] in ("step", "run")
+        assert playing["ms"] > 0 and bridge.top().motion in ("step", "run")
         view = ask(bridge, op="frame", token=playing["token"])[0]
         frames += 1
         assert frames < 200
@@ -514,17 +515,21 @@ def test_the_code_panel_reads_what_the_desktop_reads_and_follows_the_mode():
             assert code["open"] and code["reading"] == reading.key and code["current"] == 0
             seen.add(reading.key)
             function = reading.functions[0]
-            assert code["source"] == readable_source(reading.code(function)) and '"""' not in code["source"]
-            for part in code["parts"]:
-                assert part["lines"] == sorted({i for a in part["anchors"] for i in anchor_lines(code["source"], a)})
+            method = reading.code(function)
+            assert code["source"] == readable_source(method) and '"""' not in code["source"]
+            assert len(code["parts"]) == len(method.parts)
+            for part, described in zip(code["parts"], method.parts, strict=True):
+                assert part["lines"] == sorted({i for a in described.anchors for i in anchor_lines(code["source"], a)})
                 assert part["lines"] and part["html"].startswith("<p")
             assert [f["name"] for f in code["functions"]] == [f.__name__ for f in reading.functions]
+            assert code["key"] == load().function_key(function)
             assert code["locations"][0].startswith(function.__name__ + "  (")
         assert seen <= set(CHAPTER_READINGS[n]) and seen
         if len(code["functions"]) > 1:
             view = ask(bridge, op="code", function=1)[0]
-            assert view["code"]["current"] == 1 and view["code"]["key"] == code["functions"][1]["key"]
-            view = ask(bridge, op="code", function=code["functions"][0]["key"])[0]
+            functions = reading_for(n, bridge.page.state, bridge.page.settings).functions
+            assert view["code"]["current"] == 1 and view["code"]["key"] == load().function_key(functions[1])
+            view = ask(bridge, op="code", function=0)[0]
             assert view["code"]["current"] == 0
         assert ask(bridge, op="code", open=False)[0]["code"]["open"] is False
     ask(bridge, op="open", chapter=2)                               # a mode that changes the reading starts it again
@@ -558,7 +563,9 @@ def test_a_malformed_request_on_the_cover_is_answered_with_an_error(request_):
     {"op": "control", "key": "nothing", "value": 0}, {"op": "control", "key": "N", "value": 999},
     {"op": "control", "key": "N", "value": True}, {"op": "control", "key": "N"}, {"op": "pick", "key": "N", "index": 0},
     {"op": "action", "key": "nothing"}, {"op": "pointer", "kind": "wave", "x": 1, "y": 1}, {"op": "pointer", "kind": "press"},
-    {"op": "key", "key": "enter"}, {"op": "frame"}, {"op": "code", "function": 0}, {"op": "render", "size": {"height": 3}},
+    {"op": "key", "key": "enter"}, {"op": "frame"}, {"op": "code", "function": 0},
+    {"op": "code", "open": True, "function": "roots.newton_phi"}, {"op": "code", "open": True, "function": 9},
+    {"op": "render", "size": {"height": 3}},
     {"op": "render", "size": {"width": 400, "ratio": 0}}, {"op": "restore", "size": "big"}])
 def test_a_malformed_request_in_a_chapter_is_answered_with_an_error(request_):
     bridge = booted()
@@ -580,13 +587,18 @@ def test_the_laboratories_apart_and_the_numbers_are_the_windows():
     geometry = bridge.GEOMETRY
     for name in ("column", "path_width", "wide", "lede_share", "lede_least", "lede_most", "stage_gap", "rail", "node", "edge",
                  "pad_x", "pad_y", "radius", "arrow", "picture_share", "picture_most", "picture_least_card", "row_most",
-                 "row_narrow", "lift", "sink", "rise", "stagger_ms", "panel_width", "button"):
+                 "row_narrow", "rise", "stagger_ms", "panel_width", "button"):
         assert geometry["cover"][name] == getattr(cover, name.upper()), name
     assert geometry["picture"]["stroke"] == cover.STROKE
     assert geometry["bar"]["home_words_from"] == main_window.COVER_WORD_WIDTH
     assert geometry["code"]["width"] == widgets.CODE_PANEL_WIDTH
-    assert geometry["lab"]["beside_width"] == lab_views.BESIDE_WIDTH and geometry["lab"]["many_commands"] == lab_views.MANY_COMMANDS
-    assert geometry["page"]["overview_column"] == page_views.OVERVIEW_COLUMN
+    assert bridge.MANY_COMMANDS == lab_views.MANY_COMMANDS
+    # the numbers the style sheets hold themselves: the chapter's column, the table beside the figure, a card's lift
+    lab_css = (WEB / "shell" / "lab.css").read_text(encoding="utf-8")
+    style_css = (WEB / "shell" / "style.css").read_text(encoding="utf-8")
+    assert f"width: min({page_views.OVERVIEW_COLUMN}px," in lab_css
+    assert f".lab-table.beside {{ flex: 0 0 {lab_views.BESIDE_WIDTH}px;" in lab_css
+    assert f"scale: calc(1 + {cover.LIFT:.3f} * var(--hover)" in style_css
 
 def test_importing_the_bridge_loads_no_qt():
     """In a process where PySide6 cannot be imported, the bridge boots, opens a chapter, draws it and opens a laboratory
@@ -625,14 +637,21 @@ print(json.dumps(loaded))
 
 # ------------------------------------------------------------------------------ what the page's policy needs
 def test_no_html_of_a_view_carries_an_inline_style():
-    """The page's Content-Security-Policy allows no style attribute: the window's rich text (gui/prose.prose_html, read
-    by Qt with its inline line height) reaches the page without it, in a chapter, its code panel and a layer apart."""
+    """The page's Content-Security-Policy allows no style attribute, and the page strips none: the window's rich text
+    (gui/prose.prose_html, read by Qt with its inline line height) reaches the page without it, in a chapter, its code
+    panel, and both laboratories apart with theirs."""
     bridge = booted()
     for chapter in CHAPTERS:
         view = ask(bridge, op="open", chapter=chapter)[0]
         opened = ask(bridge, op="code", open=True)[0]
         for found in (view, opened):
             assert "style=" not in json.dumps(found), chapter
+    for method, command in (("cholesky", "fill_in"), ("cg", "cg_convergence")):
+        view = open_apart(bridge, method, command)[0]
+        opened = ask(bridge, op="code", open=True)[0]
+        for found in (view, opened):
+            assert "style=" not in json.dumps(found), command
+        ask(bridge, op="apart_close")
 
 
 def test_a_command_says_when_it_opens_a_laboratory_apart():

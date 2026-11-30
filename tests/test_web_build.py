@@ -107,7 +107,7 @@ def test_the_archive_holds_the_package_without_qt_and_without_validation(site: P
         for module in (*QT_FREE_GUI, *pages):
             assert f"numerical_fundamentals/gui/{module}.py" in names, module             # the bridge imports them
         assert not [name for name in names if "/validation/" in name or name.endswith("__main__.py")]
-        assert ("bridge.py" in names) == (WEB / "bridge.py").is_file()
+        assert "bridge.py" in names
         for name in names:
             if name.endswith(".py"):
                 modules = imported_modules(archive.read(name).decode("utf-8"))
@@ -149,8 +149,6 @@ def test_every_shipped_module_imports_without_qt(unpacked: Path) -> None:
     assert "imported" in result.stdout
 
 def test_the_bridge_imports_without_qt(unpacked: Path) -> None:
-    if not (WEB / "bridge.py").is_file():
-        pytest.skip("web/bridge.py does not exist yet (written by another change): nothing to import")
     result = run_without_qt(unpacked, "import bridge\n"
                                       f"assert bridge.__file__.startswith({str(unpacked)!r}), bridge.__file__\n"
                                       "assert callable(bridge.Bridge)\n")
@@ -317,7 +315,7 @@ HTML_FIELDS = {"lead", "title", "value", "detail", "text", "note", "html", "refe
 MARKUP = {("app.js", 'else if (key === "html") node.innerHTML = value;'),
           ("app.js", 'if (node.dataset.tipHtml === "true") tip.innerHTML = words;'),
           ("lab.js", "node.innerHTML = html;"),
-          ("lab.js", "template.innerHTML = clean(text);")}
+          ("lab.js", "template.innerHTML = words(text);")}
 INTERFACE = ("el", "icon", "tip", "ask", "size", "view", "texts", "geometry", "screens", "phone", "onLayout", "reducedMotion", "busy",
              "announce", "layers")
 

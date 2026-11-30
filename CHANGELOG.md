@@ -37,18 +37,35 @@ All notable changes to this project are documented here. The format follows
   this changelog). Continuous integration runs on Python 3.11 and 3.12, each action at the commit of its release.
 - The instructions for coding agents (`CLAUDE.md`, the translation skill) keep the rules of the code and of the
   course, and no longer describe working material that is not in the repository.
+- **The site is published only when everything passes**: the Pages workflow runs the linter and the whole suite before
+  it builds the site, where it ran the web's tests alone (a commit whose other tests failed was published once).
+- The web version's bridge and page send and keep only what the page reads (no unread field in a view, no second copy
+  of a text or of a number of the window), and `app.zip` is compressed at the highest level.
 
 ### Removed
 - The README no longer describes the double-click launcher (`Abrir Numerical Fundamentals.bat`, `run_app.py`), which
   left the repository on 2026-10-14, nor the folder `cases/`: the book's examples are in `benchmarks/humes/`.
 
 ### Fixed
+- On the web version, a phone's code sheet left the bar of the chapters unusable after the page changed to the
+  desktop's arrangement (a phone turned, a window resized) or went to the cover with the sheet open; and the page
+  keeps answering after an answer it cannot show, where its queue of requests stopped.
 - In a figure as narrow as a phone's screen the quadrature laboratory wrote the exact integral over the rule's
   subtitle; there it now stands on the title's line. The window's figure is unchanged, pixel for pixel.
 - At 125 % and 200 % display scaling the laboratories cut titles, tick labels, axis labels and legends (the quadrature
   lab's "Gauss-Legendre" at the top, its error plot's axis label at the bottom): their margins were measured in device
   pixels while the fonts grew with the screen. Every lab now lays out in layout pixels (`lab.size`), so its picture is
   the same at any scaling.
+
+### Security
+- A security review of the published repository and of the site (2026-11-30): nothing private and no secret is
+  published; `bandit` finds nothing in the code and `pip-audit` no known vulnerability in the dependencies, at the
+  versions developed on and at the newest ones.
+- The Pages workflow gives the right to write the site, and the identity token that goes with it, to the job that
+  deploys alone; the job that installs the dependencies and builds only reads the repository.
+- The page's policy takes images from the site alone (`img-src 'self'`).
+- The tests that keep personal data and input/output out of what is published also read `fundamentals_ui`, the
+  licences and the files without a suffix; the local preview server listens on this machine only (`127.0.0.1`).
 
 ## [0.1.3] - 2026-10-31
 

@@ -32,8 +32,7 @@
 
 :root {
   --face: "Selawik", "Lab Symbols", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --prose-face: Cambria, "Charter", "Georgia", serif;          /* gui/style.PROSE_FONT, NUMBER_FONT */
-  --code-face: Consolas, "Cascadia Mono", "Menlo", monospace;  /* the code panel's face */
+  --code-face: Consolas, "Cascadia Mono", "Menlo", monospace;  /* the error dialog's details */
   --line: 1.33;                          /* Segoe UI's (and Selawik's) line spacing: what a wrapped QLabel shows */
   --type-ui: 9pt;                        /* fundamentals_ui/base_style: the application's font */
   --type-bar: 10pt;                      /* gui/style.py: QToolBar#ModeBar QToolButton */

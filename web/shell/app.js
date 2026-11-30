@@ -167,13 +167,13 @@
   }
 
   function received(message) {
+    if (!flight || message.id !== flight.id) return;                 // only the answer to the request in flight
     busy(false);
     const done = flight;
     flight = null;
-    if (done) {
-      NF.timings.push({ op: done.op, ms: Math.round(performance.now() - done.at), worker: message.timing, pixels: !!message.pixels });
-      if (NF.timings.length > 200) NF.timings.shift();
-    }
+    const pixels = message.pixels instanceof ArrayBuffer ? message.pixels : null;
+    NF.timings.push({ op: done.op, ms: Math.round(performance.now() - done.at), worker: message.timing, pixels: !!pixels });
+    if (NF.timings.length > 200) NF.timings.shift();
     if (typeof message.text !== "string") {
       if (NF.view) showError(message.error || "");
       else failed(message.error || "");                            // the boot itself failed: the loading screen says so
@@ -185,9 +185,13 @@
       } catch (error) {
         showError(trace(error));
       }
-      if (view) {
-        show(view, { pixels: message.pixels || null, meta });
-        follow(done);
+      if (view && typeof view === "object") {
+        try {
+          show(view, { pixels, meta });
+          follow(done);
+        } catch (error) {                                            // a view the page cannot show: said, and the queue goes on
+          showError(view.error || trace(error));
+        }
       }
     }
     pump();
@@ -364,8 +368,8 @@
   function drawBar(view, refit) {
     const bar = byId("bar");
     const phone = NF.phone();
-    const words = !phone && window.innerWidth >= ((view.geometry && view.geometry.bar && view.geometry.bar.home_words_from) || 1200);
-    const signature = JSON.stringify([view.bar, view.texts && view.texts.chapters, view.texts && view.texts.busy, phone, words]);
+    const words = !phone && window.innerWidth >= view.geometry.bar.home_words_from;
+    const signature = JSON.stringify([view.bar, view.texts.chapters, view.texts.busy, phone, words]);
     if (signature !== barSignature || !bar.childElementCount) {
       barSignature = signature;
       buildBar(bar, view, phone, words);
@@ -385,7 +389,7 @@
                           el("img", { class: "home-mark", src: `icons/app.svg?v=${BUILD}`, alt: "", width: 24, height: 24 }),
                           words ? el("span", { class: "home-word", text: home.label }) : null);
     setTip(homeButton, home.tip);
-    const nav = el("nav", { class: "chapters", "aria-label": (view.texts && view.texts.chapters) || null });
+    const nav = el("nav", { class: "chapters", "aria-label": view.texts.chapters || null });
     for (const chapter of view.bar.chapters) {
       const tab = el("button", { class: "tab bar-button" + (chapter.current ? " current" : ""), type: "button",
                                  dataset: { chapter: String(chapter.number), full: chapter.full, short: chapter.short,
@@ -411,7 +415,7 @@
     const box = el("span", { class: "language" }, el("span", { class: "language-names", "aria-hidden": "true" }, names),
                    el("span", { class: "caret", "aria-hidden": "true" }), select);
     setTip(select, language.label);
-    const note = el("span", { class: "busy-note", id: "busy", "aria-hidden": "true", text: (view.texts && view.texts.busy) || "" });
+    const note = el("span", { class: "busy-note", id: "busy", "aria-hidden": "true", text: view.texts.busy || "" });
     if (document.body.classList.contains("busy")) note.classList.add("shown");
     bar.replaceChildren(homeButton, nav, el("span", { class: "bar-spring" }), note, box);
     if (focusKey !== null) {
@@ -690,8 +694,7 @@
   function firstLanguage() {                                         // the language kept, else the browser's (as boot does)
     const kept = load().language;
     if (kept === "en" || kept === "pt_BR") return kept;
-    const languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
-    return String(languages[0] || "").toLowerCase().startsWith("pt") ? "pt_BR" : "en";
+    return String(navigator.language || "").toLowerCase().startsWith("pt") ? "pt_BR" : "en";
   }
 
   // The worker says where each stage of the start begins (fraction), where the next one begins (next) and how long it
@@ -765,7 +768,7 @@
         console.info("Numerical Fundamentals: Python ready", message.timing);
         ready = true;
         pending.unshift({ request: { op: "boot", saved: load(), language: navigator.language || "en", motion: !NF.reducedMotion() },
-                          replace: null });
+                          replace: null, navigation: false });
         pump();
       }
     };

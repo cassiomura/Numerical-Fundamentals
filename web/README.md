@@ -87,7 +87,7 @@ Every request is a JSON object with `op` and, while a laboratory is on screen, `
 | `frame` | `token` | the next frame of the motion that token names (a stale token does nothing) |
 | `pointer` | `kind`: `move`, `press`, `release` or `leave`; `x`, `y`: CSS pixels from the top left of the figure as drawn (`meta.width` x `meta.height`; undo any scaling of the image first); `touch`: true for a finger or a pen | hover, click, drag (below) |
 | `key` | `key`: `left`, `right`, `up`, `down` | an arrow key while the figure has the focus |
-| `code` | `open`: bool (optional), `function`: an index into `code.functions` or its `key` (optional, the panel must be open) | the code panel of the topmost surface opened (on the reading of the mode on screen) or closed; a related function chosen |
+| `code` | `open`: bool (optional), `function`: an index into `code.functions` (optional, the panel must be open) | the code panel of the topmost surface opened (on the reading of the mode on screen) or closed; a related function chosen |
 | `apart_close` | | the layer apart closed (Esc, its close button) |
 | `render` | | nothing but the picture at `size` (a resize) |
 
@@ -100,27 +100,25 @@ Every text is already in the language on screen. HTML marks a field set with `in
 code and catalogs, never from the request); every other text is plain (`textContent`; `\n` is a line break).
 
 ```
-version        str                 the application's version
-app            str                 "Numerical Fundamentals"
+app            str                 "Numerical Fundamentals" (the page's title)
 surface        "cover" | "chapter" what the page shows under any layer
 top            "cover" | "chapter" | "apart"     where the figure, the code panel and the lab ops belong
 language       "en" | "pt_BR"
-languages      [{code, name}]      the language box's options (names never translated)
-motion         bool
 persist        {language}          keep it (localStorage) and give it back as boot's `saved`
-texts          {loading, loading_python, loading_failed, unsupported, retry, busy, error, error_details,
-                apart_close, apart_close_tip, close, chapters, nudge, nudge_left, nudge_right, nudge_up,
-                nudge_down}         the page's own words (web.json); nudge*: a phone's four arrow buttons
+texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down}
+                                   the page's own words (web.json); nudge*: a phone's four arrow buttons. What the
+                                   page says before Python runs is texts.json's (see "The start").
 geometry       the window's numbers (below), the same in every view
-bar            {home: {label, tip, current}, chapters: [{number, label, title, full, short, tip, current}],
+bar            {home: {label, tip, current}, chapters: [{number, label, full, short, tip, current}],
                 language: {label, current, options: [{code, name}]}}
                    full "1  Linear systems", short "1  Systems", label "1": the bar shows the first form that fits
                    (full, short, number only); tip: the chapter's heading. Home keeps only its icon under
-                   geometry.bar.home_words_from px. language.label: the box's tooltip and accessible name.
+                   geometry.bar.home_words_from px. language.label: the box's tooltip and accessible name;
+                   options: the box's languages (names never translated).
 cover          null | {purpose, title, lead, cards: [card], about, last}
                    purpose: the kicker over the title; last: the chapter key the arrow keys start from
     card       {chapter, number "01", digit "1" (its key on the keyboard), title, role, name (accessible name),
-                picture: {window: [x0, x1, y0, y1], marks: [{kind "line"|"area"|"dots", role, color "#RRGGBB",
+                picture: {window: [x0, x1, y0, y1], marks: [{kind "line"|"area"|"dots", color "#RRGGBB" (its role's),
                           width (px, before bold), dashed, hollow, points: [[x, y], ...]}]}}
     about      {about, about_tip (the "i" button's name and tip), about_title, about_close, about_close_mark,
                 author_label, author_name, author_note, author_link, author_url (open in a new tab, rel=noopener),
@@ -139,13 +137,13 @@ controls   [control]   in the lab's order; hide those not visible
     control  {key, label, tip, visible, alone (a line of its own), below (under the figure), kind, ...}
         kind "check"    checked
         kind "buttons"  names [str], index        a segmented control; label shown only when not ""
-        kind "slider"   index, top (largest index offered), count (values), text (the value shown beside it),
+        kind "slider"   index, top (largest index offered), text (the value shown beside it),
                         ends [left, right] or [] (written at its two ends), width (its least width, px),
                         quiet (it has shortcuts: the shortcut buttons, then a 64 px slider and a quiet value),
                         fine_tip (the small slider's tip), shortcuts [{text, checked, tip}]
 actions    [action]    in the lab's order
-    action   {key, label, tip, visible, enabled, toggle, checked, motion "" | "step" | "run", playing (a "run" that
-              plays: its label is then Pause), style, place, top, primary, quiet, opens, apart}
+    action   {key, label, tip, visible, enabled, toggle, checked, playing (a "run" that plays: its label is then Pause),
+              style, place, apart}
         apart   true when the command opens a laboratory apart: the page sends it with `size: null` (nothing is drawn
                 at the chapter's box), shows the layer, measures its figure and asks `render`
         style   "link" (View code, a link's look), "primary" (the main command: large, filled), "quiet" (grey text),
@@ -165,10 +163,9 @@ cursor     "" | "grab" | "grabbing" | "pointer"      the figure's CSS cursor (""
 draggable  bool        the lab drags things: on a phone the plots of `meta.plots` keep the finger (touch-action:
                        none), the rest of the figure scrolls the page, and four arrow buttons send `key`
 holding    bool        the last press took hold of something (a drag under way)
-playing    null | {token, ms, motion}                 a motion plays: ask frame {token} after ms milliseconds
-layout     {commands_below, tools_row, table_beside, metrics_inside, stretch, tools_inside, extras_inside,
-            tools_wrap, height, least}
-computed   bool        false only while no state could be computed (nothing to draw)
+playing    null | {token, ms}  a motion plays: ask frame {token} after ms milliseconds
+layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extras_inside, tools_wrap, height,
+            least}      height: the lab's own; least: its least height at the width last drawn (null before)
 ```
 
 How LabView places a lab (`layout`), which the page follows:
@@ -182,14 +179,14 @@ How LabView places a lab (`layout`), which the page follows:
   top-aligned; not `extras_inside`: those beside the lab's title instead. The lead on its own line, the figure, then: if a
   control is `below`, one row of the tools and those controls (stretching, gap 18); else the tools inside the strip, at
   the right of the metrics. A "primary" command is 52 px tall, a "chip" 36. The caption last.
-- The strip: the metrics (separated by thin rules), then the lamp and "Measures" at its right end. With
-  `metrics_inside` the figure draws them and the strip has none.
+- The strip: the metrics (separated by thin rules), then the lamp and "Measures" at its right end. When the figure
+  draws its metrics itself (`Lab.metrics_in_figure`), `metrics` is empty.
 
 ### meta and the pixels
 ```
 {}                                       the cover, or a request without size
 {width, height, least, ratio, surface, same: false}                      no state could be computed: no pixels
-{width, height, least, ratio, pixel_width, pixel_height, draws, plots, surface, same}
+{width, height, least, ratio, pixel_width, pixel_height, plots, surface, same}
 ```
 - `width`, `height`: the figure in CSS pixels (width at least 120); `height` = max(size.height, `least`) for a lab that
   stretches, else `least` (= `Lab.height_for(width)`: when the box is shorter, the page gives the figure that height and
@@ -226,10 +223,10 @@ How LabView places a lab (`layout`), which the page follows:
 ### The code panel (`code`, `apart.code`)
 ```
 {open: false, close}
-{open: true, close (the close button's tip), reading, chip ("Python"), title, note (HTML), functions: [{key, name}],
- current, functions_label, functions_tip, key, name, source, lines, parts_heading, parts: [part], locations: [str],
+{open: true, close (the close button's tip), reading, chip ("Python"), title, note (HTML), functions: [{name}],
+ current, functions_label, functions_tip, key, name, source, parts_heading, parts: [part], locations: [str],
  reference (HTML)}
-    part  {name, text, html (HTML: the name in bold, the text), lines: [0-based line numbers of source], anchors}
+    part  {html (HTML: the part's name in bold, its text), lines: [0-based line numbers of source]}
 ```
 - `reading` follows the lab's mode exactly as `MainWindow.show_lab_code / refresh_lab_code` do (`gui/lab_code.
   reading_for`; the layer apart: its fixed reading, `fill_in` or `cg`): when the mode changes the reading, the panel
@@ -243,9 +240,10 @@ How LabView places a lab (`layout`), which the page follows:
   `below_least` to `below_most` px tall (a third of the room). The layer apart's panel stands beside its lab.
 
 ### `geometry`
-The window's numbers, copied from its Qt modules (tested against them):
+The window's numbers the scripts place things by, copied from its Qt modules (tested against them):
 - `cover`: `gui/cover.py`'s `COLUMN` ... `BUTTON` in lower case (the journey's column, the thread's rail and nodes, the
-  cards' paddings, radius, pictures, rows, motion and the About sheet's width).
+  cards' paddings, radius, pictures, rows, their arrival and the About sheet's width). A card's lift (`LIFT`) is
+  style.css's own number (checked against the window's); its press is every button's 0.96, not the window's `SINK`.
 - `picture`: how `gui/cover.paint_picture` paints the marks in a box of the card: x = left + (px - x0)/(x1 - x0) w, y =
   bottom - (py - y0)/(y1 - y0) h; `bold` = min(max(h / stroke, 1), bold_most); clip to the box grown by 6 px; "area":
   filled in its colour at alpha `area_alpha` + `area_alpha_lit` x lit (lit 0..1 under the pointer), no outline; "line":
@@ -253,8 +251,11 @@ The window's numbers, copied from its Qt modules (tested against them):
   on a canvas `setLineDash([3 w, 3 w])`); "dots": circles of radius `dot_radius` x bold with an outline `dot_pen` x bold,
   `hollow` an outline in the colour over the card's ground, else filled in the colour with an outline in the ground. The
   picture's opacity is 0.86 + 0.14 lit.
-- `bar.home_words_from`, `page.overview_column` and `page.lead_most` (the chapter's column and its lead's width),
-  `lab` (the table beside, the commands that make the tools wrap, the sliders' widths, the commands' heights), `code`.
+- `bar.home_words_from` and `code` (above). The numbers only the style sheets use stay in them: the chapter's column
+  (1320 px, `gui/page_views.OVERVIEW_COLUMN`) and its lead's width, the table beside the figure (330 px,
+  `gui/lab_views.BESIDE_WIDTH`; these two checked against the window's), the commands' heights, the quiet slider's
+  width. The bridge keeps for itself the number of commands that makes the tools wrap (`MANY_COMMANDS`) and a slider's
+  least width (`SLIDER_WIDTH`, sent as the control's `width`).
 
 ### Timings (CPython 3.12 on the author's Windows machine; Pyodide is several times slower)
 Importing the bridge: 0.4 s. Opening a chapter and drawing its lab at 1100 x 700: 0.09 to 0.25 s (roots the slowest);
@@ -265,6 +266,17 @@ its draw; another tolerance pays that again (1.1 s), another side or scale 0.4 s
 keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
 
 ## The build
+`python web/build.py` writes `web/dist/` (git-ignored; emptied first, and only when it is a folder the build wrote) with
+the standard library, the project's packages and the fontTools that comes with matplotlib; it imports PySide6 only for
+the code's tokens and the desktop's theme. Every file it writes, and its format, is in `build.py`'s docstring:
+- the shell's eight files, stamped with the build's fingerprint (`?v=BUILD` on every address of the site's own files),
+  Pyodide's pinned address, the version and the Content-Security-Policy (a `<meta>`: GitHub Pages sets no header);
+- `app.zip`: the modules of `numerical_fundamentals/` and `fundamentals_ui/` that need no Qt (the rule is computed from
+  their imports: `build.left_out`), without `validation/`, the catalogs, and `bridge.py`;
+- `texts.json` (the loading screen's words, `build.BOOT_TEXTS`, in both languages), `code.json` (every function a
+  reading can show, coloured), `theme.css` (the desktop's colours and type scale as custom properties), `version.json`;
+- `fonts/` (Selawik and the subset of DejaVu for the symbols it lacks, with their licences), `icons/`, `.nojekyll`.
+The same sources give the same bytes (`tests/test_web_build.py` builds twice).
 
 ## The shell
 Plain ES2020 in four scripts, one strict IIFE each, loaded with `defer` in this order; no framework, no build step, no
@@ -275,13 +287,16 @@ marked HTML above.
 |---|---|---|
 | `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, the address and the history, Esc and Alt+Home |
 | `cover.js` | the cover and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
-| `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, the figure's pointer and keys |
-| `code.js` | the code panel (beside, under, or a phone's sheet) | the panel's parts and functions |
-| `style.css` | the faces, the base, focus rings, loading, bar, tooltip, dialog, cover, About | the custom properties the other sheet may use: `--face`, `--prose-face` (Cambria), `--code-face` (Consolas), `--line`, `--ease` |
-| `lab.css` | the chapter, the laboratory, the layer apart, the code panel | |
+| `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, `NF.lab`, the figure's pointer and keys |
+| `code.js` | the code panel (beside, under, or a phone's sheet) | `NF.code`, the panel's parts and functions |
+| `style.css` | the faces, the base (`[hidden]` hides whatever its display), focus rings, loading, bar, tooltip, dialog, cover, About | its own custom properties (`--face`, `--line`, `--ease`, ...) |
+| `lab.css` | the chapter, the laboratory, the layer apart, the code panel | its own faces for numbers and code (`--lab-serif`, `--lab-mono`, with the symbols' face) |
 
 ### `window.NF`
-The one global, defined by `app.js` before the screens load; the other scripts use nothing else of it.
+The one global, defined by `app.js` before the screens load; the scripts use nothing else of the page's. Two members
+are added by lab.js and code.js for each other: `NF.lab = {html(node, text), tip(node, text, html)}` (lab.js: an
+HTML field set only when it changed, a tooltip set only when it changed) and `NF.code = {render(host, code, where)}`
+(code.js: a code panel in `host` drawn, or with `code` closed or null, hidden and forgotten).
 - `el(tag, attrs, ...children)`: an element. `attrs`: `class`, `id`, `text` (textContent), `html` (innerHTML: a field
   marked HTML only), `dataset: {...}`, `on: {event: handler}`, any other key an attribute (`false`, `null`, `undefined`
   left out, `true` an empty attribute). A `style` key throws: style through `element.style.setProperty`, which the
@@ -371,7 +386,7 @@ scrolls), never less than the tallest card's texts; every title stands at the sa
 lines with round caps and joins or dashed with flat caps, dots outlined in the card's ground), again when the card is
 lit, resized or the screen's density changes. A card is a `<button>` named by the chapter's heading and described by
 its role; lit (ground, node, sentence, picture, the arrow "→") under the pointer or the keyboard's focus, lifted
-(`lift`) under the pointer, sunk (`sink`) while pressed: the lit, hover and press values are registered custom
+(the window's `LIFT`) under the pointer, sunk to 0.96 while pressed: the lit, hover and press values are registered custom
 properties (`@property --lit` ...) eased as the window's springs (350 and 160 ms), and the canvas follows `--lit` in
 script. On a desktop the cards arrive one after another (`stagger_ms`, `rise`) the first time the cover is seen. Keys while the
 cover is shown and no layer is open: the digits (`card.digit`) open a chapter, the arrows go from card to card starting

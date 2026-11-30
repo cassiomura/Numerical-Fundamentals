@@ -21,12 +21,11 @@
 "use strict";
 (() => {
   const NF = window.NF;
-  if (!NF) return;
   const { el } = NF;
   const root = document.getElementById("cover");
   const LIT_MS = 350;                                // gui/cover.ChapterTile: the hover spring's response (Pressable(0.35, ...))
   let parts = null;                                  // the cover's nodes, built once
-  let tiles = [];                                    // [{card, item, button, box, canvas, lit, shown, pressed, frame}]
+  let tiles = [];                                    // one per card (buildTiles): its nodes, and lit, hovered, ring, pressed
   let shown = false;                                 // on screen now
   let entered = false;                               // seen once: the cards arrive only the first time
   let lastIndex = 0;                                 // the card the arrow keys start from
@@ -129,7 +128,7 @@
     if (!shown || !parts || root.hidden) return;
     const g = NF.geometry.cover;
     const style = root.style;
-    if (NF.phone() || !g) {
+    if (NF.phone()) {
       root.classList.remove("wide", "narrow", "no-picture");      // a phone's row: its picture box is style.css's (88 x 64)
       for (const name of ["--lede", "--path", "--column-most", "--row", "--picture", "--text-width", "--text-top"]) {
         style.removeProperty(name);
@@ -237,7 +236,6 @@
     context.clearRect(0, 0, pixelWidth, pixelHeight);
     context.setTransform(pixelWidth / (width + 2 * grown), 0, 0, pixelHeight / (height + 2 * grown), grown * ratio, grown * ratio);
     const picture = tile.card.picture, g = NF.geometry.picture;
-    if (!picture || !g) return;
     if (!colours) colours = themeColours();
     const lit = tile.lit;
     let ground = mix(colours.card, colours.hover, 0.75 * lit);
@@ -462,7 +460,7 @@
   function enter() {                                                 // the first time: the cards one after the other
     entered = true;
     if (NF.reducedMotion() || NF.phone()) return;
-    const stagger = (NF.geometry.cover && NF.geometry.cover.stagger_ms) || 70;
+    const stagger = NF.geometry.cover.stagger_ms;
     parts.journey.classList.add("entering");
     tiles.forEach((tile, index) => tile.item.style.setProperty("--delay", stagger * index + "ms"));
     const done = () => parts.journey.classList.remove("entering");

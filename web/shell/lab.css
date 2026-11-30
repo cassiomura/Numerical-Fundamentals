@@ -28,8 +28,7 @@
 }
 
 /* ------------------------------------------------------------------ the screen: the page and the code panel */
-.lab-screen[hidden], .apart[hidden], .code-panel[hidden] { display: none; }
-.lab-screen [hidden], .apart [hidden] { display: none !important; }    /* whatever lab.js hides, whatever its display */
+/* whatever lab.js and code.js hide is hidden whatever its display: style.css's [hidden] rule */
 .lab-screen { display: block; color: var(--style-text); }
 /* the desktop: the chapter fills the screen under the bar (app.js's main#screen); its page scrolls inside, the code stays */
 body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; overflow: hidden; }
@@ -40,7 +39,6 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 /* PageScroll: margins 36, 18, 36, 28; the column centred between two stretches of 1 against its 30, at most 1320 */
 .lab-column { box-sizing: border-box; width: min(1320px, calc((100% - 72px) * 0.9375)); margin: 0 auto; padding: 18px 0 28px;
               display: flex; flex-direction: column; gap: 12px; }
-.lab-screen p, .apart p { margin: 0; }
 .lab-overline { color: var(--style-accent); font-size: var(--size-page-overline); font-weight: var(--weight-page-overline);
                 letter-spacing: 0.1em; line-height: 1.4; }
 .lab-heading { margin: 0; color: var(--style-heading); font-size: var(--size-page-title); font-weight: var(--weight-page-title);
@@ -51,8 +49,6 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 
 /* the focus ring of everything here (the keyboard's only) */
 .lab-screen :focus-visible, .apart :focus-visible { outline: 2px solid var(--style-accent); outline-offset: 1px; }
-.lab-screen .icon, .apart .icon { display: inline-block; flex: none; width: 16px; height: 16px; background-color: currentColor;
-                                  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 
 /* ------------------------------------------------------------------ the lab card (QFrame#LabCard) */
 .lab-card { display: flex; flex-direction: column; gap: 8px; margin: 9px 0 4px; padding: 14px 20px 12px; border-radius: 16px;
@@ -66,7 +62,6 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 /* the controls: one row that wraps (FlowLayout 16 x 8); "alone" keeps a line of its own */
 .lab-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
 .lab-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.lab-control[hidden] { display: none; }
 .lab-control.alone { flex-basis: 100%; }
 .lab-controls > .lab-lead { flex: 0 1 auto; }
 .lab-top { display: flex; align-items: flex-start; gap: 12px; }
@@ -147,7 +142,6 @@ body:not([data-layout="phone"]) .lab-screen { height: 100%; min-height: 320px; o
 .lab-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lab-tools.wrap { flex-wrap: wrap; gap: 6px 8px; }
 .lab-tools.pushed { margin-left: auto; }
-.lab-tools[hidden], .lab-command[hidden], .lab-lamp[hidden] { display: none; }
 .lab-tools-row { display: flex; justify-content: flex-end; }
 .lab-moving { display: flex; align-items: center; gap: 18px; }
 .lab-moving > .lab-control { flex: 1 1 0; }
@@ -245,7 +239,6 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
             border: 1px solid var(--theme-field-border); border-radius: 6px;
             background: var(--style-tooltip); color: var(--style-tooltip-text); font-size: 9pt; line-height: 1.45; }
 .lab-caption { color: var(--style-muted); font-size: var(--size-lab-caption); line-height: 1.45; }
-.lab-caption[hidden], .lab-table[hidden], .lab-lead[hidden] { display: none; }
 
 /* the table (gui/lab_views.table_html): right-aligned, quiet headings, the chosen row on a lighter band, the total ruled */
 .lab-table { min-width: 0; padding-top: 6px; overflow-x: auto; }

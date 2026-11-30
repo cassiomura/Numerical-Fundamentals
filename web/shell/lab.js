@@ -68,42 +68,40 @@
   screen.classList.add("lab-screen");
 
   // ---------------------------------------------------------------- the bridge's HTML and the tooltips
-  // A field marked HTML comes from the app's own code and catalogs; its paragraphs carry Qt's inline style (prose_html:
-  // line-height, margin), which the Content-Security-Policy refuses: they are taken out, and lab.css sets the leading.
-  const STYLED = /\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi;
+  // A field marked HTML comes from the app's own code and catalogs, without a style attribute (the bridge takes Qt's
+  // inline styles out of prose_html; lab.css sets the leading they gave).
   const shownHTML = new WeakMap(), tips = new WeakMap();
 
-  function clean(text) {
-    return String(text === undefined || text === null ? "" : text).replace(STYLED, "");
+  function words(text) {
+    return String(text === undefined || text === null ? "" : text);
   }
 
   function setHTML(node, text) {                                    // only for the fields web/README.md marks HTML
-    const html = clean(text);
-    if (shownHTML.get(node) === html) return false;
+    const html = words(text);
+    if (shownHTML.get(node) === html) return;
     shownHTML.set(node, html);
     node.innerHTML = html;
-    return true;
   }
 
   function setText(node, text) {
-    const words = String(text === undefined || text === null ? "" : text);
-    if (node.textContent !== words) node.textContent = words;
+    const said = words(text);
+    if (node.textContent !== said) node.textContent = said;
   }
 
   function plain(text) {                                            // an HTML field's words (an accessible name)
     const template = document.createElement("template");
-    template.innerHTML = clean(text);
+    template.innerHTML = words(text);
     return (template.content.textContent || "").replace(/\s+/g, " ").trim();
   }
 
   function tip(node, text, html) {
-    const said = (html ? "h" : "t") + (text || "");
+    const said = (html ? "h" : "t") + words(text);
     if (tips.get(node) === said) return;
     tips.set(node, said);
-    NF.tip(node, html ? clean(text) : String(text || ""), html ? { html: true } : undefined);
+    NF.tip(node, words(text), html ? { html: true } : undefined);
   }
 
-  NF.lab = { html: setHTML, text: setText, plain, tip, clean };    // shared with code.js
+  NF.lab = { html: setHTML, tip };                                  // shared with code.js
 
   // ---------------------------------------------------------------- the surfaces
   const state = {
@@ -128,7 +126,7 @@
     const box = el("div", { class: "lab-figure" }, canvas, plots, alert);
     const s = { name, canvas, box, alert, plots, plotsSaid: "", lab: null, labKey: "", signature: "", nodes: null, meta: null,
                 painted: false, timer: 0, fitTimer: 0, asked: "", caption: false, down: false, root: null, column: null,
-                card: null, code: null, split: null, note: null, alertSaid: "" };
+                card: null, code: null, codeMode: "", split: null, note: null, noteAway: null, alertSaid: "" };
     wireFigure(s);
     return s;
   }
@@ -137,6 +135,14 @@
     if (!observer || !node || observed.get(node) === s) return;
     observed.set(node, s);
     observer.observe(node);
+  }
+
+  // A surface's page built again: its old page is no longer watched, and its old code panel is closed (a phone's sheet
+  // gives back the bar and the page it made inert), so that nothing of the tree replaced stays alive.
+  function forget(s) {
+    if (s.root && observed.delete(s.root)) observer.unobserve(s.root);
+    if (s.code) NF.code.render(s.code, null);
+    s.root = s.code = null;
   }
 
   function topSurface() {
@@ -431,7 +437,7 @@
   function sliderParts(c, parts, phone) {
     const group = parts.group;
     group.classList.toggle("quiet", !!c.quiet);
-    group.append(el("span", { class: c.below ? "lab-scrub-label" : "lab-control-label", id: null }, c.label));
+    group.append(el("span", { class: c.below ? "lab-scrub-label" : "lab-control-label" }, c.label));
     if (c.quiet) {
       parts.shortcuts = segmented(c.shortcuts.map((shortcut) => shortcut.text), false, c.label, "p:" + c.key,
                                   (index) => NF.ask({ op: "pick", key: c.key, index }));
@@ -440,7 +446,7 @@
     parts.input = el("input", { class: "lab-range" + (c.quiet ? " quiet" : c.below ? " scrub" : ""), type: "range", min: "0",
                                 max: String(c.top), step: "1", value: String(c.index), "aria-label": c.label,
                                 dataset: { focus: "c:" + c.key } });
-    if (!c.quiet) parts.input.style.setProperty("--slider-width", (c.width || 110) + "px");
+    if (!c.quiet) parts.input.style.setProperty("--slider-width", c.width + "px");
     parts.input.addEventListener("input", () => {
       fill(parts.input);
       NF.ask({ op: "control", key: c.key, value: Number(parts.input.value) }, { replace: "slider" });
@@ -794,17 +800,15 @@
     n.caption.hidden = !(written && s.caption);
   }
 
-  // `lead`: the purpose sentence a phone shows where the lab has none of its own (the chapter's lead, whose paragraph
-  // a phone hides): one sentence above the figure, always.
-  function updateLab(s, lab, name, lead) {
+  // The lab's own sentence only (a phone too: never the chapter's lead, whose paragraph a phone hides).
+  function updateLab(s, lab, name) {
     const n = s.nodes;
     s.lab = lab;
     for (const c of lab.controls) updateControl(n.controls[c.key], c);
     for (const a of lab.actions) updateCommand(n.actions[a.key], a);
     if (n.restore) tip(n.restore, lab.restore.tip);
-    lead = lab.lead || "";                                         // a phone shows the lab's own sentence, never the chapter's
-    setHTML(n.lead, lead);
-    n.lead.hidden = !lead;
+    setHTML(n.lead, lab.lead);
+    n.lead.hidden = !lab.lead;
     const metrics = JSON.stringify(lab.metrics);
     if (n.metricsSaid !== metrics) {
       n.metricsSaid = metrics;
@@ -849,7 +853,7 @@
     const label = [plain(name), plain(lab.lead)].filter(Boolean).join(". ");
     if (canvas.getAttribute("aria-label") !== label) canvas.setAttribute("aria-label", label);
     if (!s.meta) {                                                  // the first picture to come: its room kept meanwhile
-      s.box.style.setProperty("height", (lab.layout.least || lab.layout.height || 300) + "px");
+      s.box.style.setProperty("height", (lab.layout.least || lab.layout.height) + "px");
     }
     placePlots(s);
   }
@@ -866,7 +870,7 @@
   }
 
   // A surface's lab: built when its structure changed (another lab, language, arrangement), then patched.
-  function labIn(s, lab, title, name, key, phone, lead) {
+  function labIn(s, lab, title, name, key, phone) {
     if (s.labKey !== key) {                                         // another laboratory: its picture is still to come
       s.labKey = key;
       s.meta = null;
@@ -874,15 +878,15 @@
       s.asked = "";
       s.caption = false;
     }
-    const signature = signatureOf(lab, [key, NF.view && NF.view.language, phone, title]);
+    const signature = signatureOf(lab, [key, NF.view.language, phone, title]);
     if (signature !== s.signature) {
       const focused = focusKey();
       buildLab(s, lab, title, phone);
       s.signature = signature;
-      updateLab(s, lab, name, lead);
+      updateLab(s, lab, name);
       refocus(s, focused);
     } else {
-      updateLab(s, lab, name, lead);
+      updateLab(s, lab, name);
     }
     watch(s, s.box);
   }
@@ -890,12 +894,11 @@
   // ---------------------------------------------------------------- the code panel's place
   function codeMode(apart) {
     if (NF.phone()) return "sheet";
-    const g = (NF.geometry && NF.geometry.code) || { beside_from: 1200 };
-    return apart || window.innerWidth >= g.beside_from ? "beside" : "below";
+    return apart || window.innerWidth >= NF.geometry.code.beside_from ? "beside" : "below";
   }
 
   function placeCode(s, code, apart) {
-    const g = (NF.geometry && NF.geometry.code) || { width: 520, below_least: 180, below_most: 240 };
+    const g = NF.geometry.code;
     const mode = codeMode(apart);
     const open = !!(code && code.open);
     s.split.dataset.code = open ? mode : "";
@@ -904,7 +907,7 @@
       const room = s.split.clientHeight || window.innerHeight;
       s.split.style.setProperty("--code-height", Math.min(g.below_most, Math.max(g.below_least, Math.floor(room / 3))) + "px");
     }
-    if (NF.code) NF.code.render(s.code, code, { mode, behind: s.root, surface: s.name });
+    NF.code.render(s.code, code, { mode, behind: s.root });
     const opened = open && s.codeMode !== mode;
     s.codeMode = open ? mode : "";
     if (opened && mode === "below" && s.card) {                    // main_window.focus_experiment: the lab, not the header
@@ -921,6 +924,7 @@
       const another = state.header.split("|")[0] !== String(ch.number);
       state.header = key;
       if (another && screen.parentElement) screen.parentElement.scrollTop = 0;   // another chapter: from its top
+      forget(s);
       const n = state.page = { focus: another };
       n.overline = el("p", { class: "lab-overline" });
       n.title = el("h1", { class: "lab-heading", tabindex: "-1" });
@@ -938,7 +942,7 @@
     setText(n.overline, ch.overline);
     setText(n.title, ch.title);
     setHTML(n.lead, ch.lead);
-    labIn(s, ch.lab, ch.lab_title, ch.lab_title || ch.title, ch.lab_key, phone, ch.lead);
+    labIn(s, ch.lab, ch.lab_title, ch.lab_title || ch.title, ch.lab_key, phone);
     placeCode(s, view.code, false);
     // Another chapter: its title takes the focus, so that a screen reader hears where it is (a phone always; a desktop
     // only when the focus was lost with the screen it was on: a press in the bar keeps the bar's arrows).
@@ -967,6 +971,7 @@
     const key = [a.key, view.language, phone].join("|");
     if (state.apartKey !== key) {
       state.apartKey = key;
+      forget(s);
       const n = state.apartNodes = {};
       n.overline = el("p", { class: "lab-overline" });
       n.heading = el("h1", { class: "lab-heading", id: "apart-heading", tabindex: "-1" });
@@ -1012,7 +1017,7 @@
     state.apartOpen = false;
     const s = surfaces.apart;
     closeNote(s);
-    if (NF.code) NF.code.render(s.code, null, { mode: "beside", surface: "apart" });
+    forget(s);
     clearTimeout(s.timer);
     clearTimeout(s.fitTimer);
     s.timer = 0;
@@ -1073,6 +1078,8 @@
     state.header = "";                                              // the page is built again (from its top) on return
     screen.hidden = true;
     apartGone();
+    forget(surfaces.chapter);                                       // its code panel too (Alt+Home over a phone's sheet)
+    surfaces.chapter.nodes = null;
     for (const s of Object.values(surfaces)) {
       closeNote(s);
       clearTimeout(s.timer);

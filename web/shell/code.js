@@ -4,8 +4,9 @@
  *
  *   NF.code.render(host, code, where)
  *       host   the panel's element (an <aside> lab.js places: beside the page, under it, or a phone's sheet)
- *       code   the view's code panel (web/README.md, "The code panel"): {open: false} hides it
- *       where  {mode: "beside" | "below" | "sheet", behind: the page under a sheet (made inert), surface}
+ *       code   the view's code panel (web/README.md, "The code panel"): {open: false} or null hides it and forgets
+ *              the host (lab.js closes a panel so before it drops its tree)
+ *       where  {mode: "beside" | "below" | "sheet", behind: the page under a sheet (made inert)}
  *
  * What it shows, as the desktop's panel: the book icon, the chip "Python", the reading's title and the close button
  * (code {open: false}); the functions box when the reading has two or more (code {function: index}); the note (HTML);
@@ -25,6 +26,7 @@
 (() => {
   const NF = window.NF;
   const el = (...args) => NF.el(...args);
+  const { html, tip } = NF.lab;                                     // lab.js's setters (lab.js is loaded before this file)
   const BUILD = document.body.dataset.build || "";
   const panels = new Map();                                         // host -> what it shows
   const bar = document.getElementById("bar");
@@ -47,31 +49,21 @@
       });
   }
 
-  function html(node, text) {
-    if (NF.lab) NF.lab.html(node, text);
-  }
-
-  function tip(node, text) {
-    if (NF.lab) NF.lab.tip(node, text);
-    else NF.tip(node, text);
-  }
-
   function render(host, code, where) {
     if (!host) return;
-    const panel = panels.get(host) || { signature: "", code: null, where: null, layer: null, opener: null, lines: [] };
-    panels.set(host, panel);
-    panel.host = host;
-    where = where || { mode: "beside" };
     if (!code || !code.open) {
-      panel.code = null;
-      panel.signature = "";
+      const panel = panels.get(host);
+      if (panel) release(panel);
+      panels.delete(host);
       if (!host.hidden) {
         host.hidden = true;
         host.replaceChildren();
       }
-      release(panel, where);
       return;
     }
+    const panel = panels.get(host) || { signature: "", code: null, where: null, layer: null, opener: null, lines: [] };
+    panels.set(host, panel);
+    panel.host = host;
     load();
     panel.code = code;
     panel.where = where;
@@ -93,7 +85,7 @@
       }
     }
     if (where.mode === "sheet") hold(host, panel, where);
-    else release(panel, where);
+    else release(panel);
   }
 
   // ---------------------------------------------------------------- a phone's sheet

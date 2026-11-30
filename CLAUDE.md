@@ -21,11 +21,12 @@ Always through `python -m` (a bare `pytest` may not be on PATH).
 - Lint (CI checks it): `python -m ruff check .`. The ruff formatter is off on purpose (hand-aligned tables and
   formulas): never run `ruff format`.
 - The window: `python -m numerical_fundamentals`.
-- The web version: `python web/build.py` writes the static site; `python -m http.server 8775 --directory web/dist`
-  serves it here (`.claude/launch.json`: "web"; "web-subpath" serves it from a sub-path, as GitHub Pages does).
+- The web version: `python web/build.py` writes the static site; `python -m http.server 8775 --bind 127.0.0.1
+  --directory web/dist` serves it here (`.claude/launch.json`: "web"; "web-subpath" serves it from a sub-path, as
+  GitHub Pages does).
 - CI: GitHub Actions on Windows. `.github/workflows/tests.yml`: ruff and the tests on every push, Python 3.11 and
-  3.12, window tests skipped. `.github/workflows/pages.yml`: on a push to `main`, the web's tests, the build and the
-  deployment to GitHub Pages (https://cassiomura.github.io/Numerical-Fundamentals/).
+  3.12, window tests skipped. `.github/workflows/pages.yml`: on a push to `main`, ruff, the whole suite, the build and
+  the deployment to GitHub Pages (https://cassiomura.github.io/Numerical-Fundamentals/).
 
 ## Layout
 - `numerical_fundamentals/`: the application (cores, laboratories, window, texts, validation); its map is

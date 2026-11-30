@@ -100,9 +100,9 @@ function ask(id, request) {
   let text, meta, pixels = null;
   const transfer = [];
   try {
-    text = result.get(0);
+    text = result.get(0);                                            // (view, pixels, meta, []): web/README.md, "The call"
     const array = result.get(1);
-    meta = result.length > 2 ? result.get(2) : "{}";
+    meta = result.get(2);
     if (array !== undefined && array !== null) {
       pixels = copied(array);
       transfer.push(pixels);

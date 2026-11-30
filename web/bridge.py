@@ -65,24 +65,25 @@ KEYS = ("left", "right", "up", "down")                  # the keys a figure answ
 POINTER = ("move", "press", "release", "leave")
 OPS = ("boot", "language", "open", "home", "control", "pick", "action", "restore", "frame", "pointer", "key", "code",
        "apart_close", "render")
-
-# gui/lab_window.APART, without its Qt module: the request a command sends (Lab.link) -> the laboratory's key, the keys
-# of its window's title, overline and heading, and its reading (tests/test_web.py checks it against the window's)
 INLINE_STYLE = re.compile(r'\s+style="[^"]*"')
 
 def prose_html(text: str) -> str:
     """The window's rich text (gui/prose.prose_html) without its inline styles: the page's Content-Security-Policy
-    allows no style attribute, and its style sheet gives the line spacing Qt reads from them."""
+    allows no style attribute, and its style sheet gives the line spacing Qt reads from them. The only markup of the
+    view that carries a style attribute is prose_html's (tests/test_web.py checks every view): the page strips none."""
     return INLINE_STYLE.sub("", window_prose(text))
 
+# gui/lab_window.APART, without its Qt module: the request a command sends (Lab.link) -> the laboratory's key, the keys
+# of its window's title, overline and heading, and its reading (tests/test_web.py checks it against the window's)
 APART = {
     "fill_in": ("linear.fill_in", ("lab.fill.window.title", "lab.fill.window.overline", "lab.fill.window.heading"), "fill_in"),
     "cg_convergence": ("linear.cg", ("lab.cg.window.title", "lab.cg.window.overline", "lab.cg.window.heading"), "cg"),
 }
 
-# The cover's pictures as gui/cover.py paints them (ROLE_COLORS, ROLE_WIDTHS, paint_picture), and the numbers that place
-# the window's parts (gui/cover.py, gui/main_window.py, gui/widgets.py, gui/lab_views.py, gui/page_views.py): the page
-# cannot read the Qt modules, so they are said here and sent once in every view (checked against the window's numbers).
+# The cover's pictures as gui/cover.py paints them (ROLE_COLORS, ROLE_WIDTHS, paint_picture), and the numbers the page's
+# scripts place the window's parts by (gui/cover.py, gui/main_window.py, gui/widgets.py): the page cannot read the Qt
+# modules, so they are said here and sent once in every view (checked against the window's numbers). The numbers the
+# style sheets hold themselves (the chapter's column, the table beside, the commands' heights) are checked there.
 ROLE_COLORS = {cover.REFERENCE: palette.SLATE, cover.ANSWER: palette.BLUE, cover.SECOND: palette.GOLD,
                cover.GUIDE: palette.GREY, cover.AXIS: palette.DARK_GREY}
 ROLE_WIDTHS = {cover.REFERENCE: 2.8, cover.ANSWER: 2.4, cover.SECOND: 2.2, cover.GUIDE: 1.2, cover.AXIS: 1.2}
@@ -90,24 +91,20 @@ GEOMETRY = {
     "cover": {"column": 1240, "path_width": 860, "wide": 980, "lede_share": 0.30, "lede_least": 320, "lede_most": 400,
               "stage_gap": 56, "rail": 64, "node": 15, "edge": 4, "pad_x": 22, "pad_y": 11, "radius": 18, "arrow": 24,
               "picture_share": 0.30, "picture_most": 205, "picture_least_card": 430, "row_most": 150, "row_narrow": 118,
-              "lift": 0.010, "sink": 0.026, "rise": 14, "stagger_ms": 70, "panel_width": 400, "button": 32},
+              "rise": 14, "stagger_ms": 70, "panel_width": 400, "button": 32},
     "picture": {"stroke": 150.0, "bold_most": 1.4, "dash": [3.0, 3.0], "dot_radius": 4.4, "dot_pen": 1.8,
                 "area_alpha": 0.13, "area_alpha_lit": 0.07},
     "bar": {"home_words_from": 1200},                   # main_window.COVER_WORD_WIDTH: narrower, Home keeps its icon only
-    "page": {"overview_column": 1320, "lead_most": 980},
-    "lab": {"beside_width": 330, "many_commands": 4, "slider_width": 110, "quiet_slider_width": 64,
-            "primary_height": 52, "command_height": 36},
     "code": {"width": 520, "beside_from": 1200, "below_least": 180, "below_most": 240},
 }
+MANY_COMMANDS = 4               # gui/lab_views.MANY_COMMANDS: more plot commands than this wrap to a second line
+SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's least width when its control names none
 
-# The page's own texts (i18n/locales/*/web.json): what no window text says. The first five are also said before Python
-# runs, from the build's texts.json (web/build.BOOT_TEXTS); here every one is sent in the view's `texts`.
-SHELL_TEXTS = {"loading": "web.loading", "loading_python": "web.loading_python", "loading_failed": "web.loading_failed",
-               "unsupported": "web.unsupported", "retry": "web.retry", "busy": "web.busy", "error": "web.error",
-               "error_details": "web.error_details", "apart_close": "web.apart.close", "apart_close_tip": "web.apart.close_tip",
-               "close": "web.close", "chapters": "web.chapters",
-               "nudge": "web.nudge", "nudge_left": "web.nudge_left", "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up",
-               "nudge_down": "web.nudge_down"}
+# The page's own texts (i18n/locales/*/web.json) that no window text says, sent in the view's `texts`. What the page says
+# before Python runs comes from the build's texts.json (web/build.BOOT_TEXTS) instead.
+SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.error_details", "close": "web.close",
+               "chapters": "web.chapters", "nudge": "web.nudge", "nudge_left": "web.nudge_left",
+               "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up", "nudge_down": "web.nudge_down"}
 
 class RequestError(ValueError):
     """A request the page should not have sent (an unknown op, a missing or malformed field): said in the view's error."""
@@ -157,7 +154,7 @@ def picture_of(chapter: int) -> dict:
     """A cover's picture (cover.picture: computed by the cores, the same in every language) as the page paints it: the
     window it shows and its marks, each with the colour and the width of its role."""
     picture = cover.picture(chapter)
-    marks = [{"kind": mark.kind, "role": mark.role, "color": ROLE_COLORS[mark.role], "width": ROLE_WIDTHS[mark.role],
+    marks = [{"kind": mark.kind, "color": ROLE_COLORS[mark.role], "width": ROLE_WIDTHS[mark.role],
               "dashed": mark.dashed, "hollow": mark.hollow, "points": [[round(float(x), 5), round(float(y), 5)] for x, y in mark.points]}
              for mark in picture.marks]
     return {"window": [float(v) for v in picture.window], "marks": marks}
@@ -176,7 +173,7 @@ class Canvas(FigureCanvasAgg):
     be drawn again: the bridge draws once per request."""
     wanted = False
 
-    def draw_idle(self, *args, **kwargs) -> None:
+    def draw_idle(self, *_args, **_kwargs) -> None:
         self.wanted = True
 
 # ------------------------------------------------------------------------------
@@ -191,6 +188,7 @@ class View:
                  extras_inside: bool = True):
         self.bridge = bridge
         self.lab = lab
+        self.serial = bridge.new_serial()                       # this view among every one the bridge made (Bridge.sent)
         self.tools_inside, self.extras_inside = tools_inside, extras_inside
         self.settings = dict(snapshot["settings"]) if snapshot else lab.settings()
         self.hovered = None
@@ -461,7 +459,12 @@ class View:
 
     # ------------------------------------------------------------------ the figure
     def draw(self) -> None:
+        """The lab draws the state on screen, and the canvas renders it."""
         self.lab.draw(self.figure, self.state, self.hovered)
+        self.repaint()
+
+    def repaint(self) -> None:
+        """The canvas renders the figure as it stands: a new picture for the page."""
         self.canvas.draw()
         self.draws += 1
         self.stale, self.canvas.wanted = False, False
@@ -487,12 +490,10 @@ class View:
         if self.stale:
             self.draw()
         elif self.canvas.wanted:
-            self.canvas.draw()
-            self.draws += 1
-            self.canvas.wanted = False
+            self.repaint()
         pixels = np.asarray(self.canvas.buffer_rgba())
         meta = {"width": wide, "height": tall, "least": least, "ratio": ratio, "pixel_width": int(pixels.shape[1]),
-                "pixel_height": int(pixels.shape[0]), "draws": self.draws, "plots": self.plots(wide, tall)}
+                "pixel_height": int(pixels.shape[0]), "plots": self.plots(wide, tall)}
         return pixels, meta
 
     def plots(self, width: int, height: int) -> list:
@@ -524,8 +525,8 @@ class View:
                 item |= {"kind": "buttons", "names": list(control.names), "index": control.values.index(value)}
             else:
                 item |= {"kind": "slider", "index": min(position(control, value), self.top(control)), "top": self.top(control),
-                         "count": len(control.values), "text": control.show(value), "ends": list(control.ends),
-                         "width": control.width or GEOMETRY["lab"]["slider_width"], "quiet": bool(control.shortcuts),
+                         "text": control.show(value), "ends": list(control.ends),
+                         "width": control.width or SLIDER_WIDTH, "quiet": bool(control.shortcuts),
                          "fine_tip": get_text("lab.fine_tip") if control.shortcuts else "",
                          "shortcuts": [{"text": f"{v:g}", "checked": f"{value:g}" == f"{v:g}", "tip": get_text("lab.shortcut_tip", value=v)}
                                        for v in control.shortcuts]}
@@ -557,9 +558,8 @@ class View:
                           "apart": link in APART,           # it opens a layer: the page measures that figure, then asks for it
                           "enabled": bool(state is not None and lab.enabled(action.key, state)) or playing,
                           "toggle": action.toggle, "checked": bool(action.toggle and self.settings.get(action.key)),
-                          "motion": action.motion, "playing": playing, "style": self.style_of(action),
-                          "place": "top" if lab.commands_below and action.top else "tools",
-                          "top": action.top, "primary": action.primary, "quiet": action.quiet, "opens": action.opens})
+                          "playing": playing, "style": self.style_of(action),
+                          "place": "top" if lab.commands_below and action.top else "tools"})
         return found
 
     def view(self) -> dict:
@@ -587,15 +587,12 @@ class View:
                           "total": [minus(c) for c in table.total], "chosen": table.chosen} if table is not None else None,
                 "tip": lab.tip or get_text("lab.figure_tip"),
                 "cursor": self.cursor(), "draggable": self.draggable(), "holding": self.handle is not None,
-                "playing": {"token": self.token, "ms": int(lab.frame_time(self.settings)), "motion": self.motion}
-                           if self.motion is not None else None,
+                "playing": {"token": self.token, "ms": int(lab.frame_time(self.settings))} if self.motion is not None else None,
                 "layout": {"commands_below": bool(lab.commands_below), "tools_row": bool(lab.tools_row),
-                           "table_beside": bool(lab.table_beside), "metrics_inside": bool(inside), "stretch": bool(lab.stretch),
+                           "table_beside": bool(lab.table_beside), "stretch": bool(lab.stretch),
                            "tools_inside": self.tools_inside, "extras_inside": self.extras_inside,
-                           "tools_wrap": (len(commands) > GEOMETRY["lab"]["many_commands"] or any(a.quiet for a in commands))
-                                         and not lab.commands_below,
-                           "height": int(lab.height), "least": self.least(self.drawn[0]) if self.drawn else None},
-                "computed": state is not None}
+                           "tools_wrap": (len(commands) > MANY_COMMANDS or any(a.quiet for a in commands)) and not lab.commands_below,
+                           "height": int(lab.height), "least": self.least(self.drawn[0]) if self.drawn else None}}
 
 # ------------------------------------------------------------------------------
 # The application (gui/main_window.MainWindow, without the window)
@@ -639,12 +636,18 @@ class Bridge:
         self.code = Code()                                      # the chapter's code panel
         self.motion_allowed = True
         self.tokens = 0
+        self.serials = 0
         self.sent = None                                        # what the page shows of the figure
 
     def new_token(self) -> int:
         """A frame token no view has given before (a view built again never matches an old frame)."""
         self.tokens += 1
         return self.tokens
+
+    def new_serial(self) -> int:
+        """A number no view has had before: what the page shows is told apart by it, never by an id() Python reuses."""
+        self.serials += 1
+        return self.serials
 
     # ------------------------------------------------------------------ the page's one call
     def handle(self, request: str):
@@ -828,7 +831,7 @@ class Bridge:
 
     def show_code(self, asked: dict) -> None:
         """The op "code" on the topmost surface: the panel opened (the reading of the mode on screen) or closed, and a
-        related function chosen by its index or its key."""
+        related function chosen by its index."""
         if self.on_cover:
             raise RequestError("the cover has no code panel")
         apart = self.apart
@@ -846,14 +849,10 @@ class Bridge:
             if not code.open:
                 raise RequestError("the code panel is closed")
             functions = (READINGS[apart.reading] if apart is not None else self.chapter_reading()).functions
-            chosen = asked["function"]
-            keys = [function_key(function) for function in functions]
-            if isinstance(chosen, str) and chosen in keys:
-                code.function = keys.index(chosen)
-            elif isinstance(chosen, int) and not isinstance(chosen, bool) and 0 <= chosen < len(functions):
-                code.function = chosen
-            else:
+            chosen = field(asked, "function", int)
+            if not 0 <= chosen < len(functions):
                 raise RequestError(f"no function {chosen!r} in this reading")
+            code.function = chosen
 
     # ------------------------------------------------------------------ the picture
     def picture(self, size, force: bool = False) -> tuple:
@@ -872,7 +871,7 @@ class Bridge:
             raise RequestError("the ratio of size is a positive number")
         pixels, meta = view.render(float(size["width"]), None if height is None else float(height), float(ratio))
         meta["surface"] = "apart" if self.apart is not None else "chapter"
-        sent = (id(view), meta.get("draws"), meta.get("width"), meta.get("height"), meta.get("ratio"))
+        sent = (view.serial, view.draws, meta["width"], meta["height"], meta["ratio"])
         same = pixels is not None and sent == self.sent and not force
         self.sent = sent if pixels is not None else None
         if same:
@@ -884,7 +883,7 @@ class Bridge:
     def bar_view(self) -> dict:
         """The chapter bar (main_window.build_toolbar, retranslate_static, fit_chapter_bar): Home, the six chapters with
         their full and short names and their tooltip, the language box."""
-        chapters = [{"number": n, "label": c.label, "title": chapter_title(c), "full": f"{c.label}  {chapter_title(c)}",
+        chapters = [{"number": n, "label": c.label, "full": f"{c.label}  {chapter_title(c)}",
                      "short": f"{c.label}  {get_text(f'app.chapter_short.{n}')}", "tip": chapter_heading(n),
                      "current": not self.on_cover and n == self.chapter} for n, c in CHAPTERS.items()]
         return {"home": {"label": get_text("cover.button"), "tip": get_text("cover.button_tip"), "current": self.on_cover},
@@ -909,10 +908,10 @@ class Bridge:
     def code_view(self, code: Code, reading, follow: bool) -> dict:
         """A code panel as CodePanel.show_code fills it: the reading's title and note, the functions that can be read, the
         one chosen with its source (without its docstring), its described parts with the 0-based lines each marks, its
-        file and the book's reference. `follow`: the reading follows the active mode (the chapter's panel)."""
-        closed = {"open": False, "close": get_text("panel.close")}
+        file and the book's reference. `follow`: the reading follows the active mode (the chapter's panel). Closed, or
+        with no reading (the cover): {open: false, close}."""
         if not code.open or reading is None:
-            return closed
+            return {"open": False, "close": get_text("panel.close")}
         if follow:
             code.follow(reading)
         functions = reading.functions
@@ -924,14 +923,13 @@ class Bridge:
         for part in method.parts:
             lines = sorted({line for anchor in part.anchors for line in anchor_lines(source, anchor)})
             name = html.escape(part.name)                       # gui/widgets.PartRow: the name in bold
-            parts.append({"name": part.name, "text": part.text, "lines": lines, "anchors": list(part.anchors),
-                          "html": prose_html(f"{part.name}: {part.text}").replace(f"{name}:", f"<b>{name}</b>:", 1)})
+            parts.append({"lines": lines, "html": prose_html(f"{part.name}: {part.text}").replace(f"{name}:", f"<b>{name}</b>:", 1)})
         note = reading.note if index == 0 else get_text("panel.related_function", function=function.__name__)
         return {"open": True, "close": get_text("panel.close"), "reading": reading.key, "chip": get_text("panel.python"),
                 "title": reading.title, "note": prose_html(note) if note else "",
-                "functions": [{"key": function_key(f), "name": f.__name__} for f in functions], "current": index,
+                "functions": [{"name": f.__name__} for f in functions], "current": index,
                 "functions_label": get_text("panel.functions"), "functions_tip": get_text("panel.functions_tip"),
-                "key": function_key(function), "name": function.__name__, "source": source, "lines": source.count("\n") + 1,
+                "key": function_key(function), "name": function.__name__, "source": source,
                 "parts_heading": get_text("panel.parts") if parts else "", "parts": parts, "locations": locations(method),
                 "reference": prose_html(reading.reference) if reading.reference else ""}
 
@@ -959,10 +957,9 @@ class Bridge:
 
     def view(self) -> dict:
         surface = "cover" if self.on_cover or self.page is None else "chapter"
-        view = {"version": __version__, "app": get_text("cover.title"), "surface": surface, "language": i18n.current_language(),
-                "languages": [{"code": code, "name": name} for code, name in LANGUAGES.items()], "motion": self.motion_allowed,
+        view = {"app": get_text("cover.title"), "surface": surface, "language": i18n.current_language(),
                 "bar": self.bar_view(), "persist": self.persist(), "texts": {name: get_text(key) for name, key in SHELL_TEXTS.items()},
-                "geometry": GEOMETRY, "cover": None, "chapter": None, "code": {"open": False, "close": get_text("panel.close")},
+                "geometry": GEOMETRY, "cover": None, "chapter": None, "code": self.code_view(self.code, None, follow=False),
                 "apart": None, "top": "cover"}
         if surface == "cover":
             view["cover"] = self.cover_view()

@@ -4,13 +4,13 @@
     {
       "name": "web",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8775", "--directory", "web/dist"],
+      "runtimeArgs": ["-m", "http.server", "8775", "--bind", "127.0.0.1", "--directory", "web/dist"],
       "port": 8775
     },
     {
       "name": "web-subpath",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8776", "--directory", "web"],
+      "runtimeArgs": ["-m", "http.server", "8776", "--bind", "127.0.0.1", "--directory", "web"],
       "port": 8776
     }
   ]
