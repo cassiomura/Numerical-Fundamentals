@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+The first version of the public repository: the course in a browser and on a phone beside the window, and a package
+that holds only what a screen opens.
+
 ### Added
 - **The web version** (`web/`): the same course in a browser, on a desktop or a phone, with nothing to install, at
   https://cassiomura.github.io/Numerical-Fundamentals/. The application's own Python package runs in the page in
