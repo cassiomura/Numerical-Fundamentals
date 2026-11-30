@@ -105,9 +105,12 @@ surface        "cover" | "chapter" what the page shows under any layer
 top            "cover" | "chapter" | "apart"     where the figure, the code panel and the lab ops belong
 language       "en" | "pt_BR"
 persist        {language}          keep it (localStorage) and give it back as boot's `saved`
-texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down}
-                                   the page's own words (web.json); nudge*: a phone's four arrow buttons. What the
-                                   page says before Python runs is texts.json's (see "The start").
+texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down,
+                info, info_new, controls, metrics}
+                                   the page's own words (web.json); nudge*: a phone's four arrow buttons; info: the
+                                   workbench's "i" (its name and its sheet's title), info_new: what its name adds while
+                                   the note changed unread, controls and metrics: the dock's and the strip's group names.
+                                   What the page says before Python runs is texts.json's (see "The start").
 geometry       the window's numbers (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, full, short, tip, current}],
                 language: {label, current, options: [{code, name}]}}
@@ -161,7 +164,8 @@ table      null | {columns, rows, total, chosen}   cells HTML, right-aligned; ch
 tip        the figure's tooltip
 cursor     "" | "grab" | "grabbing" | "pointer"      the figure's CSS cursor ("" the default arrow)
 draggable  bool        the lab drags things: on a phone the plots of `meta.plots` keep the finger (touch-action:
-                       none), the rest of the figure scrolls the page, and four arrow buttons send `key`
+                       none), the rest of the figure scrolls the page (the workbench: its stage), and four arrow
+                       buttons send `key`
 holding    bool        the last press took hold of something (a drag under way)
 playing    null | {token, ms}  a motion plays: ask frame {token} after ms milliseconds
 layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extras_inside, tools_wrap, height,
@@ -195,7 +199,8 @@ How LabView places a lab (`layout`), which the page follows:
 - `plots`: `[[x, y, width, height], ...]` in CSS pixels from the figure's top left as drawn: one box per visible axes
   whose axis is on (`ax.axison`; a sheet of text or a matrix drawn with the axis off is not a plot), measured after the
   draw. Every grab of every lab lies in one (`tests/test_web.py`): on a phone a lab that drags keeps the finger only over
-  these boxes (grown by 12 px, never within 12 px of the screen's right edge) and the rest of the figure scrolls the page.
+  these boxes (grown by 12 px, never within 12 px of the screen's right edge) and the rest of the figure scrolls the page
+  (the workbench: its stage).
 - `same: true` with pixels `None`: the page already shows this picture (same view, same draw, same size); keep it.
 - A new picture comes when the figure was drawn again: the state changed (a control, a command, a frame, a drag, a key),
   what lies under the pointer changed (a hover redraws the whole figure), the size or ratio changed, the surface
@@ -318,7 +323,8 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
   in the error dialog and the page goes on), then shows `view.error` when it is not empty.
 - `phone()`, `onLayout(fn)`: `body[data-layout]` is `"phone"` under 720 px of viewport, or with a coarse pointer under
   1000 px, else `"desktop"`; both style sheets key their phone rules on it, never on a media query of their own.
-  `onLayout` listeners run 100 ms after the arrangement or the viewport's size last changed.
+  `onLayout` listeners run 100 ms after the arrangement or the viewport's size last changed. Within "phone" lab.js
+  chooses the workbench or the scrolling page by the viewport's shape (below, "The phone's workbench").
 - `reducedMotion()`: `prefers-reduced-motion: reduce` (sent as `motion: false` in `boot`).
 - `busy(on)`: the bar's note (`texts.busy`), shown when a request has been in flight for 400 ms; app.js calls it
   around every request; `#screen` gets `aria-busy`. On a phone a sweeping 2 px line instead of the words, outside `#app`
@@ -400,6 +406,46 @@ reading), and without the thread and its nodes; then six compact rows 8 px apart
 its picture at the left (88 x 64 px, painted for that box at the screen's density), its title and role at the right,
 wrapped, never cut. At 390 x 844 and 360 x 780 the six fit the first screen; at 320 x 640 the roles take four lines
 and the cover scrolls a third of a screen. The About sheet keeps everything and takes the whole screen.
+
+### The phone's workbench
+On a phone (`body[data-layout="phone"]`) in portrait (`innerHeight > innerWidth`) at least 560 px tall (`BENCH_FROM`),
+a chapter is ONE SCREEN THAT NEVER SCROLLS AS A PAGE, as Statistical Fundamentals' phone bench: the lab card is the
+bench (`.lab-bench`, the chapter section `.bench`, `body.lab-benched`), filling the room under the bar; in landscape or
+on a shorter screen the scrolling page (`lab.js`'s head comment) stays exactly as it was, and the desktop is untouched
+(checked: every visible element of every chapter and of the layer apart at 1500 x 900, and of every chapter at 700 x
+375, has the same box and text before and after). Top to bottom:
+- the ROW (`.bench-row`, 44 px): the chapter's title on one line (an ellipsis; the bar shows only the numbers), then
+  44 x 44 px icon buttons 8 px apart (`.bench-icon`): Restore (`reset`, when `restore.shown`), "i" (when the lab has a
+  lead, a note or a caption), View code (`book`, the "link" commands). Their labels are read, not shown, and their
+  tooltips come on a long press.
+- the STAGE (`.bench-stage`): the figure at the screen's width, asked with `size.height: null` as on any phone, and the
+  table under it; it takes the room the others leave and scrolls inside itself (`overscroll-behavior: contain`), its
+  lower edge fading while more lies below (`.more`). The finger keeps its rules (the plots of `meta.plots` hold it,
+  the rest pans the stage). Neither a control nor a command moves its scroll; a rebuild of the same lab (a language)
+  keeps it, and the dock's; another chapter starts at the top.
+- the STRIP (`.bench-strip`, 48 px, only with metrics): the metrics on one line, each its title over its value (a
+  detail beside the value), scrolling sideways, its right edge fading while more lies there; a labelled group
+  (`texts.metrics`), a tab stop for the keyboard's scroll, no live region.
+- the DOCK (`.bench-dock`, a group named `texts.controls`): every control (a segmented one on its line, its label
+  beside it while both fit; a slider label | track | value; the check boxes) and every command but the main ones as
+  chips (a "quiet" or "plot" command docked looks like a chip; pressed: filled with the accent and bolder), then the
+  four arrows of a lab that drags. Its height is its content's, at most `--dock-most` = max(96, min(0.38 x bench,
+  bench - row - strip - foot - 340)) px (`DOCK_FLOOR`, `DOCK_SHARE`, `STAGE_GOOD` in lab.js, `settleBench`): on a tall
+  phone everything shows without scrolling the dock; on a small one the dock gives way first so that the stage keeps
+  340 px, down to two rows (96 px), then the stage. Beyond its most it scrolls, its lower edge fading.
+- the FOOT (`.bench-foot`, 57 px with its 4 px paddings, only while a "primary" command is on show): the primary
+  commands filled, 48 px tall, side by side in equal widths (a label that changes keeps the width), the bottom
+  safe-area inset under them. Without a foot the dock keeps that inset.
+"i" opens a sheet over the bench's lower part (`.bench-sheet`, at most 64 % of it): a modal dialog titled
+`texts.info`, the bench's other parts and the bar inert, pushed on `NF.layers` (Esc and Back close it, so does a press
+outside it), the focus on its close button and back on "i" when it closes. It holds what is read, not operated: the
+lab's lead, the note of the state (the lamp's look, named `note.label`), the caption under "Measures". While the note
+differs from the one last read there, "i" carries a dot at its corner and its name adds `texts.info_new`; nothing opens
+by itself. The laboratories apart take the same form in their layer: its header is the row (the heading, Restore, "i",
+View code, and Close as a 44 px "✕"). A change of arrangement (a rotation, a resize across 560 px of height or the
+phone's widths) builds the screen again and closes the "i" sheet and the code sheet first, so nothing is left inert.
+Measured in the Browser pane (Chromium, emulated touch): the document never scrolls; at 375 x 812 the dock holds every
+control of every chapter's first state without scrolling; at 360 x 640 the stage keeps 340 px.
 
 ### Look, keyboard, accessibility
 - Colours only from `theme.css`; sizes in the desktop's points (`pt`, 4/3 px), from the window's modules; the faces

@@ -6,6 +6,7 @@
  * Qt's sheet says them; a CSS point is 4/3 of a pixel, the desktop's at 96 dpi). Faces: the body's (Selawik, the page's
  * Segoe UI) for the interface, Cambria for the numbers and the parts of the code, Consolas for code and tables, each
  * with the system faces that stand in for them. The phone's rules key on body[data-layout="phone"] (app.js decides).
+ * The phone's workbench (.lab-bench and its .bench-* parts, lab.js benchParts) is the last section but one.
  * A hover is only a hover where the pointer can hover (@media (hover: hover)): after a tap it would stick and show a
  * state that is not there. Motion only under (prefers-reduced-motion: no-preference).
  */
@@ -25,6 +26,7 @@
   --lab-handle: 5px;                     /* the splitter's handle between the page and the code panel */
   --lab-gutter-left: max(16px, env(safe-area-inset-left));      /* a phone's side margins, clear of a notch */
   --lab-gutter-right: max(16px, env(safe-area-inset-right));
+  --lab-mask-ink: #000;                  /* a fading edge's mask: only its alpha counts, never shown as a colour */
 }
 
 /* ------------------------------------------------------------------ the screen: the page and the code panel */
@@ -404,12 +406,133 @@ body[data-layout="phone"] .code-functions { min-height: 44px; font-size: 16px; }
 body[data-layout="phone"] .code-body { font-size: 13px; }
 body[data-layout="phone"] .code-source { max-height: 45vh; max-height: 45dvh; overflow: auto; font-size: 13px; }
 
+/* ------------------------------------------------------------------ the phone's workbench (lab.js: benchParts) */
+/* A phone in portrait: one screen under the bar (or the layer apart's whole screen) that never scrolls as a page: the
+   row (44 px), the stage, the strip (48 px), the dock, the foot (57 px). Only the stage, the strip (sideways) and the
+   dock scroll, each inside itself, each fading the edge beyond which more lies (.more: lab.js fold). The dock is as
+   tall as its content up to lab.js's --dock-most (settleBench). The phone's rules above still apply inside; the ones
+   here that must win over them carry body[data-layout="phone"] too. */
+body[data-layout="phone"] .lab-screen.bench { height: 100%; overflow: hidden; }
+body.lab-benched .screen { overflow: hidden; }
+body[data-layout="phone"] .bench-split { display: flex; height: 100%; }
+body[data-layout="phone"] .apart.bench { overflow: hidden; overscroll-behavior: none; }
+body[data-layout="phone"] .apart.bench .apart-split { height: 100%; }
+.lab-bench { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%;
+             overflow: hidden; overscroll-behavior: none; background: var(--style-surface); color: var(--style-text); }
+/* the row: the name on one line, then the 44 px icons 8 px apart */
+.bench-row { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; box-sizing: content-box;
+             padding: 0 max(4px, env(safe-area-inset-right)) 0 var(--lab-gutter-left); background: var(--style-surface); }
+.apart-bench .bench-row { padding-top: env(safe-area-inset-top); }
+body[data-layout="phone"] .lab-bench .bench-name { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; margin: 0;
+                                                   color: var(--style-heading); font-size: 16px; font-weight: 600; line-height: 44px;
+                                                   text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap;
+                                                   -webkit-line-clamp: none; line-clamp: none; }
+.bench-tools { flex: none; display: flex; align-items: center; gap: 8px; }
+.bench-icon { position: relative; display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: 44px; height: 44px;
+              margin: 0; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--style-muted);
+              font: inherit; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+              -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.bench-icon .icon { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .bench-icon:hover { background: var(--lab-hover); color: var(--style-text); }
+}
+.bench-icon:active { background: var(--lab-pressed); }
+.bench-icon:focus-visible { outline: 2px solid var(--style-accent); outline-offset: -2px; }
+.bench-icon[aria-disabled="true"] { color: var(--style-disabled); }
+/* "i" open: its sheet's button, said by its ring and ground as well as by the accent */
+.bench-icon[aria-expanded="true"] { border-color: var(--style-accent); background: var(--style-highlight); color: var(--style-accent); }
+.bench-icon[aria-busy="true"] { background: var(--lab-pressed); }
+.bench-info-glyph { display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid currentColor;
+                    border-radius: 50%; font-family: var(--lab-serif); font-size: 14px; font-style: italic; font-weight: 700; }
+/* the note changed since the sheet was last open: a dot on the ring's corner (its name says it too) */
+.bench-info-mark { display: none; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%;
+                   background: var(--style-accent); box-shadow: 0 0 0 2px var(--style-surface); }
+.bench-info.marked .bench-info-mark { display: block; }
+.bench-info.marked { color: var(--style-text); }
+body[data-layout="phone"] .lab-bench .apart-close { display: inline-grid; gap: 0; min-height: 44px; padding: 0; border-color: transparent;
+                                                    background: transparent; }
+.lab-bench .apart-close-mark { color: var(--style-muted); font-size: 18px; }
+/* the stage: the figure at the screen's width, the table under it; it scrolls inside itself */
+.bench-stage { position: relative; flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+               scrollbar-gutter: stable; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--style-card); }
+.bench-stage.more, .bench-dock.more {
+  -webkit-mask-image: linear-gradient(to bottom, var(--lab-mask-ink) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, var(--lab-mask-ink) calc(100% - 28px), transparent); }
+body[data-layout="phone"] .bench-stage .lab-figure-row { margin: 0; }
+.bench-stage .lab-table { padding: 6px var(--lab-gutter-right) 12px var(--lab-gutter-left); }
+/* the strip: the metrics on one line, each its title over its value, scrolling sideways */
+.bench-strip { flex: none; display: flex; box-sizing: border-box; height: 48px; border-top: 1px solid var(--lab-track);
+               background: var(--style-card); }
+body[data-layout="phone"] .bench-strip .lab-metrics { display: flex; flex: 1 1 auto; flex-wrap: nowrap; align-items: center; gap: 0;
+                                                      min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+                                                      scrollbar-width: none;
+                                                      padding: 0 env(safe-area-inset-right) 0 max(4px, env(safe-area-inset-left)); }
+.bench-strip .lab-metrics::-webkit-scrollbar { display: none; }
+.bench-strip .lab-metrics:focus-visible { outline-offset: -2px; }
+.bench-strip .lab-metrics.more {
+  -webkit-mask-image: linear-gradient(to right, var(--lab-mask-ink) calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, var(--lab-mask-ink) calc(100% - 32px), transparent); }
+body[data-layout="phone"] .bench-strip .lab-metric { display: grid; flex: none; grid-template-columns: auto auto; align-content: center;
+                                                     column-gap: 6px; row-gap: 1px; padding: 0 12px; overflow-wrap: normal; }
+.bench-strip .lab-metric + .lab-metric { border-left: 1px solid var(--lab-track); }
+body[data-layout="phone"] .bench-strip .metric-title { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.25; white-space: nowrap; }
+.bench-strip .metric-value { font-size: 15px; line-height: 1.25; white-space: nowrap; }
+.bench-strip .metric-detail { align-self: baseline; font-size: 12px; white-space: nowrap; }
+/* the dock: every control on a line of its own, the chips and the arrows wrapping; as tall as it needs, to --dock-most */
+.bench-dock { flex: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px 10px; box-sizing: border-box;
+              max-height: var(--dock-most, 38%); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+              padding: 8px var(--lab-gutter-right) 10px var(--lab-gutter-left); border-top: 1px solid var(--lab-track);
+              background: var(--style-surface); }
+.lab-bench.footless .bench-dock { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.bench-dock > * { flex: 1 1 100%; min-width: 0; }
+.bench-dock .segment { min-width: 44px; }                       /* a one-digit shortcut ("5") is a 44 px target too */
+body[data-layout="phone"] .bench-dock .lab-tools.wrap { gap: 8px; }
+body[data-layout="phone"] .bench-dock .lab-command { max-width: 100%; white-space: normal; text-align: center; }
+/* a quiet command or a plot command docked: a chip, its pressed state a filled accent with a bolder name */
+body[data-layout="phone"] .bench-dock .lab-quiet, body[data-layout="phone"] .bench-dock .lab-plot {
+  padding: 6px 16px; border-color: var(--lab-track); border-radius: 22px; background: var(--lab-track); color: var(--style-prose); }
+body[data-layout="phone"] .bench-dock .lab-quiet.checked, body[data-layout="phone"] .bench-dock .lab-plot.checked {
+  border-color: var(--style-accent); background: var(--style-accent); color: var(--style-on-accent); font-weight: 600; }
+body[data-layout="phone"] .bench-dock .lab-quiet[aria-disabled="true"],
+body[data-layout="phone"] .bench-dock .lab-plot[aria-disabled="true"] { background: transparent; color: var(--style-disabled); }
+.bench-dock .lab-nudge { gap: 8px; }
+/* the foot: the main commands, filled, side by side in equal widths (a label that changes keeps its width) */
+.bench-foot { flex: none; display: flex; gap: 8px; padding: 4px var(--lab-gutter-right) max(4px, env(safe-area-inset-bottom))
+                                                var(--lab-gutter-left);
+              border-top: 1px solid var(--lab-track); background: var(--style-surface); }
+body[data-layout="phone"] .bench-foot .lab-primary { flex: 1 1 0; width: auto; min-width: 0; min-height: 48px; padding: 4px 14px;
+                                                     border-radius: 24px; font-size: 16px; line-height: 1.15; white-space: normal;
+                                                     text-wrap: balance; }
+/* "i"'s sheet over the bench's lower part: the lab's lead, the note of the state, the caption */
+.bench-sheet { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 64%;
+               border-top: 1px solid var(--style-border); border-radius: 14px 14px 0 0; background: var(--style-raised); }
+.bench-sheet-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px;
+                    padding: 0 max(4px, env(safe-area-inset-right)) 0 var(--lab-gutter-left); }
+.bench-sheet-title { flex: 1 1 auto; min-width: 0; margin: 0; color: var(--style-heading); font-size: 16px; font-weight: 600;
+                      line-height: 1.3; }
+.bench-sheet-close { font-size: 18px; }
+.bench-sheet-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto;
+                    overscroll-behavior: contain;
+                    padding: 0 var(--lab-gutter-right) max(18px, env(safe-area-inset-bottom)) var(--lab-gutter-left); }
+.bench-sheet-lead { color: var(--style-prose); font-size: 15px; line-height: 1.5; }
+.bench-sheet-note { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--theme-field-border);
+                    border-radius: 8px; background: var(--style-tooltip); color: var(--style-tooltip-text); font-size: 15px;
+                    line-height: 1.5; }
+.bench-sheet-note .icon { width: 20px; height: 20px; margin-top: 2px; color: var(--style-accent); }
+.bench-sheet-note-text { min-width: 0; }
+.bench-sheet-heading { margin: 4px 0 -6px; color: var(--style-heading); font-size: 14px; font-weight: 600; }
+.bench-sheet-caption { color: var(--style-muted); font-size: 15px; line-height: 1.5; }
+
 /* ------------------------------------------------------------------ motion and forced colours */
 @keyframes lab-arrive { from { opacity: 0; translate: 0 12px; } }
 @media (prefers-reduced-motion: no-preference) {
   body[data-layout="phone"] .apart:not([hidden]),
-  body[data-layout="phone"] .code-panel[data-mode="sheet"]:not([hidden]) { animation: lab-arrive 150ms ease-out; }
+  body[data-layout="phone"] .code-panel[data-mode="sheet"]:not([hidden]),
+  .bench-sheet:not([hidden]) { animation: lab-arrive 150ms ease-out; }
+  .bench-icon { transition: scale 150ms ease-out; }
+  .bench-icon:not([aria-disabled="true"]):active { scale: 0.96; }
 }
 @media (forced-colors: active) {
   .segment.checked, .lab-quiet.checked { outline: 2px solid Highlight; outline-offset: -2px; }
+  .bench-info-mark { forced-color-adjust: none; background: Highlight; }
 }

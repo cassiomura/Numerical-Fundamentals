@@ -15,6 +15,10 @@
   "web.nudge_right": "Right",
   "web.nudge_up": "Up",
   "web.nudge_down": "Down",
+  "web.info": "About this laboratory",
+  "web.info_new": "the note changed",
+  "web.controls": "Controls",
+  "web.metrics": "Measures",
   "web.apart.close": "Close",
   "web.apart.close_tip": "Back to the chapter (Esc)"
 }

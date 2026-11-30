@@ -15,6 +15,10 @@
   "web.nudge_right": "Direita",
   "web.nudge_up": "Para cima",
   "web.nudge_down": "Para baixo",
+  "web.info": "Sobre este laboratório",
+  "web.info_new": "a observação mudou",
+  "web.controls": "Controles",
+  "web.metrics": "Medidas",
   "web.apart.close": "Fechar",
   "web.apart.close_tip": "Volta ao capítulo (Esc)"
 }

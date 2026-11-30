@@ -442,3 +442,72 @@ def test_the_address_follows_the_place() -> None:
         assert needed in text, needed
     handlers = {event: re.search(rf'addEventListener\(\s*"{event}",\s*(\w+)\)', text) for event in ("popstate", "hashchange")}
     assert all(handlers.values()) and len({found.group(1) for found in handlers.values()}) == 1      # one handler for both
+
+# ------------------------------------------------------------------------------ the phone's workbench
+BENCH_PARTS = ("lab-bench", "bench-row", "bench-name", "bench-icon", "bench-info", "bench-stage", "bench-strip", "bench-dock",
+               "bench-foot", "bench-sheet")
+BENCH_TEXTS = {"info": "web.info", "info_new": "web.info_new", "controls": "web.controls", "metrics": "web.metrics"}
+
+def test_the_workbench_texts_are_sent_and_said_in_both_languages() -> None:
+    """The workbench's own words (web/README.md, "The phone's workbench") travel in view.texts, written in both
+    catalogs, each language its own words."""
+    from numerical_fundamentals import i18n
+    bridge = load("bridge")
+    assert BENCH_TEXTS.items() <= bridge.SHELL_TEXTS.items()
+    said = {}
+    try:
+        for language in i18n.LANGUAGES:
+            i18n.set_language(language)
+            said[language] = {name: i18n.get_text(key) for name, key in bridge.SHELL_TEXTS.items()}
+    finally:
+        i18n.set_language("en")
+    for language, texts in said.items():
+        assert all(text and not text.startswith("web.") for text in texts.values()), language
+    assert said["pt_BR"]["info"] == "Sobre este laboratório" and said["en"]["info"] == "About this laboratory"
+    assert all(said["en"][name] != said["pt_BR"][name] for name in BENCH_TEXTS)
+    read = code_of(shell_text("lab.js"))
+    assert all(f"texts.{name}" in read for name in BENCH_TEXTS), "lab.js reads every workbench text"
+
+def test_the_workbench_is_built_and_styled() -> None:
+    """lab.js builds the bench's parts and lab.css styles each of them: icon buttons of 44 x 44 px, fading edges on the
+    three scrollers, the dock's most height from lab.js (--dock-most), and the stage and the dock scrolling inside
+    themselves without chaining to the page."""
+    script, sheet = shell_text("lab.js"), re.sub(r"/\*.*?\*/", "", shell_text("lab.css"), flags=re.S)
+    for part in BENCH_PARTS:
+        assert f'"{part}' in script or f" {part}" in script, part
+        assert re.search(rf"\.{part}\b", sheet), part
+    rules = {prelude: body for prelude, body in re.findall(r"([^{}]+)\{([^{}]*)\}", sheet)}
+    icon = next(body for prelude, body in rules.items() if prelude.strip() == ".bench-icon")
+    assert "width: 44px" in icon and "height: 44px" in icon
+    for scroller in (".bench-stage.more", ".bench-dock.more", ".bench-strip .lab-metrics.more"):
+        assert any(scroller in prelude and "mask-image" in body for prelude, body in rules.items()), scroller
+    for scroller in (".bench-stage", ".bench-dock"):
+        body = next(body for prelude, body in rules.items() if prelude.strip() == scroller)
+        assert "overflow-y: auto" in body and "overscroll-behavior: contain" in body, scroller
+    assert "var(--dock-most" in sheet and 'setProperty("--dock-most"' in script
+    for name in ("BENCH_FROM", "DOCK_SHARE", "STAGE_GOOD", "DOCK_FLOOR"):
+        assert re.search(rf"\b{name} = [\d.]+", script), name
+
+def motion_outside_reduced_motion_query(name: str) -> list[str]:
+    """The rules of a shell style sheet that animate or transition outside @media (prefers-reduced-motion:
+    no-preference) (a rule that only turns motion off is fine)."""
+    text = re.sub(r"/\*.*?\*/", "", shell_text(name), flags=re.S)
+    allowed = re.compile(r"@media[^{]*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)")
+    found, stack, start = [], [], 0
+    for at, character in enumerate(text):
+        if character == "{":
+            stack.append(" ".join(text[start:at].split()))
+            start = at + 1
+        elif character == "}":
+            body = text[start:at]
+            moving = re.search(r"(?:^|;)\s*(?:animation|transition)\s*:(?!\s*none\b)", body)
+            if stack and moving and not any(allowed.search(outer) for outer in stack[:-1]):
+                found.append(stack[-1])
+            if stack:
+                stack.pop()
+            start = at + 1
+    return found
+
+def test_the_style_sheets_move_only_where_the_reader_allows_it() -> None:
+    assert motion_outside_reduced_motion_query("style.css") == []
+    assert motion_outside_reduced_motion_query("lab.css") == []

@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
   https://cassiomura.github.io/Numerical-Fundamentals/. The application's own Python package runs in the page in
   Pyodide, so every number and picture comes from the same code as the window: the cover, the six chapters with
   their laboratories, the two laboratories apart (as a layer over the page), "View code" and both languages. On a
-  phone a chapter is a page that scrolls, and what the mouse drags a finger drags. `web/bridge.py` plays the window's
+  phone what the mouse drags a finger drags. `web/bridge.py` plays the window's
   part without Qt, `web/shell/` is the page, `python web/build.py` writes the static site, and a workflow publishes it
   to GitHub Pages at every push to `main`. Its map and its contract are in `web/README.md`.
 - **The web version on a phone, reviewed as it is used.** A chapter keeps only what is needed to act and to read
@@ -21,6 +21,13 @@ All notable changes to this project are documented here. The format follows
   a drag does. The browser's Back goes to the cover or closes a sheet, a chapter has an address (`#/1` to `#/6`) that
   a reload keeps, loading says its step, and a figure is drawn at a narrow phone's own width. Pressed, chosen and
   hovered states no longer rest on colour alone or stick after a tap, and the code sheet keeps the focus inside.
+- **A phone's workbench.** On a phone held upright a chapter is one screen that never scrolls as a page: the
+  chapter's name with Restore, "i" and View code on one row, the figure in a stage that scrolls inside itself when it
+  is taller, the measures on one line, the controls in a dock at the thumb, and the main command in a foot. Moving a
+  control no longer takes the figure out of view, and the stage stays where the reader left it. "i" opens what is
+  read rather than operated: the laboratory's sentence, the note of the state (a dot on "i" says when it changed)
+  and the definitions of the measures; Esc, Back or a tap outside closes it. The two laboratories apart take the
+  same form. A phone on its side and a short screen keep the page that scrolls; the desktop is unchanged.
 - **A phone's plan for every figure.** In a figure narrower than 440 px (chapter 1: 400 px) a laboratory puts its
   legend above the plot, keeps every label inside the figure and off the curves, gives the exact integral a line of
   its own, stacks the three panels of the fill-in laboratory, and fits chapter 1's height to the stage on screen

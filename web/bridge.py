@@ -97,7 +97,8 @@ SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's le
 # before Python runs comes from the build's texts.json (web/build.BOOT_TEXTS) instead.
 SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.error_details", "close": "web.close",
                "chapters": "web.chapters", "nudge": "web.nudge", "nudge_left": "web.nudge_left",
-               "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up", "nudge_down": "web.nudge_down"}
+               "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up", "nudge_down": "web.nudge_down",
+               "info": "web.info", "info_new": "web.info_new", "controls": "web.controls", "metrics": "web.metrics"}
 
 class RequestError(ValueError):
     """A request the page should not have sent (an unknown op, a missing or malformed field): said in the view's error."""
