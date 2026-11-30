@@ -4,8 +4,8 @@
 #                          Title: linear_systems.py
 # ==============================================================================
 """
-Chapter 1, Linear systems: the Overview's laboratory, without Qt (explorers/lab.py), and what its other laboratories
-(linear_systems_pages.py) share with it.
+Chapter 1, Linear systems: the Overview's laboratory, without Qt (explorers/lab.py). The two laboratories that open
+apart from it are linear_systems_fill.py and linear_systems_cg.py.
 
 SystemsLab: one 2 x 2 system on one picture, each equation a line and the solution their crossing, in three stages.
 
@@ -31,7 +31,6 @@ vectors. Every number drawn comes from the readable cores of linear_systems.py. 
 language.
 """
 import math
-import sys
 import textwrap
 from dataclasses import dataclass, field
 from typing import Callable
@@ -49,7 +48,6 @@ from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, RED, SLATE, TEAL, WHITE, YELLOW
 
 PX = 100 / 72                               # pixels per point at 100 dpi: the unit of a Sheet
-MACHINE_EPSILON = sys.float_info.epsilon        # 2^-52: the gap between 1 and the next double
 
 # ------------------------------------------------------------------------------
 # Numbers and equations as text
@@ -142,29 +140,6 @@ def lu_factors() -> Factors:
 
 def cholesky_factors() -> Factors:
     return Factors(linear_systems.cholesky, cholesky_steps)
-
-# ------------------------------------------------------------------------------
-# The quality of a computed solution
-# ------------------------------------------------------------------------------
-def measured(numerator: float, denominator: float) -> tuple[float | None, str]:
-    """A ratio with its zero cases named: ("zero": 0/0, nothing left of the equations and nothing to compare with),
-    ("undefined": a nonzero numerator over zero), or ("value")."""
-    if denominator == 0:
-        return (0.0, "zero") if numerator == 0 else (None, "undefined")
-    return numerator / denominator, "value"
-
-def quality(A, x, b) -> tuple[float | None, str]:
-    """The scaled residual eta = ||b - A x|| / (||A|| ||x|| + ||b||) of linear_systems.scaled_residual, zero cases named."""
-    r = linear_systems.norm(linear_systems.residual(A, x, b))
-    scale = linear_systems.singular_values(A)[0] * linear_systems.norm(x) + linear_systems.norm(b)
-    return measured(r, scale)
-
-def quality_text(value: float | None, kind: str) -> str:
-    if kind == "zero":
-        return get_text("lab.lin.quality.zero")
-    if kind == "undefined":
-        return get_text("lab.lin.quality.undefined")
-    return "0" if value == 0 else drawn(value, 2)
 
 # ------------------------------------------------------------------------------
 # A panel laid out in pixels: words, matrices, vectors
@@ -773,7 +748,7 @@ class SystemsLab(Lab):
 
     @staticmethod
     def topic(s) -> str:
-        """The fundamentals page of what is on screen: elimination kept in factors is LU."""
+        """The topic of what is on screen, which names the code command: elimination kept in factors is LU."""
         if s.stage == "assess":
             return "conditioning"
         if s.method == "cg":

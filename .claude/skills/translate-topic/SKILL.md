@@ -17,25 +17,22 @@ with the tests and a portrait of the page.
 ## Where a text lives
 - `i18n.get_text("key", default, **params)`; the catalogs are `numerical_fundamentals/i18n/locales/<en|pt_BR>/*.json`,
   flat keys, merged per language; a key is defined in one file only.
-- **Pages and code notes**: the English text is written in the data and is the *default* of its key
+- **The Overview and the code notes**: the English text is written in the data and is the *default* of its key
   (`gui/pages_<subject>.py`, `gui/code_notes.py`); only the Portuguese goes to a catalog,
   `locales/pt_BR/content_<subject>.json`. Keys (`<key>` is the chapter's number in the book, the key of
   `chapters.CHAPTERS`: 3 for linear systems, the app's chapter 1): `chapter.<key>.title` (in `pt_BR/chapters.json`),
-  `page.<key>.overview.<field>`, `page.<key>.<page>.title | question`,
-  `page.<key>.<page>.<section id>.<block id>[.<i>]`, `code.topic.<topic>.<i>.name | text`. The ids of sections and
-  blocks are words, never positions: inserting a block does not shift another block's translation. **The `<i>` are
-  positions**: the items of a list or of a chain and the parts of a code note are numbered, so inserting one in the
-  middle moves the Portuguese of every item after it to the wrong place, and no test notices. Renumber them together.
+  `page.<key>.overview.<field>` (title, lead, lab_title), `code.topic.<topic>.<i>.name | text`. **The `<i>` are
+  positions**: the parts of a code note are numbered, so inserting one in the middle moves the Portuguese of every
+  part after it to the wrong place, and no test notices. Renumber them together.
 - **Laboratories, the cover and the interface** (texts that take `{parameters}`): both languages in JSON,
   `locales/en/explorer_<area>.json` and `locales/pt_BR/explorer_<area>.json`, `cover.json`, `ui.json`. Never a text
   written in a widget. `<area>` is the chapter's file (`explorer_linear.json` for linear systems, the subject for the
-  others); a key starts with the short name of its lab (`lab.lin.`, `lab.piv.`, `lab.quad.`, `lab.osc.`): copy it
+  others); a key starts with the short name of its lab (`lab.lin.`, `lab.fill.`, `lab.quad.`): copy it
   from the lab's module.
 
 ## Steps
-1. List what the chapter needs: a scratch script (outside the repository) that prints
-   `collect_keys(key)` from `numerical_fundamentals.gui.localize` (the required prose, with its English) and
-   `collect_keys(key, required=False)` (the formulas: translate only those with words in `\mathrm{...}`).
+1. List what the chapter needs: a scratch script (outside the repository) that prints `collect_keys(key)` from
+   `numerical_fundamentals.gui.localize` (every text the chapter shows, with its English).
 2. Write or update the keys in `locales/pt_BR/content_<subject>.json`. Keep the plain notation that `gui/prose.py`
    typesets (`x_n`, `x_{n+1}`, `h^(n+1)`, `f'`, `phi`, `x-bar`) and every `{place}` of the English text.
 3. A text of a laboratory: `get_text("lab.<lab>.<name>", **params)` in the code, the key in
@@ -50,7 +47,7 @@ with the tests and a portrait of the page.
 
 ## What the tests refuse (`tests/numerical/test_i18n.py`)
 - an English key of a catalog without its Portuguese, or with different `{places}`;
-- a text a chapter shows without its Portuguese; a Portuguese key that nothing uses (a misspelling, a pruned page);
+- a text a chapter shows without its Portuguese; a Portuguese key that nothing uses (a misspelling, a pruned topic);
 - a letter that only Portuguese has in a `.py` file of the package; a literal text passed to a widget;
 - a key the code asks for that no catalog has.
 

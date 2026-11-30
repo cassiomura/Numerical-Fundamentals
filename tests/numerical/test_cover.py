@@ -12,7 +12,6 @@ import pytest
 from numerical_fundamentals import cover, i18n, integration
 from .conftest import discard
 from numerical_fundamentals.chapters import CHAPTERS
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 
 def marks(picture: cover.Picture, kind: str, role: str) -> list[cover.Mark]:
     return [mark for mark in picture.marks if mark.kind == kind and mark.role == role]
@@ -110,7 +109,7 @@ def test_the_cover_holds_no_text_of_its_own():
 # ------------------------------------------------------------------------------
 def test_a_spring_arrives_without_overshoot_and_is_redirected_without_a_jump():
     pytest.importorskip("PySide6")
-    from numerical_fundamentals.gui.cover import Spring
+    from fundamentals_ui.controls import Spring
     spring = Spring(0.0, response=0.3)
     spring.target = 1.0
     values = []
@@ -160,9 +159,9 @@ def test_the_window_opens_on_the_cover(window, qt_app):
     assert [tile.chapter for tile in tiles] == list(CHAPTERS) and len(tiles) == 6
     assert [tile.label for tile in tiles] == ["01", "02", "03", "04", "05", "06"]
     assert [tile.title for tile in tiles] == [chapter.title for chapter in CHAPTERS.values()]
-    for tile in tiles:                                              # the map is read from the chapters' own pages
-        assert tile.topics == tuple(page.title for page in CHAPTER_DESIGNS[tile.chapter].fundamentals)
+    for tile in tiles:
         assert tile.accessibleName().startswith("Chapter") and tile.isVisibleTo(window)
+        assert tile.accessibleDescription() == tile.role
     assert window.cover.title.text() == "Numerical Fundamentals" and "six chapters" in window.cover.lead.text()
     assert window.cover.purpose.text() == "An interactive laboratory of numerical methods"      # what the project is
     assert all(tile.role and tile.role.endswith(".") for tile in tiles)         # each says what it adds to the story
@@ -187,10 +186,6 @@ def test_the_whole_journey_is_on_the_first_screen(window, qt_app):
     assert not cover_view.wide and cover_view.verticalScrollBar().maximum() > 0
     assert cover_view.lede.y() + cover_view.lede.height() <= cover_view.path.y() + 1
     assert cover_view.body.width() <= cover_view.viewport().width()                     # never wider than the window
-    from numerical_fundamentals.gui.cover import ChapterTile
-    for tile in cover_view.tiles:                                   # every fundamental whole, on a line of its own if need be
-        width = ChapterTile.text_width(tile.width())
-        assert " ".join(tile.topic_lines(width)).replace("  ·  ", " ").split() == " ".join(tile.topics).split()
     window.resize(560, 700)                                         # narrower still: a card without its picture, never cut
     qt_app.processEvents()
     qt_app.processEvents()
@@ -295,7 +290,6 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
     qt_app.processEvents()
     assert window.on_cover()                                        # changing the language does not leave the cover
     assert [tile.title for tile in window.cover.tiles][:2] == ["Sistemas lineares", "Raízes de equações"]
-    assert window.cover.tiles[0].topics == ()
     assert "seis capítulos" in window.cover.lead.text() and window.cover.tiles[1].role.startswith("f(x) = 0: cada aproximação")
     assert window.cover_action.text() == "Início" and window.cover_action.isChecked()
     window.cover.tiles[1].open()
@@ -303,13 +297,6 @@ def test_the_cover_speaks_portuguese_and_so_does_the_chapter_opened_from_it(wind
     assert window.chapter == 2 and window.cover_action.text() == "Início"
     labels = [label.text() for label in window.page_view.findChildren(type(window.cover.title)) if label.isVisibleTo(window)]
     assert "Raízes de equações" in labels
-
-def test_a_chapter_with_no_registered_pages_keeps_its_tile(window, qt_app, monkeypatch):
-    monkeypatch.delitem(CHAPTER_DESIGNS, 7)
-    window.set_language("pt_BR")
-    last = window.cover.tiles[-1]
-    assert last.title == "Equações diferenciais ordinárias" and last.topics == () and last.topic_lines(300.0) == []
-    assert window.cover.tiles[0].topics == () and not last.grab().isNull()
 
 def test_without_animations_a_tile_changes_at_once(window, qt_app, monkeypatch):
     from numerical_fundamentals.gui import style
@@ -344,7 +331,7 @@ def test_a_tile_paints_in_every_state(window, qt_app):
 def test_the_story_is_told_in_both_languages_by_every_chapter():
     for language in ("en", "pt_BR"):
         for chapter in CHAPTERS:
-            assert i18n.has_text(f"cover.role.{chapter}", language)
+            assert f"cover.role.{chapter}" in i18n.catalog(language)
             assert len(i18n.catalog(language)[f"cover.role.{chapter}"]) < 110       # one sentence, not a paragraph
     for key in ("cover.author_name", "cover.author_url", "cover.book_title", "cover.book_authors", "cover.book_edition"):
         assert i18n.catalog("en")[key] == i18n.catalog("pt_BR")[key]        # names, a title and an address are not translated

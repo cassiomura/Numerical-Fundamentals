@@ -3,9 +3,9 @@
 #                      Project: Numerical Fundamentals
 #                        Title: test_labs_integration.py
 # ==============================================================================
-"""The redesigned Numerical integration chapter (the app's chapter 5), without Qt: its laboratories compute what the
-cores compute, compare the rules at the same number of evaluations, say rounding as rounding, and every number its
-pages quote is the computed one. The generic checks of every lab and page are in tests/test_labs.py."""
+"""The Numerical integration chapter (the app's chapter 5), without Qt: its laboratory computes what the cores compute,
+compares the rules at the same number of evaluations and says rounding as rounding; the Gauss-Legendre rule the cores
+compute is checked node by node. The generic checks of every lab are in tests/numerical/test_labs.py."""
 import math
 
 import pytest
@@ -13,9 +13,9 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.collections import PolyCollection
 from matplotlib.figure import Figure
 
-from numerical_fundamentals import i18n, integration
+from numerical_fundamentals import i18n, integration, roots
 from numerical_fundamentals.explorers import lab_for
-from numerical_fundamentals.explorers.integration import EVALUATIONS, piece_error, pieces_of, rule_checks
+from numerical_fundamentals.explorers.integration import EVALUATIONS
 
 GUIDE_M3 = {"trapezoidal": (1.753931092464825, 3.5649264e-2), "simpson": (1.718861151876593, 5.7932342e-4),
             "gauss_legendre": (1.718281004372522, 8.2408652e-7)}         # the reference values of the chapter's design, m = 3
@@ -191,69 +191,43 @@ def test_the_degrees_of_exactness_of_the_rules():
             assert integration.gauss_legendre(lambda x, k=k: x ** k, -1.0, 2.0, n) == pytest.approx(exact, rel=1e-13, abs=1e-13)
         assert abs(integration.gauss_legendre(lambda x, k=2 * n: x ** k, -1.0, 1.0, n) - 2 / (2 * n + 1)) > 1e-6         # far above rounding
 
+NEWTON_PRECISION, NEWTON_ITERATIONS = 1e-15, 100          # the defaults of integration.legendre_rule
+
+def legendre_coefficients(n: int) -> list[float]:
+    """The coefficients of P_n in the powers of z, from (k + 1) P_(k+1) = (2k + 1) z P_k - k P_(k-1)."""
+    previous, current = [1.0], [0.0, 1.0]
+    for k in range(1, n):
+        following = [0.0] + [(2 * k + 1) * c / (k + 1) for c in current]
+        for j, c in enumerate(previous):
+            following[j] -= k * c / (k + 1)
+        previous, current = current, following
+    return current
+
+def inner_with_power(coefficients: list[float], k: int) -> float:
+    """<P_n, z^k> = integral of P_n z^k on [-1, 1], term by term: z^j integrates to 2/(j + 1) for even j, 0 for odd j."""
+    return sum(c * (2.0 / (j + k + 1) if (j + k) % 2 == 0 else 0.0) for j, c in enumerate(coefficients))
+
+def newton_converges(n: int) -> bool:
+    """Every root's Newton iteration from its starting guess ends within the precision, before the limit."""
+    for i in range(n if n > 1 else 0):
+        path = roots.newton(lambda z: integration.legendre(n, z)[0], lambda z: integration.legendre(n, z)[1],
+                            integration.legendre_guess(n, n - 1 - i), NEWTON_PRECISION, NEWTON_ITERATIONS)
+        if len(path) - 1 >= NEWTON_ITERATIONS or (len(path) > 1 and abs(path[-1] - path[-2]) > NEWTON_PRECISION):
+            return False
+    return True
+
 def test_nodes_weights_symmetry_and_the_map_to_an_interval():
     for n in range(1, 41):
         z, w = integration.legendre_rule(n)
-        c = rule_checks(n)
-        assert c.converged and c.residual < 1e-13 and c.symmetry < 1e-15 and c.smallest_weight > 0
-        assert abs(c.weight_sum) < 1e-14 and (n == 1 or c.gap > 0) and all(a < b for a, b in zip(z, z[1:], strict=False))
-        if n <= 12:
-            assert c.orthogonality < 1e-12
+        residual = max(abs(integration.legendre(n, zi)[0]) for zi in z) if n > 1 else abs(z[0])
+        assert newton_converges(n) and residual < 1e-13 and max(abs(z[i] + z[n - 1 - i]) for i in range(n)) < 1e-15
+        assert min(w) > 0 and abs(sum(w) - 2.0) < 1e-14 and all(a < b for a, b in zip(z, z[1:], strict=False))
+        if n <= 12:                                                                    # P_n is orthogonal to z^k, k < n
+            assert max(abs(inner_with_power(legendre_coefficients(n), k)) for k in range(n)) < 1e-12
         xs, Ws = integration.gauss_points(2.0, 5.0, n)
         assert xs == [3.5 + 1.5 * zi for zi in z] and Ws == [1.5 * wi for wi in w] and sum(Ws) == pytest.approx(3.0, abs=1e-13)
     z, w = integration.legendre_rule(2)
     assert z == pytest.approx([-1 / math.sqrt(3), 1 / math.sqrt(3)], abs=2.3e-16) and w == pytest.approx([1.0, 1.0], abs=1e-15)
-
-# ------------------------------------------------------------------------------ fundamentals 1 and 2
-def test_the_composite_lab_measures_the_order_it_quotes():
-    lab = lab_for("integration.composite")
-    assert all(n % 2 == 0 for n in lab.controls[1].values)                            # Simpson's parity, every N
-    base = lab.settings()
-    assert (base["method"], base["n"], base["integrand"]) == ("trapezoidal", 4, "exp")
-    trapezoids = lab.state(base | {"n": 2})
-    simpson = lab.state(base | {"n": 2, "method": "simpson"})
-    assert (f"{trapezoids.ratio:.2f}", f"{simpson.ratio:.1f}") == ("3.99", "15.7")    # quoted on the page
-    pieces = sum(piece_error(trapezoids.item, trapezoids.run, piece) for piece in pieces_of(trapezoids.run))
-    assert pieces == pytest.approx(trapezoids.run.signed_error, rel=1e-12)            # the integral of f − p is I − Q
-    for method in ("trapezoidal", "simpson"):
-        for n in (2, 8, 64):
-            assert lab.state(base | {"integrand": "sin2", "method": method, "n": n}).run.at_rounding
-    assert all(lab.state(base | {"integrand": "cube", "method": "simpson", "n": n}).run.at_rounding for n in (2, 6, 64))
-    assert lab.state(base | {"integrand": "quartic", "method": "simpson", "n": 4}).ratio == pytest.approx(16, rel=1e-9)
-    s = lab.state(base | {"integrand": "sin2"})
-    assert next(m for m in lab.metrics(s) if m.title.startswith("Error ratio")).value == "—"
-    for hovered in (None, 0, 1):
-        lab.draw(figure(), lab.state(base | {"method": "simpson"}), hovered)
-
-def test_the_gauss_rule_lab_follows_the_five_steps():
-    lab = lab_for("integration.gauss_rule")
-    s = lab.state(lab.settings())
-    assert s.n == 3 and s.run.evaluations == 3
-    table = lab.table(s, 1)
-    assert len(table.rows) == 3 and table.chosen == 1 and table.total[-1] == f"{s.run.value:.10f}"
-    assert float(table.total[2]) == pytest.approx(2.0) and float(table.total[4]) == pytest.approx(1.0)
-    for row, z, w in zip(table.rows, s.z, s.w, strict=True):
-        assert float(row[3]) == pytest.approx(0.5 + 0.5 * z, abs=1e-10) and float(row[4]) == pytest.approx(0.5 * w, abs=1e-10)
-    lab.draw(figure(), s, 1)
-
-def test_the_exactness_lab():
-    lab = lab_for("integration.exactness")
-    for n in range(1, 7):
-        s = lab.state({"n": n})
-        assert all(abs(s.difference(k)) <= s.scale for k in s.ks if k <= 2 * n - 1)
-        assert abs(s.difference(2 * n)) > 1e5 * s.scale                             # k = 2n: missed
-        assert all(abs(s.difference(k)) <= s.scale for k in s.ks if k % 2)            # odd powers, by symmetry
-        lab.draw(figure(), s, 2 * n)
-    assert lab.state({"n": 3}).rule[6] == pytest.approx(0.24, abs=1e-14)              # the book's x^6 with 3 points
-
-def test_the_legendre_lab_and_its_newton_paths():
-    lab = lab_for("integration.legendre")
-    for n in range(1, 9):
-        s = lab.state(lab.settings() | {"n": n, "newton": True})
-        assert all(path[-1] == point for path, point in zip(s.paths, s.points, strict=True))
-        lab.draw(figure(), s, 0)
-        assert lab.note(s)
-    assert lab.state(lab.settings()).n == 4 and "converged" in lab.note(lab.state(lab.settings() | {"newton": True}))
 
 def test_the_integration_labs_speak_portuguese():
     i18n.set_language("pt_BR")

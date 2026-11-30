@@ -13,7 +13,6 @@ borders, generous spacing. Interface text and headings use the system face (Sego
 UI); long explanations a reading serif (Cambria); equations stay in Computer
 Modern, the textbook face. Icons are SVG files in assets/, recolored by icon().
 """
-import sys
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -22,8 +21,9 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
+from fundamentals_ui import controls
 from fundamentals_ui import theme as lab
-from fundamentals_ui.code import CODE_COLORS  # noqa: F401 (read here as style.CODE_COLORS)
+from fundamentals_ui.code import CODE_COLORS
 from numerical_fundamentals import palette as manim
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -53,7 +53,7 @@ class Theme:
     error: str
     radius: int              # blocks and panels
     button_radius: int
-    card: str = manim.CARD   # a raised card: the laboratories, the fundamentals cards
+    card: str = manim.CARD   # a raised card: the laboratories
 
 THEME = Theme(                                         # the LAB's colours (fundamentals_ui/theme.py)
     window=lab.DEEP, surface=manim.BACKGROUND, raised=lab.RAISED, border=lab.BORDER,
@@ -98,15 +98,13 @@ QToolBar#ModeBar QToolButton:checked {{ color: {t.accent}; border-bottom-color: 
 """ + pages_sheet(t)
 
 def pages_sheet(t: Theme) -> str:
-    """The pages of a chapter (gui/page_views.py) and their laboratories (gui/lab_views.py)."""
+    """The page of a chapter (gui/page_views.py), the windows apart (gui/lab_window.py) and their laboratories
+    (gui/lab_views.py)."""
     return f"""
 QScrollArea#PageScroll, QWidget#PageBody {{ background: {t.surface}; border: none; }}
 QLabel#PageOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 9pt; font-weight: 600; }}
 QLabel#PageTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 26pt; font-weight: 700; }}
 QLabel#PageLead {{ color: {t.muted}; font-family: "{HEADING_FONT}"; font-size: 12pt; }}
-QLabel#PageProse {{ color: {t.prose}; font-family: "{PROSE_FONT}"; font-size: 12pt; }}
-QLabel#SectionStep {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 8.5pt; font-weight: 600; }}
-QLabel#SectionHeadline {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 16pt; font-weight: 700; }}
 QFrame#LabCard {{ background: {t.card}; border: none; border-radius: 16px; }}
 QFrame#LabCard QWidget#LabView, QFrame#LabCard QWidget#LabControl, QFrame#LabCard QLabel {{ background: transparent; border: none; }}
 QLabel#LabTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 14pt; font-weight: 700; }}
@@ -193,52 +191,9 @@ QPushButton#LabLink {{ color: {t.accent}; background: transparent; border: 1px s
 QPushButton#LabLink:hover {{ color: {t.accent_hover}; background: {manim.HOVER}; }}
 QPushButton#LabLink:pressed {{ color: {t.muted}; }}
 QPushButton#LabLink:focus {{ border: 1px solid {t.accent}; }}
-QPushButton#PageNavigation, QPushButton#CodeLink {{ color: {t.accent}; background: transparent; border: none;
-                                                    padding: 4px 2px; text-align: left; font-size: 10pt; }}
-QPushButton#PageNavigation:hover, QPushButton#CodeLink:hover {{ color: {t.accent_hover}; }}
-QPushButton#PageNavigation:pressed, QPushButton#CodeLink:pressed {{ color: {t.muted}; }}
-QPushButton#PageNavigation:focus, QPushButton#CodeLink:focus {{ text-decoration: underline; }}
-QPushButton#CodeLink {{ font-family: Consolas; }}
-QFrame#ArrivalCard {{ background: {t.card}; border: none; border-left: 3px solid {t.accent}; border-radius: 14px; }}
-QFrame#ArrivalCard QLabel {{ background: transparent; }}
-QLabel#ArrivalCase {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 16pt; font-weight: 700; }}
-QLabel#RuleText {{ color: {t.prose}; font-size: 11pt; }}
-QLabel#StudyValue {{ color: {t.text}; font-family: "Consolas"; font-size: 10pt; padding: 1px 4px; }}
-QLabel#StudyValue[used="true"] {{ color: {t.on_accent}; background: {t.accent}; font-weight: 600; }}
-QLabel#RuleValue {{ color: {t.text}; font-family: "Consolas"; font-size: 10pt; }}
-QPushButton#CaseRow {{ color: {t.accent}; background: transparent; border: 1px solid transparent; border-radius: 10px;
-                       padding: 3px 8px; text-align: left; font-size: 10.5pt; }}
-QPushButton#CaseRow:hover {{ color: {t.accent_hover}; background: {manim.HOVER}; }}
-QPushButton#CaseRow:focus {{ border: 1px solid {t.accent}; }}
-QPushButton#CaseRow[arrival="true"] {{ color: {t.on_accent}; background: {t.accent}; font-weight: 600; }}
-QFrame#PageFooter {{ border: none; border-top: 1px solid {t.border}; }}
-QToolButton#Expander {{ color: {t.accent}; background: transparent; border: none; padding: 4px 0px; font-family: "{HEADING_FONT}";
-                        font-size: 11pt; font-weight: 600; }}
-QToolButton#Expander:hover, QToolButton#Expander:focus {{ color: {t.accent_hover}; }}
-QWidget#ExpandBody {{ border-left: none; }}
-QFrame#Aside {{ background: {manim.FEA_TINT}; border: none; border-radius: 12px; }}
-QFrame#Aside[kind="caution"] {{ background: {manim.CAUTION_TINT}; }}
-QFrame#Aside[kind="bridge"] {{ background: {manim.BRIDGE_TINT}; }}
-QFrame#Aside QLabel {{ background: transparent; border: none; }}
-QLabel#AsideTitle {{ color: {t.heading}; font-family: "{HEADING_FONT}"; font-size: 11.5pt; font-weight: 600; }}
-QLabel#Bullet {{ color: {t.accent}; font-size: 12pt; }}
-QLabel#ChainStep {{ color: {t.text}; background: {manim.TRACK}; border: none; border-radius: 12px; padding: 10px 12px;
-                    font-family: "{HEADING_FONT}"; font-size: 9.5pt; }}
-QLabel#ChainArrow {{ color: {t.accent}; font-size: 13pt; }}
 """
 
-@cache
-def motion_allowed() -> bool:
-    """False when the reader turned animations off ("Show animations in Windows"): the controls then change at once."""
-    if sys.platform != "win32":
-        return True
-    try:
-        import ctypes
-        enabled = ctypes.c_int(1)
-        ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0)   # SPI_GETCLIENTAREAANIMATION
-        return bool(enabled.value)
-    except (AttributeError, OSError):
-        return True
+motion_allowed = cache(controls.motion_allowed)      # read once: Windows' "Show animations" setting
 
 def window_icon() -> QIcon:
     """The application icon: a curve crossing the axis at its root, marked in the brand orange."""

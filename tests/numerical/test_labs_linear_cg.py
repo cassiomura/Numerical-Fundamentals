@@ -238,9 +238,10 @@ def test_the_fourth_method_opens_the_convergence_apart_and_its_own_code(window, 
     assert isinstance(opened, LabWindow) and opened.request == "cg_convergence" and opened.isVisible()
     assert view.settings == before
     opened.view.choose("scale", 0)
-    opened.show_code()
+    assert opened.code_panel.isHidden()
+    opened.view.action_buttons["why"].click()                                  # "View code", pressed as the reader does
     qt_app.processEvents()
-    assert opened.code_panel.reading.key == "cg" and opened.view.settings["scale"] == 0
+    assert not opened.code_panel.isHidden() and opened.code_panel.reading.key == "cg" and opened.view.settings["scale"] == 0
     window.set_language("pt_BR")
     qt_app.processEvents()
     again = window.apart.get("cg_convergence")

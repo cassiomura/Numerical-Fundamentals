@@ -36,8 +36,8 @@ import numpy as np
 from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 
 from numerical_fundamentals import linear_systems
-from numerical_fundamentals.explorers.base import Control
-from numerical_fundamentals.explorers.integration import HOVER_BOX
+from numerical_fundamentals.explorers.base import Control, short
+from numerical_fundamentals.explorers.integration import HOVER_BOX, sub
 from numerical_fundamentals.explorers.lab import PHONE, Action, Lab, Metric, lab_axes, page_link, phone, size
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, SLATE, TEAL, WHITE, YELLOW
@@ -52,10 +52,6 @@ FRAME_MS = 700
 WIDE = 760                                  # pixels: narrower, the graph goes above the two matrices
 TITLE_PAD = 20                              # points: room for the numbers of the columns under a title
 SPECIAL = ("natural", "reversed")       # the arrow's two extremes have a sentence of their own
-SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
-
-def sub(i: int) -> str:
-    return str(i).translate(SUBSCRIPTS)
 
 def pair(n: int, i: int, j: int) -> str:
     """The subscripts of the entry (i, j), counted from 1; a comma between them once an index can have two digits."""
@@ -326,7 +322,7 @@ class FillInLab(Lab):
                                        alpha=0.35 if upper else 0.95, edgecolor=YELLOW if (i, j) in ring else "none",
                                        linewidth=2.0, zorder=2))
                 if n <= NUMBERS_UP_TO:
-                    ax.text(j, i, short(M[i, j]), ha="center", va="center", color=CARD, fontsize=9, zorder=3)
+                    ax.text(j, i, short(M[i, j], 3), ha="center", va="center", color=CARD, fontsize=9, zorder=3)
         if lower_only and 0 < s.step <= n and not s.done:          # the column computed last
             j = s.step - 1
             ax.add_patch(Rectangle((j - 0.5, j - 0.5), 1, n - j, facecolor="none", edgecolor=YELLOW, linewidth=1.4,
@@ -337,10 +333,10 @@ class FillInLab(Lab):
 
     @staticmethod
     def entry_text(s: FillState, i: int, j: int) -> str:
-        value = short(s.L[i, j])
+        value = short(s.L[i, j], 3)
         name, a_name = f"l{pair(s.n, i, j)}", f"a{pair(s.n, i, j)}"
         if (i, j) not in set(s.fill):
-            return get_text("lab.fill.entry.kept", name=name, value=value, a_name=a_name, a=short(s.A[i, j]))
+            return get_text("lab.fill.entry.kept", name=name, value=value, a_name=a_name, a=short(s.A[i, j], 3))
         terms = " + ".join(f"l{pair(s.n, i, k)} l{pair(s.n, j, k)}" for k in s.products(i, j))
         return get_text("lab.fill.entry.fill", name=name, value=value, a_name=a_name, terms=terms)
 
@@ -373,7 +369,3 @@ class FillInLab(Lab):
 
     def caption(self, s: FillState) -> str:
         return get_text("lab.fill.caption")
-
-def short(value: float) -> str:
-    """A value in a cell or a sentence: three significant digits, the minus sign typeset."""
-    return f"{value:.3g}".replace("-", "−")

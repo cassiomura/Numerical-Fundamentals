@@ -3,12 +3,11 @@
 #                      Project: Numerical Fundamentals
 #                          Title: test_labs_ode.py
 # ==============================================================================
-"""The laboratories of the redesigned Ordinary differential equations chapter (the app's chapter 6), without Qt: the
-validation list of the chapter's design, and the numbers its pages quote."""
+"""The laboratory of the Ordinary differential equations chapter (the app's chapter 6), without Qt: the validation
+list of the chapter's design."""
 import itertools
 import math
 
-import numpy as np
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
@@ -16,8 +15,7 @@ from matplotlib.figure import Figure
 from numerical_fundamentals import i18n, ode
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers import ode as evolution
-from numerical_fundamentals.explorers import ode_pages
-from numerical_fundamentals.explorers.ode import RATES, RESULT, STEPS, T_END, Y_WINDOW, classify, decay, exact, run, step_size
+from numerical_fundamentals.explorers.ode import RATES, STEPS, T_END, Y_WINDOW, classify, decay, exact, run, step_size
 
 def figure(width: float = 11, height: float = 4.2) -> Figure:
     result = Figure(figsize=(width, height))
@@ -110,7 +108,7 @@ def test_the_sliders_change_the_equation_and_every_number():
     assert (rk4.selected.method, rk4.selected.rate, rk4.selected.N, rk4.window) == ("rk4", 2.0, 8, s.window)   # the experiment is kept
 
 # ------------------------------------------------------------------------------ the integrator, its stages and its count
-@pytest.mark.parametrize("method", ["euler", "heun", "rk4"])
+@pytest.mark.parametrize("method", ["euler", "rk4"])
 def test_the_stages_shown_are_the_ones_the_integrator_evaluated(method):
     """The trajectory is generated once by the general integrator, with a rule that counts its own calls; the lab's
     stages, values and count are those, never a second computation."""
@@ -124,7 +122,7 @@ def test_the_stages_shown_are_the_ones_the_integrator_evaluated(method):
     r = run(method, rate, N)
     assert r.values == tuple(float(y[0]) for _, y in solution)
     assert r.stages == tuple(tuple((float(t), float(Y[0]), float(k[0])) for t, Y, k in step) for step in stages)
-    assert r.evaluations == len(calls) == N * {"euler": 1, "heun": 2, "rk4": 4}[method]
+    assert r.evaluations == len(calls) == N * {"euler": 1, "rk4": 4}[method]
     for n, step in enumerate(r.stages):
         assert step[0][:2] == (r.times[n], r.values[n])                    # the step starts from the numerical state
         assert all(k == -rate * Y for _t, Y, k in step)                    # every k is a slope: F at its own state
@@ -136,14 +134,13 @@ def test_the_state_of_k4_is_not_the_result_and_k2_k3_share_only_the_instant():
         assert y4 != r.values[n + 1]
         assert r.values[n + 1] == r.values[n] + r.h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
 
-@pytest.mark.parametrize("method", ["euler", "heun", "rk4", "implicit"])
+@pytest.mark.parametrize("method", ["euler", "rk4"])
 def test_the_amplification_factor_classifies_and_checks_but_never_replaces_the_integrator(method):
     for rate, N in itertools.product((0.5, 1.0, 2.7, 2.8, 4.0), (4, 6, 8, 40)):
         r = run(method, rate, N)
         assert r.factor == pytest.approx(evolution.FACTORS[method](-rate * 4.0 / N), rel=1e-15)
         for n in range(N):
             assert r.values[n + 1] == pytest.approx(r.factor * r.values[n], rel=1e-12, abs=1e-300)
-    assert run("implicit", 4.0, 4).behaviour == "decay"
 
 # ------------------------------------------------------------------------------ stability in the laboratory
 def test_the_behaviours_of_the_test_problem():
@@ -314,102 +311,6 @@ def test_arrows_move_the_step_size_and_rate_with_either_method_selected():
         assert lab.press("right", lab.state(settings | {"N": 4}), settings | {"N": 4})["N"] == 4
         assert lab.press("left", lab.state(settings | {"N": 160}), settings | {"N": 160})["N"] == 160
 
-
-def test_the_drawn_step_is_made_of_computed_objects():
-    """Euler: the advance is the segment from (t_n, y_n) along k1. RK4: one stroke per stage, along its slope, at its state."""
-    for method, strokes in (("euler", 1), ("rk4", 4)):
-        r = run(method, 4.0, 6)
-        fig = figure(5, 4)
-        ax = fig.add_subplot()
-        evolution.draw_step(ax, r, 1, RESULT)
-        advance = next(line for line in ax.get_lines() if list(line.get_xdata()) == [r.times[1], r.times[2]])
-        assert list(advance.get_ydata()) == [r.values[1], r.values[2]]
-        short = [line for line in ax.get_lines() if len(line.get_xdata()) == 2 and line.get_solid_capstyle() == "round"]
-        assert len(short) == strokes
-        for line, (t, Y, k) in zip(short, r.stages[1], strict=True):
-            (x0, x1), (y0, y1) = line.get_xdata(), line.get_ydata()
-            assert (y1 - y0) / (x1 - x0) == pytest.approx(k, rel=1e-9) and (x0 + x1) / 2 == pytest.approx(t) and (y0 + y1) / 2 == pytest.approx(Y)
-        through = next(line for line in ax.get_lines() if line.get_linestyle() == "--" and line.get_linewidth() == 1.4)
-        assert through.get_ydata()[0] == pytest.approx(exact(4.0, through.get_xdata()[0], r.values[1], r.times[1]))
-
-# ------------------------------------------------------------------------------ the fundamentals pages
-@pytest.mark.parametrize("key, method, order", [("ode.refinement", "euler", 1), ("ode.order", "heun", 2), ("ode.order", "rk4", 4)])
-def test_the_refinement_computes_three_runs_and_shows_the_order(key, method, order):
-    lab = lab_for(key)
-    for N in ode_pages.BASES:
-        settings = lab.settings() | {"N": N} | ({"method": method} if key == "ode.order" else {})
-        s = lab.state(settings)
-        assert [r.N for r in s.runs] == [N, 2 * N, 4 * N] and s.errors == tuple(r.error for r in s.runs)       # h, h/2, h/4: real runs
-        assert s.steps == (4 / N, 2 / N, 1 / N) and s.expected == order
-        local = lab.state(settings | {"measure": "local"})
-        assert local.expected == order + 1
-        assert local.errors == tuple(abs(run(method, 1.0, 1, h).values[1] - math.exp(-h)) for h in local.steps)   # not divided by h
-        if N >= 16:                                                             # the asymptotic range of this example
-            assert s.order == pytest.approx(order, abs=0.08) and local.order == pytest.approx(order + 1, abs=0.04)
-        for state in (s, local):
-            lab.draw(figure(), state, 1)
-            assert lab.note(state) and lab.caption(state) and len(lab.metrics(state)) == 4
-    assert "not divided by h" in lab.caption(local)
-
-def test_the_step_lab_shows_one_two_and_four_slopes():
-    lab = lab_for("ode.slopes")
-    assert lab.state(lab.settings()).method == "heun"
-    counts = {}
-    for method in ode_pages.STEP_METHODS:
-        r = lab.state(lab.settings() | {"method": method})
-        counts[method] = r.evaluations
-        assert r.times == (0.0, 1.0) and r.errors[1] == abs(r.values[1] - math.exp(-1))
-        fig = figure()
-        lab.draw(fig, r, None)
-        if method != "euler":
-            t, Y, _k = r.stages[0][-1]
-            assert lab.hit(fig, r, Pointer(fig.axes[0], t, Y)) == len(r.stages[0])
-            lab.draw(fig, r, 2)
-        assert lab.metrics(r)[0].value == str(r.evaluations) and lab.note(r)
-    assert counts == {"euler": 1, "heun": 2, "rk4": 4}
-    heun = lab.state(lab.settings())
-    assert heun.stages[0] == ((0.0, 1.0, -1.0), (1.0, 0.0, -0.0)) and heun.values[1] == 0.5        # the mean of the two slopes
-
-def test_the_stability_lab_reads_the_factors_and_marches_the_integrators():
-    lab = lab_for("ode.stability")
-    limit = ode_pages.rk4_limit()
-    assert limit == pytest.approx(2.7853, abs=5e-5) and ode.runge_kutta4_amplification(-limit) == pytest.approx(1.0, abs=1e-13)
-    for q in ode_pages.PRODUCTS:
-        s = lab.state(lab.settings() | {"q": q, "implicit": True})
-        euler, rk4, implicit = s.runs
-        assert (euler.h, euler.rate, euler.N) == (1.0, q, 8)
-        assert euler.factor == pytest.approx(1 - q) and implicit.factor == pytest.approx(1 / (1 + q)) and 0 < implicit.factor < 1
-        assert implicit.values[-1] == pytest.approx((1 + q) ** -8, rel=1e-12)             # each step solved by Newton
-        assert (classify(rk4.factor) == "growth") == (q > limit) and (classify(euler.factor) == "growth") == (q > 2.0 + 1e-9)
-        assert all(abs(r.values[-1]) <= 1 for r in s.runs) == all(abs(r.factor) <= 1 + 1e-12 for r in s.runs)
-        assert lab.note(s).startswith("Implicit Euler")
-    notes = {q: lab.note(lab.state(lab.settings() | {"q": q})) for q in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0)}
-    assert notes[0.5].startswith("Both factors lie between 0 and 1") and notes[1.0].startswith("q = 1")
-    assert "alternating sign" in notes[1.5] and notes[2.0].startswith("q = 2") and "stable, not accurate" in notes[2.5]
-    assert "2.7853" in notes[3.0]
-    grown = lab.state(lab.settings() | {"q": 3.0})
-    assert lab.alert(grown) and lab.alert(lab.state(lab.settings())) == ""
-    assert lab.press("right", grown, lab.settings())["q"] == 0.55
-    for q, implicit in itertools.product((0.05, 1.0, 2.0, 3.2), (False, True)):
-        state = lab.state(lab.settings() | {"q": q, "implicit": implicit})
-        lab.draw(figure(), state, None)
-        assert len(lab.metrics(state)) == (4 if implicit else 3)
-
-# ------------------------------------------------------------------------------ the numbers the pages quote
-def test_the_numbers_quoted_by_the_pages_are_the_computed_ones():
-    euler = ode_pages.refine("euler", "global", 8)
-    assert [f"{ratio:.2f}" for ratio in euler.ratios] == ["2.29", "2.12"]
-    rk4 = ode_pages.refine("rk4", "global", 8)
-    assert [f"{ratio:.1f}" for ratio in rk4.ratios] == ["19.7", "17.8"]
-    assert f"{ode_pages.rk4_limit():.4f}" == "2.7853" and f"{ode_pages.rk4_limit():.2f}" == "2.79"
-    stable = run("rk4", 4.0, 6)                                                       # q = 8/3
-    assert (f"{stable.factor:.3f}", f"{math.exp(-8 / 3):.3f}") == ("0.835", "0.069") and run("euler", 4.0, 6).behaviour == "growth"
-
-def test_the_implicit_euler_formula_of_the_page():
-    """y_(n+1) = y_n / (1 + lambda h) on the test problem, for any h, from the general implicit step."""
-    for rate, h in ((1.0, 0.5), (4.0, 1.0), (4.0, 50.0)):
-        y_next, _stage = ode.implicit_euler_step(decay(rate), lambda t, y, rate=rate: -rate, 0.0, np.array([1.0]), h)
-        assert float(y_next[0]) == pytest.approx(1 / (1 + rate * h), rel=1e-13)
 
 # ------------------------------------------------------------------------------ the language
 def test_the_labs_of_the_chapter_speak_portuguese():

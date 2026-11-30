@@ -70,7 +70,9 @@ def gaussian_elimination(A, b, pivoting="partial"):
 def lu_decomposition(A):
     """
     PA = LU with partial pivoting (Humes ch. 3, exercises): the same elimination written as a factorization.
-    L keeps the multipliers, U the triangle, P the row exchanges.
+    L keeps the multipliers, U the triangle, P the row exchanges. A singular A raises nothing here (triangularize raises
+    SingularMatrixError): a column with no non-zero pivot divides 0 by 0, so L and U hold NaN (NumPy warns), and a zero
+    last pivot leaves a zero on the diagonal of U.
     """
     n = len(A)
     U = np.array(A, dtype=float)
@@ -108,7 +110,9 @@ def cholesky(A):
     A = L L^T for a symmetric positive definite A (standard result, not in Humes), column by column: each diagonal
     entry is the square root of what the earlier columns leave of a_jj, each entry below it follows by division. No
     pivoting and only the lower half of A is read; about n^3/3 operations, half of PA = LU. A negative number under the
-    root (math.sqrt raises ValueError) means A is not positive definite; a zero pivot, that A is singular.
+    root (math.sqrt raises ValueError) means A is not positive definite. A zero pivot (A singular) raises nothing: the
+    entries below it are divided by zero, so L holds inf or NaN (NumPy warns), and a zero last pivot leaves a zero on
+    the diagonal of L.
     """
     n = len(A)
     L = np.zeros((n, n))
@@ -184,7 +188,8 @@ def steepest_descent(A, b, x0=None, tol=1e-8, max_iterations=None):
     """
     The gradient method (Quarteroni 7.2.2): x = A^-1 b is the minimum of the energy phi(y) = y^T A y / 2 - y^T b, and
     the residual r = b - A x points downhill. Each step goes along r as far as phi decreases. Stops when
-    ||r_k|| / ||b|| <= tol. Returns x, the iterates and the relative residuals.
+    ||r_k|| / ||b|| <= tol, with tol >= 0: a negative tol is never met, and once the residual is exactly zero the
+    next step is 0/0 and the iterates are NaN. Returns x, the iterates and the relative residuals.
     """
     n = len(b)
     if norm(b) == 0:
@@ -208,8 +213,9 @@ def conjugate_gradient(A, b, M=None, x0=None, tol=1e-8, max_iterations=None):
     The preconditioned conjugate gradient (Quarteroni 7.2.2). Each direction p_k+1 = z_k+1 - beta_k p_k is A-orthogonal
     to the one before, (A p_k)^T p_k+1 = 0, and the step alpha_k is the lowest energy along it: without rounding the
     solution is reached in at most n steps. M is the diagonal of the preconditioner (z = r / M; None: M = I, the plain
-    method); the iterations needed grow like the square root of K2(M^-1 A). Stops when ||r_k|| / ||b|| <= tol. Returns
-    x, the iterates and the relative residuals.
+    method); the iterations needed grow like the square root of K2(M^-1 A). Stops when ||r_k|| / ||b|| <= tol, with
+    tol >= 0: a negative tol is never met, and once the residual is exactly zero the next step is 0/0 and the iterates
+    are NaN. Returns x, the iterates and the relative residuals.
     """
     n = len(b)
     if norm(b) == 0:

@@ -4,30 +4,25 @@
 #                           Title: page_views.py
 # ==============================================================================
 """
-The pages of a chapter (gui/chapter_pages.py) on screen, the same views for every chapter:
-
-- OverviewView: header and a dominant laboratory. Its contextual command requests a small unit of real Python in
-  the side panel; there are no theory cards or journey footer.
-- DocumentView: a page declared in gui/chapter_pages.py (prose, formulas and experiments); no page has a public
-  route today (the FEA application pages were removed, user's decision, 2026-10-29).
-Both keep their labs in `labs` (key -> LabView), so the window can take a snapshot of each before leaving the page and
-give it back when the reader returns (state preservation). Texts come through localize.page_text by key.
+The page of a chapter (gui/chapter_pages.py) on screen, the same view for every chapter: OverviewView, the header and
+the dominant laboratory. A command of the laboratory that opens something (its code, a laboratory apart) is passed on
+as page_requested. The page keeps its labs in `labs` (key -> LabView), so the window can take a snapshot of each before
+leaving the page and give it back when the reader returns (state preservation). Texts come through localize.page_text
+by key. overline_label serves the windows apart too (gui/lab_window.py).
 """
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QBoxLayout, QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.gui import chapter_pages as cp
 from numerical_fundamentals.gui.lab_views import FlowLayout, LabView
 from numerical_fundamentals.gui.localize import page_text
-from numerical_fundamentals.gui.widgets import formula_label, prose_label
+from numerical_fundamentals.gui.widgets import prose_label
 from numerical_fundamentals.i18n import get_text
 
 OVERVIEW_COLUMN = 1320             # pixels: the Overview is the laboratory's page, wide
-DOCUMENT_COLUMN = 1040             # a fundamentals page: a reading column, its labs as wide as the column
 
 def overline_label(text: str, name: str = "PageOverline") -> QLabel:
     label = QLabel(text.upper(), objectName=name)
@@ -35,9 +30,6 @@ def overline_label(text: str, name: str = "PageOverline") -> QLabel:
     font.setLetterSpacing(QFont.AbsoluteSpacing, 1.2)
     label.setFont(font)
     return label
-
-def page_number(design: cp.ChapterDesign, name: str) -> int:
-    return [page.name for page in design.fundamentals].index(name) + 1
 
 class TitleRow(QWidget):
     """A lab's title with its commands at the right; in a window too narrow for both side by side the
@@ -81,6 +73,7 @@ class TitleRow(QWidget):
 
 class PageScroll(QScrollArea):
     """A page that scrolls inside the window, its column centred and at most `width` wide."""
+    page_requested = Signal(str)                    # a command of one of its labs that opens something (Lab.link)
 
     def __init__(self, width: int, parent: QWidget | None = None):
         super().__init__(parent)
@@ -122,8 +115,7 @@ class PageScroll(QScrollArea):
                 layout.addWidget(TitleRow(head, view.tools, Qt.AlignTop))
         layout.addWidget(view, 1)
         self.labs[key] = view
-        if hasattr(self, "page_requested"):
-            view.page_requested.connect(self.page_requested.emit)
+        view.page_requested.connect(self.page_requested.emit)
         if dominant:
             card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
         return card
@@ -143,7 +135,6 @@ class PageScroll(QScrollArea):
 # ------------------------------------------------------------------------------
 class OverviewView(PageScroll):
     """Header and the dominant experiment; code opens alongside it."""
-    page_requested = Signal(str)
 
     def __init__(self, design: cp.ChapterDesign, snapshots: dict[str, dict], parent: QWidget | None = None):
         super().__init__(OVERVIEW_COLUMN, parent)
@@ -188,173 +179,3 @@ class OverviewView(PageScroll):
         slack = max(plot.sizeHint().height() - plot.minimumHeight(), 0)   # matplotlib's hint is the figure's current size
         least = max(self.lab_card.minimumSizeHint().height(), self.lab_card.heightForWidth(self.lab_card.width()) - slack)
         self.lab_card.setMaximumHeight(max(target, least))      # wrapped controls (a narrow window) count
-
-# ------------------------------------------------------------------------------
-# A page declared in chapter_pages (no public route)
-# ------------------------------------------------------------------------------
-class ExpandableBlock(QFrame):
-    """Specialist details, closed until the reader opens them."""
-
-    def __init__(self, title: str, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setObjectName("Expandable")
-        self.button = QToolButton(objectName="Expander", checkable=True)
-        self.button.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        self.button.setCursor(Qt.PointingHandCursor)
-        self.title = title
-        self.body = QWidget(objectName="ExpandBody")
-        self.body_layout = QVBoxLayout(self.body)
-        self.body_layout.setContentsMargins(16, 4, 4, 8)
-        self.body_layout.setSpacing(10)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
-        layout.addWidget(self.button, 0, Qt.AlignLeft)
-        layout.addWidget(self.body)
-        self.button.toggled.connect(self.set_open)
-        self.set_open(False)
-
-    def set_open(self, opened: bool) -> None:
-        self.body.setVisible(opened)
-        self.button.setText(("▾  " if opened else "▸  ") + self.title)
-
-class DocumentView(PageScroll):
-    """A page declared in chapter_pages: its header, its sections, its neighbours."""
-    page_requested = Signal(str)
-    code_requested = Signal(str, str)        # topic, title
-
-    def __init__(self, design: cp.ChapterDesign, page: cp.Page, snapshots: dict[str, dict], ink: str,
-                 parent: QWidget | None = None):
-        super().__init__(DOCUMENT_COLUMN, parent)
-        self.design, self.page, self.ink = design, page, ink
-        self.snapshots_in = snapshots
-        self.prefix = f"page.{design.chapter}.{page.name}"
-        self.expandables: list[ExpandableBlock] = []
-        layout = self.layout_
-        layout.setSpacing(14)
-        overline = get_text("page.fundamentals_overline", number=f"{page_number(design, page.name):02d}")
-        layout.addWidget(overline_label(overline))
-        self.title = page_text(f"{self.prefix}.title", page.title)
-        layout.addWidget(QLabel(self.title, objectName="PageTitle", wordWrap=True))
-        layout.addWidget(prose_label(page_text(f"{self.prefix}.question", page.question), "PageLead"))
-        for section in page.sections:
-            layout.addSpacing(14)
-            key = f"{self.prefix}.{section.id}"
-            if section.step:
-                layout.addWidget(overline_label(get_text(f"page.step.{section.step}"), "SectionStep"))
-            layout.addWidget(QLabel(page_text(f"{key}.title", section.title), objectName="SectionHeadline", wordWrap=True))
-            for block in section.blocks:
-                widget = self.block_widget(block, key)
-                if widget is not None:
-                    layout.addWidget(widget)
-        layout.addSpacing(20)
-        layout.addWidget(self.neighbours())
-        layout.addStretch(1)
-
-    def block_widget(self, block, key: str) -> QWidget | None:
-        if isinstance(block, cp.Prose):
-            return prose_label(page_text(f"{key}.{block.id}", block.text), "PageProse")
-        if isinstance(block, cp.Bullets):
-            return self.bullets([page_text(f"{key}.{block.id}.{i}", item) for i, item in enumerate(block.items)])
-        if isinstance(block, cp.Formula):
-            latex = page_text(f"{key}.{block.id}", block.latex) if block.id else block.latex
-            holder = QWidget(objectName="FormulaRow")
-            row = QHBoxLayout(holder)
-            row.setContentsMargins(18, 4, 0, 4)
-            row.addWidget(formula_label(latex, self.ink, self.devicePixelRatioF()))
-            row.addStretch(1)
-            return holder
-        if isinstance(block, cp.Lab):
-            title = page_text(f"{key}.{block.id}", block.title) if block.title else ""
-            return self.add_lab(block.key, self.snapshots_in.get(block.key), title)
-        if isinstance(block, cp.Code):
-            button = QPushButton(get_text("topic.code_button"), objectName="CodeLink")
-            button.setToolTip(get_text("topic.code_tip"))
-            button.setCursor(Qt.PointingHandCursor)
-            button.clicked.connect(lambda: self.code_requested.emit(block.topic, self.title))
-            holder = QWidget()
-            row = QHBoxLayout(holder)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.addWidget(button)
-            row.addStretch(1)
-            return holder
-        if isinstance(block, cp.Chain):
-            return ChainView([page_text(f"{key}.{block.id}.{i}", step) for i, step in enumerate(block.steps)])
-        if isinstance(block, cp.Expandable):
-            expandable = ExpandableBlock(page_text(f"{key}.{block.id}.title", block.title))
-            for inner in block.blocks:
-                widget = self.block_widget(inner, f"{key}.{block.id}")
-                if widget is not None:
-                    expandable.body_layout.addWidget(widget)
-            self.expandables.append(expandable)
-            return expandable
-        if isinstance(block, cp.Aside):
-            aside = QFrame(objectName="Aside")
-            aside.setProperty("kind", block.kind)
-            column = QVBoxLayout(aside)
-            column.setContentsMargins(20, 14, 18, 16)
-            column.setSpacing(10)
-            head = QHBoxLayout()
-            head.addWidget(QLabel(page_text(f"{key}.{block.id}.title", block.title), objectName="AsideTitle"))
-            head.addStretch(1)
-            column.addLayout(head)
-            for inner in block.blocks:
-                widget = self.block_widget(inner, f"{key}.{block.id}")
-                if widget is not None:
-                    column.addWidget(widget)
-            return aside
-        return None
-
-    @staticmethod
-    def bullets(items: list[str]) -> QWidget:
-        holder = QWidget()
-        grid = QGridLayout(holder)
-        grid.setContentsMargins(6, 0, 0, 0)
-        grid.setHorizontalSpacing(10)
-        grid.setVerticalSpacing(6)
-        for row, text in enumerate(items):
-            grid.addWidget(QLabel("•", objectName="Bullet"), row, 0, Qt.AlignTop)
-            grid.addWidget(prose_label(text, "PageProse"), row, 1)
-        grid.setColumnStretch(1, 1)
-        return holder
-
-    def neighbours(self) -> QWidget:
-        """Links to the previous and the next page of the chapter (the Overview before the first)."""
-        names = [page.name for page in self.design.pages]
-        index = names.index(self.page.name)
-        holder = QFrame(objectName="PageFooter")
-        row = QHBoxLayout(holder)
-        row.setContentsMargins(0, 14, 0, 0)
-        previous = names[index - 1] if index > 0 else "overview"
-        targets = [(previous, "page.previous")]
-        if index + 1 < len(names):
-            targets.append((names[index + 1], "page.next"))
-        for k, (target, text) in enumerate(targets):
-            if target == "overview":
-                title = get_text("list.overview")
-            else:
-                page = self.design.page(target)
-                title = page_text(f"page.{self.design.chapter}.{target}.title", page.title)
-            button = QPushButton(get_text(text, title=title), objectName="PageNavigation")
-            button.setCursor(Qt.PointingHandCursor)
-            button.clicked.connect(lambda _checked=False, t=target: self.page_requested.emit(t))
-            if k:
-                row.addStretch(1)
-            row.addWidget(button)
-        return holder
-
-class ChainView(QWidget):
-    """A process as steps joined by arrows: field -> element -> system -> nodal values -> result."""
-
-    def __init__(self, steps: list[str], parent: QWidget | None = None):
-        super().__init__(parent)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 6, 0, 6)
-        row.setSpacing(6)
-        for k, step in enumerate(steps):
-            if k:
-                row.addWidget(QLabel("→", objectName="ChainArrow"), 0, Qt.AlignVCenter)
-            chip = prose_label(step, "ChainStep")
-            chip.setAlignment(Qt.AlignCenter)
-            chip.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-            row.addWidget(chip, 1)

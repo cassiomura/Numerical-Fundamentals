@@ -28,6 +28,7 @@ from matplotlib.ticker import MaxNLocator
 
 from numerical_fundamentals import linear_systems
 from numerical_fundamentals.explorers.base import Control, sci
+from numerical_fundamentals.explorers.integration import SUPERSCRIPTS
 from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, PHONE, Lab, Metric, lab_axes, legend, page_link, phone,
                                                   size, width_of, wrap)
 from numerical_fundamentals.explorers.linear_systems_fill import grid_matrix
@@ -40,7 +41,6 @@ TOLERANCES = (1e-4, 1e-8, 1e-12)
 WIDE = 760                                  # pixels: narrower, the two panels are stacked
 PHONE_HEIGHT = 960                          # pixels: a phone's figure (lab.phone): the two panels stacked, legends above them
 PHONE_LEGEND = 21                           # pixels: a row of a phone's legend, between the title and the plot
-SUPERSCRIPTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 KAPPA = {                                   # (s, m): (K2(A), K2(M^-1 A)), from linear_systems.condition_number
     (0, 4): (9.47213595499956, 9.47213595499956),
@@ -115,7 +115,7 @@ class Convergence:
     def n(self) -> int:
         return self.m * self.m
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=None)
 def runs(m: int, s: int, tol: float) -> tuple[Run, Run]:
     """The conjugate gradient on the grid m x m at scale s, with M = I and with M = diag(A), from x0 = 0."""
     A = scaled_grid(m, s)

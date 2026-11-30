@@ -213,7 +213,8 @@ def test_the_command_opens_one_window_of_its_own(window, qt_app):
     assert window.apart.get("fill_in") is opened                                  # raised, never a second one
     opened.view.choose("matrix", "grid")
     opened.view.act("next")
-    opened.show_code()
+    assert opened.code_panel.isHidden()
+    opened.view.action_buttons["why"].click()                                  # "View code", pressed as the reader does
     qt_app.processEvents()
     assert not opened.code_panel.isHidden() and opened.code_panel.reading.key == "fill_in"
     assert opened.view.settings["step"] == 1                                # the code leaves the laboratory as it was

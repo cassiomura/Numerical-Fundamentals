@@ -123,6 +123,13 @@ APART_READINGS = {               # the readings of the laboratories a chapter op
     3: ("fill_in",),
 }
 
+# The laboratories that open apart (a window of their own; a layer over the page on the web): the request a command
+# sends (Lab.link) -> the laboratory's key, the keys of its title, overline and heading, and its reading.
+APART = {
+    "fill_in": ("linear.fill_in", ("lab.fill.window.title", "lab.fill.window.overline", "lab.fill.window.heading"), "fill_in"),
+    "cg_convergence": ("linear.cg", ("lab.cg.window.title", "lab.cg.window.overline", "lab.cg.window.heading"), "cg"),
+}
+
 def reading_for(chapter: int, state, settings: dict) -> Reading:
     """Choose the small unit from the mode currently producing the experiment."""
     if chapter == 3:

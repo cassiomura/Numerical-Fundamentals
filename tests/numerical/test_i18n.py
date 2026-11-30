@@ -27,12 +27,12 @@ def shell_texts() -> str:
 
 def test_the_language_starts_in_english_and_falls_back():
     assert i18n.current_language() == "en"
-    assert i18n.get_text("list.overview") == "Overview"
+    assert i18n.get_text("lab.reset") == "Restore"
     assert i18n.get_text("no.such.key") == "[no.such.key]"
     assert i18n.get_text("no.such.key", "the default") == "the default"
     assert i18n.get_text("chapter.heading", label="1", title="Linear systems") == "Chapter 1: Linear systems"
     i18n.set_language("pt_BR")
-    assert i18n.get_text("list.overview") == "Visão geral"
+    assert i18n.get_text("lab.reset") == "Restaurar"
     assert i18n.get_text("page.3.overview.lead", "x") != "x"                   # a content key, translated
     assert i18n.get_text("page.9.none.lead", "the English default") == "the English default"   # untranslated: its default
     with pytest.raises(ValueError):
@@ -54,27 +54,28 @@ def test_a_translated_chapter_has_every_text_it_shows(chapter):
         assert i18n.placeholders(english) == i18n.placeholders(portuguese[key]), key
 
 def test_no_text_of_the_catalogs_is_left_without_a_use():
-    """Every key of Portuguese is an interface text, a text of a translated chapter, a formula of one, a chapter's title or
-    a picture's caption: a key that names nothing (a misspelling, a pruned topic) is refused."""
+    """Every key of Portuguese is an interface text, a text of a translated chapter or a chapter's title: a key that
+    names nothing (a misspelling, a pruned topic) is refused."""
     allowed = set(i18n.catalog("en"))
     for chapter in TRANSLATED_CHAPTERS:
-        allowed |= set(collect_keys(chapter)) | set(collect_keys(chapter, required=False))
+        allowed |= set(collect_keys(chapter))
     allowed |= {f"chapter.{n}.title" for n in CHAPTERS}
     assert sorted(set(i18n.catalog("pt_BR")) - allowed) == []
 
 def key_names(paths) -> tuple[set[str], list[re.Pattern]]:
-    """The strings of the code, and the keys it builds after a fixed prefix (an f-string or a "prefix." + name)."""
+    """The strings of the code, and the keys it builds after a fixed prefix (an f-string or a "prefix." + name). A value
+    put into a key is one dotted word: a key is dotted words, so a pattern never names a deeper key than the code builds."""
     literals, patterns = set(), []
     for path in paths:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 literals.add(node.value)
             elif isinstance(node, ast.JoinedStr) and isinstance(node.values[0], ast.Constant) and "." in node.values[0].value:
-                parts = [re.escape(v.value) if isinstance(v, ast.Constant) else ".+" for v in node.values]
+                parts = [re.escape(v.value) if isinstance(v, ast.Constant) else r"[^.]+" for v in node.values]
                 patterns.append(re.compile("".join(parts) + r"\Z"))
             elif (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add) and isinstance(node.left, ast.Constant)
                   and isinstance(node.left.value, str)):
-                patterns.append(re.compile(re.escape(node.left.value) + r".+\Z"))
+                patterns.append(re.compile(re.escape(node.left.value) + r"[^.]+\Z"))
     return literals, patterns
 
 def test_every_english_text_is_named_by_the_code():
@@ -89,7 +90,7 @@ def test_every_english_text_is_named_by_the_code():
     assert unused == []
 
 def test_every_chapter_has_its_title_in_portuguese():
-    assert all(i18n.has_text(f"chapter.{n}.title", "pt_BR") for n in CHAPTERS)
+    assert all(f"chapter.{n}.title" in i18n.catalog("pt_BR") for n in CHAPTERS)
 
 def test_a_key_is_defined_in_one_file_only(tmp_path, monkeypatch):
     folder = tmp_path / "xx"

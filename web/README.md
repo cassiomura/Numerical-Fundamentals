@@ -36,7 +36,7 @@ web/
 It imports only Qt-free modules: the cores, `explorers/`, `cover.py`, `palette.py`, `chapters.py`, `i18n/`, and from
 `gui/` exactly `chapter_pages`, `pages_*`, `code_notes`, `lab_code`, `localize`, `prose` (app.zip must ship them). It never
 imports PySide6, `fundamentals_ui.code`, a Qt module of `gui/` or `validation/` (`tests/test_web.py` checks it in a process
-where PySide6 cannot be imported). What the page needs of the Qt modules (`APART`, the cover's colours, the window's
+where PySide6 cannot be imported). What the page needs of the Qt modules (the cover's colours, the window's
 numbers) is copied into the bridge and checked against the window's modules by a test that runs wherever the window
 tests run.
 

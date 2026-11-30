@@ -7,11 +7,10 @@
 The cover: the page the window opens on, and the map of the project. The six chapters are one journey, so they are
 laid out as one: a thread runs down the page through six numbered nodes, in the order of the journey (linear systems
 -> roots -> least squares -> interpolation -> integration -> ODEs), and each node opens a card with the chapter's
-method at work in one picture (numerical_fundamentals/cover.py: computed by the cores), its title, one sentence about
-what it adds to the story, and the fundamentals inside it (the titles of its pages, so the map never differs from the
-chapters). In a wide window the title and the sentence of the project stand at the left and the journey at the right;
-in a narrow one the title comes first and the journey follows, scrolling. A click, Enter on a focused card, or the
-keys 1 to 6 open the chapter.
+method at work in one picture (numerical_fundamentals/cover.py: computed by the cores), its title and one sentence
+about what it adds to the story. In a wide window the title and the sentence of the project stand at the left and the
+journey at the right; in a narrow one the title comes first and the journey follows, scrolling. A click, Enter on a
+focused card, or the keys 1 to 6 open the chapter.
 
 A discreet button at the top right opens a sheet that comes from the right edge with the author of the project and
 its main literature; Esc, the close button, or a click outside it send the sheet back where it came from.
@@ -29,12 +28,11 @@ from PySide6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushBut
                                QWidget)
 
 from fundamentals_ui import controls as shared
-from fundamentals_ui.controls import Spring, mix  # noqa: F401  (Spring: the cover's motion, tested here)
+from fundamentals_ui.controls import mix
 from numerical_fundamentals import __version__, cover, palette
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
-from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, page_text
+from numerical_fundamentals.gui.localize import chapter_heading, chapter_title
 from numerical_fundamentals.i18n import get_text
 
 COLUMN = 1240                   # pixels: the widest the cover gets
@@ -54,7 +52,6 @@ LIFT, SINK = 0.010, 0.026       # the scale of a card under the pointer, and whi
 RISE = 14                       # pixels a card rises while it appears
 STAGGER_MS = 70                 # between the arrivals of two cards, when the window opens: the thread is drawn as they come
 FONTS = ("Segoe UI Variable Display", style.HEADING_FONT)       # the display cut where Windows has it
-SEPARATOR = "  ·  "             # between two fundamentals on a line
 STROKE = 150.0                  # pixels: a picture taller than this is drawn with wider strokes, in proportion
 PANEL_WIDTH = 400               # the sheet of the author and the literature
 BUTTON = 32                     # the diameter of the discreet button of the sheet
@@ -121,8 +118,8 @@ def paint_picture(painter: QPainter, picture: cover.Picture, box: QRectF, ground
 # A chapter's card on the thread
 # ------------------------------------------------------------------------------
 class ChapterTile(Pressable):
-    """One chapter on the cover: its node on the thread, and its card with the picture, the title, the sentence of
-    the story and the fundamentals; it opens the chapter."""
+    """One chapter on the cover: its node on the thread, and its card with the picture, the title and the sentence of
+    the story; it opens the chapter."""
     clicked = Signal(int)
 
     def __init__(self, chapter: int, parent: QWidget | None = None):
@@ -130,20 +127,19 @@ class ChapterTile(Pressable):
         self.chapter = chapter
         self.picture = cover.picture(chapter)
         self.label, self.title, self.role = "", "", ""
-        self.topics: tuple[str, ...] = ()               # its fundamentals, in the order of its pages
         self.first = self.last = False                  # the thread begins at the first node and ends at the last
-        self.heights = (0.0, 0.0, 0.0)                  # title, sentence and fundamentals: the largest of the journey
-        self.own = (0.0, 0.0, 0.0)                      # the same, of this card
+        self.heights = (0.0, 0.0)                       # title and sentence: the largest of the journey
+        self.own = (0.0, 0.0)                           # the same, of this card
         self.appear = self.spring(1.0, 0.45)            # the arrival of the card when the window opens
         self.arrival = QTimer(self, singleShot=True)    # its turn to arrive: the tile's own timer, which ends with it
         self.arrival.timeout.connect(self.come)
         self.setMinimumWidth(RAIL + 160)
 
     # ------------------------------------------------------------------ texts
-    def set_texts(self, label: str, title: str, role: str, topics: tuple[str, ...], name: str) -> None:
-        self.label, self.title, self.role, self.topics = label, title, role, topics
+    def set_texts(self, label: str, title: str, role: str, name: str) -> None:
+        self.label, self.title, self.role = label, title, role
         self.setAccessibleName(name)
-        self.setAccessibleDescription(f"{role} " + ", ".join(topics))
+        self.setAccessibleDescription(role)
         self.update()
 
     def set_place(self, first: bool, last: bool) -> None:
@@ -151,40 +147,29 @@ class ChapterTile(Pressable):
         self.update()
 
     @staticmethod
-    def fonts() -> tuple[QFont, QFont, QFont, QFont]:
-        """The number in the node, the title, the sentence of the story and the fundamentals."""
-        return face(8.5, QFont.DemiBold, 104.0), face(14.0, QFont.DemiBold, 99.0), face(10.0), face(9.0)
+    def fonts() -> tuple[QFont, QFont, QFont]:
+        """The number in the node, the title and the sentence of the story."""
+        return face(8.5, QFont.DemiBold, 104.0), face(14.0, QFont.DemiBold, 99.0), face(10.0)
 
-    def topic_lines(self, width: float) -> list[str]:
-        """The fundamentals on as few lines as `width` allows: a line breaks between two of them, never inside one."""
-        metrics = QFontMetricsF(self.fonts()[3])
-        lines: list[str] = []
-        for topic in self.topics:
-            if lines and metrics.horizontalAdvance(lines[-1] + SEPARATOR + topic) <= width:
-                lines[-1] += SEPARATOR + topic
-            else:
-                lines.append(topic)
-        return lines
-
-    def text_needs(self, width: float) -> tuple[float, float, float]:
-        """The heights its title, its sentence and its fundamentals take in a column `width` wide (they wrap)."""
-        _number, title, role, topics = self.fonts()
+    def text_needs(self, width: float) -> tuple[float, float]:
+        """The heights its title and its sentence take in a column `width` wide (they wrap)."""
+        _number, title, role = self.fonts()
         flags = Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap
         wrapped_title = QFontMetricsF(title).boundingRect(QRectF(0, 0, width, 10000), flags, self.title)
         wrapped_role = QFontMetricsF(role).boundingRect(QRectF(0, 0, width, 10000), flags, self.role) if self.role else QRectF()
-        return wrapped_title.height(), wrapped_role.height(), len(self.topic_lines(width)) * QFontMetricsF(topics).lineSpacing()
+        return wrapped_title.height(), wrapped_role.height()
 
-    def set_text_heights(self, largest: tuple[float, float, float], own: tuple[float, float, float]) -> None:
+    def set_text_heights(self, largest: tuple[float, float], own: tuple[float, float]) -> None:
         """The largest heights of the journey place every card's title at the same height; what follows the title
         sits under it at the card's own heights (a sentence of one line does not leave a gap)."""
         self.heights, self.own = largest, own
         self.update()
 
     @staticmethod
-    def block(heights: tuple[float, float, float]) -> float:
-        """The height of a title, a sentence and fundamentals together, with their spacing."""
-        title, role, topics = heights
-        return title + (4 + role if role else 0) + (7 + topics if topics else 0)
+    def block(heights: tuple[float, float]) -> float:
+        """The height of a title and a sentence together, with their spacing."""
+        title, role = heights
+        return title + (4 + role if role else 0)
 
     def text_block(self) -> float:
         """The height the texts of the tallest card take: the least a card can be."""
@@ -234,7 +219,7 @@ class ChapterTile(Pressable):
         painter = QPainter(self)
         painter.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing)
         painter.setOpacity(appear)
-        number_font, title_font, role_font, topics_font = self.fonts()
+        number_font, title_font, role_font = self.fonts()
 
         # the thread and the node: they stay put, the card moves
         x, y = RAIL / 2.0, self.height() / 2.0
@@ -283,7 +268,7 @@ class ChapterTile(Pressable):
                          Qt.AlignLeft | Qt.AlignVCenter, "→")
         painter.setOpacity(appear)
 
-        title_height, role_height, _topics_height = self.own
+        title_height, role_height = self.own
         top = centre.y() - self.text_block() / 2.0
         painter.setFont(title_font)
         painter.setPen(QColor(t.heading))
@@ -293,13 +278,6 @@ class ChapterTile(Pressable):
             painter.setFont(role_font)
             painter.setPen(mix(t.muted, t.prose, 0.55 + 0.45 * lit))
             painter.drawText(QRectF(left, top, width, role_height), Qt.AlignLeft | Qt.AlignTop | Qt.TextWordWrap, self.role)
-            top += role_height + 7
-        painter.setFont(topics_font)
-        painter.setPen(mix(palette.GREY, t.muted, 0.5 + 0.5 * lit))
-        metrics = QFontMetricsF(topics_font)
-        for index, text in enumerate(self.topic_lines(width)):
-            row = QRectF(left, top + index * metrics.lineSpacing(), width, metrics.lineSpacing())
-            painter.drawText(row, Qt.AlignLeft | Qt.AlignVCenter, metrics.elidedText(text, Qt.ElideRight, width))
 
 # ------------------------------------------------------------------------------
 # The discreet button and the sheet of the author and the literature
@@ -566,16 +544,13 @@ class CoverView(QScrollArea):
         self.retranslate()
 
     def retranslate(self) -> None:
-        """The words of the cover in the language chosen: the map is read from the chapters' own pages."""
+        """The words of the cover in the language chosen."""
         self.purpose.setText(get_text("cover.purpose"))
         self.title.setText(get_text("cover.title"))
         self.lead.setText(get_text("cover.lead"))
         for tile in self.tiles:
             n = tile.chapter
-            design = CHAPTER_DESIGNS.get(n)                         # a chapter with no registered pages: its title alone
-            pages = design.fundamentals if design is not None else ()
-            topics = tuple(page_text(f"page.{n}.{page.name}.title", page.title) for page in pages)
-            tile.set_texts(f"{int(CHAPTERS[n].label):02d}", chapter_title(CHAPTERS[n]), get_text(f"cover.role.{n}", ""), topics,
+            tile.set_texts(f"{int(CHAPTERS[n].label):02d}", chapter_title(CHAPTERS[n]), get_text(f"cover.role.{n}", ""),
                            chapter_heading(n))
         self.about_button.setToolTip(get_text("cover.about_tip"))
         self.about_button.setAccessibleName(get_text("cover.about"))
@@ -606,7 +581,7 @@ class CoverView(QScrollArea):
             self.lead.setFont(face(12.0))
         self.path.setMaximumWidth(round(min(path, PATH_WIDTH)))
         needs = [tile.text_needs(ChapterTile.text_width(path)) for tile in self.tiles]
-        largest = tuple(max(need[i] for need in needs) for i in range(3))
+        largest = tuple(max(need[i] for need in needs) for i in range(2))
         for tile, own in zip(self.tiles, needs, strict=True):
             tile.set_text_heights(largest, own)
         least = round(2 * EDGE + 2 * PAD_Y + self.tiles[0].text_block())

@@ -4,9 +4,9 @@
 #                              Title: lab.py
 # ==============================================================================
 """
-The laboratory of a chapter, without Qt: the dominant interactive
-experiment of a chapter's Overview, and the smaller experiments of its fundamentals pages. The
-window shows every Lab with one widget (gui/lab_views.LabView):
+The laboratory of a chapter, without Qt: the dominant interactive experiment of a chapter's Overview, or a laboratory
+that opens in a window of its own (gui/lab_code.APART). The window shows every Lab with one widget
+(gui/lab_views.LabView):
 
     controls (few)   lead sentence         [Fit to the curve]  [Restore]
     figure (mouse, drag, keyboard)                                  [alert]
@@ -32,7 +32,7 @@ has a panel at the right says its alert and its notice on the plot instead. A le
 
 A phone's figure (web/bridge.py: as wide as the screen, 320 to 430 CSS pixels, its height the lab's height_for) has a
 plan of its own, behind phone(figure) (narrower than PHONE layout pixels): legends above the plot, labels moved off the
-curves, a taller figure. The desktop window keeps its own plans: at its least width (measured on the window, 2026-11-29)
+curves, a taller figure. The desktop window keeps its own plans: at its least width (measured on the window)
 it draws roots 509 pixels wide, least squares 547, the ODEs 473, the two laboratories apart 643 and 855, and chapter 1
 413 (its phone's plan starts at 400, linear_systems.PHONE_WIDTH); interpolation and integration only it can squeeze
 below PHONE (down to 356 and 326 pixels, in a window narrower than about 560 pixels), and there it draws the phone's
@@ -48,7 +48,7 @@ from numerical_fundamentals.explorers.base import Control, style_axes
 from numerical_fundamentals.i18n import get_text
 from numerical_fundamentals.palette import BACKGROUND
 
-LINK = "why"                               # contextual code access; the key is kept for laboratory state compatibility
+LINK = "why"                               # the key of the command that opens the code panel (page_link)
 
 @dataclass(frozen=True)
 class Metric:
@@ -85,11 +85,11 @@ class Action:
     top: bool = False                      # a secondary command beside the controls when the commands are below
     primary: bool = False                  # the lab's main command: large, filled with the accent, first under the figure
     quiet: bool = False                    # a discreet command (grey text, like Restore): what is pressed once to land somewhere
-    opens: bool = False                    # a command that opens a page (Lab.link), drawn as a link and named by Lab.naming
+    opens: bool = False                    # a command that opens something (Lab.link), drawn as a link and named by Lab.naming
 
 def page_link() -> Action:
-    """Contextual code access. Lab.link identifies the concept for internal compatibility;
-    the window opens the active real-Python reading alongside the same experiment."""
+    """The command that opens the code panel: the window shows the active real-Python reading beside the same
+    experiment, which keeps its state."""
     return Action(LINK, get_text("lab.link"), get_text("lab.link_tip"), top=True, opens=True)
 
 class Lab:
@@ -182,7 +182,9 @@ class Lab:
         return self.frame_ms
 
     def link(self, key: str, state) -> str:
-        """The page the command `key` opens (a fundamentals page), or "" for a command that changes the settings."""
+        """What the command `key` opens: a request of gui/lab_code.APART (a laboratory in a window of its own) or any
+        other word for the code panel; "" for a command that changes the settings (a command with `opens` set and no
+        word of its own opens the code panel)."""
         return ""
 
     def advance(self, state, settings: dict) -> dict | None:

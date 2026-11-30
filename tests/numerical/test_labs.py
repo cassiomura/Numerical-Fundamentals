@@ -3,29 +3,20 @@
 #                      Project: Numerical Fundamentals
 #                              Title: test_labs.py
 # ==============================================================================
-"""The laboratories of the redesigned chapters (explorers/lab.py) and their pages (gui/chapter_pages.py), without Qt:
-what they compute, what they claim, and that every page links to what exists."""
+"""The laboratories of the chapters (explorers/lab.py) and their Overviews (gui/chapter_pages.py), without Qt: what
+they compute, what they claim, and that every Overview opens a laboratory with its code reading."""
 import itertools
 import re
 
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
-from matplotlib.mathtext import MathTextParser
 
 from numerical_fundamentals import i18n, interpolation
 from numerical_fundamentals.explorers import LABS, lab_for
-from numerical_fundamentals.explorers.interpolation import (CHECK_POINTS, COUNTS, REFERENCE_WINDOW, RELIABILITY, InterpolantCache,
-                                                            check_grid, runge, runge_slope)
-from numerical_fundamentals.gui import chapter_pages as cp
+from numerical_fundamentals.explorers.interpolation import (CHECK_POINTS, REFERENCE_WINDOW, InterpolantCache, check_grid, runge,
+                                                            runge_slope)
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
-from numerical_fundamentals.gui.code_notes import TOPIC_CODE
-
-def shown_number(text: str) -> float:
-    """A number as the strip writes it: 0.25, −1.5 or 5.551 × 10<sup>−17</sup>."""
-    text = text.replace("−", "-")
-    match = re.fullmatch(r"(\S+) × 10<sup>(\S+)</sup>", text)
-    return float(match.group(1)) * 10 ** int(match.group(2)) if match else float(text)
 
 def figure(width: float = 9, height: float = 5) -> Figure:
     result = Figure(figsize=(width, height))
@@ -94,7 +85,7 @@ def test_the_distribution_shows_only_for_the_global_polynomial_and_the_pieces_ke
 
 def test_hermite_says_it_uses_a_derivative_per_node():
     lab, _settings, s = overview(strategy="hermite")
-    assert s.active.data_count == 10
+    assert len(s.active.nodes) == 5 and len(s.active.slopes) == 5                # a value and a slope at each node
     data = next(m for m in lab.metrics(s) if m.title == i18n.get_text("lab.interp.metric.data"))
     assert data.value == "5 values + 5 slopes"
     lab, _settings, s = overview()
@@ -201,95 +192,8 @@ def test_the_claims_of_the_error_against_n_view(cache):
     for parity in (range(3, 22, 2), range(4, 21, 2)):
         chebyshev = errors("lagrange", "chebyshev", parity)
         assert all(a > b for a, b in zip(chebyshev, chebyshev[1:], strict=False))
-    lines = errors("linear", "uniform", COUNTS)
+    lines = errors("linear", "uniform", range(3, 22))                         # the Overview's counts of nodes
     assert lines[-1] < lines[0] / 9 and any(a < b for a, b in zip(lines, lines[1:], strict=False))
-
-def test_the_reliability_lab_compares_the_same_number_of_nodes():
-    lab = lab_for("interpolation.reliability")
-    s = lab.state(lab.settings())
-    assert s.n == 11 and [(i.strategy, i.distribution) for i in s.shown] == list(RELIABILITY)
-    assert {len(i.nodes) for i in s.shown} == {11}
-    assert s.shown[1].error < s.shown[0].error / 10
-    for view in ("curves", "convergence", "nodal"):
-        state = lab.state(lab.settings() | {"view": view})
-        lab.draw(figure(), state, None)
-        assert lab.note(state) and lab.metrics(state)
-    ratios = []
-    for n in (11, 21):
-        nodal = lab.state(lab.settings() | {"view": "nodal", "n": n})
-        uniform, chebyshev = (max(values) for values in nodal.nodal)
-        ratios.append(uniform / chebyshev)
-    assert ratios[1] > ratios[0] > 4                                            # |w|, the factor the nodes bring, and its growth
-
-# ------------------------------------------------------------------------------ fundamentals 1 and 3
-def test_the_basis_lab():
-    lab = lab_for("interpolation.basis")
-    settings = lab.settings()
-    s = lab.state(settings)
-    assert lab.nodes == (-1.0, -0.5, 0.0, 0.5, 1.0) and s.values == tuple(runge(x) for x in lab.nodes)   # the Overview's opening
-    assert s.degree == 4 and s.partition < 1e-14 and s.chosen == 2
-    for i in range(5):
-        assert [interpolation.lagrange_basis(lab.nodes, i, x) for x in lab.nodes] == [1.0 if j == i else 0.0 for j in range(5)]
-    aligned = lab.state(lab.act("align", s, settings))
-    assert aligned.degree == 0 and "line" in lab.note(aligned) and "at most 4" in lab.note(aligned)   # equal end values: a constant
-    tilted = lab.state(lab.act("align", s, settings | {"values": (0.0,) + s.values[1:]}))
-    assert tilted.degree == 1                                                    # other end values: a line of degree 1
-    moved = lab.press("up", s, settings)
-    assert moved["values"][2] == pytest.approx(1.1) and lab.state(moved).p != s.p
-    assert lab.press("right", s, settings)["chosen"] == 3
-
-class Pointer:
-    """A matplotlib mouse event reduced to what the labs read."""
-    def __init__(self, ax, x: float, y: float):
-        self.inaxes, self.xdata, self.ydata = ax, x, y
-        self.x, self.y = ax.transData.transform((x, y))
-
-def test_a_dragged_point_keeps_its_distance_from_the_pointer():
-    lab = lab_for("interpolation.basis")
-    settings = lab.settings()
-    s = lab.state(settings)
-    fig = figure()
-    lab.draw(fig, s, None)
-    ax = fig.axes[0]
-    x, y = lab.nodes[2], s.values[2]
-    handle = lab.grab(fig, s, Pointer(ax, x, y + 0.08))                    # grabbed a little above the point
-    assert handle == 2
-    moved = lab.drag(fig, s, handle, Pointer(ax, x, y + 0.08 + 0.5), settings)
-    assert moved["values"][2] == pytest.approx(round(y + 0.5, 2))                 # it moved by 0.5, no jump to the pointer
-    lab = lab_for("interpolation.hermite")
-    settings = lab.settings()
-    s = lab.state(settings)
-    lab.draw(fig, s, None)
-    ax = fig.axes[0]
-    handle = lab.grab(fig, s, Pointer(ax, 0.0, s.values[0] + 0.05))
-    assert handle == ("value", 0, 0)
-    moved = lab.drag(fig, s, handle, Pointer(ax, 0.0, s.values[0] + 0.05 + 0.3), settings)
-    assert moved["one_values"][0] == pytest.approx(round(s.values[0] + 0.3, 2))
-
-def test_the_shape_lab_is_local_and_a_partition_of_unity():
-    lab = lab_for("interpolation.shape")
-    s = lab.state(lab.settings() | {"global": True})
-    assert max(abs(sum(column) - 1) for column in zip(*s.hats, strict=True)) < 1e-15
-    assert max(abs(a - b) for a, b in zip(s.field, s.global_curve, strict=True)) > 0.05
-    lab.draw(figure(), s, 1)
-
-def test_the_hermite_lab_checks_its_four_conditions_and_its_junction():
-    lab = lab_for("interpolation.hermite")
-    settings = lab.settings()
-    s = lab.state(settings)
-    piece = s.pieces[0]
-    assert piece.x1 - piece.x0 == 0.5                                            # h = 0.5: the factor h matters
-    assert (piece.y0, piece.y1, piece.m0, piece.m1) == (runge(0.0), runge(0.5), runge_slope(0.0), runge_slope(0.5))
-    assert all(abs(shown_number(m.value)) < 1e-12 for m in lab.metrics(s)[1:])
-    two = lab.state(settings | {"mode": "two"})
-    value, slope, curvature = (shown_number(m.value) for m in lab.metrics(two))
-    assert abs(value) < 1e-12 and abs(slope) < 1e-12 and abs(curvature) > 0.1
-    assert two.nodes == (0.0, 0.5, 1.0)                                          # the laboratory's piece and its neighbour
-    separate = lab.state(settings | {"mode": "two", "shared": False, "two_right": -1.5})
-    assert abs(separate.pieces[1].slope(0.5) - separate.pieces[0].slope(0.5)) > 1
-    assert "C⁰" in lab.note(separate)
-    for state in (s, two, separate, lab.state(settings | {"parts": True})):
-        lab.draw(figure(), state, None)
 
 def test_every_lab_computes_for_its_choices_and_says_something():
     for key in LABS:
@@ -327,31 +231,20 @@ def test_the_labs_speak_portuguese():
     assert any(m.value == "5 valores + 5 derivadas" for m in lab.metrics(s))
     assert next(m for m in lab.metrics(s) if m.kind == "error").title == "Maior erro amostrado"
 
-# ------------------------------------------------------------------------------ the pages
+# ------------------------------------------------------------------------------ the Overviews
 @pytest.mark.parametrize("chapter", sorted(CHAPTER_DESIGNS))
-def test_registered_documents_and_contextual_code_are_valid(chapter):
+def test_every_overview_opens_a_laboratory_with_its_code_reading(chapter):
     from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, reading_for
     design = CHAPTER_DESIGNS[chapter]
-    assert not design.fundamentals and design.pages == ()
-    assert design.overview.lead and not design.overview.journey
+    assert design.chapter == chapter and design.overview.lead and design.overview.lab in LABS
     lab = lab_for(design.overview.lab)
     assert [a.key for a in lab.actions if a.opens] == ["why"]
     settings = lab.settings()
     assert reading_for(chapter, lab.state(settings), settings).key in CHAPTER_READINGS[chapter]
-    parser = MathTextParser("agg")
-    for page in design.pages:
-        for section in page.sections:
-            for block, _prefix in cp.walk(section.blocks, ""):
-                if isinstance(block, cp.Lab):
-                    assert block.key in LABS
-                elif isinstance(block, cp.Code):
-                    assert block.topic in TOPIC_CODE
-                elif isinstance(block, cp.Formula):
-                    parser.parse(block.latex)
 
 @pytest.mark.parametrize("chapter", sorted(CHAPTER_DESIGNS))
 def test_visible_chapter_copy_stays_concise(chapter):
     from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS
-    words = sum(len(text.split()) for text, _required in page_texts(CHAPTER_DESIGNS[chapter]).values())
+    words = sum(len(text.split()) for text in page_texts(CHAPTER_DESIGNS[chapter]).values())
     words += sum(len(READINGS[key].note.split()) + len(READINGS[key].reference.split()) for key in CHAPTER_READINGS[chapter])
     assert words <= 2300, words

@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 4 (the app's chapter 3), Least squares and orthogonal bases: the Overview's laboratory, without Qt
-(explorers/lab.py). The laboratories of its pages are in least_squares_pages.py.
+(explorers/lab.py).
 
 ApproximationLab keeps a movable line g(x) = a + b x against f(x) = x^2 on [0, 1] in the
 points and function modes. In points mode, five symbolic residual squares use the vertical residual's display
@@ -18,8 +18,7 @@ basis. The same space has the same best curve and error to rounding. Orthogonal 
 coefficients. The movable line is kept independently while this automatic experiment is explored.
 
 Every coefficient and measure is computed by the cores: discrete and continuous inner products, normal equations
-solved by Cholesky, or independent orthogonal coefficients. Shared space helpers serve the internal EnlargeLab
-without importing that module here. No solution curve is animated.
+solved by Cholesky, or independent orthogonal coefficients. No solution curve is animated.
 """
 from dataclasses import dataclass
 from functools import cache
@@ -64,15 +63,6 @@ def phi1(t: float):
 def phi2(x: float) -> float:
     return 6 * x * x - 6 * x + 1
 
-def to_basis(a: float, b: float, t: float) -> tuple[float, float]:
-    """(c0, c1) of the line a + b x in the basis {1, (1 + t) x - t}."""
-    c1 = b / (1 + t)
-    return a + t * c1, c1
-
-def to_line(c0: float, c1: float, t: float) -> tuple[float, float]:
-    """(a, b) of the line c0 + c1 ((1 + t) x - t)."""
-    return c0 - t * c1, (1 + t) * c1
-
 def combine(coefficients, basis):
     """g = sum of c_k phi_k, evaluated from the representation."""
     def g(x: float) -> float:
@@ -95,11 +85,6 @@ def best_lines() -> tuple[tuple[float, float], tuple[float, float]]:
     discrete = least_squares.normal_equations([one, identity], target, least_squares.discrete_inner_product(POINTS))
     continuous = least_squares.normal_equations([one, identity], target, interval_product())
     return (float(discrete[0]), float(discrete[1])), (float(continuous[0]), float(continuous[1]))
-
-@cache
-def orthogonal_expansion() -> tuple[float, float, float]:
-    """The coefficients of x^2 in the orthogonal basis 1, 2x - 1, 6x^2 - 6x + 1, each one on its own."""
-    return tuple(least_squares.orthogonal_coefficients([one, phi1(1.0), phi2], target, interval_product()))
 
 KINDS = ("monomial", "orthogonal")
 KIND_BASIS = {"monomial": (one, identity, target), "orthogonal": (one, phi1(1.0), phi2)}
@@ -135,13 +120,6 @@ def combination(coefficients, names, joint: str = " ") -> str:
 
 def line_text(a: float, b: float) -> str:
     return combination((a, b), ("", "x"), "")
-
-def phi1_text(t: float) -> str:
-    if t == 0:
-        return "x"
-    if t == 1:
-        return "2x − 1"
-    return f"{decimal(1 + t)}x − {decimal(t)}"
 
 def squared(value: float) -> str:
     """A sum or an integral of squares (rich text): four significant digits."""

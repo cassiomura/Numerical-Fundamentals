@@ -580,9 +580,9 @@ def test_a_malformed_request_in_a_chapter_is_answered_with_an_error(request_):
 def test_the_laboratories_apart_and_the_numbers_are_the_windows():
     pytest.importorskip("PySide6")
     from numerical_fundamentals.gui import cover, lab_views, main_window, page_views, widgets
-    from numerical_fundamentals.gui.lab_window import APART
+    from numerical_fundamentals.gui import lab_code, lab_window
     bridge = load()
-    assert bridge.APART == APART
+    assert bridge.APART is lab_code.APART is lab_window.APART                    # one registry, read by both
     assert bridge.ROLE_COLORS == cover.ROLE_COLORS and bridge.ROLE_WIDTHS == cover.ROLE_WIDTHS
     geometry = bridge.GEOMETRY
     for name in ("column", "path_width", "wide", "lede_share", "lede_least", "lede_most", "stage_gap", "rail", "node", "edge",

@@ -3,11 +3,10 @@
 #                      Project: Numerical Fundamentals
 #                     Title: test_labs_least_squares.py
 # ==============================================================================
-"""The laboratories of the redesigned Least squares chapter (the app's chapter 3), without Qt: the validation list of
-the chapter's design (the discrete and the continuous best line, the automatic best approximation in either basis,
-x^2 in the orthogonal basis, the error in each approximation space, the coefficients kept when a
-function is added, the weighted sum against the integral), the state each mode keeps, and the numbers the pages quote."""
-import math
+"""The laboratory of the Least squares chapter (the app's chapter 3), without Qt: the validation list of the chapter's
+design (the discrete and the continuous best line, the automatic best approximation in either basis, x^2 in the
+orthogonal basis, the error in each approximation space, the coefficients kept when a function is added) and the state
+each mode keeps."""
 
 import numpy as np
 import pytest
@@ -16,12 +15,9 @@ from matplotlib.figure import Figure
 
 from numerical_fundamentals import i18n
 from numerical_fundamentals.explorers import lab_for
-from numerical_fundamentals.explorers.least_squares import (POINTS, Y_WINDOW, combine, one, orthogonal_expansion, phi1,
-                                                            phi2, to_basis, to_line)
-from numerical_fundamentals.explorers.least_squares_pages import area_between, midpoints
+from numerical_fundamentals.explorers.least_squares import POINTS, Y_WINDOW, best_space, combine, one, phi1, phi2
 
 LINES = ((0.0, 1.0), (-0.17, 1.0), (0.25, 0.4), (-0.6, 2.0), (0.31, 0.0))
-POSITIONS = (0.0, 0.05, 0.35, 0.5, 0.8, 1.0)
 
 def figure(width: float = 11, height: float = 4.2) -> Figure:
     result = Figure(figsize=(width, height))
@@ -100,109 +96,12 @@ def test_the_criterion_changes_with_the_mode_and_the_line_does_not():
     settings = lab.adjust(settings | {"mode": "basis"}, "mode", "function")
     assert (lab.state(settings).a, lab.state(settings).b) == (fitted.a, fitted.b)
 
-# ------------------------------------------------------------------------------ 3, 4 and 5: the change of basis
-def test_any_line_goes_to_any_basis_and_back():
-    for a, b in LINES:
-        for t in POSITIONS:
-            c0, c1 = to_basis(a, b, t)
-            assert c1 == pytest.approx(b / (1 + t)) and c0 == pytest.approx(a + b * t / (1 + t))
-            assert to_line(c0, c1, t) == pytest.approx((a, b), abs=1e-15)
-            g = combine((c0, c1), (one, phi1(t)))
-            assert [g(x) for x in (0.0, 0.3, 1.0)] == pytest.approx([a + b * x for x in (0.0, 0.3, 1.0)], abs=1e-15)
-
-
-
-
-# ------------------------------------------------------------------------------ the coefficients, one at a time
-
-def test_in_the_orthogonal_basis_each_best_coefficient_ignores_the_other():
-    lab = lab_for("least_squares.coupling")
-    settings = lab.settings()
-    for a, b in LINES:
-        coupled = lab.state(settings | {"a": a, "b": b})
-        free = lab.state(settings | {"a": a, "b": b, "t": 1.0})
-        assert free.best_c0 == pytest.approx(1 / 3) and free.best_c1 == pytest.approx(1 / 2)       # whatever the other is
-        assert coupled.best_c0 == pytest.approx(1 / 3 - coupled.c[1] / 2)                          # a + b/2 = 1/3
-        assert coupled.best == pytest.approx((-1 / 6, 1.0)) and free.best == pytest.approx((1 / 3, 1 / 2))
-    assert np.array(lab.state(settings).G) == pytest.approx(np.array([[1.0, 0.5], [0.5, 1 / 3]]))  # the matrices of the page
-    assert np.array(lab.state(settings | {"t": 1.0}).G) == pytest.approx(np.array([[1.0, 0.0], [0.0, 1 / 3]]), abs=1e-15)
-
-def test_the_level_curves_are_those_of_the_error():
-    lab = lab_for("least_squares.coupling")
-    for t in POSITIONS:
-        for a, b in LINES:
-            s = lab.state(lab.settings() | {"t": t, "a": a, "b": b})
-            (g00, g01), (_g10, g11) = s.G
-            c0, c1 = s.c
-            quadratic = s.ff - 2 * (s.d[0] * c0 + s.d[1] * c1) + g00 * c0 * c0 + 2 * g01 * c0 * c1 + g11 * c1 * c1
-            assert quadratic == pytest.approx(s.E, abs=1e-14)
-    settings = lab.settings() | {"t": 0.35}
-    solved = lab.state(lab.act("best", lab.state(settings), settings))
-    assert solved.E == pytest.approx(1 / 180) and solved.c == pytest.approx(solved.best)
-
 # ------------------------------------------------------------------------------ 6, 7 and 8: one more function
 def test_x_squared_in_the_orthogonal_basis():
-    c = orthogonal_expansion()
+    c = best_space("orthogonal", 3)
     assert c == pytest.approx((1 / 3, 1 / 2, 1 / 6), abs=1e-15)
     g = combine(c, (one, phi1(1.0), phi2))
     assert [g(x) for x in (0.0, 0.2, 0.5, 0.9, 1.0)] == pytest.approx([x * x for x in (0.0, 0.2, 0.5, 0.9, 1.0)], abs=1e-15)
-
-
-def test_an_orthogonal_function_keeps_the_coefficients_already_computed():
-    lab = lab_for("least_squares.enlarge")
-    orthogonal = lab.state(lab.settings() | {"kind": "orthogonal"}).rows
-    monomial = lab.state(lab.settings()).rows
-    assert [c for c, _E in orthogonal] == [pytest.approx(v, abs=1e-15) for v in ((1 / 3,), (1 / 3, 1 / 2), (1 / 3, 1 / 2, 1 / 6))]
-    assert orthogonal[2][0][:2] == orthogonal[1][0] and orthogonal[1][0][:1] == orthogonal[0][0]   # digit by digit
-    assert [c for c, _E in monomial] == [pytest.approx(v, abs=1e-12) for v in ((1 / 3,), (-1 / 6, 1.0), (0.0, 0.0, 1.0))]
-    for (_c, E), (_m, same), exact in zip(orthogonal, monomial, (4 / 45, 1 / 180, 0.0), strict=True):
-        assert E == pytest.approx(exact, abs=1e-15) and same == pytest.approx(exact, abs=1e-15)    # the same spaces
-    for kind, count in (("monomial", 1), ("monomial", 3), ("orthogonal", 2), ("orthogonal", 3)):
-        s = lab.state(lab.settings() | {"kind": kind, "count": count})
-        lab.draw(figure(), s, None)
-        table = lab.table(s, None)
-        assert table.chosen == count - 1 and len(table.rows) == 3 and lab.note(s)
-    assert lab.state(lab.settings() | {"kind": "orthogonal"}).cross < 1e-15 and lab.state(lab.settings()).cross == pytest.approx(0.5)
-
-# ------------------------------------------------------------------------------ 9: the weighted sum and the integral
-def test_the_weighted_sum_approaches_the_integral():
-    lab = lab_for("least_squares.sampling")
-    settings = lab.settings()
-    s = lab.state(settings)
-    assert s.count == 5 and s.xs == pytest.approx(POINTS) and (s.a, s.b) == pytest.approx((-0.17, 1.0))
-    assert s.Q == pytest.approx(0.0224 / 5) and "Q₅ = S/5" in lab.note(s)        # the five points of the Overview
-    gaps = {}
-    for line in ("five", "interval"):
-        for count in (5, 10, 20, 40):
-            state = lab.state(settings | {"line": line, "count": count})
-            gaps[line, count] = abs(state.Q - state.E)
-            assert (state.a, state.b) == pytest.approx(lab.five if line == "five" else lab.whole)   # g fixed
-        assert gaps[line, 5] > gaps[line, 10] > gaps[line, 20] > gaps[line, 40]
-        assert 3.9 < gaps[line, 20] / gaps[line, 40] < 4.1                         # a midpoint rule: O(1/N^2) here
-    assert lab.state(settings | {"line": "interval"}).E == pytest.approx(1 / 180)
-
-def test_recomputing_the_line_is_said_and_approaches_the_best_line_of_the_interval():
-    lab = lab_for("least_squares.sampling")
-    assert lab.controls[0].values[0] == 2                                          # one sample determines no line
-    for count in (2, 5, 17, 40):
-        s = lab.state(lab.settings() | {"line": "each", "count": count})
-        assert (s.a, s.b) == pytest.approx((-1 / 6 - 1 / (12 * count * count), 1.0), abs=1e-10)
-        assert "the line changes with N" in lab.note(s) and s.xs == midpoints(count)
-
-def test_the_integral_of_the_squared_error_is_not_the_squared_area():
-    def antiderivative(x: float) -> float:
-        return x ** 3 / 3 - x ** 2 / 2 + x / 6
-    low, high = (1 - math.sqrt(1 / 3)) / 2, (1 + math.sqrt(1 / 3)) / 2             # the roots of x^2 - x + 1/6
-    exact = antiderivative(low) - (antiderivative(high) - antiderivative(low)) + antiderivative(1.0) - antiderivative(high)
-    assert area_between(-1 / 6, 1.0) == pytest.approx(exact, abs=1e-15)
-    assert area_between(0.0, 1.0) == pytest.approx(1 / 6) and area_between(-0.6, 0.0) == pytest.approx(1 / 3 + 0.6)
-    lab = lab_for("least_squares.sampling")
-    s = lab.state(lab.settings() | {"line": "interval"})
-    assert s.area ** 2 < 0.8 * s.E
-    for count, line in ((2, "five"), (7, "interval"), (40, "each")):
-        state = lab.state(lab.settings() | {"count": count, "line": line})
-        lab.draw(figure(11, 5), state, None)
-        assert len(lab.metrics(state)) == 5
 
 # ------------------------------------------------------------------------------ controls, mouse and keys
 def test_each_mode_shows_its_own_few_controls_and_commands():
@@ -272,41 +171,6 @@ def test_every_state_of_the_overview_draws():
                 lab.draw(narrow, s, None)
                 narrow.canvas.draw()
                 assert len(narrow.axes) == 2
-
-# ------------------------------------------------------------------------------ fundamentals 1
-def test_the_fit_lab_solves_the_normal_system_of_the_page():
-    lab = lab_for("least_squares.fitting")
-    settings = lab.settings()
-    s = lab.state(settings)
-    B = np.array([[1.0, x] for x in POINTS])
-    y = np.array([x * x for x in POINTS])
-    assert B.T @ B == pytest.approx(np.array([[5.0, 2.5], [2.5, 1.65]])) and B.T @ y == pytest.approx(np.array([1.65, 1.225]))
-    assert s.c == pytest.approx((-0.17, 1.0)) and s.S == pytest.approx(0.0224) and s.text == "−0.17 + 1.00x"
-    assert s.orthogonality < 1e-13 and abs(sum(s.residuals)) < 1e-13             # B^T r = 0, to rounding
-    assert lab.table(s, 2).total[-1] == "0.02240" and lab.table(s, 2).chosen == 2
-    parabola = lab.state(settings | {"family": "parabola"})
-    assert parabola.S < 1e-24 and "zero" in lab.note(parabola)                   # the data lie in the family
-    cosine = lab.state(settings | {"family": "cosine"})
-    reference = np.linalg.lstsq(np.array([[1.0, math.cos(math.pi * x)] for x in POINTS]), y, rcond=None)[0]
-    assert cosine.c == pytest.approx(tuple(reference)) and "not to x" in lab.note(cosine)
-    assert np.linalg.cond(B.T @ B) == pytest.approx(np.linalg.cond(B) ** 2)      # the page: the normal system squares it
-
-def test_the_data_of_the_fit_lab_are_dragged():
-    lab = lab_for("least_squares.fitting")
-    settings = lab.settings()
-    s = lab.state(settings)
-    fig = figure()
-    lab.draw(fig, s, None)
-    ax = fig.axes[0]
-    handle = lab.grab(fig, s, Pointer(ax, 0.5, 0.25 + 0.02))
-    assert handle == 2 and lab.grabbable(handle)
-    moved = lab.drag(fig, s, handle, Pointer(ax, 0.5, 0.25 + 0.02 + 0.4), settings)
-    assert moved["ys"][2] == pytest.approx(0.65) and moved["chosen"] == 2
-    after = lab.state(moved)
-    assert after.S > s.S and after.c != s.c and after.orthogonality < 1e-13
-    assert lab.press("right", s, settings)["chosen"] == 3 and lab.press("up", s, settings)["ys"][2] == pytest.approx(0.30)
-    for family in ("line", "parabola", "cosine"):
-        lab.draw(fig, lab.state(moved | {"family": family}), 2)
 
 # ------------------------------------------------------------------------------ the language
 def test_the_labs_of_the_chapter_speak_portuguese():

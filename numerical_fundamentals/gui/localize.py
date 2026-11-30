@@ -4,34 +4,31 @@
 #                            Title: localize.py
 # ==============================================================================
 """
-The explanations in the language chosen: each piece of data (a chapter, the texts of a page, the parts of the code of a
-page) comes back with its texts looked up in i18n by key. The English text stays in the data and is the default, so a
-language translates only the keys it has; the formulas have optional keys (a formula is translated only where it has
-words in it). Plain data: no Qt here.
+The explanations in the language chosen: each piece of data (a chapter, the texts of its Overview, the parts of the
+code of a reading) comes back with its texts looked up in i18n by key. The English text stays in the data and is the
+default, so a language translates only the keys it has. Plain data: no Qt here.
 
 Keys (the language catalogs repeat them):
     chapter.<n>.title
-    page.<n>.overview.<field>           (title, lead, lab_title, journey)
-    page.<n>.<page>.title | question | <section>.<...>
-                                        (the pages of a chapter, gui/chapter_pages.py)
-    code.topic.<topic>.<i>.name | text  (the parts of the code of a page, gui/code_notes.py)
+    page.<n>.overview.<field>           (title, lead, lab_title: the Overview of a chapter, gui/chapter_pages.py)
+    code.topic.<topic>.<i>.name | text  (the parts of the code of a reading, gui/code_notes.py)
 
-collect_keys(chapter) runs every function below on the data of a chapter and returns the required keys with their
-English text: what a translation of that chapter has to have (tests/test_i18n.py).
+collect_keys(chapter) runs every function below on the data of a chapter and returns the keys with their English
+text: what a translation of that chapter has to have (tests/numerical/test_i18n.py).
 """
 from dataclasses import replace
 
 from numerical_fundamentals.chapters import CHAPTERS, Chapter
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, Code, page_texts, walk
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, page_texts
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, CodePart, MethodCode
 from numerical_fundamentals.i18n import catalog, get_text
 
-_recorded: dict[str, tuple[str, bool]] | None = None        # key: (English text, required)
+_recorded: dict[str, str] | None = None                     # key: English text
 
-def _t(key: str, default: str, required: bool = True) -> str:
+def _t(key: str, default: str) -> str:
     """The text of a key; while collect_keys runs, every key asked for is noted with its English text."""
     if _recorded is not None:
-        _recorded[key] = (default, required)
+        _recorded[key] = default
     return get_text(key, default)
 
 def chapter_title(chapter: Chapter) -> str:
@@ -42,19 +39,19 @@ def chapter_heading(number: int) -> str:
     return get_text("chapter.heading", label=chapter.label, title=chapter_title(chapter))
 
 def page_text(key: str, default: str) -> str:
-    """A text of the pages of a chapter (gui/chapter_pages.py) in the language chosen."""
+    """A text of the Overview of a chapter (gui/chapter_pages.py) in the language chosen."""
     return get_text(key, default)
 
 def code_of(topic: str) -> MethodCode:
-    """The code of a page, with the parts described in the language chosen."""
+    """The code of a reading topic, with the parts described in the language chosen."""
     code = TOPIC_CODE[topic]
     parts = tuple(CodePart(p.anchors, _t(f"code.topic.{topic}.{i}.name", p.name), _t(f"code.topic.{topic}.{i}.text", p.text))
                   for i, p in enumerate(code.parts))
     return replace(code, parts=parts)
 
-def collect_keys(chapter: int, required: bool = True) -> dict[str, str]:
-    """The keys of a chapter with their English text: the required ones (the prose, which a translation has to have) or,
-    with required=False, the optional ones (the formulas, translated only where they have words)."""
+def collect_keys(chapter: int) -> dict[str, str]:
+    """The keys of a chapter with their English text: its title, its readings (gui/lab_code.py) with the parts of
+    their code, and the texts of its Overview."""
     global _recorded
     _recorded = {}
     try:
@@ -65,13 +62,7 @@ def collect_keys(chapter: int, required: bool = True) -> dict[str, str]:
             code_of(reading.topic)
             for field in ("title", "note", "reference"):
                 _t(f"reading.{key}.{field}", catalog("en")[f"reading.{key}.{field}"])
-        design = CHAPTER_DESIGNS[chapter]
-        for page in design.pages:
-            for section in page.sections:
-                for block, _prefix in walk(section.blocks, ""):
-                    if isinstance(block, Code):
-                        code_of(block.topic)
-        _recorded.update(page_texts(design))
-        return {key: text for key, (text, needed) in _recorded.items() if needed == required}
+        _recorded.update(page_texts(CHAPTER_DESIGNS[chapter]))
+        return dict(_recorded)
     finally:
         _recorded = None

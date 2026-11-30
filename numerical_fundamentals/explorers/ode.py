@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 7 (the app's chapter 6), Ordinary differential equations: the Overview's laboratory, without Qt
-(explorers/lab.py). The laboratories of its pages are in ode_pages.py.
+(explorers/lab.py).
 
 EvolutionLab: y' = -lambda y, y(0) = 1 on 0 <= t <= 4, against its solution e^(-lambda t). Euler and the classical RK4
 are both on the plot, built by the general integrators of ode.py on the rule F(t, y) = -lambda y; a click on a curve or
@@ -18,8 +18,8 @@ on a name of the legend examines that method (the other one stays, faded) and a 
 - the window is stable (the region of the reference); what leaves it is marked on the edge, and "Fit to the
   trajectory" follows the values instead. Values that stop being finite end the drawn trajectory and are reported.
 
-Shared with the pages of the chapter: decay, exact, Run / run (one trajectory with its stages, errors and factor),
-classify, draw_step (the anatomy of one step of any of the methods). Numbers keep the decimal point in every language.
+Run / run is one trajectory with its stages, errors and factor; decay and T_END also draw the cover's picture
+(numerical_fundamentals/cover.py). Numbers keep the decimal point in every language.
 """
 import math
 from dataclasses import dataclass
@@ -32,23 +32,21 @@ from numerical_fundamentals import ode
 from numerical_fundamentals.explorers.base import Control, nearest, sci
 from numerical_fundamentals.explorers.integration import HOVER_BOX, drawn
 from numerical_fundamentals.explorers.lab import (LEGEND_INK, LEGEND_SIZE, LINK, PHONE, Action, Lab, Metric, box, fitted,
-                                                  lab_axes, legend, mark_clipping, page_link, phone, segment, size)
+                                                  lab_axes, legend, mark_clipping, page_link, phone, size)
 from numerical_fundamentals.i18n import get_text
-from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREEN, GREY, PURPLE, SLATE, TEAL, WHITE, YELLOW
+from numerical_fundamentals.palette import BLUE, CARD, DARK_GREY, GOLD, GREY, SLATE, WHITE
 
 T_END = 4.0
 STEPS = (160, 80, 40, 32, 20, 16, 10, 8, 6, 5, 4)           # N, from the smallest step to the largest: h = 4/N
 RATES = tuple(round(0.5 + 0.1 * i, 1) for i in range(36))   # lambda from 0.5 to 4
 METHODS = ("euler", "rk4")
-STEPPERS = {"euler": ode.euler_step, "heun": ode.heun_step, "rk4": ode.runge_kutta4_step}
-FACTORS = {"euler": ode.euler_amplification, "heun": ode.heun_amplification, "rk4": ode.runge_kutta4_amplification,
-           "implicit": ode.implicit_euler_amplification}
-COLORS = {"euler": GOLD, "heun": GREEN, "rk4": BLUE, "implicit": PURPLE, "central": TEAL, "trapezoidal": PURPLE}
-MARKERS = {"euler": "o", "heun": "^", "rk4": "s", "implicit": "D", "central": "v", "trapezoidal": "D"}   # told apart by shape too
+STEPPERS = {"euler": ode.euler_step, "rk4": ode.runge_kutta4_step}
+FACTORS = {"euler": ode.euler_amplification, "rk4": ode.runge_kutta4_amplification}
+COLORS = {"euler": GOLD, "rk4": BLUE}
+MARKERS = {"euler": "o", "rk4": "s"}       # told apart by shape too
 T_WINDOW = (-0.12, 4.12)
 Y_WINDOW = (-0.5, 1.1)                      # the stable scale: the region of the reference, and room for a sign change
 SAMPLES = 241
-RESULT = 5                                  # the last choice of the stage selector: the combination and y_(n+1)
 AT_UNITY = 1e-12                            # a factor this close to 0 or to 1 in size is 0 or 1, to rounding
 FAR = 0.15                                  # an error at the instants this large reads "far from the reference"
 
@@ -118,10 +116,7 @@ def run(method: str, rate: float, N: int, t_end: float = T_END) -> Run:
     """N steps of a method on y' = -lambda y, y(0) = 1, by the general integrator."""
     F = decay(rate)
     with np.errstate(over="ignore", invalid="ignore"):         # values that stop being finite are reported, not hidden
-        if method == "implicit":
-            solution, stages = ode.implicit_euler(F, lambda t, y: -rate, 0.0, t_end, [1.0], N)
-        else:
-            solution, stages = ode.march(STEPPERS[method], F, 0.0, t_end, [1.0], N)
+        solution, stages = ode.march(STEPPERS[method], F, 0.0, t_end, [1.0], N)
     times = tuple(float(t) for t, _ in solution)
     values = tuple(float(y[0]) for _, y in solution)
     errors = tuple(abs(y - exact(rate, t)) for t, y in zip(times, values))
@@ -172,71 +167,6 @@ def draw_run(ax, r: Run, label: str | None = None, width: float = 2.0, alpha: fl
     ax.plot(r.times[:count], r.values[:count], color=COLORS[r.method], linewidth=width, marker=MARKERS[r.method],
             markersize=marker_size(r.N), markeredgecolor=CARD, markeredgewidth=0.8, zorder=5 if alpha == 1.0 else 3, alpha=alpha,
             label=label)
-
-# ------------------------------------------------------------------------------
-# One step from the inside
-# ------------------------------------------------------------------------------
-def step_window(r: Run, n: int) -> tuple[float, float]:
-    pad = 0.24 * r.h
-    return r.times[n] - pad, r.times[n + 1] + pad
-
-def draw_step(ax, r: Run, n: int, shown: int, title: str = "", hovered: int | None = None) -> None:
-    """
-    The step n of a trajectory: the numerical state y_n, the solution that passes through it (dashed), the evaluation
-    states of the stages up to `shown` with their slopes as short strokes (the stage `shown` highlighted, the
-    construction that reaches its state dotted), and, with shown = RESULT, the advance to y_(n+1). Every object is one
-    the integrator computed.
-    """
-    stages = r.stages[n]
-    t0, y0, t1, y1 = r.times[n], r.values[n], r.times[n + 1], r.values[n + 1]
-    color = COLORS[r.method]
-    whole = shown >= RESULT or len(stages) == 1
-    last = len(stages) if whole else min(shown, len(stages))
-    low, high = step_window(r, n)
-    ts = [low + (high - low) * i / 80 for i in range(81)]
-    inside = [t for t in ts if t >= t0]
-    reference = [exact(r.rate, t) for t in ts]
-    through = [exact(r.rate, t, y0, t0) for t in inside]
-    seen = [y0] + [Y for _, Y, _ in stages[:last]] + ([y1] if whole else [])
-    if not all(math.isfinite(v) for v in seen):
-        ax.text(0.5, 0.5, get_text("lab.ode.step.not_finite"), transform=ax.transAxes, color=GREY, fontsize=10, ha="center", va="center")
-        ax.set_xticks([])
-        ax.set_yticks([])
-        return
-    window = fitted(seen + [exact(r.rate, t0), exact(r.rate, t1), through[-1]], 0.22)
-    ax.set_xlim(low, high)
-    ax.set_ylim(*window)
-    if window[0] < 0 < window[1]:
-        ax.axhline(0, color=DARK_GREY, linewidth=0.8)
-    for t in sorted({t0, t1} | {t for t, _, _ in stages}):
-        ax.axvline(t, color=DARK_GREY, linewidth=0.7, linestyle=(0, (2, 3)), zorder=1)
-    ax.plot(ts, reference, color=SLATE, linewidth=2.6, zorder=2)
-    ax.plot(inside, through, color=GREY, linewidth=1.4, linestyle=(0, (6, 3)), zorder=3)
-    if whole:                                                       # the advance: from y_n along the slope the method combined
-        ax.plot([t0, t1], [y0, y1], color=color, linewidth=2.4, zorder=5)
-        ax.scatter([t1], [y1], s=70, color=color, edgecolors=CARD, linewidths=1.0, marker=MARKERS[r.method], zorder=8)
-        ax.annotate("$y_{n+1}$", (t1, y1), xytext=(-7, -8), textcoords="offset points", color=WHITE, fontsize=13.5, ha="right", va="top",
-                    zorder=10)
-    ax.scatter([t0], [y0], s=70, color=color, edgecolors=CARD, linewidths=1.0, marker=MARKERS[r.method], zorder=8)
-    ax.annotate("$y_n$", (t0, y0), xytext=(-9, -4), textcoords="offset points", color=WHITE, fontsize=13.5, ha="right", va="top",
-                zorder=10)
-    for j, (t, Y, k) in enumerate(stages[:last], start=1):
-        marked = (not whole and j == shown) or hovered == j
-        ink = YELLOW if marked else color
-        if j > 1 and marked:                                        # how the method reached this state: its own construction
-            ax.plot([t0, t], [y0, Y], color=WHITE if marked else GREY, linewidth=1.1, linestyle=(0, (1, 2.5)), zorder=4)
-        (xa, ya), (xb, yb) = segment(ax, t, Y, k, 58 if marked else 44)
-        ax.plot([xa, xb], [ya, yb], color=ink, linewidth=3.0 if marked else 2.2, solid_capstyle="round", zorder=7)
-        if j > 1:
-            ax.scatter([t], [Y], s=46, facecolors=CARD, edgecolors=ink, linewidths=1.6, zorder=8)
-        text = f"$k_{j}$ = {value(k)}" if marked or len(stages) == 1 else f"$k_{j}$"
-        ax.annotate(text, (xb, yb), xytext=(6, 6), textcoords="offset points", color=ink, fontsize=12.5 if marked else 12,
-                    zorder=10, bbox=HOVER_BOX if marked else None)
-    ticks = [(t0, "$t_n$"), (t1, "$t_{n+1}$")] + ([(t0 + r.h / 2, "$t_n + h/2$")] if any(t0 < t < t1 for t, _, _ in stages) else [])
-    ax.set_xticks([t for t, _ in ticks])
-    ax.set_xticklabels([name for _, name in ticks], fontsize=12)
-    if title:
-        ax.set_title(title, color=GREY, fontsize=9.5, loc="left", pad=6)
 
 # ------------------------------------------------------------------------------
 # The Overview: both methods on one plot, one of them examined by a click
@@ -328,8 +258,8 @@ class EvolutionLab(Lab):
     # ------------------------------------------------------------------ settings
     @staticmethod
     def topic(s: "EvolutionState") -> str:
-        """The fundamentals page of what is on screen: the method examined, or, with both read together, what tells
-        them apart."""
+        """The topic of what is on screen, which names the code command: the method examined, or, with both read
+        together, what tells them apart."""
         return "stability" if s.both else {"euler": "euler", "rk4": "runge_kutta"}[s.method]
 
     def naming(self, key: str, s: "EvolutionState") -> str:

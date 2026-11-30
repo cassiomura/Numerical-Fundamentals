@@ -58,8 +58,8 @@ class Case:
 
 @dataclass(frozen=True)
 class Topic:
-    """A page of the chapter's fundamentals as the cases see it: the case that validates its idea and the others."""
-    name: str                            # the page's name (gui/chapter_pages.py) and the key of its code (code_notes.TOPIC_CODE)
+    """A validation topic of the chapter (chapter.toml): the case that validates its idea and the others."""
+    name: str                            # the topic's name and the key of its code (code_notes.TOPIC_CODE)
     example: str                         # case folder name of the main example
     variants: tuple[str, ...]            # other cases that show something new about the topic
 

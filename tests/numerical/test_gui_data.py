@@ -3,20 +3,23 @@
 #                      Project: Numerical Fundamentals
 #                           Title: test_gui_data.py
 # ==============================================================================
+import dataclasses
 import inspect
 import re
 
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.validation.cases import load_topics
-from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
+from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS, ChapterDesign
 from numerical_fundamentals.gui.code_notes import TOPIC_CODE, anchor_lines, readable_source
 from numerical_fundamentals.gui.localize import collect_keys
 
-def test_no_document_is_registered():
-    """A chapter is its Overview: no theory page and no FEA application page (user, 2026-10-29)."""
-    for design in CHAPTER_DESIGNS.values():
-        assert design.pages == () and not design.fundamentals and not design.overview.journey
+def test_every_chapter_is_its_overview():
+    """A chapter is its Overview, one dominant laboratory: no theory page and no FEA application page."""
+    assert [field.name for field in dataclasses.fields(ChapterDesign)] == ["chapter", "overview"]
+    assert set(CHAPTER_DESIGNS) == set(CHAPTERS)
+    for chapter, design in CHAPTER_DESIGNS.items():
+        assert design.chapter == chapter and design.overview.lab.endswith(".overview")
 
 def test_every_page_has_its_code_and_every_part_its_lines():
     """The Python code button: each page shows its cores, and each part's anchors are in that code (they follow the code)."""
@@ -50,7 +53,7 @@ def window_texts() -> dict[str, str]:
     """Every text the window can show, by key: the English ones (catalogs and the defaults of the data) and the Portuguese."""
     texts = dict(i18n.catalog("en"))
     for chapter in CHAPTERS:
-        texts |= collect_keys(chapter) | collect_keys(chapter, required=False)
+        texts |= collect_keys(chapter)
     return texts | {f"pt_BR: {key}": text for key, text in i18n.catalog("pt_BR").items()}
 
 def test_what_the_window_never_says():
@@ -58,7 +61,7 @@ def test_what_the_window_never_says():
     structural dynamics book is not named in the window, and no page points at another by its position."""
     refused = re.compile(r"\b(Ansys|Abaqus|Nastran|COMSOL|SolidWorks|Alves|Avelino)\b|\b(page|p.gina) \d", re.IGNORECASE)
     texts = window_texts()
-    assert len(texts) > 2000
+    assert len(texts) > 1400                                                       # every text was collected
     for key, text in texts.items():
         found = refused.search(text)
         assert not found, f"{key}: {found.group()!r}"

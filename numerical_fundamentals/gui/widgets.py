@@ -7,16 +7,13 @@
 Building blocks of the main window:
 
 - CodePanel:      a small real-Python reading unit, optional related functions and interactive line notes;
-- formula_label / prose_label: a formula typeset in Computer Modern, a paragraph with its notation typeset;
+- prose_label:    a paragraph with its notation typeset;
 - PlotCanvas:     a matplotlib figure inside the window.
 """
 import html
-import io
-import re
-from functools import cache
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPixmap, QTextCursor, QTextFormat
+from PySide6.QtGui import QColor, QIcon, QTextCursor, QTextFormat
 from PySide6.QtWidgets import (QComboBox, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QScrollArea, QSizePolicy,
                                QTextEdit, QToolButton, QVBoxLayout, QWidget)
 
@@ -25,37 +22,8 @@ from numerical_fundamentals.gui.code_notes import MethodCode, anchor_lines, loca
 from numerical_fundamentals.gui.prose import prose_html
 from numerical_fundamentals.i18n import get_text
 
-EQUATION_FONT_SIZE = 14      # points
-EQUATION_MARGIN = 0.05       # inches of blank border (mathtext's tight crop alone cuts the end of square roots)
 CODE_PANEL_WIDTH = 520
 ICON_SIZE = QSize(16, 16)
-
-@cache
-def render_equation(latex: str, color: str, pixel_ratio: float = 1.0) -> QPixmap:
-    """Typeset a mathtext formula in Computer Modern, sharp for this screen's scaling (pixel_ratio)."""
-    from matplotlib.backends.backend_agg import FigureCanvasAgg   # imported on first use (about 0.2 s)
-    from matplotlib.figure import Figure
-    from matplotlib.font_manager import FontProperties
-
-    figure = Figure()
-    FigureCanvasAgg(figure)
-    latex = re.sub(r"\\d?frac\b", r"\\dfrac", latex)        # display fractions, as in a book
-    figure.text(0, 0, latex, color=color, fontproperties=FontProperties(size=EQUATION_FONT_SIZE, math_fontfamily="cm"))
-    buffer = io.BytesIO()
-    figure.savefig(buffer, dpi=96 * pixel_ratio, format="png", transparent=True, bbox_inches="tight", pad_inches=EQUATION_MARGIN)
-    pixmap = QPixmap()
-    pixmap.loadFromData(buffer.getvalue(), "PNG")
-    pixmap.setDevicePixelRatio(pixel_ratio)
-    return pixmap
-
-def formula_label(latex: str, ink: str, pixel_ratio: float) -> QLabel:
-    """A formula typeset in Computer Modern; its LaTeX source if it cannot be rendered (never breaks the window)."""
-    label = QLabel()
-    try:
-        label.setPixmap(render_equation(latex, ink, pixel_ratio))
-    except Exception:
-        label.setText(latex)
-    return label
 
 def prose_label(text: str, name: str) -> QLabel:
     """A paragraph of explanation: its notation typeset (prose.py), a reading font and a book's leading."""

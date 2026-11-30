@@ -62,8 +62,9 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
   unit, never a shortened or illustrative algorithm different from the computation. No rendering/control plumbing.
   Opening code preserves state; an active method/mode change updates it; the language changes with the window.
 - **No theory navigation**: no fundamentals subpages or cards, no topics on cover tiles, no "In the journey" text.
-  The old page declarations and their standalone labs remain internal reference data, with no public route.
-  `CHAPTER_DESIGNS` registers only the Overview. Validation topics/cases stay independent.
+  The old theory pages, their standalone labs and their texts were removed (the author's decision, 2026-11-29): the
+  package holds only what a screen opens. A chapter is its Overview (`CHAPTER_DESIGNS`). Validation topics/cases stay
+  independent.
 - **No FEA pages** (2026-10-29, replacing the temporary MEF access): the six FEA application pages, their labs, the
   "Show FEA applications" toggle and Ctrl+Shift+F were removed; the chapter has no column of pages.
 - **Concise**: the laboratory is complete without opening code or the book. One purpose sentence above it; the note
@@ -83,10 +84,10 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
   keep their actual values and coordinates, clipping and scales declared. No animation of solution curves.
 - **References**: cover About lists Humes; each reading points to a verified Humes chapter/topic/page. Do not invent
   a section or imply the book covers an extension such as Cholesky or the cubic Hermite lab. No additional books or
-  courses without the author's choice. Alves Filho is not named in the window (core docstrings retain attribution).
+  courses without the author's choice. Alves Filho is not named in the window.
 
 ## Working on the wing
-- A change to a chapter stays in that chapter: `benchmarks/humes/<folder>/`, its core, its `validation/records/` module, its `explorers/` modules, its pages (`gui/pages_<subject>.py`), its entries in `gui/code_notes.py` and `validation/library.py`, and its locale files (`content_<subject>.json`, `explorer_*.json`). A shared piece (`explorers/lab.py`, `gui/lab_views.py`, `gui/page_views.py`, the theme) is changed for all six chapters and tested on all six.
+- A change to a chapter stays in that chapter: `benchmarks/humes/<folder>/`, its core, its `validation/records/` module, its `explorers/` modules, its Overview (`gui/pages_<subject>.py`), its entries in `gui/code_notes.py` and `validation/library.py`, and its locale files (`content_<subject>.json`, `explorer_*.json`). A shared piece (`explorers/lab.py`, `gui/lab_views.py`, `gui/page_views.py`, the theme) is changed for all six chapters and tested on all six.
 - A change that must not alter the window is proved by portraits: every view in both languages, rendered off screen with the real Qt platform at a fixed scale, two sets compared pixel by pixel (the author's tool, not in the repository: `CLAUDE.local.md` names it where a machine has it).
 - At the end: update "Chapters" in `ARCHITECTURE.md` if the content changed and the root `CHANGELOG.md` (and the machine's `CLAUDE.local.md`, where it keeps the state).
 

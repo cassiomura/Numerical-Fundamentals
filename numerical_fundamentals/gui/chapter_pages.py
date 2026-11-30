@@ -4,145 +4,31 @@
 #                          Title: chapter_pages.py
 # ==============================================================================
 """
-Chapter documents as data, without Qt. The registered ChapterDesign contains only an
-Overview (the FEA application pages were removed, user's decision, 2026-10-29: the wing is
-about numerical methods). _design_registry filters the historical theory declarations kept in
-pages_<subject>.py, and omits their journey footer; they have no public window route.
-Validation topics remain separate data.
-
-A Page has a header and Sections of Prose, Bullets, Formula, Lab, Code, Chain,
-Expandable and Aside blocks. Stable text keys use named block ids (never positions),
-except for numbered items within lists and code parts. page_texts enumerates the
-registered document text for localization. The Overview experiment's small real
-Python reading units live in gui/lab_code.py, not in separate theory pages.
+The page of each chapter as data, without Qt: a ChapterDesign holds the chapter's Overview, the one sentence above its
+dominant laboratory, that laboratory's key and its optional titles. The six are declared in gui/pages_<subject>.py and
+registered in CHAPTER_DESIGNS by chapter key. page_texts lists the texts of an Overview by their stable keys
+(page.<n>.overview.<field>) for the translation. The small real-Python readings of a laboratory live in
+gui/lab_code.py; the validation topics are separate data.
 """
-from dataclasses import dataclass, field, replace
-
-@dataclass(frozen=True)
-class Prose:
-    id: str
-    text: str
-
-@dataclass(frozen=True)
-class Bullets:
-    id: str
-    items: tuple[str, ...]
-
-@dataclass(frozen=True)
-class Formula:
-    latex: str
-    id: str = ""                       # only for a formula with words in it (\mathrm{...}) to translate
-
-@dataclass(frozen=True)
-class Lab:
-    key: str
-    title: str = ""
-    id: str = ""                       # needed when the lab has a title
-
-@dataclass(frozen=True)
-class Code:
-    topic: str
-
-@dataclass(frozen=True)
-class Chain:
-    id: str
-    steps: tuple[str, ...]
-
-@dataclass(frozen=True)
-class Expandable:
-    id: str
-    title: str
-    blocks: tuple
-
-@dataclass(frozen=True)
-class Aside:
-    id: str
-    kind: str                          # "caution" or "bridge" (a link to another chapter)
-    title: str
-    blocks: tuple
-
-@dataclass(frozen=True)
-class Section:
-    id: str
-    step: str                          # "observe", "experiment", "explain" (an overline), or ""
-    title: str
-    blocks: tuple
-
-@dataclass(frozen=True)
-class Page:
-    name: str                          # the page's key in its chapter ("lu", "newton")
-    title: str
-    question: str                      # the question the page answers, under its title
-    sections: tuple[Section, ...]
-    icon: str = ""
+from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Overview:
     lead: str                          # the one sentence above the laboratory: the problem of the chapter
     lab: str                           # the key of the dominant laboratory
     lab_title: str                     # "" when the laboratory needs no title (its own controls say what it is)
-    journey: str                       # legacy declaration; omitted from the registered design
     title: str = ""                    # the Overview's own title when it says more than the chapter's name
 
 @dataclass(frozen=True)
 class ChapterDesign:
     chapter: int
     overview: Overview
-    pages: tuple[Page, ...] = field(default=())
 
-    def page(self, name: str) -> Page:
-        return next(page for page in self.pages if page.name == name)
-
-    @property
-    def fundamentals(self) -> tuple[Page, ...]:
-        """Legacy data helper; registered designs have no theory subpages."""
-        return self.pages
-
-def walk(blocks: tuple, prefix: str):
-    """Every block with the key prefix of its texts, nested blocks included (their prefix grows by the parent's id)."""
-    for block in blocks:
-        yield block, prefix
-        if isinstance(block, (Expandable, Aside)):
-            yield from walk(block.blocks, f"{prefix}.{block.id}")
-
-def page_texts(design: ChapterDesign) -> dict[str, tuple[str, bool]]:
-    """{key: (English text, required)} of every text of the chapter's pages: required prose, optional formulas."""
-    n = design.chapter
-    texts: dict[str, tuple[str, bool]] = {}
-
-    def add(key: str, text: str, required: bool = True) -> None:
-        if key in texts:
-            raise ValueError(f"two texts share the key {key}")
-        texts[key] = (text, required)
-
-    overview = design.overview
-    base = f"page.{n}.overview"
-    for name in ("title", "lead", "lab_title", "journey"):
-        if getattr(overview, name):
-            add(f"{base}.{name}", getattr(overview, name))
-    for page in design.pages:
-        prefix = f"page.{n}.{page.name}"
-        add(f"{prefix}.title", page.title)
-        add(f"{prefix}.question", page.question)
-        for section in page.sections:
-            key = f"{prefix}.{section.id}"
-            add(f"{key}.title", section.title)
-            for block, inner in walk(section.blocks, key):
-                if isinstance(block, Prose):
-                    add(f"{inner}.{block.id}", block.text)
-                elif isinstance(block, Bullets):
-                    for i, item in enumerate(block.items):
-                        add(f"{inner}.{block.id}.{i}", item)
-                elif isinstance(block, Chain):
-                    for i, step in enumerate(block.steps):
-                        add(f"{inner}.{block.id}.{i}", step)
-                elif isinstance(block, (Expandable, Aside)):
-                    add(f"{inner}.{block.id}.title", block.title)
-                elif isinstance(block, Formula) and block.id:
-                    add(f"{inner}.{block.id}", block.latex, required=False)
-                elif isinstance(block, Lab) and block.title:
-                    add(f"{inner}.{block.id}", block.title)
-    return texts
+def page_texts(design: ChapterDesign) -> dict[str, str]:
+    """{key: English text} of every text of the chapter's Overview."""
+    base = f"page.{design.chapter}.overview"
+    return {f"{base}.{name}": getattr(design.overview, name) for name in ("title", "lead", "lab_title")
+            if getattr(design.overview, name)}
 
 def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_integration import INTEGRATION
@@ -151,7 +37,6 @@ def _design_registry() -> dict[int, ChapterDesign]:
     from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
     from numerical_fundamentals.gui.pages_ode import ODE
     from numerical_fundamentals.gui.pages_roots import ROOTS
-    return {design.chapter: replace(design, pages=(), overview=replace(design.overview, journey=""))
-            for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION, ODE)}
+    return {design.chapter: design for design in (LINEAR_SYSTEMS, ROOTS, LEAST_SQUARES, INTERPOLATION, INTEGRATION, ODE)}
 
 CHAPTER_DESIGNS: dict[int, ChapterDesign] = _design_registry()

@@ -4,10 +4,9 @@
 #                           Title: main_window.py
 # ==============================================================================
 """
-The main window: six dominant laboratories, with optional small units of actual Python
-beside the experiment (below it in a narrow window). Theory pages have no navigation
-entry, and the wing has no FEA application pages (user's decision, 2026-10-29: numerical methods only).
-The code panel follows the active mode without changing the laboratory's state.
+The main window: six chapters, each its dominant laboratory, with optional small units of actual Python beside the
+experiment (below it in a narrow window). The code panel follows the active mode without changing the laboratory's
+state; a command of chapter 1 opens a laboratory in a window of its own (gui/lab_window.py).
 
 The state of every laboratory (and the scroll of each page) is kept while the reader moves between pages and
 languages.
@@ -33,7 +32,8 @@ from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.cover import CoverView
 from numerical_fundamentals.gui.lab_code import reading_for
-from numerical_fundamentals.gui.lab_window import APART, LabWindow
+from numerical_fundamentals.gui.lab_code import APART
+from numerical_fundamentals.gui.lab_window import LabWindow
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title
 from numerical_fundamentals.gui.page_views import OverviewView
 from numerical_fundamentals.gui.widgets import CodePanel, clear_layout
@@ -43,7 +43,6 @@ OVERVIEW = "overview"          # the one page of a chapter: its dominant laborat
 COVER_WORD_WIDTH = 1200        # pixels: in a narrower window the button back to the cover keeps only its icon
 LANGUAGE_SETTING = "language"   # the language chosen in the bar, read at the start (run_application: the system's first)
 SETTINGS = ("Cassio Murakami", "Numerical Fundamentals")
-WING_TITLE = "Numerical Fundamentals"
 
 class LanguageBox(QComboBox):
     """The language of the window, at the right end of the chapter bar: changed by a choice, never by the wheel."""
@@ -55,11 +54,12 @@ class MainWindow(QMainWindow):
 
     def __init__(self, settings: QSettings | None = None):
         super().__init__()
+        self.fitting_toolbar = False                    # fit_chapter_bar under way (it resizes the bar, which calls it again)
         self.settings = settings or QSettings(*SETTINGS)
         self.theme = style.THEME
         self.chapter = next(iter(CHAPTERS))
         self.code_context = None
-        self.design = None                              # the chapter's pages (gui/chapter_pages.ChapterDesign)
+        self.design = None                              # the chapter's page (gui/chapter_pages.ChapterDesign)
         self.page_view = None                           # the page on screen (OverviewView)
         self.page_key: str | None = None                # "<chapter>.<page>" of that page
         self.lab_states: dict[str, dict] = {}           # "<chapter>.<page>" -> {lab key: snapshot}: kept between visits
@@ -161,7 +161,7 @@ class MainWindow(QMainWindow):
 
     def fit_chapter_bar(self) -> None:
         """Full names when they fit, short names or numbers otherwise; tooltips keep the full titles."""
-        if getattr(self, "fitting_toolbar", False):
+        if self.fitting_toolbar:
             return
         self.fitting_toolbar = True
         for form in ("full", "short", "number"):
@@ -202,14 +202,9 @@ class MainWindow(QMainWindow):
         if code_open:
             self.show_lab_code()
 
-    def title(self) -> str:
-        """The name of the application: the same in both languages."""
-        return WING_TITLE
-
-    def shutdown(self) -> bool:
-        """Keep the page on screen (laboratories, scroll); nothing runs in the background, so the wing closes now."""
+    def shutdown(self) -> None:
+        """Keep the page on screen (laboratories, scroll); nothing runs in the background, so the window closes now."""
         self.save_page_state()
-        return True
 
     # -------------------------------------------------------------- navigation
     def log(self, message: str, level: str = "info") -> None:
@@ -251,11 +246,9 @@ class MainWindow(QMainWindow):
         self.lab_states.setdefault(self.page_key, {}).update(self.page_view.snapshots())
         self.scroll_states[self.page_key] = self.page_view.verticalScrollBar().value()
 
-    def show_page(self, key: str = OVERVIEW) -> None:
+    def show_page(self) -> None:
         """The Overview of the chapter (its one page), with the state it was left in."""
-        if key != OVERVIEW:
-            return
-        self.page_key = f"{self.chapter}.{key}"
+        self.page_key = f"{self.chapter}.{OVERVIEW}"
         snapshots = self.lab_states.get(self.page_key, {})
         clear_layout(self.design_layout)
         view = OverviewView(self.design, snapshots)
@@ -274,7 +267,7 @@ class MainWindow(QMainWindow):
             self.show_lab_code()
 
     def show_apart(self, request: str, snapshot: dict | None = None) -> None:
-        """A laboratory in its own window (gui/lab_window.APART), raised if it is already open (its state kept)."""
+        """A laboratory in its own window (gui/lab_code.APART), raised if it is already open (its state kept)."""
         window = self.apart.get(request)
         if window is None:
             window = self.apart[request] = LabWindow(request, self, snapshot)
@@ -291,7 +284,7 @@ class MainWindow(QMainWindow):
 
     def show_lab_code(self) -> None:
         """An optional reading unit next to the unchanged experiment."""
-        if not self.page_key or not self.page_key.endswith(".overview"):
+        if self.page_view is None:
             return
         view = self.page_view.labs[self.design.overview.lab]
         reading = reading_for(self.chapter, view.state, view.settings)
@@ -300,7 +293,7 @@ class MainWindow(QMainWindow):
         self.arrange_panel()
 
     def refresh_lab_code(self) -> None:
-        if self.code_panel.isHidden() or not self.page_key.endswith(".overview"):
+        if self.code_panel.isHidden():
             return
         view = self.page_view.labs[self.design.overview.lab]
         reading = reading_for(self.chapter, view.state, view.settings)
@@ -322,8 +315,7 @@ class MainWindow(QMainWindow):
 
     def focus_experiment(self) -> None:
         """In a short split viewport show the lab, rather than only its chapter header."""
-        if (self.code_panel.isHidden() or self.width() >= 1200 or self.page_view is None
-                or not self.page_key.endswith(".overview")):
+        if self.code_panel.isHidden() or self.width() >= 1200 or self.page_view is None:
             return
         page = self.page_view
         top = page.lab_card.mapTo(page.body, QPoint(0, 0)).y()

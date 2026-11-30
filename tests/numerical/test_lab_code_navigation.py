@@ -72,17 +72,15 @@ def test_conditioning_measures_are_visible_in_the_figure_without_a_duplicate_str
     assert len(view.lab.metrics(view.state)) == 3
     assert any("199" in item.get_text() or "3" == item.get_text() for axes in view.plot.figure.axes for item in axes.texts)
 
-def test_no_fea_page_and_no_shortcut_to_one(window, qt_app):
+def test_no_shortcut_to_an_fea_page(window, qt_app):
     from PySide6.QtGui import QKeySequence
     for chapter in CHAPTERS:
         window.select_chapter(chapter)
-        window.show_page("fea")
-        assert window.page_key.endswith(".overview")
+        assert window.page_key == f"{chapter}.overview"
     shortcuts = {action.shortcut().toString() for action in window.actions()}
     assert QKeySequence("Ctrl+Shift+F").toString() not in shortcuts
-    assert all(not design.fundamentals for design in CHAPTER_DESIGNS.values())
 
-def test_language_change_keeps_open_code_and_experiment_and_removed_pages_stay_inaccessible(window, qt_app):
+def test_language_change_keeps_open_code_and_experiment(window, qt_app):
     window.select_chapter(7)
     view = window.page_view.labs["ode.overview"]
     view.action_buttons["why"].click()
@@ -92,6 +90,3 @@ def test_language_change_keeps_open_code_and_experiment_and_removed_pages_stay_i
     assert not window.code_panel.isHidden()
     assert window.page_view.labs["ode.overview"].snapshot() == before
     assert "Aprofundar no Humes" in window.code_panel.reference.text()
-    page = window.page_view
-    window.show_page("euler")
-    assert window.page_view is page

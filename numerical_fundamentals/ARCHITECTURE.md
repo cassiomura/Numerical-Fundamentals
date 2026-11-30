@@ -7,7 +7,7 @@ The map of the Numerical Fundamentals wing: its chapters, its modules and the go
 It opens on a **cover**, the map of the six chapters. Each chapter has a dominant interactive laboratory. "View code"
 opens one small unit of the actual Python beside it (below in a narrow window); optional functions open on demand. It
 is a curiosity, not a programming lesson or a theory course. A verified Humes topic in the code panel points to deeper
-study. There are no FEA application pages (removed on 2026-10-29) and no column of pages: a chapter is its laboratory.
+study. There are no theory pages, no FEA application pages and no column of pages: a chapter is its laboratory.
 
 ## Chapters (app order; internal keys and folders keep the book's numbers)
 | App | Key | Subject | The Overview lab | Optional code units |
@@ -22,15 +22,14 @@ study. There are no FEA application pages (removed on 2026-10-29) and no column 
 Two laboratories open apart: fill-in (`explorers/linear_systems_fill.py`) and the conjugate gradient with n large
 (`explorers/linear_systems_cg.py`). A command of the Cholesky or of the conjugate gradient case asks for one
 (`Lab.link` returns `"fill_in"` or `"cg_convergence"`), the main window opens it in a window of its own (`LabWindow` in `gui/lab_window.py`, registered in
-`lab_window.APART`; `MainWindow.show_apart`), which closes with it and comes back in the other language with its
+`lab_code.APART`; `MainWindow.show_apart`), which closes with it and comes back in the other language with its
 state. The fill-in reading is in `lab_code.APART_READINGS`, outside the chapter's own readings; the conjugate gradient's is the chapter's own.
 
-A chapter's files carry its subject: the core `<subject>.py`, the labs `explorers/<subject>*.py`, the pages
+A chapter's files carry its subject: the core `<subject>.py`, the labs `explorers/<subject>*.py`, the Overview
 `gui/pages_<subject>.py`, the cases `benchmarks/humes/ch<key>_<subject>/` (the lab keys, lab texts and lab tests of
 chapter 1 say `linear`; a lab's texts start with its own short name, as `lab.quad.`). Comparisons live in laboratories.
-Heun and implicit Euler remain internal numerical/validation examples, without a theory-page route.
-The structural integrators of `ode.py` (central difference, trapezoidal rule) follow Alves Filho, items 4.12.4 to
-4.12.6: cite only what was read. They have no page since the FEA pages were removed.
+Some methods of the book live in the cores, the validation and the code notes with no laboratory: the secant, Heun,
+implicit Euler, divided differences, the curvature of the Hermite pieces.
 
 ## Architecture
 Two halves, kept apart by tests (`tests/numerical/test_package.py`): **what the window shows** and **what checks the cores**.
@@ -63,13 +62,16 @@ elimination, Newton for systems and interpolation; PA = LU; Cholesky, which also
 squares; the singular values by one-sided Jacobi rotations, κ₂ = σ_max/σ_min with no inverse, the scaled residual),
 `interpolation`, `integration` (`legendre_rule(n)` is meant to be reused by the CAE solver; it finds the Legendre
 roots with `roots.newton`), `least_squares`, `ode` (one function per step, returning y_(n+1) and the stages it
-evaluated; `march` repeats a step N times; `implicit_euler_step` solves its equation with `roots.newton`;
-`central_difference` and `trapezoidal` for M ü + C u̇ + K u = f). Plain functions on floats and NumPy arrays (NumPy
-only as a container, never `numpy.linalg`), returning what they computed; no bookkeeping, no failure tests the book
-does not teach. A method may live in the cores and the validation only (the secant): not every core has a public laboratory.
+evaluated; `march` repeats a step N times; `implicit_euler_step` solves its equation with `roots.newton`). Plain
+functions on floats and NumPy arrays (NumPy only as a container, never `numpy.linalg`), returning what they computed;
+no bookkeeping, no failure tests the book does not teach (a zero pivot of `lu_decomposition` or `cholesky` gives inf
+or NaN, not an exception: their docstrings say so). A method may live in the cores and the validation only (the secant): not
+every core has a public laboratory.
 
 ### The laboratories (`explorers/`, no Qt)
-One module per chapter for the Overview's lab, `<subject>_pages.py` for the labs of its pages; `<subject>_pages.py` also retains internal experiments from the removed theory pages. `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key)` makes one.
+One module per chapter for the Overview's lab, and one for each of the two laboratories apart of chapter 1
+(`linear_systems_fill.py`, `linear_systems_cg.py`). `explorers.LABS` maps "<subject>.<name>" to the class, `lab_for(key)`
+makes one.
 - `base.py`: `Control` (what the reader moves: values, buttons, a small slider after `shortcuts`, a check box),
   `style_axes`, `nearest`, the number formatters `sci` (rich text), `number`, `minus`.
 - `lab.py`: `Lab`, the base of every laboratory. Only `state` and `draw` are obligatory; the other hooks, each with
@@ -79,22 +81,21 @@ One module per chapter for the Overview's lab, `<subject>_pages.py` for the labs
   `lab_axes`, `box` and `size` (margins in layout pixels), `legend` (`LEGEND_SIZE`), `segment` (a tangent along a true slope), `outside` / `mark_clipping`
   (clipping shown, never silent), `fitted`.
 - Reusable pieces live in a chapter's module; look there before writing one: `linear_systems.Sheet` (an axes laid
-  out in pixels), `Factors` (a factorization kept while its matrix stays the same); `ode.draw_step`, `beyond`
-  (values outside the window marked on the edge); `integration.drawn` (plain numbers for text on a figure).
+  out in pixels), `Factors` (a factorization kept while its matrix stays the same); `ode.beyond` (values outside the
+  window marked on the edge); `integration.drawn` (plain numbers for text on a figure), `integration.sub` and
+  `SUPERSCRIPTS` (subscript and superscript digits).
 - `numerical_fundamentals/cover.py`: the six pictures of the cover as marks (`Picture`, `Mark`), computed by the cores
   from the constants of the chapter's own lab.
 
 ### The window (`gui/`)
-`chapter_pages._design_registry` registers no document: `MainWindow.show_page` shows only the Overview.
+`chapter_pages.CHAPTER_DESIGNS` holds the Overview of each chapter, and `MainWindow.show_page` shows it.
 `gui/lab_code.py` maps each active mode to `Reading` (primary function, related functions, title, note, verified
 Humes reference). `CodePanel.show_reading` shows one source at a time; `LabView.changed` updates contextual code.
 Narrow windows put code below the lab; chapter names shorten
 to fit the toolbar, retaining full titles in tooltips.
-- `chapter_pages.py`: documents as data. `ChapterDesign(chapter, Overview, pages)`; a `Page` (internal data, no
-  route) is a header and `Section`s of blocks `Prose`, `Bullets`,
-  `Formula`, `Lab`, `Code`, `Chain`, `Expandable`, `Aside`. Every text has a stable key
-  `page.<key>.<page>.<section>.<block id>` (ids are words, never positions); `CHAPTER_DESIGNS` registers the six
-  `pages_<subject>.py`. `page_views.py` shows them (`OverviewView`; `DocumentView` for the internal pages).
+- `chapter_pages.py`: the Overview of each chapter as data, `ChapterDesign(chapter, Overview)`, declared in the six
+  `pages_<subject>.py`: the sentence above the laboratory, its key and optional titles, each text under the stable key
+  `page.<key>.overview.<field>`. `page_views.py` shows it (`OverviewView`).
 - `lab_views.py`: `LabView` shows any `Lab`; `snapshot()` is its state. The note is the tooltip of the lamp, "Measures"
   opens the caption, `show_alert` writes on the figure's corner. Frames are played with a QTimer (`pace` scales them;
   a test sets 0) and stop on any other change.
@@ -103,8 +104,8 @@ to fit the toolbar, retaining full titles in tooltips.
   checks every anchor). `prose.py` typesets the plain notation of the texts (x_n, h^(n+1), f').
 - `cover.py`: `CoverView`, six `ChapterTile`s, the `AboutSheet` (the author and the reference book). A tile's sentence
   (`cover.role.<key>`) states the problem the chapter answers, never a promise the experiment does not keep; tiles have no theory topic list.
-- `main_window.py`: `MainWindow` stacks the cover and the chapter (column, page, code panel); `lab_states` and
-  `scroll_states` keep each page's labs and scroll between pages, chapters and languages. No status bar: the log opens
+- `main_window.py`: `MainWindow` stacks the cover and the chapter (its page and the code panel); `lab_states` and
+  `scroll_states` keep each chapter's lab and scroll between chapters and languages. No status bar: the log opens
   with Ctrl+Shift+L, and by itself when an error was not handled (`report_error`: a window started without a console
   must not fail in silence). No chapter page is built before one is chosen (`page_view` is None on the cover: window
   tests start with `select_chapter`).

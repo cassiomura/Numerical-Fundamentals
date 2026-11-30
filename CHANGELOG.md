@@ -41,12 +41,29 @@ All notable changes to this project are documented here. The format follows
   it builds the site, where it ran the web's tests alone (a commit whose other tests failed was published once).
 - The web version's bridge and page send and keep only what the page reads (no unread field in a view, no second copy
   of a text or of a number of the window), and `app.zip` is compressed at the highest level.
+- The conjugate gradient laboratory with n large keeps every run it computed: coming back to a scale or to a
+  tolerance no longer computes it again.
+- The docstrings of `cholesky`, `lu_decomposition`, `conjugate_gradient` and `steepest_descent` say what they return
+  on a zero pivot and for a negative tolerance; nothing they compute changes.
+- Which laboratories open apart is written once (`gui/lab_code.APART`), read by the window and by the web version.
 
 ### Removed
+- **What no screen opened.** Since 2026-10-29 a chapter is its laboratory, yet the package still kept the old theory
+  pages as data, the 22 laboratories of those pages, the view that showed them (`DocumentView`), their texts in both
+  languages (421 each) and the icons only they used. They are gone, with the tests that only tested them: the
+  package holds the six laboratories of the chapters and the two that open apart, and every picture of what stays is
+  the same, pixel for pixel (112 pictures compared, both languages).
+- The structural integrators of `ode.py` (`central_difference`, `trapezoidal`, `acceleration` and the two
+  amplification factors), left from the FEA pages removed on 2026-10-29 and called by tests alone. The methods of
+  the book that have no laboratory stay (divided differences, the secant, Heun, implicit Euler).
+- Code that nothing used, found with vulture and checked by hand: style rules, three tints of the palette,
+  `Interpolant.data_count`, `i18n.has_text`, `MainWindow.title`, eight texts no code asked for.
 - The README no longer describes the double-click launcher (`Abrir Numerical Fundamentals.bat`, `run_app.py`), which
   left the repository on 2026-10-14, nor the folder `cases/`: the book's examples are in `benchmarks/humes/`.
 
 ### Fixed
+- "View code" in the windows of the fill-in laboratory and of the conjugate gradient with n large did nothing; it
+  opens the code beside the laboratory, as on the web version.
 - On the web version, a phone's code sheet left the bar of the chapters unusable after the page changed to the
   desktop's arrangement (a phone turned, a window resized) or went to the cover with the sheet open; and the page
   keeps answering after an answer it cannot show, where its queue of requests stopped.

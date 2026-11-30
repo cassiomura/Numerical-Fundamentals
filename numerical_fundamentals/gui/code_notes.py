@@ -4,10 +4,11 @@
 #                            Title: code_notes.py
 # ==============================================================================
 """
-The code of each page as its "Python code" button shows it: the readable cores that run, in the order they are read,
-and a short description of their parts. Each part is anchored to a piece of a line of the code, never to a line
-number, so the descriptions follow the code when it changes (a test checks every anchor). The code is shown without
-its docstrings: it has to explain itself. Plain data: no Qt.
+The code of each reading topic as the code panel shows it ("View code", gui/lab_code.py): the readable cores that run,
+in the order they are read, and a short description of their parts. Every validation topic has its entry too. Each
+part is anchored to a piece of a line of the code, never to a line number, so the descriptions follow the code when it
+changes (a test checks every anchor). The code is shown without its docstrings: it has to explain itself. Plain data:
+no Qt.
 """
 import ast
 import inspect
@@ -54,7 +55,7 @@ RK4_PARTS = (
     part("Weighted step", "Weights 1, 2, 2, 1: Simpson's rule when F does not depend on y.",
          "y_next = y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)"))
 
-# The readable cores of each page of the fundamentals, with their described parts
+# The readable cores of each topic, with their described parts
 TOPIC_CODE = {
     "lu_factorization": MethodCode((linear_systems.lu_decomposition, linear_systems.forward_substitution,
                                     linear_systems.back_substitution, linear_systems.lu_solve), (

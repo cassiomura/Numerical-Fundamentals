@@ -3,10 +3,10 @@
 #                      Project: Numerical Fundamentals
 #                         Title: test_labs_linear.py
 # ==============================================================================
-"""The redesigned Linear systems chapter (the app's chapter 1), without Qt: its laboratories run the readable cores,
-keep a factorization while the matrix stays the same, show every frame of an elimination as a real equivalent system,
-check the perturbed solutions against the closed forms of the family A(eps), and every number its pages quote is the
-computed one. The generic checks of every lab and page are in tests/test_labs.py."""
+"""The Linear systems chapter (the app's chapter 1), without Qt: its Overview's laboratory runs the readable cores,
+keeps a factorization while the matrix stays the same, shows every frame of an elimination as a real equivalent system
+and checks the perturbed solutions against the closed forms of the family A(eps). The generic checks of every lab are
+in tests/numerical/test_labs.py; the two laboratories apart have their own modules."""
 import math
 
 import numpy as np
@@ -19,12 +19,7 @@ from numerical_fundamentals import i18n, linear_systems
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.linear_systems import (B_VALUES, ENTRIES, EPSILONS, FRAMES, REFERENCE, Factors,
                                                              equation_text, family, fitted_zoom, inside, line_ends, lu_factors,
-                                                             measured, num, percent, quality, standard_window)
-from numerical_fundamentals.explorers.linear_systems_pages import (ANGLES, CHOLESKY_EXAMPLES, DELTA, HILBERT_SIZES,
-                                                                   cholesky_progress, events, hilbert, hilbert_run, packed_factors,
-                                                                   unpivoted_factors)
-from numerical_fundamentals.gui.chapter_pages import page_texts
-from numerical_fundamentals.gui.pages_linear_systems import LINEAR_SYSTEMS
+                                                             num, percent, standard_window)
 from numerical_fundamentals.palette import RED
 
 def figure(width: float = 10.9, height: float = 3.4) -> Figure:
@@ -40,10 +35,6 @@ def state(key: str, **changes):
 def pointer(fig, ax, x: float, y: float, dx: float = 0.0, dy: float = 0.0) -> MouseEvent:
     px, py = ax.transData.transform((x, y))
     return MouseEvent("motion_notify_event", fig.canvas, px + dx, py + dy)
-
-def page_text() -> str:
-    """Retained internal page data: its quoted numerical examples still agree with the cores."""
-    return " ".join(text for text, _required in page_texts(LINEAR_SYSTEMS).values())
 
 def frames(lab, settings: dict) -> list:
     """Every frame from these settings to the end of the step under way."""
@@ -154,13 +145,6 @@ def test_conditioning_panel_fits_the_lab_at_its_declared_height(language, width)
         extent = artist.get_window_extent(renderer)
         assert extent.x0 >= bounds.x0 - 2 and extent.x1 <= bounds.x1 + 2, artist.get_text()
         assert extent.y0 >= bounds.y0 - 2 and extent.y1 <= bounds.y1 + 2, artist.get_text()
-
-def test_the_scaled_residual_names_its_zero_cases():
-    assert measured(0.0, 0.0) == (0.0, "zero") and measured(1e-3, 0.0) == (None, "undefined") and measured(1.0, 4.0) == (0.25, "value")
-    A, b = np.array([[1.0, 0.99], [0.99, 1.0]]), np.array([1.99, 1.99])
-    x = np.array([2.0, 0.0])
-    assert quality(A, x, b) == (linear_systems.scaled_residual(A, x, b), "value")
-    assert quality(np.zeros((2, 2)), np.zeros(2), np.zeros(2)) == (0.0, "zero")
 
 # ------------------------------------------------------------------------------ stage 2: elimination
 def test_every_frame_of_the_elimination_is_a_real_equivalent_system():
@@ -350,7 +334,7 @@ def test_the_presets_and_the_restore_of_the_third_stage():
     assert more["eps"] == 0.01 and lab.act("less", lab.state(more), more)["eps"] == 0.5
     assert lab.press("left", s, settings)["eps"] == 0.3 * 1 or lab.press("left", s, settings)["eps"] == pytest.approx(0.3)
     assert lab.press("up", s, settings)["delta"] == 2e-3
-    changed = more | {"delta": 1e-2, "fit": True, "quality": True, "b1": 2.0, "lu": 3}
+    changed = more | {"delta": 1e-2, "fit": True, "b1": 2.0, "lu": 3}
     restored = lab.act("restore", lab.state(changed), changed)
     assert (restored["eps"], restored["delta"], restored["fit"]) == (0.5, 1e-3, False)
     assert (restored["b1"], restored["lu"]) == (2.0, 3)                 # the other stages keep their state
@@ -399,7 +383,7 @@ def test_the_perturbed_lines_are_computed_and_a_pair_stands_out_under_the_mouse(
 
 def test_the_perturbed_solution_retains_the_actual_solver_and_analytic_check():
     lab, _settings, s = state("linear.overview", stage="assess", eps=1e-4, delta=1e-3)
-    assert quality(s.A, s.x_tilde, s.b + s.db)[0] < 1e-15
+    assert linear_systems.scaled_residual(s.A, s.x_tilde, s.b + s.db) < 1e-15
     assert s.error < 1e-12
 
 
@@ -420,12 +404,12 @@ def test_the_stages_keep_each_other_s_state():
 def test_every_state_of_the_laboratory_draws_wide_and_narrow():
     lab = lab_for("linear.overview")
     base = lab.settings()
-    choices = [base | {"data": True, "quality": True}]
+    choices = [base]
     choices += [base | {"stage": "methods", "method": "elimination", "elim": step, "phase": phase}
                 for step, phase in ((0, 0), (0, 5), (1, 0), (2, 0), (3, 0))]
     choices += [base | {"stage": "methods", "method": method, key: step, "phase": phase}
                 for method, key in (("lu", "lu"), ("cholesky", "chol")) for step in range(4) for phase in ((0, 2) if step == 0 else (0,))]
-    choices += [base | {"stage": "assess", "eps": eps, "delta": delta, "fit": fit, "quality": True}
+    choices += [base | {"stage": "assess", "eps": eps, "delta": delta, "fit": fit}
                 for eps in (1.0, 0.5, 1e-4) for delta in (0.0, 5e-2) for fit in (False, True)]
     for width, height in ((10.9, 3.4), (6.0, 6.3)):
         fig = figure(width, height)
@@ -441,183 +425,6 @@ def test_every_state_of_the_laboratory_draws_wide_and_narrow():
     assert lab.height_for(600) > lab.height_for(1100)                   # the panel goes under the plot
     assert num(1e-17) == "10⁻¹⁷" and num(-0.0) == "0" and num(2.5e8) == "2.5 × 10⁸" and percent(19.9) == "1990%"
 
-# ------------------------------------------------------------------------------ LU with pivoting
-def test_the_zero_pivot_needs_the_exchange():
-    lab, settings, s = state("linear.pivoting")
-    assert s.A.tolist() == [[0.0, 2.0], [1.0, 3.0]] and s.b.tolist() == [2.0, 4.0]
-    assert [kind for kind, _k in s.steps] == ["observe", "pivot", "swap", "eliminate", "factors", "forward", "back"]
-    labels = []
-    while not s.ended:
-        labels.append(lab.naming("next", s))
-        settings = lab.act("next", s, settings)
-        s = lab.state(settings)
-    assert labels == ["Choose the pivot", "Swap the rows", "Eliminate", "Identify L and U", "Solve Ly = Pb", "Solve Ux = y"]
-    P, L, U = linear_systems.lu_decomposition(s.A)
-    assert P.tolist() == [[0, 1], [1, 0]] and np.array_equal(P @ s.A, L @ U) and s.check == 0.0
-    assert np.array_equal(s.L, L) and np.array_equal(s.U, U) and s.order == (1, 0)
-    assert s.x.tolist() == [1.0, 1.0] and s.y.tolist() == [4.0, 2.0] and s.eta == (0.0, "value")
-    assert lab.naming("next", s) == "Solved" and not lab.enabled("next", s) and lab.enabled("other", s)
-    off = lab.state(lab.settings() | {"partial": False, "step": 99})         # without pivoting the zero still forces the exchange
-    assert off.x.tolist() == [1.0, 1.0] and off.order == (1, 0)
-    assert lab.press("left", s, settings)["step"] == s.step - 1 and lab.act("back", lab.state(lab.settings()), lab.settings())["step"] == 0
-
-def test_the_stages_of_the_three_by_three_are_the_core_s():
-    lab, settings, s = state("linear.pivoting", example="three")
-    assert [step for step in s.steps] == [("observe", 0), ("pivot", 0), ("eliminate", 0), ("pivot", 1), ("swap", 1), ("eliminate", 1),
-                                           ("factors", 2), ("forward", 2), ("back", 2)]
-    history = linear_systems.triangularize(s.A, s.b, "partial")[1]
-    assert s.steps == tuple(events(history))
-    swap = lab.state(settings | {"step": 4})
-    assert swap.pivot_row == 2 and swap.order == (0, 2, 1) and swap.matrix[1].tolist() == history[1][1][2].tolist()
-    assert swap.L.tolist() == [[1, 0, 0], [0.5, 1, 0], [1, 0, 1]]             # the multipliers moved with their rows
-    fig = figure(10.9, 2.6)
-    for step in range(len(s.steps)):
-        t = lab.state(settings | {"step": step})
-        lab.draw(fig, t, None)
-        assert lab.note(t) and "[lab." not in lab.note(t)
-        if t.U is None and t.stages:
-            P, L, U, order = packed_factors(history, t.stages)
-            assert np.allclose(P @ t.A, L @ U, rtol=0, atol=1e-14)
-    end = lab.state(settings | {"step": 99})
-    core = linear_systems.lu_decomposition(end.A)
-    assert all(np.array_equal(ours, theirs) for ours, theirs in zip((np.eye(3)[list(end.order)], end.L, end.U), core, strict=True))
-    assert end.x == pytest.approx([1, 1, 1], abs=1e-15) and end.largest == 1.0
-
-def test_without_pivoting_the_tiny_pivot_ruins_a_well_conditioned_system():
-    lab, _settings, good = state("linear.pivoting", example="tiny", step=99)
-    assert good.x.tolist() == [1.0, 1.0] and good.largest == 1e-17 and good.eta[0] < 1e-16 and not lab.wrong(good)
-    bad = lab.state(lab.settings() | {"example": "tiny", "partial": False, "step": 99})
-    assert bad.x.tolist() == [0.0, 1.0] and bad.largest == 1e17 and lab.wrong(bad)
-    assert bad.eta[0] > 0.2 and bad.check == 1.0                             # a large residual: the factors lost a₂₂
-    assert f"{bad.kappa:.2f}" == "2.62" and bad.kappa == pytest.approx(np.linalg.cond(bad.A), rel=1e-12)
-    assert "the trouble came from the algorithm" in lab.note(bad) and "(0, 1)" in lab.note(bad)
-    P, L, U = unpivoted_factors(bad.A)
-    assert P.tolist() == [[1, 0], [0, 1]] and L[1, 0] == 1e17
-    assert "(0, 1) instead of (1, 1)" in page_text() and "κ₂(A) = 2.62" in page_text() and "10¹⁷" in page_text()
-
-def test_the_pivoting_lab_reuses_its_factors_and_forgets_them_with_the_matrix():
-    lab, settings, s = state("linear.pivoting", example="three", step=99)
-    assert (s.factorizations, s.solved, s.load) == (1, 1, 0)
-    for expected in ((2.0, -1.0, 0.0), (0.0, 3.0, -2.0)):
-        settings = lab.act("other", s, settings)
-        s = lab.state(settings)
-        assert s.x == pytest.approx(expected, abs=1e-14) and s.b.tolist() == (s.A @ np.array(expected)).tolist()
-    assert (s.factorizations, s.solved) == (1, 3) and "1 factorization, 3 right-hand sides solved" in lab.note(s)
-    assert lab.state(lab.act("other", s, settings)).load == 0
-    other = lab.adjust(settings | {"example": "zero"}, "example", "three")   # another matrix: back to its first action
-    assert (other["step"], other["load"]) == (0, 0)
-    t = lab.state(other | {"step": 99})
-    assert (t.factorizations, t.solved) == (2, 1)
-    assert lab.state(other).factorizations == 0                              # stepping back before the factors: forgotten
-
-# ------------------------------------------------------------------------------ Cholesky
-def test_cholesky_followed_column_by_column_is_the_core():
-    for key, (A, _b) in CHOLESKY_EXAMPLES.items():
-        assert np.array_equal(A, A.T), key
-    A, _b = CHOLESKY_EXAMPLES["definite"]
-    L, radicands, failed = cholesky_progress(A)
-    assert failed is None and np.array_equal(L, linear_systems.cholesky(A))  # to the last bit
-    assert [f"{d:.4g}" for d in radicands] == ["2", "1.5", "1.333", "1.25"]
-    assert "2, 1.5, 1.333 and 1.25" in page_text()
-    rng = np.random.default_rng(5)
-    M = rng.normal(size=(6, 6))
-    S = M @ M.T + 6 * np.eye(6)
-    assert np.array_equal(cholesky_progress(S)[0], linear_systems.cholesky(S)) and cholesky_progress(S)[2] is None
-
-def test_the_cholesky_lab_solves_the_definite_example():
-    lab, settings, s = state("linear.cholesky")
-    assert s.columns == 0 and lab.naming("next", s) == "Compute column 1" and s.last == 6
-    labels = []
-    while lab.enabled("next", s):
-        labels.append(lab.naming("next", s))
-        settings = lab.act("next", s, settings)
-        s = lab.state(settings)
-    assert labels == [f"Compute column {j}" for j in (1, 2, 3, 4)] + ["Solve Ly = b", "Solve Lᵀx = y"]
-    assert s.x == pytest.approx([1, 1, 1, 1], abs=1e-15) and s.check < 1e-15 and lab.naming("next", s) == "Solved"
-    fig = figure(10.9, 3.0)
-    partial = lab.state(settings | {"step": 3})
-    lab.draw(fig, partial, ("L", 2, 1))
-    assert lab.entry(partial, ("L", 2, 1)) == (2, 1) and lab.entry(partial, ("Lt", 1, 2)) == (2, 1) and lab.entry(partial, ("L", 3, 3)) is None
-    made = lab.made(partial, 2, 1)
-    assert made.startswith("l₃₂ = (a₃₂ − Σ l₃ₖ l₂ₖ) / l₂₂ = (−1 − 0) / 1.225 = −0.8165")
-    assert lab.made(partial, 1, 1) == "l₂₂ = √(a₂₂ − Σ l₂ₖ²) = √(2 − 0.5) = 1.225"
-    cell = lab.sheet.cells[("L", 2, 1)]
-    assert lab.hit(fig, partial, MouseEvent("motion_notify_event", fig.canvas, *fig.axes[0].transData.transform(cell))) == ("L", 2, 1)
-
-def test_a_failed_root_is_not_called_a_singular_matrix():
-    lab, _settings, s = state("linear.cholesky", example="indefinite", step=99)
-    assert s.failed == 2 and s.radicands[2] == -4.0 and s.stopped and s.x is None and s.columns == 2
-    assert s.L[:, :2].tolist() == [[2, 0], [1, 1], [1, 2]]                   # the columns before the one that failed
-    assert s.lu == pytest.approx([1, 1, 1], abs=1e-15)                       # the matrix is nonsingular: PA = LU solves it
-    assert "did not confirm that A is positive definite" in lab.note(s) and "does not make A singular" in lab.note(s)
-    assert lab.naming("next", s) == "Stopped" and not lab.enabled("next", s)
-    with pytest.raises(ValueError):
-        linear_systems.cholesky(s.A)
-    fig = figure(10.9, 3.0)
-    lab.draw(fig, s, None)
-    assert any(text.get_text() == "√(−4)" for text in fig.axes[0].texts)
-    assert "at column 3 the number under the root is −4" in page_text()
-    free = lab.state(lab.settings() | {"example": "semidefinite", "step": 99})
-    assert free.failed == 3 and free.radicands[3] == 0.0 and free.lu is None
-    assert "does not show that by itself" in lab.note(free) and "did not confirm" in lab.note(free)
-    assert lab.metrics(free)[1].kind == "error" and lab.metrics(free)[1].value == "0"
-
-# ------------------------------------------------------------------------------ conditioning
-def test_the_amplification_depends_on_the_direction_and_kappa_is_its_largest_value():
-    lab = lab_for("linear.sensitivity")
-    for eps in (0.5, 0.1, 0.01):
-        s = lab.state(lab.settings() | {"eps": eps})
-        kappa = (2 - eps) / eps
-        assert s.kappa == pytest.approx(kappa, rel=1e-9) and max(s.gains) == pytest.approx(kappa, rel=1e-9)
-        assert min(s.gains) == pytest.approx(1.0, rel=1e-12)
-        assert s.gains[ANGLES.index(135)] == max(s.gains) and s.gains[ANGLES.index(45)] == min(s.gains)
-        A = family(eps)
-        for i in (0, 7, 30):                                            # each image point solves A dx = db
-            db = np.array(s.data[i]) * linear_systems.norm(A @ np.ones(2))
-            assert A @ (np.array(s.image[i]) * math.sqrt(2.0)) == pytest.approx(db, abs=1e-15)
-        assert all(math.hypot(*p) == pytest.approx(DELTA, rel=1e-12) for p in s.data)
-    assert lab.keeper.factorizations == 3                               # one factorization for the 72 directions of each matrix
-    s = lab.state(lab.settings() | {"eps": 0.01, "theta": 135})
-    assert [m.value for m in lab.metrics(s)] == ["1%", "199%", "199", "199"] and "largest amplification" in lab.note(s)
-    assert "with ε = 0.01, by 199%" in page_text()
-    assert "smallest amplification" in lab.note(lab.state(lab.settings() | {"theta": 45}))
-    assert "depending on the direction of the perturbation" in lab.note(lab.state(lab.settings()))
-
-def test_the_direction_is_dragged_on_the_circle():
-    lab, settings, s = state("linear.sensitivity")
-    for size in ((10.9, 3.5), (5.6, 5.6)):
-        fig = figure(*size)
-        lab.draw(fig, s, None)
-        left = fig.axes[0]
-        assert lab.hit(fig, s, pointer(fig, left, 1.0, 0.0)) == "handle" and lab.hit(fig, s, pointer(fig, left, 0.0, -1.0)) is None
-        assert lab.drag(fig, s, "handle", pointer(fig, left, -0.6, 0.6), settings)["theta"] == 135
-        assert lab.drag(fig, s, "handle", pointer(fig, left, 0.5, -0.5), settings)["theta"] == 315
-        assert lab.drag(fig, s, "handle", pointer(fig, left, 0.9, 0.0), settings) is None
-        box = left.get_position()
-        assert box.width * fig.get_figwidth() == pytest.approx(box.height * fig.get_figheight(), rel=1e-9)     # a circle is a circle
-
-def test_the_hilbert_runs_keep_a_small_residual_while_the_error_grows():
-    assert hilbert(3).tolist() == [[1, 1 / 2, 1 / 3], [1 / 2, 1 / 3, 1 / 4], [1 / 3, 1 / 4, 1 / 5]]
-    runs = {n: hilbert_run(n) for n in HILBERT_SIZES}
-    assert all(run.lu_eta < 1e-15 for run in runs.values())             # the residual: rounding level in every size
-    assert runs[8].kappa == pytest.approx(np.linalg.cond(hilbert(8)), rel=1e-6) and f"{runs[8].kappa:.3e}" == "1.526e+10"
-    assert 1e-9 < runs[8].lu_error < 1e-5 and 1e-9 < runs[8].cholesky_error < 1e-5
-    assert runs[4].lu_error < 1e-11 < runs[10].lu_error < runs[12].lu_error
-    for run in runs.values():                                           # nothing is forced: a failure is what the core met
-        H = hilbert(run.n)
-        if run.failed is None:
-            linear_systems.cholesky(H)
-        else:
-            assert run.cholesky_error is None and cholesky_progress(H)[1][run.failed] <= 0
-    lab, _settings, s = state("linear.hilbert")
-    assert s.n == 8 and "does not guarantee a small error" in lab.note(s) and "heuristic" in lab.caption(s)
-    fig = figure()
-    for n in HILBERT_SIZES:
-        t = lab.state(lab.settings() | {"n": n})
-        lab.draw(fig, t, None)
-        assert len(lab.metrics(t)) == 4 and lab.note(t)
-    assert "not a rule for this size" in lab.note(lab.state(lab.settings() | {"n": 14}))
-
 # ------------------------------------------------------------------------------ the language
 def test_the_labs_of_the_chapter_speak_portuguese():
     i18n.set_language("pt_BR")
@@ -632,5 +439,3 @@ def test_the_labs_of_the_chapter_speak_portuguese():
     assert [m.title for m in lab.metrics(assess)] == ["Mudança nos dados", "Mudança na solução", "Condicionamento κ₂(A)"]
     assert "Não significa, por si só, que o método falhou." in lab.note(assess)
     assert [a.label for a in lab.actions[1:4]] == ["Pouco sensível", "Mais sensível", "Restaurar"]
-    lab, _settings, s = state("linear.cholesky", example="indefinite", step=99)
-    assert "Cholesky não confirmou que A é definida positiva" in lab.note(s)

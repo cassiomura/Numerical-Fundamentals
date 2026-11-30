@@ -53,7 +53,7 @@ from numerical_fundamentals.explorers.base import minus
 from numerical_fundamentals.explorers.lab import LAYOUT_DPI, LINK, Lab
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import anchor_lines, locations, readable_source
-from numerical_fundamentals.gui.lab_code import READINGS, reading_for
+from numerical_fundamentals.gui.lab_code import APART, READINGS, reading_for
 from numerical_fundamentals.gui.localize import chapter_heading, chapter_title, page_text
 from numerical_fundamentals.gui.prose import prose_html as window_prose
 from numerical_fundamentals.i18n import LANGUAGES, get_text
@@ -72,13 +72,6 @@ def prose_html(text: str) -> str:
     allows no style attribute, and its style sheet gives the line spacing Qt reads from them. The only markup of the
     view that carries a style attribute is prose_html's (tests/test_web.py checks every view): the page strips none."""
     return INLINE_STYLE.sub("", window_prose(text))
-
-# gui/lab_window.APART, without its Qt module: the request a command sends (Lab.link) -> the laboratory's key, the keys
-# of its window's title, overline and heading, and its reading (tests/test_web.py checks it against the window's)
-APART = {
-    "fill_in": ("linear.fill_in", ("lab.fill.window.title", "lab.fill.window.overline", "lab.fill.window.heading"), "fill_in"),
-    "cg_convergence": ("linear.cg", ("lab.cg.window.title", "lab.cg.window.overline", "lab.cg.window.heading"), "cg"),
-}
 
 # The cover's pictures as gui/cover.py paints them (ROLE_COLORS, ROLE_WIDTHS, paint_picture), and the numbers the page's
 # scripts place the window's parts by (gui/cover.py, gui/main_window.py, gui/widgets.py): the page cannot read the Qt

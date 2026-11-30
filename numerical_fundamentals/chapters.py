@@ -13,7 +13,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Chapter:
     number: int                 # the chapter of the book: the key of CHAPTER_DESIGNS and of the texts
-    folder: str                 # its folder in cases/
+    folder: str                 # its folder in benchmarks/humes/
     title: str
     label: str                  # what the chapter bar shows before the title
 

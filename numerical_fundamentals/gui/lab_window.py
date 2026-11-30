@@ -5,29 +5,23 @@
 # ==============================================================================
 """
 A laboratory in a window of its own, opened by a command of a chapter's laboratory (the fill-in laboratory from the
-Cholesky case of chapter 1, the conjugate gradient with n large from its own case). A laboratory, not a theory page: no
-route among the chapter's pages, no text beyond its title, and its own "View code" beside it, as in the main window. It
+Cholesky case of chapter 1, the conjugate gradient with n large from its own case). No text beyond its title, and its
+own "View code" beside it, as in the main window. It
 belongs to the main window (it closes with it, takes its style, and comes back in the other language with its state
 when the language changes).
 
-APART: the request a command sends (Lab.link) -> the laboratory's key, its window's title, overline and heading, and
-its reading.
+Which laboratories open apart, with their titles and readings, is lab_code.APART (plain data, shared with the web).
 """
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QSplitter, QVBoxLayout, QWidget
 
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.gui import style
-from numerical_fundamentals.gui.lab_code import READINGS
+from numerical_fundamentals.gui.lab_code import APART, READINGS
 from numerical_fundamentals.gui.lab_views import LabView
 from numerical_fundamentals.gui.page_views import overline_label
 from numerical_fundamentals.gui.widgets import CodePanel
 from numerical_fundamentals.i18n import get_text
-
-APART = {
-    "fill_in": ("linear.fill_in", ("lab.fill.window.title", "lab.fill.window.overline", "lab.fill.window.heading"), "fill_in"),
-    "cg_convergence": ("linear.cg", ("lab.cg.window.title", "lab.cg.window.overline", "lab.cg.window.heading"), "cg"),
-}
 
 class LabWindow(QWidget):
     """A laboratory, its title above it and its code beside it on demand."""

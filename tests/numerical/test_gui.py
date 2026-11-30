@@ -22,7 +22,7 @@ pytestmark = pytest.mark.gui
 
 def test_every_icon_renders(qt_app):
     names = sorted(path.stem for path in style.ICON_DIR.glob("*.svg"))
-    assert len(names) >= 20
+    assert names == ["book", "idea", "reset"]                       # the code panel, the note's lamp, Restore: no icon unused
     for name in names:
         assert not style.icon(name, style.THEME.text).isNull()
     assert not style.window_icon().isNull()
@@ -174,7 +174,7 @@ def test_settings_that_cannot_be_computed_are_said_on_the_figure(qt_app):
     """The note of a lab is a tooltip: a state that fails must not fail in silence."""
     from numerical_fundamentals.explorers import lab_for
     from numerical_fundamentals.gui.lab_views import LabView
-    view = LabView(lab_for("integration.gauss_rule"))
+    view = LabView(lab_for("integration.overview"))
     assert view.alert.isHidden()
 
     def fails(settings):
@@ -204,7 +204,7 @@ def test_a_laboratory_destroyed_before_its_redraw_fails_nowhere(qt_app):
     from PySide6.QtCore import QCoreApplication, QEvent
     from numerical_fundamentals.explorers import lab_for
     from numerical_fundamentals.gui.lab_views import LabView
-    view = LabView(lab_for("integration.gauss_rule"))
+    view = LabView(lab_for("integration.overview"))
     canvas = view.plot.canvas
     view.redraw()
     assert canvas._draw_pending                                         # what widgets.forget_pending_draw relies on
@@ -229,8 +229,6 @@ def test_the_overview_is_the_only_destination(window, chapter):
     assert isinstance(window.page_view, OverviewView) and window.page_key == f"{chapter}.overview"
     assert not window.page_view.findChildren(QLabel, "JourneyLine")
     assert not window.page_view.findChildren(QPushButton, "FeaToggle") and not hasattr(window, "topic_list")
-    window.show_page("fea")
-    assert window.page_key == f"{chapter}.overview"
 
 @pytest.mark.parametrize("chapter", list(CHAPTERS))
 def test_lab_state_survives_code_chapters_and_language(window, chapter):
@@ -373,9 +371,10 @@ def test_the_wing_wears_the_labs_colours_on_itself_only(window, qt_app):
 
 def test_the_window_is_an_application_of_its_own(window):
     from numerical_fundamentals import __version__
-    assert window.title() == "Numerical Fundamentals" and window.windowTitle() == f"Numerical Fundamentals {__version__}"
+    assert window.windowTitle() == f"Numerical Fundamentals {__version__}"
     window.select_chapter(5)
-    assert window.shutdown() is True and window.page_key in window.scroll_states
+    window.shutdown()
+    assert window.page_key in window.scroll_states
 
 
 def test_ctrl_q_closes_the_window(window, qt_app):
@@ -384,7 +383,6 @@ def test_ctrl_q_closes_the_window(window, qt_app):
     from PySide6.QtWidgets import QApplication
     window.show()
     window.activateWindow()
-    QApplication.setActiveWindow(window)
     for _ in range(50):
         if QApplication.activeWindow() is window:
             break

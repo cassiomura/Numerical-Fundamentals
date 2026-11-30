@@ -19,12 +19,12 @@ Choices sit on one dark track; the chosen one is a lighter pill that slides to i
 pressed state on the press. The corner of the figure says when part of a curve is outside the window (a warning) or
 when the scale follows the curve (a notice).
 
-A lab with commands_below (the root lab) reads instead:
+A lab with commands_below keeps its secondary commands (Action.top) beside the controls and puts the others under the
+figure, beside the strip (the fill-in laboratory):
 
-    (Fixed point | Newton)                                             Compare methods   Why does it work? →
-    The tangent points to the next guess.
-    figure: the start dragged on it; one step played in short stages
-    x1 → x2   2.36 → 2.13                         [Next step]  [Animate]  [Restart]  (lamp)  (i) Measures
+    (Arrow 5 × 5  Grid 4 × 4)   (Natural  Reversed  Shuffled  Reverse Cuthill–McKee)                 View code →
+    figure: the graph of A, P A Pᵀ and L, one column of L at a time
+    Non-zeros of A   Non-zeros of L   Fill-in        [Next column]  [Factor all]          (lamp)  (i) Measures
 
 Frames: a command with motion "step" plays one step's frames and stops; one with motion "run" plays them to the end and
 reads Pause meanwhile; any other change (a control, a drag, a key, another command) stops them first. With Windows'
@@ -42,7 +42,7 @@ from fundamentals_ui import controls as shared
 from fundamentals_ui.controls import FlowLayout
 from numerical_fundamentals import palette
 from numerical_fundamentals.explorers.base import Control, minus
-from numerical_fundamentals.explorers.lab import Lab, Table
+from numerical_fundamentals.explorers.lab import LINK, Lab, Table
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.widgets import PlotCanvas, clear_layout, repolish, rich_tooltip
 from numerical_fundamentals.i18n import get_text
@@ -87,7 +87,7 @@ class Segmented(shared.Segmented):
 class LabView(QWidget):
     """One laboratory at work: its few controls, its figure under the mouse, and the strip of results below it."""
     changed = Signal()
-    page_requested = Signal(str)                                    # a command that opens a fundamentals page
+    page_requested = Signal(str)                                    # a command that opens something (Lab.link)
 
     def __init__(self, lab: Lab, snapshot: dict | None = None, tools_inside: bool = True, extras_inside: bool = True,
                  parent: QWidget | None = None):
@@ -409,7 +409,8 @@ class LabView(QWidget):
     def act(self, key: str) -> None:
         if self.state is None:
             return
-        page = self.lab.link(key, self.state)
+        opens = any(action.key == key and action.opens for action in self.lab.actions)
+        page = self.lab.link(key, self.state) or (LINK if opens else "")      # no word of its own: the lab's code
         if page:
             self.halt()
             self.page_requested.emit(page)

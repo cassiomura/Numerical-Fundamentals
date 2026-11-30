@@ -9,7 +9,7 @@ Everything else, the code, its names and its comments, stays in English.
 
 A text is asked for by key: get_text("lab.reset"). The catalogs are JSON files,
 locales/<language>/*.json, merged per language, with flat keys ("chapter.3.title").
-The English text of the long explanations lives where the data lives (the pages of
+The English text of the long explanations lives where the data lives (the Overview of
 gui/pages_<chapter>.py, the parts of gui/code_notes.py), and is the default of the
 key: a language only needs the keys it translates, and an untranslated key shows its
 English text.
@@ -49,9 +49,6 @@ def set_language(language: str) -> None:
     if language not in LANGUAGES:
         raise ValueError(f"unknown language {language!r} (allowed: {', '.join(LANGUAGES)})")
     _current = language
-
-def has_text(key: str, language: str | None = None) -> bool:
-    return key in catalog(language or _current)
 
 def get_text(key: str, default: str | None = None, **parameters) -> str:
     """The text of a key in the current language (see the order of lookup above)."""
