@@ -26,6 +26,10 @@ All notable changes to this project are documented here. The format follows
   another face or size a legend or a hint met a tick label in the phone's figures of interpolation, integration, the
   ODEs and the conjugate gradient (`explorers.lab.matplotlib_defaults`).
 
+### Added
+- Web: every laboratory sends a `bench` (web/bench.py): its question, the formula of its method, the "How it works" scenes it
+  offers, a block (correct digits, quadrature weights, the h·λ ruler) and a strip of at most three readings.
+
 ## [1.0.0] - 2026-11-30
 
 The first version of the public repository: the course in a browser and on a phone beside the window, and a package

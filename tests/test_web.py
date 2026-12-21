@@ -18,6 +18,7 @@ the window tests are (no PySide6, or CI).
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,10 +39,12 @@ ON_CI = bool(os.environ.get("CI"))
 VIEW_FIELDS = {"app", "surface", "language", "bar", "persist", "texts", "geometry", "cover", "chapter", "code", "apart", "top",
                "error"}
 LAB_FIELDS = {"controls", "actions", "restore", "lead", "metrics", "note", "caption", "alert", "table", "tip", "cursor",
-              "draggable", "holding", "playing", "layout"}
+              "draggable", "holding", "playing", "layout", "bench"}
 
 def load():
-    """web/bridge.py (web/ is not a package), imported once."""
+    """web/bridge.py (web/ is not a package, and the bridge imports bench.py beside it), imported once."""
+    if str(WEB) not in sys.path:
+        sys.path.insert(0, str(WEB))
     if "bridge" in sys.modules and Path(sys.modules["bridge"].__file__).resolve() == WEB / "bridge.py":
         return sys.modules["bridge"]
     spec = importlib.util.spec_from_file_location("bridge", WEB / "bridge.py")
@@ -627,7 +630,7 @@ loaded = [name for name in sys.modules if name.split(".")[0] in ("PySide6", "shi
                       "matplotlib.backends.backend_qtagg", "numerical_fundamentals.validation")]
 print(json.dumps(loaded))
 """
-    environment = dict(os.environ, MPLBACKEND="Agg", PYTHONPATH=str(ROOT))
+    environment = dict(os.environ, MPLBACKEND="Agg", PYTHONPATH=os.pathsep.join((str(ROOT), str(WEB))))
     done = subprocess.run([sys.executable, "-c", script, str(WEB / "bridge.py")], cwd=ROOT, env=environment, capture_output=True,
                           text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0, done.stderr
@@ -679,3 +682,286 @@ def test_a_readers_matplotlibrc_does_not_reach_the_figures():
     with matplotlib.rc_context(foreign):
         load().Bridge()
         assert {key: matplotlib.rcParams[key] for key in foreign} == {key: matplotlib.rcParamsDefault[key] for key in foreign}
+
+
+# ------------------------------------------------------------------------------ the bench's data (web/bench.py)
+BENCH_KEYS = {"question", "rules", "scenes", "block", "strip"}
+SIGNIFICANT = re.compile(r"\d+(?:\.\d+)?")
+
+def opened(language: str, chapter: int):
+    bridge = booted(language)
+    view = ask(bridge, op="open", chapter=chapter, size=DESKTOP)[0]
+    return bridge, view
+
+def digits_of(text: str) -> int:
+    """The significant digits a reading writes: its first number, without the leading zeros of 0.00x."""
+    number = SIGNIFICANT.search(text).group()
+    return len(number.replace(".", "").lstrip("0")) or 1
+
+def check_bench(item: dict, limit: int = 3) -> None:
+    assert set(item) == BENCH_KEYS
+    assert item["question"] and len(item["question"]) <= 90
+    assert len(item["strip"]) <= 3
+    for rule in item["rules"]:
+        assert set(rule) == {"text", "name", "color"} and rule["text"] and rule["name"]
+    for scene in item["scenes"]:
+        assert set(scene) == {"key", "name", "place"} and scene["key"] in load().SCENE_OF.values()
+    for reading in item["strip"]:
+        assert reading["kind"] in ("text", "chips", "bars") and reading["label"]
+        if reading["kind"] == "text":
+            assert digits_of(reading["value"]) <= limit or "Q" in reading["label"], reading
+
+def test_bench_is_a_field_of_every_lab_in_both_languages():
+    for language in LANGUAGES:
+        for chapter in CHAPTERS:
+            bridge, view = opened(language, chapter)
+            check_bench(lab(view)["bench"])
+
+def test_short_writes_three_significant_digits_with_the_labs_minus():
+    import bench
+    assert bench.short(0.118034) == "0.118" and bench.short(1.7270) == "1.73" and bench.short(1.7270, 4) == "1.727"
+    assert bench.short(-0.5) == "−0.5" and bench.short(0) == "0" and bench.short(1234.5) == "1230"
+    assert bench.short(8.37e-10, 2) == "8.4 × 10⁻¹⁰" and bench.short(2.91e-4) == "2.91 × 10⁻⁴"
+    assert bench.short(1e-8, 3) == "1 × 10⁻⁸" and bench.short(float("inf")) == "∞" and bench.short(-3e-5) == "−3 × 10⁻⁵"
+
+LINEAR, ROOTS, FITTING, INTERPOLATION, INTEGRATION, EVOLUTION = 3, 2, 4, 5, 6, 7        # the chapters' numbers in the app
+
+def benched(language: str, chapter: int) -> tuple:
+    bridge, view = opened(language, chapter)
+    check_bench(lab(view)["bench"])
+    return bridge, lab(view)["bench"]
+
+def moved(bridge, key: str, value) -> dict:
+    bench = choose(bridge, key, value, DESKTOP)
+    check_bench(lab(bench)["bench"], 4)
+    return lab(bench)["bench"]
+
+def test_bench_of_linear_systems_follows_the_stage_and_the_method():
+    for language in LANGUAGES:
+        bridge, first = benched(language, LINEAR)
+        said = lambda key: i18n.get_text(f"web.bench.q.{key}")        # noqa: E731
+        assert first["question"] == said("linear_understand") and first["rules"] == [] and first["scenes"] == [] and first["strip"] == []
+        methods = moved(bridge, "stage", "methods")
+        assert methods["question"] == said("linear_elimination")
+        assert [r["text"] for r in methods["rules"]] == ["E₂ ← E₂ − m·E₁,  m = a₂₁ / a₁₁"]
+        assert methods["scenes"] == [{"key": "elimination", "name": i18n.get_text("lab.lin.method.elimination"), "place": "method"}]
+        for method, rule, scene in (("lu", "P A = L U;  ", "lu"), ("cholesky", "A = L Lᵀ,  ", "cholesky"),
+                                    ("cg", "xₖ₊₁ = xₖ + αₖ pₖ,  rₖ = b − A xₖ", "cg")):
+            item = moved(bridge, "method", method)
+            assert item["question"] == said(f"linear_{method}") and item["rules"][0]["text"].startswith(rule)
+            assert [s["key"] for s in item["scenes"]] == [scene] and item["strip"] == [] and item["block"] is None
+        assessed = moved(bridge, "stage", "assess")
+        assert assessed["question"] == said("linear_assess")
+        assert assessed["rules"][0]["text"] == "‖Δx‖/‖x‖ ≤ κ(A) · ‖Δb‖/‖b‖"
+        assert assessed["scenes"][0]["key"] == "conditioning" and assessed["scenes"][0]["place"] == "stage"
+        (angle,) = assessed["strip"]
+        assert angle["label"] == i18n.get_text("web.bench.angle") and re.fullmatch(r"(≈ \d+°|< 1°)", angle["value"])
+
+def test_the_angle_between_the_equations_closes_as_epsilon_falls():
+    bridge, _ = benched("en", LINEAR)
+    moved(bridge, "stage", "assess")
+    values = bridge.top().control("eps").values
+    angle = lambda eps: moved(bridge, "eps", eps)["strip"][0]["value"]        # noqa: E731
+    assert angle(max(values)) != angle(min(values))
+    assert angle(min(values)) == "< 1°" and angle(max(values)).startswith("≈ ")
+
+def test_bench_of_roots_counts_the_correct_digits():
+    for language in LANGUAGES:
+        bridge, bench = benched(language, ROOTS)
+        names = [i18n.get_text("lab.roots.method.fixed"), i18n.get_text("lab.roots.method.newton")]
+        assert bench["question"] == i18n.get_text("web.bench.q.roots")
+        assert [r["color"] for r in bench["rules"]] == ["BLUE"] and bench["scenes"][0]["key"] == "newton"
+        block = bench["block"]
+        assert block["kind"] == "digits" and block["most"] == 15 and block["title"] == i18n.get_text("web.bench.digits")
+        assert [row["name"] for row in block["rows"]] == names and [row["color"] for row in block["rows"]] == ["GOLD", "BLUE"]
+        assert [item["label"] for item in bench["strip"][:2]] == names and len(bench["strip"]) == 3
+        assert bench["strip"][2]["value"] == "|f(xₖ)| < 10⁻⁸"
+        fixed = moved(bridge, "method", "fixed")
+        assert fixed["rules"][0]["color"] == "GOLD" and fixed["rules"][0]["text"] == "xₖ₊₁ = φ(xₖ),  φ(x) = ∛(2x + 5)"
+
+def test_the_digits_at_the_start_of_chapter_2():
+    bridge, _ = benched("en", ROOTS)
+    view = ask(bridge, op="control", key="method", value=0, size=DESKTOP)[0]
+    state = bridge.top().state
+    assert bridge.top().settings["x0"] == state.x0
+    rows = {row["name"]: row["values"] for row in lab(view)["bench"]["block"]["rows"]}
+    assert rows["Newton"][:3] == sorted(rows["Newton"])[:3] and all(0 <= v <= 15 for v in rows["Newton"])
+    assert len(rows["Fixed point"]) == state.fixed.last + 1 and len(rows["Newton"]) == state.newton.last + 1
+    bridge.top().settings["x0"] = 3.0
+    bridge.top().refresh()
+    block = lab(ask(bridge, op="render", size=DESKTOP)[0])["bench"]["block"]
+    rows = {row["name"]: row["values"] for row in block["rows"]}
+    assert rows["Fixed point"] == [0, 0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9] and rows["Newton"] == [0, 0, 1, 3, 6, 13]
+
+def test_bench_of_roots_speaks_in_the_labs_numbers():
+    import bench as data
+    bridge, bench = benched("en", ROOTS)
+    state = bridge.top().state
+    fixed, newton, stop = bench["strip"]
+    assert fixed["value"] == f"|x₁₁ − r| ≈ {data.short(abs(state.fixed.iterates[-1] - 2.0945514815423265), 2)}"
+    assert newton["value"].startswith("|x₅ − r| ≈ ") and stop["label"] == "Stop"
+
+def test_the_roots_control_is_called_method_on_the_web():
+    for language, word in (("en", "Method"), ("pt_BR", "Método")):
+        bridge, view = opened(language, ROOTS)
+        assert control(view, "method")["label"] == word
+        assert view["texts"]["methods"] == i18n.get_text("web.bench.methods")
+
+def test_bench_of_least_squares_by_mode_and_the_chips_of_the_basis():
+    for language in LANGUAGES:
+        bridge, bench = benched(language, FITTING)
+        assert bench["question"] == i18n.get_text("web.bench.q.ls_points") and bench["scenes"][0]["key"] == "points"
+        assert bench["rules"][0]["text"].endswith("rᵢ = yᵢ − g(xᵢ)") and bench["block"] is None
+        assert [i["label"] for i in bench["strip"]] == ["S = Σ rᵢ²"]
+        function = moved(bridge, "mode", "function")
+        assert function["question"] == i18n.get_text("web.bench.q.ls_function") and function["scenes"][0]["key"] == "function"
+        assert function["rules"][0]["text"].endswith("‖f − g‖² = ∫₀¹ (f − g)² dx")
+        assert function["strip"][0]["label"] == "‖f − g‖²"
+        basis = moved(bridge, "mode", "basis")
+        assert basis["question"] == i18n.get_text("web.bench.q.ls_basis")
+        assert basis["rules"][0]["text"] == "g = c₀φ₀ + c₁φ₁" and basis["scenes"][0]["place"] == "mode"
+        chips, measure = basis["strip"]
+        assert chips["kind"] == "chips" and chips["label"] == i18n.get_text("web.bench.chips") and measure["label"] == "‖f − g‖²"
+        assert [c["name"] for c in chips["chips"]] == ["c₀", "c₁"] and chips["chips"][-1]["status"] == "new"
+        assert chips["chips"][-1]["word"] == i18n.get_text("web.bench.chip.new")
+        assert moved(bridge, "count", 3)["rules"][0]["text"] == "g = c₀φ₀ + c₁φ₁ + c₂φ₂"
+
+def test_the_chips_say_what_adding_a_function_leaves_alone():
+    bridge, _ = benched("en", FITTING)
+    moved(bridge, "mode", "basis")
+    for kind, scene in (("monomial", "orthogonal"), ("orthogonal", "orthogonal")):
+        moved(bridge, "kind", kind)
+        for count in (1, 2, 3):
+            item = moved(bridge, "count", count)
+            chips = item["strip"][0]["chips"]
+            assert len(chips) == count and item["scenes"][0]["key"] == scene
+            assert chips[-1]["status"] == "new" and all(c["status"] in ("kept", "changed") for c in chips[:-1])
+            if kind == "orthogonal":
+                assert all(c["status"] == "kept" for c in chips[:-1]), "an orthogonal basis keeps every coefficient"
+            elif count > 1:
+                assert any(c["status"] == "changed" for c in chips[:-1]), "monomials recompute the others"
+    assert [c["word"] for c in moved(bridge, "count", 1)["strip"][0]["chips"]] == ["new"]
+
+def test_bench_of_interpolation_has_the_bars_of_the_error_against_n():
+    for language in LANGUAGES:
+        bridge, bench = benched(language, INTERPOLATION)
+        assert bench["rules"][0]["color"] == "BLUE" and bench["scenes"][0] == {
+            "key": "polynomial", "name": i18n.get_text("lab.interp.strategy_button.lagrange"), "place": "strategy"}
+        error, data, bars = bench["strip"]
+        assert error["label"] == i18n.get_text("web.bench.error_max") and data["label"] == i18n.get_text("web.bench.data_used")
+        assert bars["kind"] == "bars" and len(bars["bars"]) == 19 and bars["current"] == 2 and bars["color"] == "BLUE"
+        assert all(0.04 <= h <= 1 for h in bars["bars"])
+        assert bars["bars"][-1] > bars["bars"][2], "equally spaced nodes: the error grows with n (Runge)"
+        linear = moved(bridge, "strategy", "linear")
+        assert linear["rules"][0]["color"] == "GOLD" and linear["scenes"][0]["key"] == "linear"
+        assert linear["strip"][2]["bars"][-1] < linear["strip"][2]["bars"][0]
+        hermite = moved(bridge, "strategy", "hermite")
+        assert hermite["rules"][0]["color"] == "GREEN" and hermite["scenes"][0]["key"] == "hermite"
+        assert hermite["strip"][1]["value"] == i18n.get_text("lab.interp.metric.data_slopes", n=5)
+
+def test_the_bars_follow_the_nodes_distribution_and_leave_when_nodes_are_dragged():
+    bridge, bench = benched("en", INTERPOLATION)
+    uniform = bench["strip"][2]["bars"]
+    chebyshev = moved(bridge, "distribution", "chebyshev")["strip"][2]["bars"]
+    assert uniform != chebyshev and chebyshev[-1] < uniform[-1]
+    moved(bridge, "n", 7)
+    view = bridge.top()
+    view.settings["positions"] = list(view.state.active.nodes)
+    view.settings["positions"][2] += 0.01
+    view.refresh()
+    item = lab(ask(bridge, op="render", size=DESKTOP)[0])["bench"]
+    assert [reading["kind"] for reading in item["strip"]] == ["text", "text"]
+
+def test_bench_of_integration_places_the_weights():
+    for language in LANGUAGES:
+        bridge, bench = benched(language, INTEGRATION)
+        assert bench["question"] == i18n.get_text("web.bench.q.quad_rules") and bench["rules"] == []
+        block = bench["block"]
+        assert block["kind"] == "weights" and block["title"] == i18n.get_text("web.bench.weights")
+        assert [row["color"] for row in block["rows"]] == ["GOLD", "GREEN", "BLUE"]
+        assert [row["focus"] for row in block["rows"]] == [True, False, False]
+        for row in block["rows"]:
+            assert len(row["nodes"]) == len(row["sizes"]) == 5 and all(0 <= v <= 1 for v in row["nodes"] + row["sizes"])
+        assert block["rows"][0]["nodes"] == [0.0, 0.25, 0.5, 0.75, 1.0]
+        assert max(max(row["sizes"]) for row in block["rows"]) == 1.0
+        (reading,) = bench["strip"]
+        assert reading["label"] == f"Q · {i18n.get_text('lab.int.method.trapezoidal')}" and reading["value"].startswith("≈ ")
+        assert digits_of(reading["value"]) == 4 and bench["scenes"][0]["key"] == "trapezoidal"
+        gauss = moved(bridge, "method", "gauss_legendre")
+        assert [row["focus"] for row in gauss["block"]["rows"]] == [False, False, True] and gauss["scenes"][0]["key"] == "gauss_legendre"
+        assert gauss["strip"][0]["label"].endswith(i18n.get_text("lab.int.method.gauss_legendre"))
+        errors = ask(bridge, op="action", key="errors", size=DESKTOP)[0]
+        assert lab(errors)["bench"]["question"] == i18n.get_text("web.bench.q.quad_errors")
+
+def test_the_weights_of_simpson_are_its_one_four_two_pattern():
+    bridge, _ = benched("en", INTEGRATION)
+    block = moved(bridge, "method", "simpson")["block"]
+    simpson = block["rows"][1]
+    assert simpson["focus"] and simpson["sizes"][1] > simpson["sizes"][2] > simpson["sizes"][0]
+    assert abs(simpson["sizes"][1] ** 2 / simpson["sizes"][2] ** 2 - 2.0) < 1e-3
+
+def test_bench_of_the_odes_has_two_rules_and_a_ruler():
+    for language in LANGUAGES:
+        bridge, bench = benched(language, EVOLUTION)
+        assert bench["question"] == i18n.get_text("web.bench.q.ode")
+        assert [(r["name"], r["color"]) for r in bench["rules"]] == [("Euler", "GOLD"), ("RK4", "BLUE")]
+        assert [(s["key"], s["place"]) for s in bench["scenes"]] == [("euler", "rules"), ("rk4", "rules")]
+        block = bench["block"]
+        assert block["kind"] == "ruler" and block["label"] == "h·λ = 0.5" and block["value"] == 0.5 and block["most"] == 4
+        assert [(z["from"], z["to"]) for z in block["zones"]] == [(0, 1), (1, 2), (2, 4)]
+        assert block["zones"][0]["word"] == i18n.get_text("web.bench.zone.decays")
+        assert block["marks"] == [{"at": 2.79, "name": "RK4", "color": "BLUE"}]
+        euler, rk4 = bench["strip"]
+        assert euler["label"] == "Euler" and euler["value"] == i18n.get_text("web.bench.cost", error="0.118", n=8)
+        assert rk4["label"] == "RK4" and "32" in rk4["value"] and "2.91 × 10⁻⁴" in rk4["value"]
+        stable = ask(bridge, op="action", key="stability", size=DESKTOP)[0]
+        assert lab(stable)["bench"]["block"]["label"] == "h·λ = 2.7"
+        assert lab(stable)["bench"]["block"]["value"] == 4 / 6 * 4
+
+def test_the_ode_scenes_put_the_examined_method_first():
+    bridge, _ = benched("en", EVOLUTION)
+    bridge.top().settings["focus"] = "rk4"
+    bridge.top().refresh()
+    item = lab(ask(bridge, op="render", size=DESKTOP)[0])["bench"]
+    assert [s["key"] for s in item["scenes"]] == ["rk4", "euler"] and len(item["rules"]) == 2
+
+def test_bench_of_the_layers_apart():
+    for language in LANGUAGES:
+        bridge = booted(language)
+        view = open_apart(bridge, "cholesky", "fill_in")[0]
+        item = lab(view)["bench"]
+        check_bench(item)
+        assert item["question"] == i18n.get_text("web.bench.q.fill_in") and view["top"] == "apart"
+        assert [s["key"] for s in item["scenes"]] == ["fill_in"] and item["scenes"][0]["place"] == "order"
+        assert [r["label"] for r in item["strip"]] == [m.title for m in bridge.apart.view.lab.metrics(bridge.apart.view.state)[:3]]
+        assert item["rules"] == [] and item["block"] is None
+        ask(bridge, op="apart_close", size=DESKTOP)
+        view = open_apart(bridge, "cg", "cg_convergence")[0]
+        item = lab(view)["bench"]
+        check_bench(item)
+        assert view["top"] == "apart" and item["scenes"] == [] and item["question"] == i18n.get_text("web.bench.q.cg")
+        kappa, iterations = item["strip"]
+        assert re.fullmatch(r"~10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+ → ~10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+", kappa["value"])
+        assert re.fullmatch(r"\d+ → \d+", iterations["value"]) and iterations["label"] == i18n.get_text("web.bench.cg_iterations")
+
+def test_a_bench_costs_under_five_milliseconds_after_its_first_call():
+    import time
+
+    import bench
+    bridge = load().Bridge()
+    ask(bridge, op="boot", saved={}, language="en-US", motion=True)
+    for chapter in CHAPTERS:
+        ask(bridge, op="open", chapter=chapter, size=DESKTOP)
+        view = bridge.top()
+        bench.build(view.key, view.lab, view.state, view.settings, None)                  # the first call: the bars of chapter 4
+        start = time.perf_counter()
+        for _ in range(20):
+            bench.build(view.key, view.lab, view.state, view.settings, None)
+        assert (time.perf_counter() - start) / 20 < 0.005, chapter
+    ask(bridge, op="open", chapter=FITTING, size=DESKTOP)
+    ask(bridge, op="control", key="mode", value=2, size=DESKTOP)
+    view = bridge.top()
+    start = time.perf_counter()
+    for _ in range(20):
+        bench.build(view.key, view.lab, view.state, view.settings, None)
+    assert (time.perf_counter() - start) / 20 < 0.005

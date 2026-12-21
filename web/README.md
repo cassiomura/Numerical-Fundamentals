@@ -110,7 +110,8 @@ language       "en" | "pt_BR"
 persist        {language}          keep it (localStorage) and give it back as boot's `saved` (the visits are the
                                    page's own, see "The start")
 texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down,
-                info, info_new, controls, metrics}
+                info, info_new, controls, metrics, about, methods, tab_figure, tab_experiment, tab_errors,
+                scene_button, scene_named}
                                    the page's own words (web.json); nudge*: a phone's four arrow buttons; info: the
                                    workbench's "i" (its name and its sheet's title), info_new: what its name adds while
                                    the note changed unread, controls and metrics: the dock's and the strip's group names.
@@ -174,6 +175,16 @@ draggable  bool        the lab drags things: on a phone the plots of `meta.plots
                        buttons send `key`
 holding    bool        the last press took hold of something (a drag under way)
 playing    null | {token, ms}  a motion plays: ask frame {token} after ms milliseconds
+bench      {question, rules, scenes, block, strip}   web/bench.py, computed from the lab's state (never from the desktop)
+    question  one line (at most 90 characters) that the state on screen asks; the note answers it
+    rules     [{text, name, color}]   a formula under the control that chooses the method; color a palette name or null
+    scenes    [{key, name, place}]    "How it works" scenes the state offers (keys of bench.SCENE_OF), the bar's first;
+                                      place: the control that carries the pill
+    block     null | {kind: "digits", title, most, rows: [{name, color, values}]}
+                    | {kind: "weights", title, rows: [{name, color, focus, nodes, sizes}]}
+                    | {kind: "ruler", label, value, most, zones: [{from, to, word}], marks: [{at, name, color}]}
+    strip     at most 3 of {kind: "text", label, value} | {kind: "chips", label, chips: [{name, status, word}]}
+                    | {kind: "bars", label, bars: [0..1], current, color}; numbers in at most 3 significant digits
 layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extras_inside, tools_wrap, height,
             least}      height: the lab's own; least: its least height at the width last drawn (null before)
 ```

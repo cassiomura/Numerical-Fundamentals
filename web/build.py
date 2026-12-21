@@ -25,7 +25,7 @@ What it writes (`build(dist)`; the directory is emptied first):
   {{VERSION}} (numerical_fundamentals.__version__) and {{CSP}} (the Content-Security-Policy below) replaced.
 - app.zip: what the worker unpacks into Pyodide's in-memory file system (/app, put first on sys.path). Its members
   are the .py modules of numerical_fundamentals/ and fundamentals_ui/ that do not need Qt, the catalogs
-  (numerical_fundamentals/i18n/locales/*/*.json) at their paths in the repository, and web/bridge.py as bridge.py.
+  (numerical_fundamentals/i18n/locales/*/*.json) at their paths in the repository, and web/bridge.py and web/bench.py as bridge.py and bench.py.
   The rule (`left_out`, checked by tests/test_web_build.py): a module is left out when it imports PySide6 or shiboken6
   anywhere in it (a function's body too), when it imports a module left out by that rule (so gui/lab_window.py and
   __main__.py go with gui/widgets.py), and when it belongs to numerical_fundamentals.validation (the comparison with
@@ -103,6 +103,7 @@ SHELL = WEB / "shell"
 FONTS = WEB / "fonts"                   # Selawik 1.01 (github.com/microsoft/Selawik, SIL OFL 1.1) and its licence
 DIST = WEB / "dist"
 BRIDGE = WEB / "bridge.py"
+BENCH = WEB / "bench.py"            # the bench's data, imported by the bridge: shipped beside it
 PACKAGE = ROOT / "numerical_fundamentals"
 SHARED = ROOT / "fundamentals_ui"
 LOCALES = PACKAGE / "i18n" / "locales"
@@ -215,10 +216,11 @@ def shipped() -> list[tuple[Path, str]]:
     out = left_out(found)
     files = [(path, path.relative_to(ROOT).as_posix()) for name, path in found.items() if name not in out]
     files += [(path, path.relative_to(ROOT).as_posix()) for path in sorted(LOCALES.glob("*/*.json"))]
-    needed = sorted(module for module in imports(BRIDGE, found) if module in out or module.split(".")[0] in QT)
-    if needed:
-        raise SystemExit(f"web/bridge.py imports {needed[0]}, which the site does not ship")
-    files.append((BRIDGE, "bridge.py"))
+    for module in (BRIDGE, BENCH):
+        needed = sorted(name for name in imports(module, found) if name in out or name.split(".")[0] in QT)
+        if needed:
+            raise SystemExit(f"web/{module.name} imports {needed[0]}, which the site does not ship")
+    files += [(BRIDGE, "bridge.py"), (BENCH, "bench.py")]
     return sorted(files, key=lambda item: item[1])
 
 def write_zip(target: Path) -> None:

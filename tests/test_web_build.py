@@ -134,7 +134,7 @@ def test_the_archive_holds_the_package_without_qt_and_without_validation(site: P
         for module in (*QT_FREE_GUI, *pages):
             assert f"numerical_fundamentals/gui/{module}.py" in names, module             # the bridge imports them
         assert not [name for name in names if "/validation/" in name or name.endswith("__main__.py")]
-        assert "bridge.py" in names
+        assert "bridge.py" in names and "bench.py" in names                  # the bridge and the bench's data beside it
         for name in names:
             if name.endswith(".py"):
                 modules = imported_modules(archive.read(name).decode("utf-8"))
@@ -163,7 +163,7 @@ def unpacked(site: Path, tmp_path_factory) -> Path:
 
 def test_every_shipped_module_imports_without_qt(unpacked: Path) -> None:
     modules = sorted(".".join(path.relative_to(unpacked).with_suffix("").parts).removesuffix(".__init__")
-                     for path in unpacked.rglob("*.py") if path.name != "bridge.py")
+                     for path in unpacked.rglob("*.py") if path.name != "bridge.py")  # bench.py imports on its own
     code = ("import importlib\n"
             f"for name in {modules!r}:\n"
             "    importlib.import_module(name)\n"

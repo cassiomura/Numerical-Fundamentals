@@ -45,9 +45,10 @@ from matplotlib.backend_bases import MouseButton, MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+import bench
 from numerical_fundamentals import __version__, i18n
 from numerical_fundamentals.chapters import CHAPTERS
-from numerical_fundamentals.explorers import lab_for
+from numerical_fundamentals.explorers import LABS, lab_for
 from numerical_fundamentals.explorers.base import minus
 from numerical_fundamentals.explorers.lab import LAYOUT_DPI, LINK, Lab, matplotlib_defaults
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
@@ -90,7 +91,13 @@ SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's le
 SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.error_details", "close": "web.close",
                "chapters": "web.chapters", "nudge": "web.nudge", "nudge_left": "web.nudge_left",
                "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up", "nudge_down": "web.nudge_down",
-               "info": "web.info", "info_new": "web.info_new", "controls": "web.controls", "metrics": "web.metrics"}
+               "info": "web.info", "info_new": "web.info_new", "controls": "web.controls", "metrics": "web.metrics",
+               "about": "web.bench.about", "methods": "web.bench.methods", "tab_figure": "web.tab.figure",
+               "tab_experiment": "web.tab.experiment", "tab_errors": "web.tab.errors", "scene_button": "web.scene.button",
+               "scene_named": "web.scene.named"}
+SCENE_OF = bench.SCENE_OF       # the reading (gui/lab_code) -> the scene that explains it: bench.scenes keys come from here
+LAB_KEYS = {cls: key for key, cls in LABS.items()}   # a laboratory of no key (a test's) has no bench
+LABEL_OF = {("roots.overview", "method"): "web.roots.method"}     # a control the web words differently from the window
 
 class RequestError(ValueError):
     """A request the page should not have sent (an unknown op, a missing or malformed field): said in the view's error."""
@@ -170,6 +177,7 @@ class View:
         self.lab = lab
         self.serial = bridge.new_serial()                       # this view among every one the bridge made (Bridge.sent)
         self.tools_inside, self.extras_inside = tools_inside, extras_inside
+        self.key = next((key for cls, key in LAB_KEYS.items() if isinstance(lab, cls)), "")   # "<subject>.<name>": the laboratory's key in explorers.LABS
         self.settings = dict(snapshot["settings"]) if snapshot else lab.settings()
         self.hovered = None
         self.handle = None
@@ -497,7 +505,8 @@ class View:
         found = []
         for control in self.lab.controls:
             value = self.settings.get(control.key, control.values[control.initial])
-            item = {"key": control.key, "label": control.label, "tip": control.tip, "visible": bool(self.lab.shown(control, self.settings)),
+            label = get_text(LABEL_OF[self.key, control.key]) if (self.key, control.key) in LABEL_OF else control.label
+            item = {"key": control.key, "label": label, "tip": control.tip, "visible": bool(self.lab.shown(control, self.settings)),
                     "alone": control.alone, "below": control.below}
             if control.check:
                 item |= {"kind": "check", "checked": bool(value)}
@@ -557,6 +566,7 @@ class View:
         note = minus(lab.note(state)) if state is not None else ""
         caption = minus(lab.caption(state)) if state is not None else ""
         return {"controls": self.controls_view(), "actions": self.actions_view(),
+                "bench": bench.build(self.key, lab, state, self.settings, self.hovered),
                 "restore": {"shown": bool(lab.restore), "label": get_text("lab.reset"), "tip": get_text("lab.reset_tip")},
                 "lead": minus(lab.lead(state)) if state is not None else "",
                 "metrics": metrics,
