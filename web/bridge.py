@@ -94,7 +94,10 @@ SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.e
                "info": "web.info", "info_new": "web.info_new", "controls": "web.controls", "metrics": "web.metrics",
                "about": "web.bench.about", "methods": "web.bench.methods", "tab_figure": "web.tab.figure",
                "tab_experiment": "web.tab.experiment", "tab_errors": "web.tab.errors", "scene_button": "web.scene.button",
-               "scene_named": "web.scene.named"}
+               "scene_named": "web.scene.named", "scene_overline": "web.scene.overline",
+               "scene_close": "web.scene.close", "scene_play": "web.scene.play", "scene_pause": "web.scene.pause",
+               "scene_again": "web.scene.again", "scene_previous": "web.scene.previous", "scene_next": "web.scene.next",
+               "scene_stages": "web.scene.stages", "scene_stage": "web.scene.stage", "scene_keys": "web.scene.keys"}
 SCENE_OF = bench.SCENE_OF       # the reading (gui/lab_code) -> the scene that explains it: bench.scenes keys come from here
 LAB_KEYS = {cls: key for key, cls in LABS.items()}   # a laboratory of no key (a test's) has no bench
 LABEL_OF = {("roots.overview", "method"): "web.roots.method"}     # a control the web words differently from the window

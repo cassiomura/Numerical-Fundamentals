@@ -1,0 +1,86 @@
+/*
+ * Numerical Fundamentals, the web version: the "How it works" player's card (scene.js). The colours are theme.css's
+ * custom properties; the card's depth and its scrim are named once below (the only tones typed here). The canvas paints
+ * the scene's own inks, written into its JSON by the build from palette.py. Desktop: a dialog card over the main
+ * column, its place and width set by scene.js; phone (body[data-layout="phone"], the card gets .sheet): a bottom sheet.
+ * Motion only under (prefers-reduced-motion: no-preference); hover only under (hover: hover).
+ */
+:root {
+  --scene-scrim: rgb(5 8 12 / 0.62);
+  --scene-depth: inset 0 1px 0 rgb(237 242 247 / 0.07), 0 1px 2px rgb(5 8 12 / 0.35), 0 18px 40px -12px rgb(5 8 12 / 0.8);
+  --scene-recess: inset 0 1px 2px rgb(5 8 12 / 0.5);
+  --scene-button: 36px;
+}
+
+.scene-scrim { position: fixed; z-index: 60; background: var(--scene-scrim); }
+.scene-scrim.sheet { inset: 0; }
+.scene-card { position: fixed; z-index: 61; display: flex; flex-direction: column; border-radius: 12px;
+              background: var(--theme-card); color: var(--style-text); box-shadow: var(--scene-depth); outline: none;
+              font-size: 15px; line-height: 1.4; }
+.scene-grabber { display: none; }
+.scene-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 12px 20px; }
+.scene-named { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scene-overline { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--style-accent); }
+.scene-title { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.scene-example { font-size: 12.5px; color: var(--style-muted); }
+.scene-stage { margin: 0 20px; border-radius: 8px; background: var(--palette-background); box-shadow: var(--scene-recess);
+               overflow: hidden; }
+.scene-canvas { display: block; }
+.scene-caption { margin: 14px 20px 0; font-size: 15px; line-height: 1.5; color: var(--style-prose); }
+.scene-number { margin-right: 8px; font-weight: 600; color: var(--style-accent); font-variant-numeric: tabular-nums; }
+.scene-transport { display: flex; align-items: center; gap: 8px; padding: 14px 20px 18px; }
+.scene-button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--scene-button);
+                height: var(--scene-button); padding: 0; border-radius: 8px; border: 1px solid var(--theme-button-border);
+                background: var(--style-raised); color: var(--style-text); }
+.scene-close { width: 34px; height: 34px; border-color: transparent; background: transparent; color: var(--style-muted); }
+.scene-bar { display: flex; flex: 1; gap: 4px; min-width: 72px; margin: 0 6px; }
+.scene-segment { display: flex; align-items: center; flex: 1 1 0; min-width: 0; height: 24px; padding: 0; border: none;
+                 border-radius: 4px; background: transparent; }
+.scene-track { display: block; width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: var(--palette-pill); }
+.scene-segment[aria-current] .scene-track { height: 6px; border-radius: 3px; }
+.scene-fill { display: block; width: 0; height: 100%; background: var(--style-accent); }
+.scene-count { flex: none; font-size: 12.5px; color: var(--style-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* the transport's glyphs, drawn in currentColor (no icon file of the desktop has them) */
+.scene-glyph { display: block; width: 12px; height: 12px; background: currentColor; }
+.scene-glyph.play { width: 11px; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+.scene-glyph.pause { width: 11px; background: linear-gradient(90deg, currentColor 0 34%, transparent 34% 66%, currentColor 66%); }
+.scene-glyph.again { width: 16px; height: 16px; -webkit-mask: url("icons/reset.svg?v={{BUILD}}") center / contain no-repeat;
+                     mask: url("icons/reset.svg?v={{BUILD}}") center / contain no-repeat; }
+.scene-glyph.previous { clip-path: polygon(0 0, 18% 0, 18% 44%, 100% 0, 100% 100%, 18% 56%, 18% 100%, 0 100%); }
+.scene-glyph.next { clip-path: polygon(0 0, 82% 44%, 82% 0, 100% 0, 100% 100%, 82% 100%, 82% 56%, 0 100%); }
+.scene-glyph.close { width: 14px; height: 14px;
+                     background: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%),
+                                 linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
+
+/* a phone: a bottom sheet over the page, the canvas fitted to its width by scene.js */
+.scene-card.sheet { left: 0; right: 0; top: auto; bottom: 0; max-height: 96vh; overflow-y: auto; overscroll-behavior: contain;
+                    border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); --scene-button: 44px; }
+.scene-card.sheet .scene-grabber { display: block; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px;
+                                   background: var(--palette-pill); }
+.scene-card.sheet .scene-head { padding: 8px 6px 10px 16px; }
+.scene-card.sheet .scene-close { width: 44px; height: 44px; }
+.scene-card.sheet .scene-stage { margin: 0 auto; }
+.scene-card.sheet .scene-caption { margin: 12px 16px 0; font-size: 14px; }
+.scene-card.sheet .scene-transport { gap: 6px; padding: 10px 12px 14px; }
+.scene-card.sheet .scene-bar { margin: 0 4px; }
+
+@media (hover: hover) {
+  .scene-button:hover { background: var(--palette-hover); }
+  .scene-close:hover { color: var(--style-text); background: var(--palette-hover); }
+  .scene-segment:hover .scene-track { background: var(--style-border); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene-card { animation: scene-in 180ms var(--ease); }
+  .scene-card.sheet { animation: scene-rise var(--motion-sheet) var(--ease); }
+  .scene-scrim { animation: scene-dim 180ms var(--ease); }
+  .scene-button, .scene-track { transition: background-color var(--motion-press) var(--ease); }
+  @keyframes scene-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes scene-rise { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes scene-dim { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media (forced-colors: active) {
+  .scene-fill { background: Highlight; }
+}

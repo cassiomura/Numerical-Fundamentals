@@ -19,10 +19,14 @@ because two things it exports live in modules that import Qt: the code's tokens 
 and the desktop's theme (gui/style.THEME and its type scale). The site never imports Qt.
 
 What it writes (`build(dist)`; the directory is emptied first):
-- index.html, app.js, cover.js, lab.js, code.js, worker.js, style.css, lab.css: the shell (web/shell/, SHELL_FILES),
-  with {{BUILD}} (the build's fingerprint, the first 12 hex digits of a SHA-256 over everything the site holds, so a
-  browser never mixes two builds: every address of the site's own files carries ?v=BUILD), {{PYODIDE}} (PYODIDE_URL),
-  {{VERSION}} (numerical_fundamentals.__version__) and {{CSP}} (the Content-Security-Policy below) replaced.
+- index.html, app.js, cover.js, lab.js, code.js, scene.js, worker.js, style.css, lab.css, scene.css: the shell
+  (web/shell/, SHELL_FILES), with {{BUILD}} (the build's fingerprint, the first 12 hex digits of a SHA-256 over
+  everything the site holds, so a browser never mixes two builds: every address of the site's own files carries
+  ?v=BUILD), {{PYODIDE}} (PYODIDE_URL), {{VERSION}} (numerical_fundamentals.__version__), {{CSP}} (the
+  Content-Security-Policy below) and {{SCENES}} (the keys of the scenes written, separated by spaces) replaced.
+- scenes/<language>/<key>.json: every "How it works" scene a module of web/scenes/ registers, in each language, as
+  web/scenes/model.to_json writes it (the model is web/scenes/model.py's docstring). Built here, in CPython, from the
+  course's cores; web/scenes/ is never in app.zip (the worker builds no scene: the page fetches the one it plays).
 - app.zip: what the worker unpacks into Pyodide's in-memory file system (/app, put first on sys.path). Its members
   are the .py modules of numerical_fundamentals/ and fundamentals_ui/ that do not need Qt, the catalogs
   (numerical_fundamentals/i18n/locales/*/*.json) at their paths in the repository, and web/bridge.py and web/bench.py as bridge.py and bench.py.
@@ -63,7 +67,8 @@ What it writes (`build(dist)`; the directory is emptied first):
 - fonts/: Selawik 1.01 (web/fonts/, Microsoft's, SIL Open Font License 1.1, OFL.txt beside it): selawk.woff2 (400),
   selawksb.woff2 (600), selawkb.woff2 (700); and symbols.ttf / symbols-bold.ttf, matplotlib's own DejaVu Sans and
   DejaVu Sans Bold cut to the characters the site may show that Selawik lacks (symbol_characters: every character
-  above ASCII in the shipped modules, the catalogs, the bridge and the shell, less those all three Selawik faces hold),
+  above ASCII in the shipped modules, the catalogs, the bridge, the shell and the scenes' modules and texts (web/scenes/),
+  less those all three Selawik faces hold),
   their subscripts scaled and lowered to hang under the baseline (lower_subscripts), with DejaVu's licence
   (LICENSE_DEJAVU.txt). The figures are drawn by matplotlib with its own DejaVu, as on the desktop: no face is added to
   matplotlib (web/fonts' .ttf files are read here for their character maps only, never shipped).
@@ -111,7 +116,9 @@ ASSETS = PACKAGE / "gui" / "assets"
 WEB_ICONS = WEB / "icons"                # the web's own icons, beside the desktop's
 PYODIDE_VERSION = "0.29.5"              # Python 3.13, NumPy 2.2.5, matplotlib 3.8.4 (its pyodide-lock.json)
 PYODIDE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
-SHELL_FILES = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "worker.js", "style.css", "lab.css")
+SHELL_FILES = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "scene.js", "worker.js", "style.css", "lab.css",
+               "scene.css")
+SCENES = WEB / "scenes"                 # the "How it works" scenes, built here (write_scenes), never shipped in app.zip
 # The page's Content-Security-Policy, stamped into index.html as a <meta> (GitHub Pages sets no header): the site's own
 # files, Pyodide's folder of jsDelivr at its exact version (the worker's importScripts and fetches, should a browser
 # apply the page's policy to its worker), WebAssembly compiled ('wasm-unsafe-eval', never 'unsafe-eval'), no inline
@@ -251,6 +258,7 @@ def symbol_characters() -> str:
     from fontTools.ttLib import TTFont
     written = set()
     paths = [path for path, _ in shipped()] + [SHELL / name for name in SHELL_FILES]
+    paths += sorted(SCENES.glob("*.py")) + sorted(SCENES.glob("*.json"))
     for path in paths:
         text = path.read_text(encoding="utf-8")
         written.update("".join(strings(json.loads(text))) if path.suffix == ".json" else text)
@@ -491,6 +499,28 @@ def cover(dist: Path) -> dict:
         i18n.set_language(before)
     return views
 
+# ------------------------------------------------------------------------------ the scenes
+def scene_package():
+    """web/scenes/, imported as the package `scenes` (web/ is not a package: its folder is put on the path)."""
+    if str(WEB) not in sys.path:
+        sys.path.insert(0, str(WEB))
+    import scenes
+    return scenes
+
+def write_scenes(folder: Path) -> list[Path]:
+    """Every scene a module of web/scenes/ registers, in every language, as model.to_json writes it:
+    folder/<language>/<key>.json. The files written, in order."""
+    from numerical_fundamentals import i18n
+    package = scene_package()
+    written = []
+    for language in sorted(i18n.LANGUAGES):
+        (folder / language).mkdir(parents=True, exist_ok=True)
+        for key in package.keys():
+            path = folder / language / f"{key}.json"
+            path.write_bytes(package.model.to_json(package.build(key, language)).encode("utf-8"))
+            written.append(path)
+    return written
+
 # ------------------------------------------------------------------------------ the site
 def write_json(path: Path, data) -> None:
     path.write_bytes(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
@@ -516,6 +546,8 @@ def build(dist: Path = DIST) -> Path:
     write_json(dist / "texts.json", texts())
     write_json(dist / "code.json", code())
     write_json(dist / "cover.json", cover(dist))
+
+    write_scenes(dist / "scenes")
     (dist / "theme.css").write_bytes(theme_css().encode("utf-8"))
     for face in FACES:
         shutil.copyfile(FONTS / f"{face}.woff2", dist / "fonts" / f"{face}.woff2")
@@ -536,7 +568,7 @@ def build(dist: Path = DIST) -> Path:
     stamp = digest.hexdigest()[:12]
     for name, text in shell.items():
         text = (text.replace("{{BUILD}}", stamp).replace("{{PYODIDE}}", PYODIDE_URL).replace("{{VERSION}}", __version__)
-                .replace("{{CSP}}", CSP))
+                .replace("{{CSP}}", CSP).replace("{{SCENES}}", " ".join(scene_package().keys())))
         (dist / name).write_bytes(text.encode("utf-8"))
     write_json(dist / "version.json", {"version": __version__, "build": stamp, "pyodide": PYODIDE_VERSION})
     return dist

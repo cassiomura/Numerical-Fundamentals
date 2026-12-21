@@ -98,5 +98,15 @@
   "web.bench.zone.grows": "grows",
   "web.bench.cost": "e_max = {error} · {n} evaluations of F",
   "web.bench.cg_kappa": "κ₂: M = I → Jacobi",
-  "web.bench.cg_iterations": "Iterations: M = I → Jacobi"
+  "web.bench.cg_iterations": "Iterations: M = I → Jacobi",
+  "web.scene.overline": "How it works · Chapter {n}",
+  "web.scene.close": "Close",
+  "web.scene.play": "Play",
+  "web.scene.pause": "Pause",
+  "web.scene.again": "Play again",
+  "web.scene.previous": "Previous stage",
+  "web.scene.next": "Next stage",
+  "web.scene.stages": "Stages",
+  "web.scene.stage": "Stage {n} of {total}",
+  "web.scene.keys": "Space pauses · ← → change stage · Esc closes"
 }

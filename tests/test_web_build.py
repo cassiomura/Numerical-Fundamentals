@@ -36,7 +36,7 @@ from tests.numerical.test_repository import PRIVATE
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-STAMPED = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "worker.js", "style.css", "lab.css")
+STAMPED = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "scene.js", "worker.js", "style.css", "lab.css", "scene.css")
 SVG = "http://www.w3.org/2000/svg"
 KINDS = {"default", "keyword", "control", "function", "class", "variable", "number", "string", "comment"}
 
@@ -82,6 +82,10 @@ def test_the_build_writes_the_site(site: Path) -> None:
         assert "{{" not in read(site / name), name                                   # every place stamped
     assert f'data-build="{version["build"]}"' in read(site / "index.html")
     assert f'const PYODIDE = "{build.PYODIDE_URL}";' in read(site / "worker.js")
+    keys = build.scene_package().keys()                                # the scenes written, and their keys stamped
+    assert keys and f'"{" ".join(keys)}".split(' in read(site / "scene.js")
+    assert sorted(path.relative_to(site).as_posix() for path in (site / "scenes").rglob("*.json")) == sorted(
+        f"scenes/{language}/{key}.json" for language in ("en", "pt_BR") for key in keys)
 
 def test_the_cover_is_the_bridges_boot_view_and_its_pictures_are_built(site: Path) -> None:
     """cover.json lets the page show the cover before Python has started: it is the bridge's own boot view in each
@@ -114,7 +118,7 @@ def test_every_address_of_the_site_is_relative(site: Path) -> None:
     for name in (*STAMPED, "theme.css"):
         assert rooted.findall(read(site / name)) == [], name
     own = re.compile(r"""(?:src|href)=["']([^"']+)["']|url\(["']?([^"')]+)""")
-    for name in ("index.html", "style.css", "lab.css"):
+    for name in ("index.html", "style.css", "lab.css", "scene.css"):
         for found in own.finditer(read(site / name)):
             address = found.group(1) or found.group(2)
             if not address.startswith("https://"):
@@ -332,7 +336,7 @@ def test_the_build_never_empties_a_folder_it_did_not_write(tmp_path) -> None:
 
 # ------------------------------------------------------------------------------ the shell's sources
 SHELL = WEB / "shell"
-SCRIPTS = ("app.js", "cover.js", "lab.js", "code.js")
+SCRIPTS = ("app.js", "cover.js", "lab.js", "code.js", "scene.js")
 # The fields web/README.md marks HTML ("The view": chapter.lead, lab.lead, the metrics' title, value and detail, the
 # note's and the caption's text, the table's cells, the code panel's note, a part's html, the reference): the last
 # name of whatever the scripts set as markup.
@@ -372,7 +376,7 @@ def test_the_shell_has_no_style_attribute_inline_code_or_string_code() -> None:
     html = shell_text("index.html")
     assert re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", html) == [] and "<style" not in html
     assert not re.search(r"\son[a-z]+\s*=", html)
-    for name in (*SCRIPTS, "worker.js", "style.css", "lab.css", "index.html"):
+    for name in (*SCRIPTS, "worker.js", "style.css", "lab.css", "scene.css", "index.html"):
         text = shell_text(name)
         assert not re.search(r"""\sstyle\s*=\s*["']""", text), name
         assert not re.search(r"""setAttribute\(\s*["']style["']|\bcssText\b""", text), name
@@ -398,7 +402,7 @@ def test_markup_is_set_only_at_pinned_places_from_fields_marked_html() -> None:
 
 def test_no_colour_is_typed_in_a_style_sheet_but_in_a_custom_property() -> None:
     """The colours are theme.css's; a tone the desktop hard-codes is named once as a custom property."""
-    for name in ("style.css", "lab.css"):
+    for name in ("style.css", "lab.css", "scene.css"):
         text = re.sub(r"/\*.*?\*/", "", shell_text(name), flags=re.S)
         for body in re.findall(r"\{([^{}]*)\}", text):
             for declaration in body.split(";"):
@@ -463,6 +467,9 @@ def test_style_css_hovers_only_where_a_pointer_hovers() -> None:
 
 def test_lab_css_hovers_only_where_a_pointer_hovers() -> None:
     assert hover_outside_hover_media("lab.css") == []
+
+def test_scene_css_hovers_only_where_a_pointer_hovers() -> None:
+    assert hover_outside_hover_media("scene.css") == []
 
 def test_the_address_follows_the_place() -> None:
     """Back, a reload and a link reach a chapter (web/README.md, "The address"): the cover has no hash, a chapter is
@@ -545,3 +552,4 @@ def motion_outside_reduced_motion_query(name: str) -> list[str]:
 def test_the_style_sheets_move_only_where_the_reader_allows_it() -> None:
     assert motion_outside_reduced_motion_query("style.css") == []
     assert motion_outside_reduced_motion_query("lab.css") == []
+    assert motion_outside_reduced_motion_query("scene.css") == []

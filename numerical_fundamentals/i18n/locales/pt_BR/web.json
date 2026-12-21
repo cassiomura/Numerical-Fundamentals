@@ -98,5 +98,15 @@
   "web.bench.zone.grows": "cresce",
   "web.bench.cost": "e_max = {error} · {n} avaliações de F",
   "web.bench.cg_kappa": "κ₂: M = I → Jacobi",
-  "web.bench.cg_iterations": "Iterações: M = I → Jacobi"
+  "web.bench.cg_iterations": "Iterações: M = I → Jacobi",
+  "web.scene.overline": "Como funciona · Capítulo {n}",
+  "web.scene.close": "Fechar",
+  "web.scene.play": "Reproduzir",
+  "web.scene.pause": "Pausar",
+  "web.scene.again": "Ver de novo",
+  "web.scene.previous": "Etapa anterior",
+  "web.scene.next": "Próxima etapa",
+  "web.scene.stages": "Etapas",
+  "web.scene.stage": "Etapa {n} de {total}",
+  "web.scene.keys": "Espaço pausa · ← → mudam de etapa · Esc fecha"
 }

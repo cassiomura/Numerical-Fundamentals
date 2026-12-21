@@ -1,0 +1,42 @@
+{
+  "en": {
+    "gauss_legendre.title": "Gauss-Legendre",
+    "gauss_legendre.example": "Example: eˣ on [0, 1]",
+    "gauss_legendre.stage.1": "Trapezoids and Simpson fix where f is evaluated; they choose only the weights.",
+    "gauss_legendre.stage.2": "Gauss also chooses the nodes: with 2 points, x₁ and x₂ sit inside, symmetric.",
+    "gauss_legendre.stage.3": "Each node gives a rectangle Wᵢ f(xᵢ); together they give Q, and they do not partition the interval.",
+    "gauss_legendre.stage.4": "With m well-chosen nodes, Q is exact for polynomials of degree up to 2m − 1.",
+    "gauss_legendre.tag.a": "a",
+    "gauss_legendre.tag.b": "b",
+    "gauss_legendre.tag.f": "eˣ",
+    "gauss_legendre.tag.p": "p",
+    "gauss_legendre.tag.x1": "x₁",
+    "gauss_legendre.tag.x2": "x₂",
+    "gauss_legendre.tag.rectangle1": "W₁ f(x₁)",
+    "gauss_legendre.tag.rectangle2": "W₂ f(x₂)",
+    "gauss_legendre.tag.sum": "Q = W₁ f(x₁) + W₂ f(x₂)",
+    "gauss_legendre.tag.plus": "+",
+    "gauss_legendre.tag.minus": "−",
+    "gauss_legendre.tag.exact": "p of degree 3 = 2m − 1:  Q = ∫ p dx"
+  },
+  "pt_BR": {
+    "gauss_legendre.title": "Gauss-Legendre",
+    "gauss_legendre.example": "Exemplo: eˣ em [0, 1]",
+    "gauss_legendre.stage.1": "Trapézios e Simpson fixam onde avaliar f; só escolhem os pesos.",
+    "gauss_legendre.stage.2": "Gauss escolhe também os nós: com 2 pontos, x₁ e x₂ ficam por dentro, simétricos.",
+    "gauss_legendre.stage.3": "Cada nó dá um retângulo Wᵢ f(xᵢ); somados dão Q, e eles não repartem o intervalo.",
+    "gauss_legendre.stage.4": "Com m nós bem escolhidos, Q é exata para polinômios de grau até 2m − 1.",
+    "gauss_legendre.tag.a": "a",
+    "gauss_legendre.tag.b": "b",
+    "gauss_legendre.tag.f": "eˣ",
+    "gauss_legendre.tag.p": "p",
+    "gauss_legendre.tag.x1": "x₁",
+    "gauss_legendre.tag.x2": "x₂",
+    "gauss_legendre.tag.rectangle1": "W₁ f(x₁)",
+    "gauss_legendre.tag.rectangle2": "W₂ f(x₂)",
+    "gauss_legendre.tag.sum": "Q = W₁ f(x₁) + W₂ f(x₂)",
+    "gauss_legendre.tag.plus": "+",
+    "gauss_legendre.tag.minus": "−",
+    "gauss_legendre.tag.exact": "p de grau 3 = 2m − 1:  Q = ∫ p dx"
+  }
+}
