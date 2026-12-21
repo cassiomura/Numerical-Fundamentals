@@ -76,8 +76,9 @@ What it writes (`build(dist)`; the directory is emptied first):
   here in CPython), so that the page shows the cover at once, before Pyodide has started:
       {"en": {<the view, as web/README.md "The view" says it>}, "pt_BR": {...}}
 - covers/<language>/<chapter>.webp: the cover's pictures (the view's cover.cards[].picture), the chapter's laboratory in
-  its first state drawn by the bridge at COVER_SIZE, cut to its plots (meta.plots), made 2 : 1 (cut, or grown with the
-  figure's own ground), scaled to COVER_PICTURE pixels and written as lossy WebP (Pillow, matplotlib's own dependency)
+  its first state drawn by the bridge at COVER_SIZE, then drawn again without its words (plain_figure: no legend, no
+  hint, no label, no tick number; the plots stay where they are), cut to its plots (meta.plots), made 2 : 1 (a tall
+  plot cut to COVER_TALLEST about its middle, then grown with the figure's own ground on both sides), scaled to COVER_PICTURE pixels and written as lossy WebP (Pillow, matplotlib's own dependency)
   without metadata: the same sources give the same bytes.
 - icons/: the SVG icons of gui/assets/icons/ and of web/icons/ (the web's own: the bar's mark, the cover's arrow and
   close; 16 px line icons in currentColor that a CSS mask colours, as gui/style.icon does, but the mark, drawn in its
@@ -146,6 +147,7 @@ COVER_SIZE = {"width": 720, "height": 360, "ratio": 1.5}   # a cover's picture: 
 COVER_PICTURE = (640, 320)              # pixels of a cover's picture as written (2 : 1)
 COVER_MARGIN = 2                        # CSS px kept around the plots (more catches a title's lower edge)
 COVER_QUALITY = 82                      # WebP's quality
+COVER_TALLEST = 1.4                     # width : height under which a tall plot loses rows (its middle kept) before it is grown
 FACES = ("selawk", "selawksb", "selawkb")               # regular 400, semibold 600, bold 700
 SYMBOLS = {"symbols.ttf": "DejaVuSans.ttf", "symbols-bold.ttf": "DejaVuSans-Bold.ttf"}    # the glyphs Selawik lacks
 # The subscripts of the page's symbols (digits, signs, and the Latin letters U+1D62 to U+1D6A, U+2090 to U+209C, U+2C7C):
@@ -468,9 +470,12 @@ def card_picture(pixels, meta: dict) -> bytes:
     plot = figure.crop(inside)
     aim = COVER_PICTURE[0] / COVER_PICTURE[1]
     width, height = plot.size
-    if width / height < aim:                                    # too tall: the middle rows
-        kept = round(width / aim)
+    if width / height < aim:                                    # too tall: the middle rows, then the ground at the sides
+        kept = min(height, round(width / COVER_TALLEST))
         plot = plot.crop((0, (height - kept) // 2, width, (height - kept) // 2 + kept))
+        grown = Image.new("RGB", (round(kept * aim), kept), figure.getpixel((0, 0)))
+        grown.paste(plot, ((grown.width - width) // 2, 0))
+        plot = grown
     else:                                                       # too wide: the figure's ground above and below
         grown = Image.new("RGB", (width, round(width / aim)), figure.getpixel((0, 0)))
         grown.paste(plot, (0, (grown.height - height) // 2))
@@ -478,6 +483,33 @@ def card_picture(pixels, meta: dict) -> bytes:
     buffer = io.BytesIO()
     plot.resize(COVER_PICTURE, Image.Resampling.LANCZOS).save(buffer, "WEBP", quality=COVER_QUALITY, method=6)
     return buffer.getvalue()
+
+def plain_figure(view) -> tuple:
+    """A view's figure as drawn, drawn again by its canvas without its words, for a cover's picture at card size (where
+    a legend, a hint or a tick number reads as noise): the figure's texts, the legends, the axes' texts (an arrow keeps
+    its arrow, without words), titles, axis labels and tick numbers hidden. The lab does not draw again, so its plots
+    stay where they were. (pixels, plots), plots as View.plots gives them."""
+    import numpy as np
+    from matplotlib.text import Annotation
+    figure = view.figure
+    for text in figure.texts:
+        text.set_visible(False)
+    for ax in figure.axes:
+        if ax.get_legend() is not None:
+            ax.get_legend().set_visible(False)
+        for text in ax.texts:
+            if isinstance(text, Annotation) and text.arrow_patch is not None:
+                text.set_text("")
+            else:
+                text.set_visible(False)
+        for place in ("center", "left", "right"):
+            ax.set_title("", loc=place)
+        ax.xaxis.label.set_visible(False)
+        ax.yaxis.label.set_visible(False)
+        ax.tick_params(labelbottom=False, labelleft=False, labeltop=False, labelright=False)
+    view.canvas.draw()
+    width, height, _ = view.drawn
+    return np.asarray(view.canvas.buffer_rgba()), view.plots(width, height)
 
 def cover(dist: Path) -> dict:
     """cover.json's views, one per language, and the pictures they name, written into `dist`. The bridge is the one the
@@ -492,6 +524,7 @@ def cover(dist: Path) -> dict:
             views[language], _, _ = answer(page, op="boot", saved={"language": language}, language=language, motion=True)
             for card in views[language]["cover"]["cards"]:
                 _, pixels, meta = answer(page, op="open", chapter=card["chapter"], size=COVER_SIZE, force=True)
+                pixels, meta["plots"] = plain_figure(page.page)
                 target = dist / card["picture"]
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(card_picture(pixels, meta))

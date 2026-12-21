@@ -115,6 +115,29 @@ def test_the_cover_is_the_bridges_boot_view_and_its_pictures_are_built(site: Pat
     assert total < 1_500_000
     assert covers["en"]["cover"]["cards"][0]["title"] != covers["pt_BR"]["cover"]["cards"][0]["title"]
 
+def test_a_cover_picture_is_the_labs_figure_without_its_words() -> None:
+    """plain_figure draws the figure again with no visible word (legend, hint, label, title, tick number): at card size
+    they read as noise. The plots stay where the lab put them, and an arrow keeps its arrow."""
+    from matplotlib.text import Annotation
+    build = load("build")
+    bridge = load("bridge")
+    page = bridge.Bridge()
+    build.answer(page, op="boot", saved={"language": "en"}, language="en", motion=True)
+    for chapter in bridge.CHAPTERS:
+        _, _, meta = build.answer(page, op="open", chapter=chapter, size=build.COVER_SIZE, force=True)
+        arrows = sum(isinstance(t, Annotation) and t.arrow_patch is not None for ax in page.page.figure.axes for t in ax.texts)
+        pixels, plots = build.plain_figure(page.page)
+        figure = page.page.figure
+        assert plots == meta["plots"] and pixels.shape[:2] == (meta["pixel_height"], meta["pixel_width"])
+        hidden = {id(t) for ax in figure.axes if ax.get_legend() and not ax.get_legend().get_visible()
+                  for t in ax.get_legend().findobj()}
+        words = [t for t in figure.findobj(lambda a: hasattr(a, "get_text"))
+                 if t.get_visible() and t.get_text().strip() and id(t) not in hidden]
+        shown = [t for t in words if t.get_window_extent().width > 0 and figure.bbox.overlaps(t.get_window_extent())]
+        assert shown == [], (chapter, [t.get_text() for t in shown])
+        kept = sum(isinstance(t, Annotation) and t.arrow_patch is not None for ax in figure.axes for t in ax.texts)
+        assert kept == arrows
+
 def test_every_address_of_the_site_is_relative(site: Path) -> None:
     """The site is served from a sub-path (GitHub Pages): no address of it starts at the root of the host."""
     rooted = re.compile(r"""(?:src|href)=["']/(?!/)|url\(["']?/(?!/)|(?:fetch|Worker|importScripts)\(\s*["']/(?!/)""")
