@@ -5,4 +5,4 @@
 # ==============================================================================
 """Numerical Fundamentals: a didactic review of undergraduate numerical methods, an application of its own (user,
 2026-10-29), with its own version."""
-__version__ = "1.0.0"
+__version__ = "2.0.0"
