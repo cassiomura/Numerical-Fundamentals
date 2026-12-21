@@ -74,22 +74,6 @@ def frames(start: float, end: float, count: int = FRAMES) -> list[float]:
     """count + 1 times from start to end: the first value's and one per computed frame."""
     return [start + (end - start) * k / count for k in range(count + 1)]
 
-def cells(corner, values, size: float, ink: str, opacity, during=None, strings=None, stroke="DARK_GREY") -> list:
-    """A small matrix as a grid of cells, each with its entry (a tag) at its centre; corner the top-left (px)."""
-    x0, y0 = corner
-    items = []
-    rows, columns = len(values), len(values[0])
-    for i in range(rows):
-        for j in range(columns):
-            items.append(rect((x0 + j * size, y0 + i * size), (size, size), fill=None, stroke=stroke, width=1.0,
-                              opacity=opacity, during=during))
-    for i in range(rows):
-        for j in range(columns):
-            said = strings[i][j] if strings else entry(values[i][j])
-            items.append(text((x0 + (j + 0.5) * size, y0 + (i + 0.5) * size), said, color=ink, align="center",
-                              opacity=opacity, during=during))
-    return items
-
 def centre(corner, size: float, i: int, j: int) -> tuple[float, float]:
     return (corner[0] + (j + 0.5) * size, corner[1] + (i + 0.5) * size)
 

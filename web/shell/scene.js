@@ -148,7 +148,11 @@
           show(true);
         });
       }
-    }, () => { if (s === opened) close(); });
+    }, (error) => {
+      if (s !== opened) return;
+      close();
+      if (NF.error) NF.error(String(error && error.message ? error.message : error));
+    });
   }
 
   function offers(key) {

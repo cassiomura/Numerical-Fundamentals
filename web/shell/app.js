@@ -18,7 +18,9 @@
  *   view, texts, geometry         the latest view, its texts and its geometry
  *   screens                       {cover: {show(view), hide()}, chapter: {show(view, picture), hide()}}
  *   phone(), onLayout(fn)         the arrangement (body[data-layout] "phone" | "desktop"), and a call after it changes
- *   reducedMotion(), busy(on), announce(text), layers ([{close()}]: Esc closes the top one)
+ *   reducedMotion(), busy(on), announce(text), layers ([{close()}]: Esc and Back close the top one; a push on the
+ *                                 base entry of the history first pushes an entry, so Back does not leave the site)
+ *   error(details)                the error dialog, for a screen whose own work failed (a scene's data)
  *   rove(group)                   the roving tab stop of a group of [role="radio"] (the arrows move and choose)
  *   timings                       how long each answer took, for whoever measures (the last 200)
  *   open(number), home(), language(code)   go to a chapter, the cover, a language (before Python is ready too)
@@ -50,6 +52,12 @@
     reducedMotion: () => !!(motionQuery && motionQuery.matches),
     busy, announce, layers: [], rove, timings: [],
     open: openChapter, home: goHome, language: setLanguage, visits: () => ({ visited: visits.visited.slice(), last: visits.last }),
+    error: (details) => showError(details),
+  };
+  NF.layers.push = function (...entries) {                           // every layer opened: Back must close it (guardBack)
+    const length = Array.prototype.push.apply(this, entries);
+    guardBack();
+    return length;
   };
   const layoutListeners = [];
 
@@ -242,7 +250,9 @@
   // ---------------------------------------------------------------- an answer: the view to the screens
   // local: a view of cover.json (before boot answered), never kept as the bridge's persist
   function show(view, picture, local) {
+    const before = NF.view ? placeOf(NF.view) + "/" + NF.view.surface : null;
     adopt(view, local);
+    if (before !== null && before !== placeOf(view) + "/" + view.surface && NF.scene) NF.scene.close(true);  // another screen
     if (!local) waiting = null;
     const heading = view.surface !== "cover" && view.chapter && view.chapter.title;
     if (view.app) document.title = heading ? heading + " · " + view.app : view.app;
@@ -296,7 +306,6 @@
       return;
     }
     waiting = chapter;
-    visit(String(chapter.label));
     pending = pending.filter((item) => item.request.op !== "open" && item.request.op !== "home");
     queue({ op: "open", chapter: number, size: null }, null, true);
     if (!navigation) write(String(chapter.label), true);
@@ -381,7 +390,8 @@
   // for is opened after boot and pushed over it, so Back from a chapter linked to lands on the cover. Every answer that
   // puts the page in another place pushes that place's address, but for the answers to the address itself (Back,
   // Forward, a hash typed by hand). Back with a layer open (the About sheet, the layer apart, a code sheet, a note)
-  // closes that layer instead and pushes the place again, so the chapter stays. A reload keeps the hash: the entry
+  // closes that layer instead and pushes the place again, so the chapter stays; a layer opened on the base entry pushes an
+  // entry of its own first (guardBack), so Back closes it there too instead of leaving the site. A reload keeps the hash: the entry
   // this page pushed stays where it is, its chapter opened again after boot.
   const ENTRY = "numerical-fundamentals";                         // history.state of the entries this page writes
   let known = location.href;                                         // the address last seen or written
@@ -415,6 +425,11 @@
     known = location.href;
   }
 
+  function guardBack() {                                            // NF.layers.push: on the base, an entry to come back to
+    const entry = history.state;
+    if (entry && typeof entry === "object" && entry.page === ENTRY && entry.base) write(placeOf(NF.view), true);
+  }
+
   function startAddress() {
     asked = placeOfHash(location.hash);
     const entry = history.state;
@@ -435,8 +450,9 @@
     write(place, !(done && done.navigation));
   }
 
-  function navigated() {                                             // popstate, and hashchange (a hash typed by hand)
-    if (location.href === known) return;                             // the hashchange of a popstate, or an address written here
+  function navigated(event) {                                        // popstate, and hashchange (a hash typed by hand)
+    if (location.href === known && (!NF.layers.length || event.type === "hashchange")) return;  // a popstate's hashchange, an address written here
+    const same = location.href === known;                            // Back from the entry a layer gave itself (guardBack)
     known = location.href;
     if (!NF.view) {
       asked = placeOfHash(location.hash);
@@ -450,7 +466,7 @@
       } catch (error) {
         showError(trace(error));
       }
-      write(placeOf(NF.view), true);
+      if (!same) write(placeOf(NF.view), true);
       return;
     }
     const chapter = chapterOf(placeOfHash(location.hash), NF.view);
@@ -844,7 +860,7 @@
       }
       return;
     }
-    if (event.altKey && !event.ctrlKey && !event.metaKey && event.key === "Home" && NF.view) {
+    if (event.altKey && !event.ctrlKey && !event.metaKey && event.key === "Home" && NF.view && !NF.layers.length) {
       event.preventDefault();
       goHome();
     }
@@ -892,10 +908,10 @@
   // never reaches it (a stage longer than usual still moves); with reduced motion it jumps from stage to stage. "Step n
   // of N" changes once per stage (a live region: the stages are said, not the percentages).
   const CREEP_SHARE = 0.9;                                           // of the way to the next stage: the most a stage creeps
-  // A stage with no word from the worker for STALL ms has stalled (a download that never answers): the loading screen
-  // says so and offers to try again, instead of creeping for ever.
+  // A stage with no word from the worker for STALL ms has stalled (a download that never answers, or a slow one): the
+  // loading screen says so and offers to try again, and goes on waiting: a later stage, or ready, takes the words away.
   const STALL = 120000;
-  const meter = { value: 0, frame: 0, step: 0, steps: 0, stall: 0, failed: false };
+  const meter = { value: 0, frame: 0, step: 0, steps: 0, stall: 0, stalled: false, failed: false };
   const share = (value) => Math.min(Math.max(Number(value) || 0, 0), 1);
 
   function draw(value) {                                             // never backwards
@@ -910,7 +926,8 @@
     if (meter.failed) return;
     cancelAnimationFrame(meter.frame);
     clearTimeout(meter.stall);
-    meter.stall = setTimeout(() => failed(bootText("web.loading_stalled").replace("{seconds}", String(STALL / 1000))), STALL);
+    stalled(false);
+    meter.stall = setTimeout(() => stalled(true), STALL);
     const fraction = share(message.fraction);
     draw(fraction);
     const step = Number(message.step) || 0, steps = Number(message.steps) || 0;
@@ -933,6 +950,17 @@
 
   function stepText(step, steps) {                                   // "Step 2 of 5"
     return bootText("web.loading_step").replace("{n}", String(step)).replace("{total}", String(steps));
+  }
+
+  function stalled(on) {                                            // no word for STALL ms: said, the download goes on
+    if (meter.failed || on === meter.stalled) return;
+    meter.stalled = on;
+    const box = byId("loading-error"), retry = byId("loading-retry");
+    box.textContent = on ? bootText("web.loading_stalled").replace("{seconds}", String(STALL / 1000)) : "";
+    box.hidden = !on;
+    retry.textContent = bootText("web.retry");
+    retry.hidden = !on;
+    retry.onclick = on ? () => location.reload() : null;
   }
 
   function failed(error) {
@@ -970,16 +998,25 @@
       else if (message.type === "ready") {
         progress({ fraction: 0.97 });
         clearTimeout(meter.stall);
+        stalled(false);
         console.info("Numerical Fundamentals: Python ready", message.timing);
         ready = true;
-        pending.unshift({ request: { op: "boot", saved: load(), language: navigator.language || "en", motion: !NF.reducedMotion() },
+        pending.unshift({ request: { op: "boot", saved: Object.assign(load(), { language: localLanguage }),   // the language on screen, kept or not
+                                      language: navigator.language || "en", motion: !NF.reducedMotion() },
                           replace: null, navigation: false });
         pump();
       }
     };
     worker.onerror = (event) => {
       const said = (event && event.message) || "worker";
-      if (booted) showError(said);
+      if (flight) {
+        flight = null;
+        busy(false);
+      }
+      if (booted) {
+        showError(said);
+        pump();                                                      // the requests waiting behind the lost one
+      }
       else failed(said);
     };
     worker.postMessage({ type: "start", build: BUILD });

@@ -19,6 +19,10 @@ The desktop window is unchanged.
   progress bar cut at the stages; it plays once and rests on its last frame, opens paused with reduced motion, and
   closes with Esc, its close mark or Back. It opens from the "How it works" pill beside the control that chooses the
   method (on a phone, the bar's ▶) and never changes the laboratory.
+- **`web/preview.py`**, the web version on this computer in one command (a desktop shortcut runs it): it offers the
+  branches on GitHub, the most recent first, brings the one chosen up to date (never over local changes, and never to
+  a branch without this command), builds the site, serves it at 127.0.0.1 with nothing cached and opens the browser.
+  A failure keeps its window open with the reason.
 
 ### Changed
 - **The web version's cover.** The cover appears at once, before Python has started: the build writes it in both
@@ -56,9 +60,14 @@ The desktop window is unchanged.
   Readings carry at most three significant digits (Q four); the full values are in "About the experiment". The page's
   lead, the laboratory's title, the lamp note and the "Measures" toggle leave the first screen; their texts are
   behind "About the experiment". In chapter 2 the control "Code for" reads "Method", and the controls that carry a
-  formula or a "How it works" pill and had no name get one: "Lesson" and "Method" in linear systems, "Problem" in
+  formula or a "How it works" pill and had no name get one: "Lesson" and "Method" in linear systems, "Lesson" in
   least squares, "Strategy" in interpolation, "Order of the unknowns" in the fill-in. The formulas are set in the page's own face, at the size and in the
   colour of its prose.
+- **Lessons in order, options side by side** (web). The two choices that are lessons taken in order (linear systems:
+  understand, explore the methods, conditioning; least squares: the fit, the approximation of a function, the basis)
+  are numbered steps joined by a line, the current one filled; any step opens at any time. Every other choice (a
+  method, a strategy, a function, a number of points) is a grid of equal cells: up to three always on one row, more
+  in as many columns as fit their names, never one left alone on a last row.
 - **The web version on a phone.** The same bench, one screen when the phone is held upright: a bar with Back, the
   chapter, ▶ "How it works" and the code; two tabs, "Figure" and "The experiment" (and "Errors" in numerical
   integration, the laboratory's own error plot); under "Figure" the figure, the strip, the controls in a sheet at the
@@ -77,7 +86,13 @@ The desktop window is unchanged.
   test can read. The page compares hovers by type first (`bridge.same_hover`).
 - **A start that cannot download Python** (web). When the network or the page that holds this one refuses a download
   of Pyodide, the loading screen no longer creeps for ever: a download refused by a security policy is said at once,
-  and a stage with no answer for 120 s is said as stalled, both with "Try again".
+  with "Try again"; a stage with no news for 120 s says so and offers "Try again", and the start goes on if the
+  download comes after all.
+- **Smaller faults of the web version** found by its code reviews: a window resized across the phone's width no
+  longer stops the page with an error; a "How it works" scene closes when the reader goes to another screen, and one
+  that cannot be downloaded says so; the language chosen is kept when the browser keeps nothing; Back with "About the
+  project" open closes it and stays on the site; a figure's timer, pointer or key that outlives its chapter is ignored
+  instead of shown as an error; a view that cannot be written as JSON is shown as an error over the last screen.
 
 ## [1.0.0] - 2026-11-30
 

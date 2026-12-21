@@ -27,6 +27,7 @@ import pytest
 
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.explorers import LABS
 from numerical_fundamentals.gui.code_notes import anchor_lines, readable_source
 from numerical_fundamentals.gui.lab_code import CHAPTER_READINGS, READINGS, reading_for
 
@@ -589,6 +590,36 @@ def test_a_malformed_request_on_the_cover_is_answered_with_an_error(request_):
     view, pixels, meta = answer(bridge, request_)
     assert view["error"] and view["surface"] == "cover" and pixels is None and meta == {}
 
+def strict(text: str):
+    """JSON as the page's JSON.parse reads it: no NaN or Infinity."""
+    def refuse(constant):
+        raise ValueError(f"{constant} is not JSON")
+    return json.loads(text, parse_constant=refuse)
+
+def test_a_view_that_is_not_plain_json_still_reaches_the_page_as_json(monkeypatch):
+    """A NumPy number is written as a number; a NaN, which the page's JSON.parse refuses, is an error the page shows,
+    in a view it can read."""
+    import numpy as np
+    bridge = booted()
+    plain = bridge.view
+    monkeypatch.setattr(bridge, "view", lambda: {**plain(), "count": np.int64(3), "share": np.float32(0.5)})
+    view = strict(bridge.handle(json.dumps({"op": "render"}))[0])
+    assert view["count"] == 3 and view["share"] == 0.5 and view["error"] == ""
+    monkeypatch.setattr(bridge, "view", lambda: {**plain(), "share": float("nan")})
+    view = strict(bridge.handle(json.dumps({"op": "render"}))[0])
+    assert view["error"] and view["surface"] == "cover" and view["count"] == 3   # the last view the page read
+
+@pytest.mark.parametrize("request_", [
+    {"op": "frame", "token": 1}, {"op": "pointer", "kind": "move", "x": 10, "y": 10}, {"op": "key", "key": "right"}])
+def test_a_late_event_of_a_closed_laboratory_is_quietly_dropped_on_the_cover(request_):
+    """A frame timer, a pointer or a key of the figure can still reach the bridge after the reader went back to the
+    cover: there is no laboratory for it to reach, and the page must not show an error for what the reader never did."""
+    bridge = booted()
+    ask(bridge, op="open", chapter=5)
+    ask(bridge, op="home")
+    view, pixels, meta = ask(bridge, **request_)
+    assert view["surface"] == "cover" and pixels is None and meta == {}
+
 @pytest.mark.parametrize("request_", [
     {"op": "control", "key": "nothing", "value": 0}, {"op": "control", "key": "N", "value": 999},
     {"op": "control", "key": "N", "value": True}, {"op": "control", "key": "N"}, {"op": "pick", "key": "N", "index": 0},
@@ -997,6 +1028,37 @@ def test_a_control_that_carries_a_pill_has_a_label(language):
     places = [scene["place"] for scene in lab(view)["bench"]["scenes"]]
     assert places and all(control(view, place)["label"].strip() for place in places)
     assert all(key in i18n.catalog(language) for key in bridge_module.LABEL_OF.values())
+
+def test_the_lessons_in_series_are_named_by_one_rule():
+    """bench.SERIES names the controls whose values are lessons in an order (chapter 1's stage, chapter 3's mode): each
+    is a `buttons` control of a laboratory of explorers.LABS with at least two values."""
+    bench = load().bench
+    assert bench.SERIES == {("linear.overview", "stage"), ("least_squares.overview", "mode")}
+    for lab_key, key in bench.SERIES:
+        found = next(c for c in LABS[lab_key]().controls if c.key == key)
+        assert found.buttons and not found.check and len(found.values) >= 2, (lab_key, key)
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_buttons_control_says_whether_its_values_are_lessons_in_series(language):
+    """Every `buttons` control of every chapter and of the two laboratories apart carries `series`: true only for the
+    lessons of bench.SERIES, which the bench labels "Lesson" in the language on screen; every other choice (methods,
+    strategies, rules, functions, bases) is false, options side by side. Only `buttons` controls carry it."""
+    bridge_module = load()
+    bridge = booted(language)
+    seen = set()
+    views = [ask(bridge, op="open", chapter=n, size=DESKTOP)[0] for n in CHAPTERS]
+    views += [open_apart(booted(language), "cholesky", "fill_in")[0], open_apart(booted(language), "cg", "cg_convergence")[0]]
+    for view in views:
+        surface = view["apart"] if view["top"] == "apart" else view["chapter"]
+        for item in surface["lab"]["controls"]:
+            if item["kind"] != "buttons":
+                assert "series" not in item, (surface["lab_key"], item["key"])
+                continue
+            assert item["series"] is ((surface["lab_key"], item["key"]) in bridge_module.bench.SERIES), (surface["lab_key"], item["key"])
+            if item["series"]:
+                seen.add((surface["lab_key"], item["key"]))
+                assert item["label"] == i18n.get_text("web.bench.lesson") and len(item["names"]) >= 2
+    assert seen == bridge_module.bench.SERIES
 
 def test_the_errors_tab_is_the_labs_own_toggle_and_only_the_workbench_takes_it():
     """lab.js's PLACES names chapter 5's errors command as the workbench's tab "Errors": it is a toggle command of that

@@ -514,6 +514,17 @@ def test_the_address_follows_the_place() -> None:
     handlers = {event: re.search(rf'addEventListener\(\s*"{event}",\s*(\w+)\)', text) for event in ("popstate", "hashchange")}
     assert all(handlers.values()) and len({found.group(1) for found in handlers.values()}) == 1      # one handler for both
 
+def test_one_back_closes_one_layer() -> None:
+    """Back over a layer closes it and writes the place again: the hashchange of that same step then finds the address
+    it knows and must be dropped, or it would close the layer under it too. Only a popstate can be the Back of a
+    layer's own entry (guardBack), which has the same address and so fires no hashchange."""
+    text = code_of(shell_text("app.js"))
+    body = re.search(r"function navigated\((\w+)\)\s*\{(.*?)\n  \}", text, re.S)
+    assert body, "navigated(event)"
+    event, code = body.groups()
+    first = code.strip().splitlines()[0]
+    assert "location.href === known" in first and f'{event}.type === "hashchange"' in first and "return" in first
+
 # ------------------------------------------------------------------------------ the chapter's bench
 BENCH_PARTS = ("lab-bench", "bench-row", "bench-name", "bench-icon", "bench-tabs", "bench-tab", "bench-panel", "bench-stage",
                "bench-strip", "bench-dock", "bench-grabber", "bench-foot", "bench-experiment")
@@ -562,6 +573,24 @@ def test_the_workbench_is_built_and_styled() -> None:
     assert "var(--dock-most" in sheet and 'setProperty("--dock-most"' in script
     for name in ("BENCH_FROM", "DOCK_SHARE", "STAGE_GOOD", "DOCK_FLOOR"):
         assert re.search(rf"\b{name} = [\d.]+", script), name
+
+def test_lessons_are_steps_and_options_an_equal_grid() -> None:
+    """A `buttons` control flagged `series` (web/README.md, "Lessons and options") is drawn as numbered steps, a radio
+    group whose steps say their place ("1 of 3"), never locked; any other is a grid of equal columns that lab.js
+    settles (--columns), up to ONE_ROW options on one row and no option alone on a last row."""
+    script, sheet = shell_text("lab.js"), re.sub(r"/\*.*?\*/", "", shell_text("lab.css"), flags=re.S)
+    assert "c.series ? steps(" in script
+    steps = re.search(r"function steps\(.*?\n  \}\n", script, re.S).group(0)
+    for needed in ('role: "radiogroup"', 'role: "radio"', '"aria-posinset"', '"aria-setsize"', '"step-mark", "aria-hidden": "true"'):
+        assert needed in steps, needed
+    assert "disabled" not in steps and "locked" not in steps
+    assert re.search(r"\bONE_ROW = 3\b", script) and 'setProperty("--columns"' in script
+    assert re.search(r"count % c === 1\) continue", script)                  # never one option alone on a last row
+    rules = {" ".join(prelude.split()): body for prelude, body in re.findall(r"([^{}]+)\{([^{}]*)\}", sheet)}
+    grid = next(body for prelude, body in rules.items() if prelude.startswith(".segmented.options,"))
+    assert "display: grid" in grid and "repeat(var(--columns" in grid and "minmax(0, 1fr)" in grid
+    for part in (".steps", ".step", ".step-mark", ".step.checked .step-mark"):
+        assert part in rules, part
 
 def motion_outside_reduced_motion_query(name: str) -> list[str]:
     """The rules of a shell style sheet that animate or transition outside @media (prefers-reduced-motion:

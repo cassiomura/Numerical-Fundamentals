@@ -57,16 +57,16 @@
   --accent-edge: #2F6A72;
   --visited-wash: #1B3A36;               /* a visited chapter's badge */
   --ring: #2A3440;                       /* a picture's inner edge */
-  --shade: #05080C;                      /* every shadow is this colour, mixed */
+  --shade: #05080C;                      /* every shadow is this colour: rgba(5, 8, 12, a) below (no color-mix: older Safari) */
   /* depth (Statistical Fundamentals 4.0): a light on the top edge, soft shadows; the tones unchanged */
-  --edge-light: color-mix(in srgb, var(--text) 6%, transparent);
-  --depth-card: inset 0 1px 0 var(--edge-light), 0 1px 2px color-mix(in srgb, var(--shade) 35%, transparent),
-                0 12px 24px -16px color-mix(in srgb, var(--shade) 65%, transparent);
-  --depth-panel: inset 0 1px 0 var(--edge-light), 0 1px 2px color-mix(in srgb, var(--shade) 35%, transparent);
-  --depth-float: inset 0 1px 0 var(--edge-light), 0 2px 6px color-mix(in srgb, var(--shade) 30%, transparent),
-                 0 18px 40px -12px color-mix(in srgb, var(--shade) 80%, transparent);
-  --depth-recess: inset 0 1px 2px color-mix(in srgb, var(--shade) 50%, transparent);
-  --scrim: color-mix(in srgb, var(--shade) 62%, transparent);
+  --edge-light: rgba(255, 255, 255, 0.05);   /* the text's light at a twentieth (no color-mix: older Safari) */
+  --depth-card: inset 0 1px 0 var(--edge-light), 0 1px 2px rgba(5, 8, 12, 0.35),
+                0 12px 24px -16px rgba(5, 8, 12, 0.65);
+  --depth-panel: inset 0 1px 0 var(--edge-light), 0 1px 2px rgba(5, 8, 12, 0.35);
+  --depth-float: inset 0 1px 0 var(--edge-light), 0 2px 6px rgba(5, 8, 12, 0.30),
+                 0 18px 40px -12px rgba(5, 8, 12, 0.80);
+  --depth-recess: inset 0 1px 2px rgba(5, 8, 12, 0.50);
+  --scrim: rgba(5, 8, 12, 0.62);
   /* type, in px */
   --fs-overline: 11px;                   /* 600, upper case, +0.08em */
   --fs-meta: 12px;                       /* pills, a card's foot */

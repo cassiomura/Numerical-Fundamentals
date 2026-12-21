@@ -62,7 +62,7 @@ Deliberate differences from the desktop (each small, each said here):
   picture, a strip of readings) and the "How it works" scenes. The window shows none of these, and nothing of the
   bench is ever drawn into the lab's figure. A few labels differ (`bridge.LABEL_OF`): a control that carries the
   bench's rule lines or a "How it works" pill and has no label in the window gets one on the web, so that the pill sits
-  at the right of a name: chapter 1's stage ("Lesson") and method ("Method"), chapter 3's mode ("Problem"), chapter 4's
+  at the right of a name: chapter 1's stage ("Lesson") and method ("Method"), chapter 3's mode ("Lesson"), chapter 4's
   strategy ("Strategy"), the fill-in's order ("Order of the unknowns"); and chapter 2's "Code for" reads "Method",
   since on the bench it chooses the method of the formula and the scene too.
 
@@ -161,7 +161,9 @@ error          str                 "" or what went wrong: a short reason, or a P
 controls   [control]   in the lab's order; hide those not visible
     control  {key, label, tip, visible, alone (a line of its own), below (under the figure), kind, ...}
         kind "check"    checked
-        kind "buttons"  names [str], index        a segmented control; label shown only when not ""
+        kind "buttons"  names [str], index, series   label shown only when not ""; series (bench.SERIES): true when
+                        the values are LESSONS in an order (chapter 1's stage, chapter 3's mode), drawn as numbered
+                        steps; false for every other choice, OPTIONS side by side (an equal grid)
         kind "slider"   index, top (largest index offered), text (the value shown beside it),
                         ends [left, right] or [] (written at its two ends), width (its least width, px),
                         quiet (it has shortcuts: the shortcut buttons, then a 64 px slider and a quiet value),
@@ -299,6 +301,14 @@ by far: its first state runs the method on every grid of its slider (n up to 256
 its draw; another tolerance pays that again (1.1 s), another side or scale 0.4 s (`explorers/linear_systems_cg.runs`
 keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
 
+## Testing a branch on a computer
+`python web/preview.py` (the owner's desktop shortcut): it offers the branches on origin that have this command, the
+most recently committed first (Enter keeps the one checked out), switches and pulls when the working tree has no
+changes of its own, runs the build, serves `web/dist/` on 127.0.0.1 (8775, or a free port when something already
+answers there) with `Cache-Control: no-store` and each file's own type (`preview.TYPES`: Windows can map `.js` to
+text/plain), and opens the browser; a failure keeps its console open until Enter. Its steps are in its docstring;
+`tests/test_web_preview.py`.
+
 ## The build
 `python web/build.py` writes `web/dist/` (git-ignored; emptied first, and only when it is a folder the build wrote) with
 the standard library, the project's packages and the fontTools that comes with matplotlib; it imports PySide6 only for
@@ -377,7 +387,9 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
   edge when `NF.layers` is not empty as it shows.
 - `announce(text)`: a polite live region.
 - `layers`: a stack of `{close()}`: whoever opens a layer (the About sheet, the layer apart, a phone's code sheet)
-  pushes; Esc closes the top one (app.js pops it first); a layer closed otherwise removes itself.
+  pushes; Esc closes the top one (app.js pops it first); a layer closed otherwise removes itself. A push on the base
+  entry of the history first pushes an entry of the same address (`guardBack`), so Back closes the layer there too.
+- `error(details)`: the error dialog, for a screen whose own work failed (a scene whose data could not be fetched).
 - `rove(group)`: the one tab stop of a `[role="radiogroup"]` on its checked `[role="radio"]`; the arrows, Home and End
   move along the group and click what they reach, unless a handler of the group already took the key
   (`event.defaultPrevented`).
@@ -420,8 +432,9 @@ base}`:
   answer to the address itself (Back, Forward, a hash typed by hand: `popstate` and `hashchange`, one handler), which
   only replaces an address that names no chapter by the cover's.
 - Back with a layer open (`NF.layers`: the About sheet, the layer apart, a code sheet, a note) closes the top layer, as
-  Esc does, and pushes the place again: the chapter stays. On the base cover Back leaves the site even with the About
-  sheet open (no entry is pushed for a layer).
+  Esc does, and pushes the place again: the chapter stays. On the base entry a layer gives itself an entry when it
+  opens, so Back closes it there too instead of leaving the site; a layer closed by Esc or its close mark leaves that
+  entry behind (one Back then stays on the same address).
 - `document.title`: the chapter's title, " · ", `view.app`; on the cover `view.app`. The place is not kept in
   localStorage: the hash survives a reload.
 
@@ -474,7 +487,8 @@ page:
 - the ASIDE (`.desk-aside`, 312 px, scrolls inside itself): the chapter's overline and heading; the QUESTION card
   (`.question-card`: `bench.question`, under it the state's `note` as a live line, and "About the experiment"); the
   CONTROLS (`.desk-controls`): each control as label and value on one line over its widget (a slider's ends under
-  its track), and under the control that `bench.scenes[0].place` names (`PLACES` in lab.js says which one when a
+  its track; the options of a `buttons` control an equal grid, `.segmented.options`; the lessons of a `series` one
+  numbered steps, `.steps`: see "Lessons and options" below), and under the control that `bench.scenes[0].place` names (`PLACES` in lab.js says which one when a
   state offers no scene) the RULE LINES (`.rules-group`, named `texts.methods`: a hue's dot and the rule in the
   page's face, the prose's colour) and the BLOCK (`.bench-block`: `digits`, `weights` or `ruler`, plain HTML, sizes
   set as custom properties, a hue by its palette name through `data-hue`); the "How it works" pill (`.scene-pill`) sits on that control's label
@@ -488,6 +502,21 @@ page:
 wide, kept inside the window): the chapter's lead, the lab's lead, the measures (each metric's title, value and
 detail) and the caption. Esc, its close button or a press outside close it; the focus goes in and comes back to the
 button.
+
+LESSONS AND OPTIONS. A `buttons` control is one of two things, and the view says which (`series`, from
+`bench.SERIES`, a set of (laboratory, control) pairs; never from the words): the LESSONS of a chapter, told in an order
+(first understand, then explore the methods, then check the conditioning; fit points, approximate the function,
+explore the basis), or OPTIONS side by side (the methods, a strategy, a rule, a function, a basis, a count).
+- Lessons (`.steps`, lab.js `steps`): numbered steps joined by a line, the one on screen filled in the accent and its
+  name bold; every step can be chosen at any time (nothing is locked, no step is marked done, no "next"). A radio group
+  (one tab stop, the arrows move and choose), each step `aria-posinset`/`aria-setsize` ("1 of 3"), the number itself
+  hidden from the reader. The desktop's aside: one step under another, the line running down through the numbers; a
+  phone: one row of equal steps, the number over its name. Labelled "Lesson".
+- Options (`.segmented.options`): an equal grid on the segmented track, the chosen one's pill sliding to it. Up to 3
+  options share one row (a long name wraps inside its cell); more take the most columns whose cells hold every name on
+  one line, among the counts that leave no option alone on a last row (4: one row of four, else two by two), measured
+  by lab.js's `arrange` with the names' bold width once per width of the track. On a phone: label | grid, the label's
+  column 72 px, so the grids of a dock start at one edge.
 
 On a PHONE in portrait at least 560 px tall (`BENCH_FROM`) the chapter is the WORKBENCH (`.lab-bench`, the chapter
 section `.bench`, `body.lab-benched`), one screen that never scrolls as a page, under the chapter's bar ("The bar"):

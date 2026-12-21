@@ -69,6 +69,8 @@
   const NUDGES = [["left", "←"], ["up", "↑"], ["down", "↓"], ["right", "→"]];
   const LEAST_WIDTH = 120;               // bridge.LEAST_WIDTH
   const MOST_RATIO = 2;                  // bridge.MOST_RATIO
+  const ONE_ROW = 3;                     // the options of a choice that always share one row (arrange)
+  const meter = document.createElement("canvas").getContext("2d");     // the names' widths, unwrapped (arrange)
   const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
   // The workbench (web/README.md, "The chapter's bench"): a phone in portrait at least BENCH_FROM px tall; the dock
   // takes its content's height, at most DOCK_SHARE of the panel, and gives way while the stage keeps under STAGE_GOOD
@@ -200,14 +202,16 @@
   // ---------------------------------------------------------------- the figure's box
   // The box the topmost figure may take: its width; its height the figure card's room (a desktop: the card fills what
   // the main column leaves), or null (a phone: the lab's least height for that width). A box not on show (the phone's
-  // other tab) asks nothing.
+  // other tab) asks nothing. Nor does a tree built for another arrangement than the viewport's now (a resize across the
+  // phone's widths, measured by the ResizeObserver before NF.onLayout builds the screen again): the new tree measures.
   function measure(s) {
-    if (!s || !s.nodes || !s.box.isConnected) return null;
+    if (!s || !s.nodes || !s.box.isConnected || arrangement() !== state.mode) return null;
     const width = s.box.clientWidth;
     if (!width) return null;
     const ratio = window.devicePixelRatio || 1;
-    if (NF.phone()) return { width: Math.floor(width), height: null, ratio };
+    if (state.mode !== "desktop") return { width: Math.floor(width), height: null, ratio };
     const card = s.nodes.figureCard;
+    if (!card) return null;
     const room = card.clientHeight;
     // The width the box will have once the figure takes its height: with the card's scroll bar if the lab's least
     // height does not fit the room, else without it (a scroll bar that only comes and goes between two answers would
@@ -403,13 +407,15 @@
 
   // ---------------------------------------------------------------- the segmented controls
   // gui/lab_views.Segmented: the buttons on one dark track, the chosen one a lighter pill that slides to it. A group of
-  // choices is a radio group (one tab stop, NF.rove); a slider's shortcuts are plain buttons, pressed when the value is
-  // theirs (no pill while the value is another).
+  // choices is a radio group (one tab stop, NF.rove) of OPTIONS side by side: an equal grid that never leaves one option
+  // alone on a last row (columns()); a slider's shortcuts are plain buttons, pressed when the value is theirs (no pill
+  // while the value is another).
   function segmented(names, radio, label, focus, choose) {
     const pill = el("span", { class: "segment-pill", "aria-hidden": "true", hidden: true });
-    const node = el("div", { class: "segmented" + (radio ? "" : " shortcuts"), role: radio ? "radiogroup" : "group",
+    const node = el("div", { class: "segmented" + (radio ? " options" : " shortcuts"), role: radio ? "radiogroup" : "group",
                              "aria-label": label || null }, pill);
-    const group = { node, pill, buttons: [], radio, at: "", chosen: -1 };
+    const group = { node, pill, buttons: [], radio, at: "", chosen: -1, width: -1 };
+    if (radio) setColumns(group, names.length <= ONE_ROW ? names.length : 2);   // settled once it is laid out (arrange)
     group.buttons = names.map((name, index) => {
       const button = el("button", { class: "segment", type: "button", dataset: { focus: focus + ":" + index },
                                     role: radio ? "radio" : null, "aria-checked": radio ? "false" : null,
@@ -427,6 +433,30 @@
     return group;
   }
 
+  // The LESSONS of a chapter (a `series` control: web/bench.py's SERIES): steps in an order, each with its number, joined
+  // by a line; the one on screen filled. Every step can be chosen at any time (nothing is locked, nothing is marked
+  // done): a radio group like the options, its steps read "1 of 3" (aria-posinset, aria-setsize). A column on the
+  // desktop's aside, a row on a phone (lab.css).
+  function steps(names, label, focus, choose) {
+    const node = el("div", { class: "steps", role: "radiogroup", "aria-label": label || null });
+    const group = { node, pill: null, buttons: [], radio: true };
+    group.buttons = names.map((name, index) => {
+      const button = el("button", { class: "step", type: "button", role: "radio", "aria-checked": "false",
+                                    "aria-posinset": String(index + 1), "aria-setsize": String(names.length),
+                                    dataset: { focus: focus + ":" + index },
+                                    on: { click: () => {
+                                      if (button.getAttribute("aria-checked") === "true") return;
+                                      check(group, index);
+                                      choose(index);
+                                    } } },
+                         el("span", { class: "step-mark", "aria-hidden": "true" }, String(index + 1)),
+                         el("span", { class: "step-name" }, name));
+      node.append(button);
+      return button;
+    });
+    return group;
+  }
+
   function check(group, index) {
     group.buttons.forEach((button, i) => {
       const on = i === index;
@@ -437,7 +467,38 @@
     placePill(group);
   }
 
+  // The options' grid: up to ONE_ROW options share one row (a long name wraps inside its cell); more take the most
+  // columns whose cells hold every name on one line, among the counts that leave no option alone on a last row (4: four
+  // in a row, else two by two). Measured once per width of the track, with the names' bold width (a phone's chosen one).
+  function setColumns(group, columns) {
+    group.node.style.setProperty("--columns", String(columns));
+    group.columns = columns;
+  }
+
+  function arrange(group) {
+    const count = group.buttons.length;
+    if (!group.radio || !group.pill || count <= ONE_ROW) return;
+    const width = group.node.clientWidth;
+    if (!width || width === group.width) return;
+    group.width = width;
+    const style = getComputedStyle(group.node), cell = getComputedStyle(group.buttons[0]);
+    const inner = width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const gap = parseFloat(style.columnGap) || 0;
+    const room = parseFloat(cell.paddingLeft) + parseFloat(cell.paddingRight) + 2;
+    meter.font = `${cell.fontStyle} 600 ${cell.fontSize} ${cell.fontFamily}`;
+    const widest = Math.max(...group.buttons.map((button) => meter.measureText(button.firstElementChild.firstElementChild.textContent).width));
+    let columns = 1;
+    for (let c = count; c >= 2; c -= 1) {
+      if (count % c === 1) continue;                                // one option alone on the last row: never
+      columns = c;
+      if (widest + room <= (inner - gap * (c - 1)) / c) break;
+    }
+    if (columns !== group.columns) setColumns(group, columns);
+  }
+
   function placePill(group) {
+    if (!group.pill) return;
+    arrange(group);
     const chosen = group.buttons.findIndex((button) => button.classList.contains("checked"));
     const button = group.buttons[chosen];
     if (!button || !group.node.offsetParent) {
@@ -493,8 +554,10 @@
       }
     } else if (c.kind === "buttons") {
       const label = c.label ? el("span", { class: "lab-control-label" }, c.label) : null;
-      parts.segments = segmented(c.names, true, c.label || c.tip, "c:" + c.key,
-                                 (index) => NF.ask({ op: "control", key: c.key, value: index }));
+      const choose = (index) => NF.ask({ op: "control", key: c.key, value: index });
+      parts.segments = c.series ? steps(c.names, c.label || c.tip, "c:" + c.key, choose)       // lessons in an order
+                                : segmented(c.names, true, c.label || c.tip, "c:" + c.key, choose);   // options side by side
+      if (c.series) group.classList.add("lab-steps");
       if (aside) {
         parts.head.append(label || el("span", { class: "control-spring" }), parts.pillSlot);
         group.append(...[parts.head, parts.segments.node, parts.after].filter(Boolean));

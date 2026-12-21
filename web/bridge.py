@@ -65,7 +65,18 @@ KEYS = ("left", "right", "up", "down")                  # the keys a figure answ
 POINTER = ("move", "press", "release", "leave")
 OPS = ("boot", "language", "open", "home", "control", "pick", "action", "restore", "frame", "pointer", "key", "code",
        "apart_close", "render")
+LATE = ("frame", "pointer", "key")                              # what the figure sends by itself: dropped on the cover
 INLINE_STYLE = re.compile(r'\s+style="[^"]*"')
+
+def plain(value):
+    """A NumPy number as the Python number it holds: what a lab's own arithmetic leaves in a view."""
+    if isinstance(value, np.generic):
+        return value.item()
+    raise TypeError(f"{type(value).__name__} is not JSON")
+
+def dumps(value) -> str:
+    """JSON text the page's JSON.parse reads: NumPy numbers as numbers, and no NaN or Infinity (an error instead)."""
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, default=plain)
 
 def prose_html(text: str) -> str:
     """The window's rich text (gui/prose.prose_html) without its inline styles: the page's Content-Security-Policy
@@ -101,9 +112,10 @@ SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.e
 SCENE_OF = bench.SCENE_OF       # the reading (gui/lab_code) -> the scene that explains it: bench.scenes keys come from here
 LAB_KEYS = {cls: key for key, cls in LABS.items()}   # a laboratory of no key (a test's) has no bench
 # The controls the web words differently from the window: on the bench a control that carries a rule line or a "How it
-# works" pill has a label line, so that the pill sits at the right of a name and not alone between two controls.
+# works" pill has a label line, so that the pill sits at the right of a name and not alone between two controls; the
+# lessons of bench.SERIES read "Lesson".
 LABEL_OF = {("linear.overview", "stage"): "web.bench.lesson", ("linear.overview", "method"): "web.bench.method",
-            ("roots.overview", "method"): "web.bench.method", ("least_squares.overview", "mode"): "web.bench.problem",
+            ("roots.overview", "method"): "web.bench.method", ("least_squares.overview", "mode"): "web.bench.lesson",
             ("interpolation.overview", "strategy"): "web.bench.strategy", ("linear.fill_in", "order"): "web.bench.order"}
 
 class RequestError(ValueError):
@@ -524,7 +536,8 @@ class View:
             if control.check:
                 item |= {"kind": "check", "checked": bool(value)}
             elif control.buttons:
-                item |= {"kind": "buttons", "names": list(control.names), "index": control.values.index(value)}
+                item |= {"kind": "buttons", "names": list(control.names), "index": control.values.index(value),
+                         "series": (self.key, control.key) in bench.SERIES}
             else:
                 item |= {"kind": "slider", "index": min(position(control, value), self.top(control)), "top": self.top(control),
                          "text": control.show(value), "ends": list(control.ends),
@@ -642,6 +655,7 @@ class Bridge:
         self.tokens = 0
         self.serials = 0
         self.sent = None                                        # what the page shows of the figure
+        self.shown: str | None = None                           # the last view the page read, as JSON text
 
     def new_token(self) -> int:
         """A frame token no view has given before (a view built again never matches an old frame)."""
@@ -681,11 +695,17 @@ class Bridge:
             error = error or traceback.format_exc()
         try:
             view = self.view()
+            view["error"] = error
+            text = self.shown = dumps(view)
+        except Exception:                                       # the last view the page read, with what went wrong
+            last = json.loads(self.shown) if self.shown else {"surface": "cover", "top": "cover",
+                                                              "language": i18n.current_language()}
+            text = dumps({**last, "error": error or traceback.format_exc()})
+        try:
+            told = dumps(meta)
         except Exception:
-            error = error or traceback.format_exc()
-            view = {"surface": "cover", "language": i18n.current_language()}
-        view["error"] = error
-        return json.dumps(view, ensure_ascii=False), pixels, json.dumps(meta), []
+            pixels, told = None, "{}"
+        return text, pixels, told, []
 
     def top(self) -> View | None:
         """The laboratory on the topmost surface: the one apart, else the chapter's (None on the cover)."""
@@ -713,6 +733,8 @@ class Bridge:
             self.close_apart()
         else:
             view = self.top()
+            if view is None and op in LATE:                     # a figure's timer, pointer or key outliving its chapter
+                return
             if view is None:
                 raise RequestError(f"{op!r} has no laboratory on the cover")
             if op == "control":

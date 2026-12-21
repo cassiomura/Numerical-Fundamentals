@@ -23,6 +23,8 @@ The dictionary has always the same keys (web/README.md, "The view"):
     strip     [{"kind": "text", "label", "value"} | {"kind": "chips", "label", "chips": [{"name", "status", "word"}]} |
                {"kind": "bars", "label", "bars": [0..1], "current", "color"}]
 
+SERIES names the controls whose values are lessons in an order (the view's `series` flag of a `buttons` control).
+
 Numbers go through short(): at most three significant digits (chapter 5's Q has four), the laboratory's minus sign and its
 form 8.4 × 10⁻¹⁰ under 10⁻³. This module imports the laboratories' modules and no Qt: it is shipped with the bridge.
 """
@@ -44,6 +46,11 @@ SCENE_OF = {"elimination": "elimination", "lu": "lu", "cholesky": "cholesky", "c
             "orthogonal": "orthogonal", "polynomial": "polynomial", "linear": "linear", "hermite": "hermite",
             "trapezoidal": "trapezoidal", "simpson": "simpson", "gauss_legendre": "gauss_legendre", "euler": "euler",
             "rk4": "rk4", "fill_in": "fill_in"}
+# The controls whose values are LESSONS of one chapter, in the order the chapter tells them (first understand, then
+# explore, then check): the page draws them as a numbered sequence of steps, every step open at any time. Every other
+# choice of a laboratory (a method, a strategy, a rule, a function, a basis) is a set of options side by side.
+# (laboratory key, control key); the control is a `buttons` control (tests/test_web.py).
+SERIES = frozenset({("linear.overview", "stage"), ("least_squares.overview", "mode")})
 HUES = {palette.GOLD: "GOLD", palette.BLUE: "BLUE", palette.GREEN: "GREEN", palette.SLATE: "SLATE", palette.TEAL: "TEAL",
         palette.RED: "RED"}
 SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")

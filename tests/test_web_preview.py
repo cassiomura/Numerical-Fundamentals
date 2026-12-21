@@ -65,12 +65,7 @@ def test_no_update_touches_a_working_tree_with_changes(tmp_path, monkeypatch, ca
         subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
 
     run("init", "-q")
-    run("config", "user.email", "test@example.invalid")
-    run("config", "user.name", "test")
-    (tmp_path / "file.txt").write_text("one\n", encoding="utf-8")
-    run("add", "file.txt")
-    run("commit", "-q", "-m", "one")
-    (tmp_path / "file.txt").write_text("changed here\n", encoding="utf-8")
+    (tmp_path / "file.txt").write_text("changed here\n", encoding="utf-8")      # a file of its own: not clean
     monkeypatch.setattr(preview, "ROOT", tmp_path)
     preview.update("some-branch")
     said = capsys.readouterr().out
@@ -85,3 +80,59 @@ def test_a_branch_is_picked_by_its_number_and_enter_keeps_the_one_checked_out(mo
         assert preview.ask_branch(offered, "main") == chosen
     assert "(checked out)" in capsys.readouterr().out
     assert preview.ask_branch([], "main") is None
+
+
+def test_scripts_and_python_are_served_with_their_own_types(tmp_path, monkeypatch):
+    """Windows can map .js to text/plain in its registry, and a browser then refuses the worker and the modules."""
+    import mimetypes
+    mimetypes.init()
+    for suffix in (".js", ".mjs", ".wasm", ".json", ".css", ".svg", ".webp", ".woff2", ".zip"):
+        monkeypatch.setitem(mimetypes.types_map, suffix, "text/plain")         # what such a registry says
+    for name in ("a.js", "b.mjs", "c.wasm", "d.json", "e.css", "f.svg", "g.webp", "h.woff2", "i.zip"):
+        (tmp_path / name).write_bytes(b"x")
+    server = http.server.ThreadingHTTPServer((preview.HOST, 0), functools.partial(preview.Handler, directory=str(tmp_path)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        expected = {"a.js": "text/javascript", "b.mjs": "text/javascript", "c.wasm": "application/wasm",
+                    "d.json": "application/json", "e.css": "text/css", "f.svg": "image/svg+xml", "g.webp": "image/webp",
+                    "h.woff2": "font/woff2", "i.zip": "application/zip"}
+        for name, kind in expected.items():
+            with urllib.request.urlopen(f"http://{preview.HOST}:{port}/{name}", timeout=5) as answer:
+                assert answer.headers["Content-Type"].split(";")[0] == kind, name
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_a_branch_is_offered_only_when_it_holds_this_launcher():
+    """A branch without web/preview.py (the main of version 1.0) would take the shortcut's own command away."""
+    inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=preview.ROOT, capture_output=True, check=False)
+    if inside.returncode != 0:
+        pytest.skip("not a git clone")
+    assert preview.holds("HEAD")
+    assert not preview.holds("HEAD", "web/no-such-launcher.py")
+    offered = [("new", "1 hour ago", "a"), ("old", "1 month ago", "b")]
+    assert preview.launchable(offered, lambda ref: ref == "origin/new") == offered[:1]
+
+
+def test_a_failure_keeps_the_console_open_until_enter(monkeypatch, capsys):
+    """The shortcut's console would close at once and take the reason with it."""
+    asked = []
+    monkeypatch.setattr("builtins.input", lambda prompt: asked.append(prompt) or "")
+    monkeypatch.setattr(preview, "interactive", lambda: True)
+
+    def broken(argv=None):
+        raise RuntimeError("the build exploded")
+
+    monkeypatch.setattr(preview, "main", broken)
+    assert preview.run() == 1
+    assert "the build exploded" in capsys.readouterr().out and asked
+    asked.clear()
+    monkeypatch.setattr(preview, "main", lambda argv=None: 2)
+    assert preview.run() == 2 and asked
+    asked.clear()
+    monkeypatch.setattr(preview, "main", lambda argv=None: 0)
+    assert preview.run() == 0 and not asked

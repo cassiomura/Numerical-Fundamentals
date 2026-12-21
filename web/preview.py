@@ -12,15 +12,19 @@ The web version on this computer, in one command: what a desktop shortcut runs t
     python web/preview.py --no-update          builds and serves the working tree as it stands
 
 The steps, each said on the console:
-1. The branch (git): `git fetch origin`; the branches on origin, the most recently committed first (at most CHOICES),
-   offered by number when the console can answer (Enter keeps the branch checked out); `git checkout` of the one
-   chosen or named; then `git pull --ff-only` when the branch follows one on origin. A working tree with changes of its own is never touched: the update is skipped and
-   said, and the site is built from the tree as it stands. Without git, or outside a clone, nothing is updated.
+1. The branch (git): `git fetch origin`; the branches on origin that have this file, the most recently committed
+   first (at most CHOICES), offered by number when the console can answer (Enter keeps the branch checked out); a
+   branch without it is never checked out, so the shortcut always finds its command; `git checkout` of the one chosen
+   or named; then `git pull --ff-only` when the branch follows one on origin. A working tree with changes of its own
+   is never touched: the update is skipped and said, and the site is built from the tree as it stands. Without git,
+   or outside a clone, nothing is updated.
 2. The build: `web/build.py`, run by this same Python (the one that has the project installed).
 3. The server: web/dist/ on 127.0.0.1 only, at PORT, or at a free port when another program holds it (an old server
    left open would otherwise answer with an old build). Every answer says `Cache-Control: no-store`, so a reload
    always shows the build just made.
 4. The browser opens at the address. The server runs until the console is closed or Ctrl+C is pressed.
+A failure leaves the console open until Enter, with its reason; every file is served with its own type (TYPES),
+whatever the system's tables say.
 
 A shortcut on the Windows desktop: target `<python.exe> web\\preview.py`, "Start in" the clone's folder (python.exe,
 not pythonw.exe: the console is the server's window and shows its steps).
@@ -33,6 +37,7 @@ import http.server
 import socket
 import subprocess
 import sys
+import traceback
 import webbrowser
 from pathlib import Path
 
@@ -41,6 +46,10 @@ DIST = ROOT / "web" / "dist"
 HOST = "127.0.0.1"
 PORT = 8775
 CHOICES = 6                             # branches offered, the most recent first
+LAUNCHER = "web/preview.py"             # this file: a branch without it would take the shortcut's command away
+TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json",
+         ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2",
+         ".zip": "application/zip", ".html": "text/html"}
 
 
 def say(text: str) -> None:
@@ -50,7 +59,8 @@ def say(text: str) -> None:
 def git(*args: str) -> subprocess.CompletedProcess | None:
     """A git command in the clone, its output captured; None when git is not installed."""
     try:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", check=False)
     except FileNotFoundError:
         return None
 
@@ -60,8 +70,20 @@ def clean(status: str) -> bool:
     return not status.strip()
 
 
+def holds(ref: str, path: str = LAUNCHER) -> bool:
+    """The commit `ref` has the file `path`."""
+    found = git("cat-file", "-e", f"{ref}:{path}")
+    return found is not None and found.returncode == 0
+
+
+def launchable(offered: list[tuple[str, str, str]], has=holds) -> list[tuple[str, str, str]]:
+    """The branches whose commit on origin has this launcher (`has` is given the ref "origin/<name>")."""
+    return [branch for branch in offered if has(f"origin/{branch[0]}")]
+
+
 def branches() -> list[tuple[str, str, str]]:
-    """The branches on origin, the most recently committed first: (name without "origin/", how long ago, subject)."""
+    """The branches on origin that have this launcher, the most recently committed first: (name without "origin/", how
+    long ago, subject)."""
     listed = git("for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(committerdate:relative)%09%(subject)",
                  "refs/remotes/origin")
     if listed is None or listed.returncode != 0:
@@ -72,7 +94,7 @@ def branches() -> list[tuple[str, str, str]]:
         when, _, subject = rest.partition("\t")
         if name.startswith("origin/") and name != "origin/HEAD":
             found.append((name.removeprefix("origin/"), when, subject))
-    return found[:CHOICES]
+    return launchable(found)[:CHOICES]
 
 
 def ask_branch(offered: list[tuple[str, str, str]], current: str) -> str | None:
@@ -110,6 +132,9 @@ def update(branch: str | None, choose=None) -> None:
         say("git: fetch failed (offline?): the site is built from the branch as it is here.\n" + fetched.stderr.strip())
     if branch is None and choose is not None:
         branch = choose(branches(), git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
+    if branch and not (holds(f"origin/{branch}") or holds(branch)):
+        say(f"git: {branch} has no {LAUNCHER} (or is not on origin): it stays where it is, so this shortcut keeps working.")
+        branch = None
     if branch:
         switched = git("checkout", branch)
         if switched.returncode != 0:
@@ -150,7 +175,11 @@ def taken(port: int) -> bool:
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    """The static files of web/dist/, never cached by the browser."""
+    """The static files of web/dist/, never cached by the browser, each with its own type whatever the system's tables
+    say (Windows reads them from its registry, where a program can have set .js to text/plain: a browser then refuses
+    the worker)."""
+
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TYPES}
 
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")
@@ -167,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
 
     say("1/4  Updating the branch...")
     if not options.no_update:
-        update(options.branch, ask_branch if sys.stdin is not None and sys.stdin.isatty() else None)
+        update(options.branch, ask_branch if interactive() else None)
     say("     Showing " + describe())
     say("2/4  Building the site...")
     built = subprocess.run([sys.executable, str(ROOT / "web" / "build.py")], cwd=ROOT, check=False)
@@ -191,5 +220,26 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def interactive() -> bool:
+    """A person is at the console (the shortcut), who can read what went wrong."""
+    return sys.stdin is not None and sys.stdin.isatty()
+
+
+def run(argv: list[str] | None = None) -> int:
+    """`main`, and on a failure the console waits for Enter: the shortcut's window would otherwise close with the
+    reason in it."""
+    try:
+        code = main(argv)
+    except Exception:
+        traceback.print_exc(file=sys.stdout)
+        code = 1
+    if code and interactive():
+        try:
+            input("Something went wrong (see above). Press Enter to close...")
+        except EOFError:
+            pass
+    return code
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())
