@@ -17,8 +17,9 @@ The console opens with the course's mark and name in pixel art, then says each s
    first (at most CHOICES; `main` is marked as the published site), offered by number when the console can answer
    (Enter keeps the branch checked out); a branch without it is never checked out, so the shortcut always finds its
    command; `git checkout` of the one chosen or named; then `git pull --ff-only` when the branch follows one on
-   origin. A working tree with changes of its own is never touched: the update is skipped and said, and the site is
-   built from the tree as it stands. Without git, or outside a clone, nothing is updated.
+   origin. When the branch here still has no launcher after that (behind origin, with commits of its own the pull
+   cannot pass), the branch it came from is checked out again and that is said. A working tree with changes of its
+   own is never touched: the update is skipped and said, and the site is built from the tree as it stands. Without git, or outside a clone, nothing is updated.
 2. The build: `web/build.py`, run by this same Python (the one that has the project installed); its own lines are
    shown only when it fails.
 3. The server: web/dist/ on 127.0.0.1 only, at PORT, or at a free port when another program holds it (an old server
@@ -326,8 +327,11 @@ def update(branch: str | None, choose=None) -> None:
     if fetched.returncode != 0:
         step("warn", name, words("fetch_failed"))
         say(tint(fetched.stderr.strip(), MUTED))
+    previous = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if previous == "HEAD":                                      # a detached head: come back to its commit
+        previous = git("rev-parse", "HEAD").stdout.strip()
     if branch is None and choose is not None:
-        branch = choose(branches(), git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
+        branch = choose(branches(), previous)
     if branch and not (holds(f"origin/{branch}") or holds(branch)):
         step("warn", name, words("no_launcher", branch=branch, launcher=LAUNCHER))
         branch = None
@@ -337,6 +341,17 @@ def update(branch: str | None, choose=None) -> None:
             step("fail", name, words("switch_failed", branch=branch))
             say(tint(switched.stderr.strip(), MUTED))
             return
+    pull(name)
+    if branch and not holds("HEAD"):
+        # The branch here is not the one on origin: behind it, with commits of its own, `pull --ff-only` cannot bring
+        # it up, and its own commit has no launcher (the local main of version 1.0 under a main that has one).
+        step("warn", name, words("stale_launcher", branch=branch, launcher=LAUNCHER, previous=previous))
+        git("checkout", previous)
+        pull(name)
+
+
+def pull(name: str) -> None:
+    """`git pull --ff-only` when the branch checked out follows one on origin; a failure is said, not fatal."""
     if git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}").returncode == 0:
         pulled = git("pull", "--ff-only")
         if pulled.returncode != 0:

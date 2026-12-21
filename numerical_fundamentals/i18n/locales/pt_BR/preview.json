@@ -11,6 +11,7 @@
   "preview.dirty": "a pasta tem mudanças próprias: nada é atualizado, o site é construído dela como está",
   "preview.fetch_failed": "não foi possível falar com o GitHub (sem rede?): o branch é mostrado como está aqui",
   "preview.no_launcher": "{branch} não tem {launcher} (ou não está no GitHub): fica onde está, para este atalho continuar funcionando",
+  "preview.stale_launcher": "{branch} aqui está atrás do GitHub e não tem {launcher}: volta para {previous}, para este atalho continuar funcionando",
   "preview.switch_failed": "não foi possível mudar para {branch}",
   "preview.pull_failed": "não foi possível atualizar o branch (ele tem commits próprios aqui)",
   "preview.showing": "{name} em {commit}",

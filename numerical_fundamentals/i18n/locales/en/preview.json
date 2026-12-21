@@ -11,6 +11,7 @@
   "preview.dirty": "the working tree has changes of its own: no update, the site is built from it as it stands",
   "preview.fetch_failed": "could not reach GitHub (offline?): the branch is shown as it is here",
   "preview.no_launcher": "{branch} has no {launcher} (or is not on GitHub): it stays where it is, so this shortcut keeps working",
+  "preview.stale_launcher": "{branch} here is behind GitHub and has no {launcher}: back to {previous}, so this shortcut keeps working",
   "preview.switch_failed": "could not switch to {branch}",
   "preview.pull_failed": "could not bring the branch up to date (it has commits of its own here)",
   "preview.showing": "{name} at {commit}",

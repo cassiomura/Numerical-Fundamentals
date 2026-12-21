@@ -203,6 +203,42 @@ def test_a_branch_is_offered_only_when_it_holds_this_launcher():
     assert preview.launchable(offered, lambda ref: ref == "origin/new") == offered[:1]
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_a_local_branch_left_behind_without_the_launcher_is_left_again(tmp_path, monkeypatch, capsys):
+    """origin's main has web/preview.py, the main here is version 1.0 with a commit of its own: `pull --ff-only` cannot
+    bring it up, so the shortcut would find no command the next time. The branch it came from is checked out again."""
+    def git(where, *args):
+        subprocess.run(["git", "-c", "user.name=preview", "-c", "user.email=", *args], cwd=where, check=True,
+                       capture_output=True)
+
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    (origin / "old.txt").write_text("version 1.0\n", encoding="utf-8")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "Version 1.0")
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    (clone / "own.txt").write_text("a commit of its own\n", encoding="utf-8")
+    git(clone, "add", ".")
+    git(clone, "commit", "-q", "-m", "Only here")
+    (origin / "web").mkdir()
+    (origin / "web" / "preview.py").write_text("# the launcher\n", encoding="utf-8")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "The launcher")
+    git(origin, "branch", "work")
+    git(clone, "fetch", "-q", "origin")
+    git(clone, "checkout", "-q", "-b", "work", "--track", "origin/work")
+
+    monkeypatch.setattr(preview, "ROOT", clone)
+    preview.update("main")
+    said = capsys.readouterr().out
+    here = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=clone, capture_output=True, text=True,
+                          check=True)
+    assert here.stdout.strip() == "work"
+    assert (clone / "web" / "preview.py").is_file()
+    assert "behind GitHub" in said and "back to work" in said
+
+
 def test_a_failure_keeps_the_console_open_until_enter(monkeypatch, capsys):
     """The shortcut's console would close at once and take the reason with it."""
     asked = []

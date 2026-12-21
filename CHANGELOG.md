@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **`web/preview.py` no longer leaves the clone on a branch without itself.** Choosing a branch whose copy on this
+  computer is behind GitHub with commits of its own (`pull --ff-only` cannot bring it up) checked out that old copy,
+  built the old site and took the shortcut's command away; now the branch it came from is checked out again, and the
+  console says why.
+
 ## [3.0.0] - 2026-12-21
 
 The course is web only from here on: the site is the one place it is shown, developed and tested.
