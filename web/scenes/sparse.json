@@ -1,0 +1,34 @@
+{
+  "en": {
+    "fill_in.title": "Fill-in",
+    "fill_in.example": "Fixed example: the bench's 5 × 5 arrow matrix",
+    "fill_in.stage.1": "Unknown 1 is linked to all the others; they are linked only to it.",
+    "fill_in.stage.2": "Eliminating an unknown links its neighbours together: each new link is a fill-in.",
+    "fill_in.stage.3": "Numbering the hub last, no new link appears.",
+    "fill_in.stage.4": "The order is chosen before factoring, and the solution does not change.",
+    "fill_in.tag.A": "A",
+    "fill_in.tag.PAPT": "P A Pᵀ",
+    "fill_in.tag.hub_first": "hub first",
+    "fill_in.tag.hub_last": "hub last",
+    "fill_in.tag.fill": "fill-in",
+    "fill_in.tag.no_fill": "no fill-in",
+    "fill_in.tag.new_links": "new links: fill-in",
+    "fill_in.tag.no_links": "no new link"
+  },
+  "pt_BR": {
+    "fill_in.title": "Fill-in",
+    "fill_in.example": "Exemplo fixo: a matriz seta 5 × 5 da bancada",
+    "fill_in.stage.1": "A incógnita 1 liga-se a todas; as outras, só a ela.",
+    "fill_in.stage.2": "Eliminar uma incógnita liga entre si os seus vizinhos: cada ligação nova é um fill-in.",
+    "fill_in.stage.3": "Numerando o centro por último, nenhuma ligação nova aparece.",
+    "fill_in.stage.4": "A ordem é escolhida antes de fatorar, e a solução não muda.",
+    "fill_in.tag.A": "A",
+    "fill_in.tag.PAPT": "P A Pᵀ",
+    "fill_in.tag.hub_first": "centro primeiro",
+    "fill_in.tag.hub_last": "centro por último",
+    "fill_in.tag.fill": "fill-in",
+    "fill_in.tag.no_fill": "sem fill-in",
+    "fill_in.tag.new_links": "ligações novas: fill-in",
+    "fill_in.tag.no_links": "nenhuma ligação nova"
+  }
+}
