@@ -264,8 +264,9 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 }
 .scene-pill:active { background: var(--tint); }
 
-/* a rule line: the method's formula, quiet, in the numbers' face; a dot of the method's hue before it */
-.rule-line { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-family: var(--lab-serif); font-size: 14px;
+/* a rule line: the method's formula in the page's face (its symbols from "Lab Symbols", the same in every browser) and
+   the prose's colour; a dot of the method's hue before it */
+.rule-line { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--prose); font-family: var(--face); font-size: 14px;
              line-height: 1.45; }
 .rule-text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }   /* a formula's "  " kept */
 .rule-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hue); }

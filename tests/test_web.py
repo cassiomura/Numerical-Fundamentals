@@ -928,18 +928,20 @@ def test_the_ode_scenes_put_the_examined_method_first():
     item = lab(ask(bridge, op="render", size=DESKTOP)[0])["bench"]
     assert [s["key"] for s in item["scenes"]] == ["rk4", "euler"] and len(item["rules"]) == 2
 
+# The states that offer "How it works", by chapter: the control (key, index) pairs that reach each one.
+SCENE_STATES = {LINEAR: [[("stage", 1), ("method", m)] for m in range(4)] + [[("stage", 2)]],
+                ROOTS: [[("method", 0)], [("method", 1)]],
+                FITTING: [[("mode", 0)], [("mode", 1)], [("mode", 2), ("kind", 0)], [("mode", 2), ("kind", 1)]],
+                INTERPOLATION: [[("strategy", i)] for i in range(3)], INTEGRATION: [[("method", i)] for i in range(3)],
+                EVOLUTION: [[]]}
+
 def test_every_scene_the_bench_offers_is_one_web_scenes_builds():
     """Each state that offers "How it works" (chapter 1's stages and four methods, both root finders, the three modes and
     both bases of least squares, the three strategies, the three rules, Euler and RK4, the fill-in layer) names scenes
     that web/scenes registers, and together they are every scene it registers."""
     import scenes
     built, seen = set(scenes.keys()), set()
-    states = {LINEAR: [[("stage", 1), ("method", m)] for m in range(4)] + [[("stage", 2)]],
-              ROOTS: [[("method", 0)], [("method", 1)]],
-              FITTING: [[("mode", 0)], [("mode", 1)], [("mode", 2), ("kind", 0)], [("mode", 2), ("kind", 1)]],
-              INTERPOLATION: [[("strategy", i)] for i in range(3)], INTEGRATION: [[("method", i)] for i in range(3)],
-              EVOLUTION: [[]]}
-    for chapter, cases in states.items():
+    for chapter, cases in SCENE_STATES.items():
         bridge = booted("pt_BR")
         for case in cases:
             ask(bridge, op="open", chapter=chapter, size=DESKTOP)
@@ -953,6 +955,28 @@ def test_every_scene_the_bench_offers_is_one_web_scenes_builds():
     view = open_apart(booted("pt_BR"), "cholesky", "fill_in")[0]
     seen.update(scene["key"] for scene in lab(view)["bench"]["scenes"])
     assert seen == built
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_control_that_carries_a_pill_has_a_label(language):
+    """On the desktop's aside a scene's pill sits at the right of its control's label line: a control the window leaves
+    unnamed (chapter 1's stage and method, chapter 3's mode, chapter 4's strategy, the fill-in's order) gets the web's own label, in the
+    language on screen, so that the pill never floats alone between two controls."""
+    bridge_module = load()
+    for chapter, cases in SCENE_STATES.items():
+        bridge = booted(language)
+        for case in cases:
+            view = ask(bridge, op="open", chapter=chapter, size=DESKTOP)[0]
+            for key, index in case:
+                view = ask(bridge, op="control", key=key, value=index, size=DESKTOP)[0]
+            for scene in lab(view)["bench"]["scenes"]:
+                if scene["place"] == "rules":
+                    continue
+                carrier = control(view, scene["place"])
+                assert carrier["visible"] and carrier["label"].strip(), (language, chapter, case, scene)
+    view = open_apart(booted(language), "cholesky", "fill_in")[0]
+    places = [scene["place"] for scene in lab(view)["bench"]["scenes"]]
+    assert places and all(control(view, place)["label"].strip() for place in places)
+    assert all(key in i18n.catalog(language) for key in bridge_module.LABEL_OF.values())
 
 def test_the_errors_tab_is_the_labs_own_toggle_and_only_the_workbench_takes_it():
     """lab.js's PLACES names chapter 5's errors command as the workbench's tab "Errors": it is a toggle command of that

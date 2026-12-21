@@ -100,7 +100,11 @@ SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.e
                "scene_stages": "web.scene.stages", "scene_stage": "web.scene.stage", "scene_keys": "web.scene.keys"}
 SCENE_OF = bench.SCENE_OF       # the reading (gui/lab_code) -> the scene that explains it: bench.scenes keys come from here
 LAB_KEYS = {cls: key for key, cls in LABS.items()}   # a laboratory of no key (a test's) has no bench
-LABEL_OF = {("roots.overview", "method"): "web.roots.method"}     # a control the web words differently from the window
+# The controls the web words differently from the window: on the bench a control that carries a rule line or a "How it
+# works" pill has a label line, so that the pill sits at the right of a name and not alone between two controls.
+LABEL_OF = {("linear.overview", "stage"): "web.bench.lesson", ("linear.overview", "method"): "web.bench.method",
+            ("roots.overview", "method"): "web.bench.method", ("least_squares.overview", "mode"): "web.bench.problem",
+            ("interpolation.overview", "strategy"): "web.bench.strategy", ("linear.fill_in", "order"): "web.bench.order"}
 
 class RequestError(ValueError):
     """A request the page should not have sent (an unknown op, a missing or malformed field): said in the view's error."""
