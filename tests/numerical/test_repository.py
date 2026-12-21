@@ -139,11 +139,9 @@ def test_every_text_file_is_opened_with_its_encoding():
                 positional = len(call.args) > (0 if call.func.attr == "read_text" else 1)
                 assert positional or keyword(call, "encoding") is not None, f"{path}:{call.lineno}"
 
-def test_the_window_never_reaches_the_network_and_writes_no_file():
-    """The application only computes and draws: its one way out is the link of the About sheet, opened by the browser,
-    and its one record is the choice of language (QSettings). The launcher is the only file that installs anything. The
-    web version's bridge (web/bridge.py) runs the same package in a browser under the same rules: the page keeps the
-    language, and the page opens the link."""
+def test_the_package_never_reaches_the_network_and_writes_no_file():
+    """The package only computes and draws, and so does the web version's bridge (web/bridge.py), which runs it in a
+    browser: the page keeps the language and opens the links. No module opens a link of its own."""
     forbidden = {"urllib", "http", "socket", "ssl", "ftplib", "smtplib", "requests", "subprocess", "pickle", "shutil",
                  "tempfile", "webbrowser"}
     for path in [*PACKAGE.rglob("*.py"), *(ROOT / "fundamentals_ui").rglob("*.py"), ROOT / "web" / "bridge.py"]:
@@ -165,5 +163,4 @@ def test_the_window_never_reaches_the_network_and_writes_no_file():
                     assert not (isinstance(mode, ast.Constant) and set(str(mode.value)) & set("wax+")), f"{path}:{call.lineno}"
             elif isinstance(call.func, ast.Attribute):
                 assert call.func.attr not in writers, f"{path}:{call.lineno}: {call.func.attr}"
-    links = {path.name: read(path).count("openUrl(") for path in PACKAGE.rglob("*.py") if "openUrl(" in read(path)}
-    assert links == {"cover.py": 1}                                                       # the author's profile
+    assert not [path.name for path in PACKAGE.rglob("*.py") if "openUrl(" in read(path)]

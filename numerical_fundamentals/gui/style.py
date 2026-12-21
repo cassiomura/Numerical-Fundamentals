@@ -4,32 +4,19 @@
 #                            Title: style.py
 # ==============================================================================
 """
-Look of the main window: a style sheet built from the Theme, applied on the window
-itself (the application keeps the product's base style, fundamentals_ui/base_style.py).
-Every colour is defined here once, but the colours of the Python code (CODE_COLORS, shared
-with CAE Fundamentals: fundamentals_ui/code.py) and the figures' (palette.py). One dark look: the LAB's slate and cyan
-(fundamentals_ui/theme.py), the hues of manim as discreet extra colours, thin
-borders, generous spacing. Interface text and headings use the system face (Segoe
-UI); long explanations a reading serif (Cambria); equations stay in Computer
-Modern, the textbook face. Icons are SVG files in assets/, recolored by icon().
+The course's look, in plain data: the Theme's colours and the type scale written as the style sheet the desktop window
+once applied (the window was removed after 2.0.0; its last version is the tag v2.0.0). web/build.py reads THEME and
+style_sheet() and writes them into the page as CSS variables (--style-<field>, --size-<object>), so the site keeps one
+source for every colour and size. Every colour is defined here once, but the colours of the Python code (CODE_COLORS,
+shared with CAE Fundamentals: fundamentals_ui/code.py) and the figures' (palette.py). One dark look: the LAB's slate
+and cyan (fundamentals_ui/theme.py), the hues of manim as discreet extra colours.
 """
 from dataclasses import dataclass
-from functools import cache
-from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QIcon, QPainter, QPixmap
-from PySide6.QtSvg import QSvgRenderer
-
-from fundamentals_ui import controls
 from fundamentals_ui import theme as lab
 from fundamentals_ui.code import CODE_COLORS
 from numerical_fundamentals import palette as manim
 
-ASSETS_DIR = Path(__file__).resolve().parent / "assets"
-APP_ICON_PATH = ASSETS_DIR / "app_icon.svg"         # a curve crossing the axis at its root
-ICON_DIR = ASSETS_DIR / "icons"                     # 16x16 line icons drawn with currentColor
-ICON_SIZES = (16, 32)                               # 32 px keeps them sharp on scaled screens (150%, 200%)
 
 @dataclass(frozen=True)
 class Theme:
@@ -98,8 +85,7 @@ QToolBar#ModeBar QToolButton:checked {{ color: {t.accent}; border-bottom-color: 
 """ + pages_sheet(t)
 
 def pages_sheet(t: Theme) -> str:
-    """The page of a chapter (gui/page_views.py), the windows apart (gui/lab_window.py) and their laboratories
-    (gui/lab_views.py)."""
+    """The page of a chapter, the laboratories apart and their laboratories (the build reads its sizes)."""
     return f"""
 QScrollArea#PageScroll, QWidget#PageBody {{ background: {t.surface}; border: none; }}
 QLabel#PageOverline {{ color: {t.accent}; font-family: "{HEADING_FONT}"; font-size: 9pt; font-weight: 600; }}
@@ -192,38 +178,3 @@ QPushButton#LabLink:hover {{ color: {t.accent_hover}; background: {manim.HOVER};
 QPushButton#LabLink:pressed {{ color: {t.muted}; }}
 QPushButton#LabLink:focus {{ border: 1px solid {t.accent}; }}
 """
-
-motion_allowed = cache(controls.motion_allowed)      # read once: Windows' "Show animations" setting
-
-def window_icon() -> QIcon:
-    """The application icon: a curve crossing the axis at its root, marked in the brand orange."""
-    return QIcon(str(APP_ICON_PATH))
-
-def svg_renderer(name: str, color: str) -> QSvgRenderer:
-    path = ICON_DIR / f"{name}.svg"
-    svg = path.read_text(encoding="utf-8").replace("currentColor", color)
-    renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
-    if not renderer.isValid():
-        raise ValueError(f"{path.name} is not a valid SVG.")
-    return renderer
-
-def icon_pixmap(name: str, color: str, size: int) -> QPixmap:
-    renderer = svg_renderer(name, color)        # read before painting: an error raised while a QPainter is active crashes Qt
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.transparent)
-    painter = QPainter(pixmap)
-    renderer.render(painter, QRectF(0, 0, size, size))
-    painter.end()
-    return pixmap
-
-@cache
-def icon(name: str, color: str, on_color: str | None = None) -> QIcon:
-    """A line icon of assets/icons in a colour of the theme, at 16 and 32 px. on_color: its colour when it is the
-    entry chosen (the Overview in the chapter's column)."""
-    result = QIcon()
-    for size in ICON_SIZES:
-        result.addPixmap(icon_pixmap(name, color, size), QIcon.Normal, QIcon.Off)
-        if on_color is not None:
-            result.addPixmap(icon_pixmap(name, on_color, size), QIcon.Normal, QIcon.On)
-    return result
-

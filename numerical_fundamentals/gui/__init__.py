@@ -3,4 +3,4 @@
 #                      Project: Numerical Fundamentals
 #                            Title: __init__.py
 # ==============================================================================
-"""Qt window: presentation only (no computation here)."""
+"""The chapters' data the site shows: pages, code readings and notes, the theme (no computation here)."""

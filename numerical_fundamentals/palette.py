@@ -9,7 +9,7 @@ cyan as the main accent, and the hues of 3Blue1Brown's manim (BLUE_C, YELLOW_C, 
 colours. Each colour carries one meaning in a chapter: blue (cyan) the function or the main object, yellow what is
 being computed now, teal the solution or what converged, red an error or a divergence (drawn dashed too, never told by
 colour alone), gold a step or an increment, slate a reference (the original function, an exact solution) drawn light
-under the method's answer. Plain data, shared by the window (gui.style), the cover and the laboratories.
+under the method's answer. Plain data, shared by the theme (gui.style), the site and the laboratories.
 """
 from fundamentals_ui import theme
 

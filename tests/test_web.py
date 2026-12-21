@@ -11,9 +11,7 @@ control, shortcut and command of every chapter, plays frames by their tokens to 
 (a line of chapter 1, the roots' x0, an interpolation node), selects an ODE method by its legend, takes the arrow keys,
 opens the two laboratories apart from their commands and keeps them through a language change, keeps each chapter's
 laboratory between visits and languages, shows the code panel's reading as gui/lab_code.reading_for chooses it, answers
-a malformed request with an error and never raises, and imports no Qt. Not a window test: matplotlib draws with Agg.
-Two checks compare the bridge's copies of the window's numbers with the window's own modules (Qt): they are skipped where
-the window tests are (no PySide6, or CI).
+a malformed request with an error and never raises, and imports no Qt: matplotlib draws with Agg.
 """
 import importlib.util
 import json
@@ -36,7 +34,6 @@ WEB = ROOT / "web"
 DESKTOP = {"width": 1100, "height": 700, "ratio": 1.0}
 PHONES = (360, 390, 412)
 LANGUAGES = ("en", "pt_BR")
-ON_CI = bool(os.environ.get("CI"))
 VIEW_FIELDS = {"app", "surface", "language", "bar", "persist", "texts", "geometry", "cover", "chapter", "code", "apart", "top",
                "error"}
 LAB_FIELDS = {"controls", "actions", "restore", "lead", "metrics", "note", "caption", "alert", "table", "tip", "cursor",
@@ -635,22 +632,10 @@ def test_a_malformed_request_in_a_chapter_is_answered_with_an_error(request_):
     assert view["error"] and view["surface"] == "chapter" and set(view["chapter"]["lab"]) == LAB_FIELDS
     assert ask(bridge, op="render", size=DESKTOP)[1] is not None                 # and the page goes on
 
-# ------------------------------------------------------------------------------ the bridge and the window
-@pytest.mark.gui
-@pytest.mark.skipif(ON_CI, reason="no display on CI: skipped as the window tests are")
-def test_the_laboratories_apart_and_the_numbers_are_the_windows():
-    pytest.importorskip("PySide6")
-    from numerical_fundamentals.gui import lab_views, widgets
-    from numerical_fundamentals.gui import lab_code, lab_window
-    bridge = load()
-    assert bridge.APART is lab_code.APART is lab_window.APART                    # one registry, read by both
-    # the web's cover and bar are its own (2.0): only the code panel's width is the window's
-    assert set(bridge.GEOMETRY) == {"code"}
-    assert bridge.GEOMETRY["code"]["width"] == widgets.CODE_PANEL_WIDTH
-    assert bridge.MANY_COMMANDS == lab_views.MANY_COMMANDS
-    # the number the style sheet holds itself: the table beside the figure (the bench's frame is the web's own, 2.0)
-    lab_css = (WEB / "shell" / "lab.css").read_text(encoding="utf-8")
-    assert f".lab-table.beside {{ flex: 0 0 {lab_views.BESIDE_WIDTH}px;" in lab_css
+# ------------------------------------------------------------------------------ the bridge and the package
+def test_the_laboratories_apart_are_one_registry():
+    from numerical_fundamentals.gui import lab_code
+    assert load().APART is lab_code.APART                                       # the bridge reads the package's own
 
 def test_importing_the_bridge_loads_no_qt():
     """In a process where PySide6 cannot be imported, the bridge boots, opens a chapter, draws it and opens a laboratory

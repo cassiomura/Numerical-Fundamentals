@@ -4,9 +4,9 @@
 #                            Title: explorers
 # ==============================================================================
 """
-The interactive views, without Qt (the window adds the controls and the mouse): LABS, the laboratories of the
-chapters (explorers/lab.py, gui/lab_views.py), by key "<chapter's subject>.<name>": the Overview's lab of each chapter
-and the two laboratories that open in a window of their own (gui/lab_code.APART).
+The interactive views, without Qt (the site's bridge, web/bridge.py, adds the controls and the pointer): LABS, the
+laboratories of the chapters (explorers/lab.py), by key "<chapter's subject>.<name>": the Overview's lab of each chapter
+and the two laboratories that open apart (gui/lab_code.APART).
 """
 from numerical_fundamentals.explorers import (integration, interpolation, least_squares, linear_systems, linear_systems_cg,
                                                linear_systems_fill, ode, roots)

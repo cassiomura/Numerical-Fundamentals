@@ -18,8 +18,7 @@ on a name of the legend examines that method (the other one stays, faded) and a 
 - the window is stable (the region of the reference); what leaves it is marked on the edge, and "Fit to the
   trajectory" follows the values instead. Values that stop being finite end the drawn trajectory and are reported.
 
-Run / run is one trajectory with its stages, errors and factor; decay and T_END also draw the cover's picture
-(numerical_fundamentals/cover.py). Numbers keep the decimal point in every language.
+Run / run is one trajectory with its stages, errors and factor. Numbers keep the decimal point in every language.
 """
 import math
 from dataclasses import dataclass

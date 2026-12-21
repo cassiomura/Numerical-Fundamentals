@@ -218,8 +218,8 @@ def test_the_shipping_rule_leaves_out_exactly_what_needs_qt_or_is_validation() -
     out = build.left_out(found)
     for name, why in out.items():
         assert why.startswith("imports ") or name.startswith("numerical_fundamentals.validation"), (name, why)
-    assert {"numerical_fundamentals.gui.widgets", "numerical_fundamentals.__main__", "fundamentals_ui.code"} <= set(out)
-    assert not {"numerical_fundamentals.gui.lab_code", "fundamentals_ui.theme", "numerical_fundamentals.cover"} & set(out)
+    assert {"numerical_fundamentals.gui.style", "fundamentals_ui.code", "fundamentals_ui.controls"} <= set(out)
+    assert not {"numerical_fundamentals.gui.lab_code", "fundamentals_ui.theme", "numerical_fundamentals.palette"} & set(out)
 
 # ------------------------------------------------------------------------------ the page's security
 def policy_of(html: str) -> dict[str, list[str]]:

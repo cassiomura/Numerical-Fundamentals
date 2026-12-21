@@ -14,7 +14,6 @@ from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from .conftest import discard
 from numerical_fundamentals import i18n, linear_systems
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.linear_systems_fill import (MATRICES, MATRIX, ORDERS, SHUFFLED, arrow_matrix,
@@ -171,81 +170,3 @@ def test_the_end_notes_tell_the_arrow_apart_and_speak_portuguese():
     assert lab.note(s).startswith("27 entradas de fill-in, todas dentro do perfil (67 entradas)")
     assert lab.naming("next", s) == "L completa"
     assert [m.title for m in lab.metrics(s)][:3] == ["Não nulos de A", "Não nulos de L", "Fill-in"]
-
-# ------------------------------------------------------------------------------ the window
-@pytest.fixture
-def window(qt_app, tmp_path):
-    from PySide6.QtCore import QSettings
-    from numerical_fundamentals.gui.main_window import MainWindow
-    w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
-    w.select_chapter(3)
-    w.show()
-    yield w
-    discard(w)
-
-def cholesky_case(window):
-    view = window.page_view.labs["linear.overview"]
-    view.choose("stage", "methods")
-    return view
-
-def test_only_the_cholesky_case_offers_the_fill_in_laboratory(window, qt_app):
-    view = cholesky_case(window)
-    button = view.action_buttons["fill_in"]
-    for method, offered in (("elimination", False), ("lu", False), ("cholesky", True)):
-        view.choose("method", method)
-        qt_app.processEvents()
-        assert button.isVisibleTo(window) == offered, method
-    view.choose("stage", "assess")
-    qt_app.processEvents()
-    assert not button.isVisibleTo(window)
-
-def test_the_command_opens_one_window_of_its_own(window, qt_app):
-    from numerical_fundamentals.gui.lab_window import LabWindow
-    view = cholesky_case(window)
-    view.choose("method", "cholesky")
-    before = dict(view.settings)
-    view.act("fill_in")
-    qt_app.processEvents()
-    opened = window.apart.get("fill_in")
-    assert isinstance(opened, LabWindow) and opened.request == "fill_in" and opened.isWindow() and opened.isVisible()
-    assert view.settings == before and window.code_panel.isHidden()          # the Overview is left as it was
-    view.act("fill_in")
-    assert window.apart.get("fill_in") is opened                                  # raised, never a second one
-    opened.view.choose("matrix", "grid")
-    opened.view.act("next")
-    assert opened.code_panel.isHidden()
-    opened.view.action_buttons["why"].click()                                  # "View code", pressed as the reader does
-    qt_app.processEvents()
-    assert not opened.code_panel.isHidden() and opened.code_panel.reading.key == "fill_in"
-    assert opened.view.settings["step"] == 1                                # the code leaves the laboratory as it was
-
-def test_the_window_comes_back_in_the_other_language_with_its_state(window, qt_app):
-    from PySide6.QtWidgets import QLabel
-    view = cholesky_case(window)
-    view.choose("method", "cholesky")
-    window.show_apart("fill_in")
-    window.apart.get("fill_in").view.choose("order", "rcm")
-    window.set_language("pt_BR")
-    qt_app.processEvents()
-    again = window.apart.get("fill_in")
-    assert again.view.settings["order"] == "rcm"
-    assert again.windowTitle() == "Fill-in e reordenação"
-    assert "Fill-in e reordenação" in [label.text() for label in again.findChildren(QLabel)]
-    again.close()
-    qt_app.processEvents()
-    from PySide6.QtCore import QCoreApplication, QEvent
-    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-    assert window.apart.get("fill_in") is None                                    # closed by the reader: forgotten
-    window.set_language("en")
-
-def test_the_fill_in_window_closes_with_the_main_window(qt_app, tmp_path):
-    from PySide6.QtCore import QSettings
-    from numerical_fundamentals.gui.main_window import MainWindow
-    w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
-    w.select_chapter(3)
-    w.show()
-    w.show_apart("fill_in")
-    opened = w.apart.get("fill_in")
-    w.close()
-    assert not opened.isVisible()
-    discard(w)

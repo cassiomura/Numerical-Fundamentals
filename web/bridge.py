@@ -4,17 +4,18 @@
 #                             Title: bridge.py
 # ==============================================================================
 """
-The web version's Python side, without Qt: what the window (numerical_fundamentals/gui/) does with the laboratories,
-played for a page in a browser. It runs in Pyodide, in a Web Worker (web/shell/worker.js), on the same package the
-desktop window runs: the cores, explorers/, chapters.py, i18n/ and the Qt-free modules of gui/
-(chapter_pages, pages_*, code_notes, lab_code, localize, prose). What the web needs of the Qt modules of gui/ is ported
-here in plain Python, behaviour for behaviour, and the names keep the window's so that the two read side by side:
+The web version's Python side, without Qt: the laboratories at work for a page in a browser. It runs in Pyodide, in a
+Web Worker (web/shell/worker.js), on the package itself: the cores, explorers/, chapters.py, i18n/ and the data
+modules of gui/ (chapter_pages, pages_*, code_notes, lab_code, localize, prose). It was ported from the desktop window,
+removed after 2.0.0 (the tag v2.0.0 keeps it), behaviour for behaviour, and keeps the window's names; a module of the
+window named below in parentheses (gui/main_window, gui/lab_views, gui/lab_window, gui/widgets, gui/cover) is that
+module at the tag, the record of where a behaviour came from:
 
-    Bridge      gui/main_window.MainWindow   the cover, the chapter, the language, lab_states, the code panel,
-                gui/cover.CoverView          the cover's texts, and its pictures' addresses (build.py draws them)
-                gui/lab_window.LabWindow     a laboratory apart: on the web a layer over the chapter (at most one)
-    View        gui/lab_views.LabView        one laboratory at work: its settings, the frames, the pointer, the figure
-    Canvas      backend_qtagg's canvas       the figure's Agg canvas (drawn once per request)
+    Bridge      MainWindow, CoverView   the cover, the chapter, the language, lab_states, the code panel,
+                                        the cover's texts, and its pictures' addresses (build.py draws them)
+                LabWindow               a laboratory apart: on the web a layer over the chapter (at most one)
+    View        LabView                 one laboratory at work: its settings, the frames, the pointer, the figure
+    Canvas      backend_qtagg's canvas  the figure's Agg canvas (drawn once per request)
 
 The page asks by one call, Bridge.handle(request), a request being JSON text: {"op": ..., "size": ..., ...}. The answer
 is (view, pixels, meta, blocks): the view as JSON text (everything the page draws, every text already in the language on
@@ -23,16 +24,16 @@ on the page is still the right one, or on the cover), the pixels' geometry as JS
 item of the sibling project's worker, kept so that its worker.js runs unchanged). The figure is drawn by the laboratory
 itself (Lab.draw) on a matplotlib Figure with an Agg canvas, at the CSS size the page measures times the device's pixel
 ratio (up to 2): its dpi is 100 times that ratio, so explorers/lab.size measures it in CSS pixels, the labs' layout
-pixels, and the fonts keep their size on a dense screen (the gotcha of the desktop's dpi). The pointer comes as CSS
-pixels from the figure's top left and becomes matplotlib mouse events in device pixels from the bottom, as the Qt
-canvas gives them, for the lab's hit, grab and drag.
+pixels, and the fonts keep their size on a dense screen. The pointer comes as CSS pixels from the figure's top left and
+becomes matplotlib mouse events in device pixels from the bottom, as a Qt canvas gives them, for the lab's hit, grab
+and drag.
 
 The frames of a construction are played by the page's clock: while a motion plays, the view says how long the frame
-stays and carries a token; the page asks for the next frame with it, and any change that stops the motion on the
-desktop (a control, a command, a drag, a key, Restore, another surface) makes the token stale. The one setting the
-desktop keeps in QSettings, the language, is given back to the page as `persist`, which keeps it in localStorage and
+stays and carries a token; the page asks for the next frame with it, and any change that stops the motion (a control, a
+command, a drag, a key, Restore, another surface) makes the token stale. The one setting kept between visits, the
+language, is given back to the page as `persist`, which keeps it in localStorage and
 hands it back at the next start (boot). An error nothing handled never leaves handle: it is answered in the view's
-`error`, and the page goes on (the desktop's log window). The wire is written down in web/README.md.
+`error`, and the page goes on. The wire is written down in web/README.md.
 """
 import html
 import json
@@ -84,9 +85,8 @@ def prose_html(text: str) -> str:
     view that carries a style attribute is prose_html's (tests/test_web.py checks every view): the page strips none."""
     return INLINE_STYLE.sub("", window_prose(text))
 
-# The numbers the page's scripts place the window's parts by (gui/widgets.py): the page cannot read the Qt modules, so
-# they are said here and sent once in every view (checked against the window's numbers). The numbers the style sheets
-# hold themselves (the chapter's column, the table beside, the commands' heights) are checked there.
+# The numbers the page's scripts place the code panel by (gui/widgets.py at v2.0.0), sent once in every view. The
+# numbers the style sheets hold themselves (the chapter's column, the table beside, the commands' heights) live there.
 GEOMETRY = {
     "code": {"width": 520, "beside_from": 1200, "below_least": 180, "below_most": 240},
 }
@@ -94,7 +94,7 @@ GEOMETRY = {
 # its build (covers/<language>/<chapter>.webp beside the page); the cover shows them before Python has started.
 COVER_PICTURES = "covers"
 REPOSITORY_URL = "https://github.com/cassiomura/Numerical-Fundamentals"
-MANY_COMMANDS = 4               # gui/lab_views.MANY_COMMANDS: more plot commands than this wrap to a second line
+MANY_COMMANDS = 4               # more plot commands than this wrap to a second line
 SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's least width when its control names none
 
 # The page's own texts (i18n/locales/*/web.json) that no window text says, sent in the view's `texts`. What the page says

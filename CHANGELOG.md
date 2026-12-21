@@ -5,7 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+The course is web only from here on: the site is the one place it is shown, developed and tested.
+
+### Removed
+- **The desktop window** (PySide6): the command `numerical-fundamentals` and `python -m numerical_fundamentals`, the
+  cover, the chapter's page, the laboratories apart in their own windows, the code panel and their window tests. The
+  site shows the same laboratories, readings and texts; the tag `v2.0.0` keeps the window for anyone who wants it.
+  The cores, the laboratories, the texts, the validation against the book and `fundamentals_ui` (still shared with CAE
+  Fundamentals) are unchanged.
+
 ### Changed
+- The README, its pictures and the project's instructions describe the site: the pictures are captures of the web
+  version on a desktop and on a phone.
 - **`web/preview.py` opens with the course's mark and name in pixel art** and speaks the system's language (Portuguese
   or English): the branches as a numbered list, the one checked out and the published site marked, then each step
   with a ✓. It stops by itself once the site's tab is closed: only the page it serves carries one more script, which

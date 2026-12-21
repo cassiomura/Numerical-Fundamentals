@@ -55,8 +55,8 @@ def test_no_library_routine_replaces_a_method():
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in ("np", "numpy"):
                 assert node.attr not in routines, f"{path}:{node.lineno}: numpy.{node.attr}"
 
-def test_the_window_never_loads_the_validation_of_the_cores():
-    """Two halves: what the window shows (cores, laboratories, pages) and what checks the cores (validation/)."""
+def test_what_the_site_shows_never_loads_the_validation_of_the_cores():
+    """Two halves: what the site shows (cores, laboratories, the chapters' data) and what checks the cores (validation/)."""
     for folder in ("gui", "explorers", "i18n"):
         for path in (PACKAGE / folder).rglob("*.py"):
             assert not any("numerical_fundamentals.validation" in name for name in imports_of(path)), path

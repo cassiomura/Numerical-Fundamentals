@@ -37,5 +37,5 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Lint (ruff)
         run: python -m ruff check .
-      - name: "Tests (the window tests are skipped: no display on CI)"
-        run: python -m pytest
+      - name: Tests
+        run: python -m pytest -p no:faulthandler

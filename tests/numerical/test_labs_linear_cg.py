@@ -13,7 +13,6 @@ from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from .conftest import discard
 from numerical_fundamentals import i18n, linear_systems
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.linear_systems import family
@@ -207,44 +206,3 @@ def test_both_laboratories_speak_portuguese():
     lab = lab_for(KEY)
     s = lab.state(lab.settings())
     assert [m.title for m in lab.metrics(s)][-2:] == ["Iterações, M = I", "Iterações, Jacobi"]
-
-# ------------------------------------------------------------------------------ the window
-@pytest.fixture
-def window(qt_app, tmp_path):
-    from PySide6.QtCore import QSettings
-    from numerical_fundamentals.gui.main_window import MainWindow
-    w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
-    w.select_chapter(3)
-    w.show()
-    yield w
-    discard(w)
-
-def test_the_fourth_method_opens_the_convergence_apart_and_its_own_code(window, qt_app):
-    from numerical_fundamentals.gui.lab_window import LabWindow
-    view = window.page_view.labs["linear.overview"]
-    view.choose("stage", "methods")
-    button = view.action_buttons["cg_convergence"]
-    for method, offered in (("lu", False), ("cholesky", False), ("cg", True)):
-        view.choose("method", method)
-        qt_app.processEvents()
-        assert button.isVisibleTo(window) == offered, method
-    view.act("why")
-    qt_app.processEvents()
-    assert window.code_panel.reading.key == "cg" and not window.apart                 # the code, not the window
-    before = dict(view.settings)
-    view.act("cg_convergence")
-    qt_app.processEvents()
-    opened = window.apart.get("cg_convergence")
-    assert isinstance(opened, LabWindow) and opened.request == "cg_convergence" and opened.isVisible()
-    assert view.settings == before
-    opened.view.choose("scale", 0)
-    assert opened.code_panel.isHidden()
-    opened.view.action_buttons["why"].click()                                  # "View code", pressed as the reader does
-    qt_app.processEvents()
-    assert not opened.code_panel.isHidden() and opened.code_panel.reading.key == "cg" and opened.view.settings["scale"] == 0
-    window.set_language("pt_BR")
-    qt_app.processEvents()
-    again = window.apart.get("cg_convergence")
-    assert again is not opened and again.view.settings["scale"] == 0
-    assert again.windowTitle() == "Gradiente conjugado: convergência e pré-condicionamento"
-    window.set_language("en")

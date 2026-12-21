@@ -42,3 +42,30 @@ def test_text_is_readable(foreground: str, background: str) -> None:
 
 def test_contrast_of_black_on_white_is_21() -> None:
     assert theme.contrast("#000000", "#FFFFFF") == pytest.approx(21.0)
+
+def test_a_spring_arrives_without_overshoot_and_is_redirected_without_a_jump():
+    pytest.importorskip("PySide6")
+    from fundamentals_ui.controls import Spring
+    spring = Spring(0.0, response=0.3)
+    spring.target = 1.0
+    values = []
+    for _ in range(60):                                             # half a second at 120 frames per second
+        spring.advance(1 / 120)
+        values.append(spring.value)
+    assert all(a <= b for a, b in zip(values, values[1:], strict=False)) and max(values) <= 1.0       # critically damped
+    assert values[-1] == pytest.approx(1.0, abs=1e-3) and spring.settled()
+    whole = Spring(0.0, response=0.3)                               # one step of 0.1 s is two of 0.05 s: the motion is exact
+    whole.target = 1.0
+    whole.advance(0.1)
+    halves = Spring(0.0, response=0.3)
+    halves.target = 1.0
+    halves.advance(0.05)
+    halves.advance(0.05)
+    assert whole.value == pytest.approx(halves.value, abs=1e-12) and whole.velocity == pytest.approx(halves.velocity, abs=1e-12)
+    value, velocity = halves.value, halves.velocity                 # a new target in the middle of the motion
+    halves.target = 0.0
+    assert (halves.value, halves.velocity) == (value, velocity)     # nothing jumps: it goes on from where it is
+    halves.advance(1e-6)
+    assert halves.value == pytest.approx(value, abs=1e-4)
+    halves.snap(0.25)
+    assert (halves.value, halves.velocity, halves.target) == (0.25, 0.0, 0.25)

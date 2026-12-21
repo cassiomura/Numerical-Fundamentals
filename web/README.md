@@ -1,14 +1,19 @@
 # Numerical Fundamentals on the web
 
-The same course in a browser, on a desktop or a phone, as a static site: no server. The application's own Python package
+The course in a browser, on a desktop or a phone, as a static site: no server. The application's own Python package
 runs in the browser in [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly) in a Web Worker, so every number
-and every picture comes from the same code as the desktop window; the page only shows them and sends what the reader
-does. This file is the design record and THE contract between the Python side and the page.
+and every picture comes from the cores and the laboratories themselves; the page only shows them and sends what the
+reader does. This file is the design record and THE contract between the Python side and the page.
+
+Since 2026-12-21 the site is the course's only face: the desktop window (PySide6) it was ported from was removed after
+2.0.0, and the tag `v2.0.0` keeps it. The bridge kept the window's names and rules; where a comment of the bridge or
+of the shell names a module of the window (`gui/main_window`, `gui/lab_views`, `gui/lab_window`, `gui/widgets`,
+`gui/cover`), it names that module at the tag, as the record of where a behaviour came from.
 
 ## The map
 ```
 web/
-    bridge.py          the Python side, without Qt: what gui/ does with the laboratories, ported (below)
+    bridge.py          the Python side, without Qt: the laboratories at work for the page (below)
     bench.py           the bench of every laboratory (the view's `lab.bench`): question, rules, scenes, block, strip
     build.py           the build: writes web/dist/ (see "The build")
     scenes/            the "How it works" scenes, built at build time only (see "How it works")
@@ -28,43 +33,39 @@ web/
 ```
 
 ## The bridge
-`bridge.py` plays the window's part with the window's rules and names, so the two read side by side:
+`bridge.py` drives the laboratories for the page, under the names the desktop window gave them:
 
-| bridge.py | the desktop | what it keeps |
+| bridge.py | at the tag `v2.0.0` | what it keeps |
 |---|---|---|
-| `Bridge` | `gui/main_window.MainWindow` (the cover is the web's own) | cover or chapter, the language, `lab_states` (per chapter, in memory), the code panel, the layer apart |
-| `View` | `gui/lab_views.LabView` | one laboratory: its settings and state, the frames, the pointer, its own figure |
-| `Apart` | `gui/lab_window.LabWindow` | a laboratory apart (`APART`: `fill_in`, `cg_convergence`) with its own code panel |
-| `Code` | `gui/widgets.CodePanel` | open or not, the reading on show, the function chosen |
+| `Bridge` | `MainWindow` | cover or chapter, the language, `lab_states` (per chapter, in memory), the code panel, the layer apart |
+| `View` | `LabView` | one laboratory: its settings and state, the frames, the pointer, its own figure |
+| `Apart` | `LabWindow` | a laboratory apart (`APART`: `fill_in`, `cg_convergence`) with its own code panel |
+| `Code` | `CodePanel` | open or not, the reading on show, the function chosen |
 | `Canvas` | the QtAgg canvas | the figure's Agg canvas; `draw_idle` only marks it |
 
 It imports only Qt-free modules: the cores, `explorers/`, `chapters.py`, `i18n/`, and from
 `gui/` exactly `chapter_pages`, `pages_*`, `code_notes`, `lab_code`, `localize`, `prose` (app.zip must ship them). It never
-imports PySide6, `fundamentals_ui.code`, a Qt module of `gui/` or `validation/` (`tests/test_web.py` checks it in a process
-where PySide6 cannot be imported). What the page needs of the Qt modules (the code panel's width, the number of
-commands that wraps the tools) is copied into the bridge and checked against the window's modules by a test that runs
-wherever the window tests run.
+imports PySide6, `fundamentals_ui.code`, `gui/style.py` or `validation/` (`tests/test_web.py` checks it in a process
+where PySide6 cannot be imported). The few numbers the page places things by (the code panel's width, the number of
+commands that wraps the tools) live in the bridge.
 
-Deliberate differences from the desktop (each small, each said here):
-- A laboratory apart is a full-screen LAYER over the page (bar included), at most one, not a second window. `open` and
-  `home` close it (forgotten, as a closed window is); a language change brings it back with its settings, and with its
-  code panel still open (the desktop's new window starts with the panel closed).
-- "View code" in a laboratory apart opens its code. On the desktop the command finds no `Lab.link` in
-  `FillInLab`/`ConjugateGradientLab` and does nothing (an open question for the owner); the bridge falls back to the
-  code for any command with `Action.opens`.
-- Frames run on the page's clock (a token per motion, below) instead of a QTimer; `motion` comes from the page's
-  `prefers-reduced-motion` instead of Windows' animation setting.
-- The desktop's log window is the view's `error`.
-- The cover and the bar are the web's own since 2.0 (the window keeps its own): a cover of six chapter cards with
-  pictures of the laboratories and the reader's visit, a bar of chapter pills and PT | EN (below).
-- The chapter is the web's own BENCH since 2.0 ("The chapter's bench"): the same controls, commands, figure and note
-  as the window, framed by what `web/bench.py` computes from the lab's state (a question, the method's formula, a small
-  picture, a strip of readings) and the "How it works" scenes. The window shows none of these, and nothing of the
-  bench is ever drawn into the lab's figure. A few labels differ (`bridge.LABEL_OF`): a control that carries the
-  bench's rule lines or a "How it works" pill and has no label in the window gets one on the web, so that the pill sits
-  at the right of a name: chapter 1's stage ("Lesson") and method ("Method"), chapter 3's mode ("Lesson"), chapter 4's
-  strategy ("Strategy"), the fill-in's order ("Order of the unknowns"); and chapter 2's "Code for" reads "Method",
-  since on the bench it chooses the method of the formula and the scene too.
+How it behaves (each a choice of the web, said here):
+- A laboratory apart is a full-screen LAYER over the page (bar included), at most one. `open` and `home` close it
+  (forgotten); a language change brings it back with its settings, and with its code panel still open.
+- "View code" in a laboratory apart opens its code: the bridge falls back to the code for any command with
+  `Action.opens` and no `Lab.link` of its own (`FillInLab`, `ConjugateGradientLab`).
+- Frames run on the page's clock (a token per motion, below); `motion` comes from the page's `prefers-reduced-motion`.
+- An error nothing handled is the view's `error`.
+- The cover and the bar are the web's own since 2.0: a cover of six chapter cards with pictures of the laboratories
+  and the reader's visit, a bar of chapter pills and PT | EN (below).
+- The chapter is the web's own BENCH since 2.0 ("The chapter's bench"): the laboratory's controls, commands, figure
+  and note, framed by what `web/bench.py` computes from the lab's state (a question, the method's formula, a small
+  picture, a strip of readings) and the "How it works" scenes. Nothing of the bench is ever drawn into the lab's
+  figure. A few labels are the web's own (`bridge.LABEL_OF`): a control that carries the bench's rule lines or a "How
+  it works" pill and has no label of its own gets one, so that the pill sits at the right of a name: chapter 1's stage
+  ("Lesson") and method ("Method"), chapter 3's mode ("Lesson"), chapter 4's strategy ("Strategy"), the fill-in's
+  order ("Order of the unknowns"); and chapter 2's "Code for" reads "Method", since on the bench it chooses the method
+  of the formula and the scene too.
 
 ## The wire
 ### The call
@@ -135,7 +136,7 @@ geometry       {code} (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, full, short, title, brief, tip, current}],
                 language: {label, current, options: [{code, name}]}}
                    label "1" (the pill's number and the address), title "Linear systems", brief "Systems": the
-                   pill's names (see "The bar"); full and short: the window's forms; tip: the chapter's heading.
+                   pill's names (see "The bar"); full and short: the longer forms (`gui/localize.py`); tip: the chapter's heading.
                    language.label: the group's accessible name; options: its languages (names never translated).
 cover          null | {purpose, title, lead, version, chapters_label, cards: [card], visit, reference, about_label,
                        source: {label, tip, url}, about}
@@ -193,7 +194,7 @@ draggable  bool        the lab drags things: on a phone the plots of `meta.plots
                        buttons send `key`
 holding    bool        the last press took hold of something (a drag under way)
 playing    null | {token, ms}  a motion plays: ask frame {token} after ms milliseconds
-bench      {question, rules, scenes, block, strip}   web/bench.py, computed from the lab's state (never from the desktop)
+bench      {question, rules, scenes, block, strip}   web/bench.py, computed from the lab's state
     question  one line (at most 90 characters) that the state on screen asks; the note answers it, never the page
     rules     [{text, name, color}]   a formula under the control that chooses the method; color a palette name or null
     scenes    [{key, name, place}]    "How it works" scenes the state offers (keys of bench.SCENE_OF), the bar's first;
@@ -211,9 +212,9 @@ layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extr
             least}      height: the lab's own; least: its least height at the width last drawn (null before)
 ```
 
-How the desktop's LabView places a lab (`layout`). Since 2.0 the page does not follow it: the bench has its own
-frame ("The chapter's bench") and reads only `height`, `least`, `stretch` and `table_beside` (the desktop's table
-beside the figure). The other fields stay in the view as the record of the window's placement.
+How the desktop window placed a lab (`layout`, the lab's own hooks). Since 2.0 the page does not follow it: the
+bench has its own frame ("The chapter's bench") and reads only `height`, `least`, `stretch` and `table_beside` (a
+table beside the figure). The other fields stay in the view as the record of the window's placement.
 - Not `commands_below`: one flowing row (gaps 16 x 8) of the controls not `below`, then the lead, then (when
   `tools_inside` and not `tools_row`) the tools: the actions with place "tools" and Restore, wrapping (gaps 8 x 6) when
   `tools_wrap`, else on one line pushed right. `tools_row` and `tools_inside`: the tools on a row of their own above, at
@@ -250,7 +251,7 @@ beside the figure). The other fields stay in the view as the record of the windo
 
 ### The pointer, the keys, the frames
 - Coordinates are CSS pixels from the figure's top left, at the size the figure was drawn (`meta.width` x
-  `meta.height`); the bridge turns them into device pixels from the bottom, as the desktop's canvas gives them to
+  `meta.height`); the bridge turns them into device pixels from the bottom, as a Qt canvas gives them to
   `Lab.hit/grab/drag`. Send `move` for every mouse move over the figure (latest wins in the queue), `press`/`release`
   for the main button, `leave` when the pointer leaves it. A press outside the axes does nothing. The page hears the
   pointer on the figure's box (the canvas and, on a phone, the plots' boxes over it), with the capture on that box.
@@ -262,7 +263,7 @@ beside the figure). The other fields stay in the view as the record of the windo
   left/right otherwise move its first slider on show.
 - Frames: an answer with `lab.playing` asks the page to wait `ms` milliseconds after showing it and to send
   `{op: "frame", token}`; the answer to that may carry `playing` again (always use the newest token and ms) or null
-  (the motion ended). Any change that stops the motion on the desktop (a control, a command, a drag, a key, Restore,
+  (the motion ended). Any change that stops the motion (a control, a command, a drag, a key, Restore,
   another chapter, the cover, a language) makes the token stale: its frame does nothing. With `motion: false` a "step"
   shows whole at once and a "run" advances one whole step per frame.
 
@@ -278,18 +279,18 @@ beside the figure). The other fields stay in the view as the record of the windo
   reading_for`; the layer apart: its fixed reading, `fill_in` or `cg`): when the mode changes the reading, the panel
   starts again from its first function. `current`: the function shown (0 its main one, whose note is the reading's;
   another's note is the related-function sentence). Show the `functions` box only when there are two or more.
-- `source` is the function without its docstring, the text the desktop's panel shows; `key` ("roots.newton_phi": the
+- `source` is the function without its docstring, the text the panel shows; `key` ("roots.newton_phi": the
   last part of its module, a dot, its name) is its entry in the build's `code.json`, whose tokens colour it (the build
-  writes the same source). Hovering or focusing a part highlights its `lines` (the desktop's line colour, full width)
+  writes the same source). Hovering or focusing a part highlights its `lines` (the theme's line colour, full width)
   and scrolls the first into view. `locations`: "name  (path/of/its/file.py)" under the parts. `reference`: the book.
 - Placement (`geometry.code`): on a desktop the panel splits the bench's main column only (the controls' column stays):
   beside the figure, `width` px, from a window `beside_from` px wide; narrower, under it, `below_least` to `below_most`
   px tall (a third of the room). The layer apart follows the same rule. On a phone a sheet.
 
 ### `geometry`
-The window's numbers the scripts place things by, copied from its Qt modules (tested against them): only `code`
-(above) since 2.0, whose cover, bar and bench are the web's own. The numbers only the style sheets use stay in them:
-  the table beside the figure (330 px, `gui/lab_views.BESIDE_WIDTH`, checked against the window's), the commands'
+The numbers the scripts place things by: only `code` (above) since 2.0, whose cover, bar and bench are the web's
+own. The numbers only the style sheets use stay in them:
+  the table beside the figure (330 px, as the window had it), the commands'
   heights, the quiet slider's width. The bridge keeps for itself the number of commands that makes the tools wrap (`MANY_COMMANDS`) and a slider's
   least width (`SLIDER_WIDTH`, sent as the control's `width`).
 
@@ -313,7 +314,7 @@ that one, gets `preview.SCRIPT`, a line kept open to the server); a failure keep
 ## The build
 `python web/build.py` writes `web/dist/` (git-ignored; emptied first, and only when it is a folder the build wrote) with
 the standard library, the project's packages and the fontTools that comes with matplotlib; it imports PySide6 only for
-the code's tokens and the desktop's theme. Every file it writes, and its format, is in `build.py`'s docstring:
+the code's tokens (`fundamentals_ui/code.py`) and the theme (`gui/style.py`). Every file it writes, and its format, is in `build.py`'s docstring:
 - the shell's ten files (`SHELL_FILES`), stamped with the build's fingerprint (`?v=BUILD` on every address of the site's own files),
   Pyodide's pinned address, the version, the keys of the scenes written (scene.js) and the Content-Security-Policy (a
   `<meta>`: GitHub Pages sets no header; `build.CSP`: the site's own files and Pyodide's folder only, WebAssembly
@@ -321,7 +322,7 @@ the code's tokens and the desktop's theme. Every file it writes, and its format,
 - `app.zip`: the modules of `numerical_fundamentals/` and `fundamentals_ui/` that need no Qt (the rule is computed from
   their imports: `build.left_out`), without `validation/`, the catalogs, `bridge.py` and `bench.py` (never `scenes/`);
 - `texts.json` (the loading screen's words, `build.BOOT_TEXTS`, in both languages), `code.json` (every function a
-  reading can show, coloured), `theme.css` (the desktop's colours and type scale as custom properties), `version.json`;
+  reading can show, coloured), `theme.css` (the theme's colours and type scale as custom properties), `version.json`;
 - `cover.json`: the bridge's own answer to `boot` in each language, run in CPython at build time, so that the page
   shows the cover before Python has started; `covers/<language>/<chapter>.webp`: each card's picture, the
   laboratory's first state drawn by the bridge at 720 x 360, cut to its plots (`meta.plots`) and a 2 : 1 box (grown

@@ -7,7 +7,7 @@
 The explanations as a reader expects them: the plain-text notation written in the
 data (x_n, x_{n+1}, h^(n+1), K_T, phi, f', x-bar) becomes subscripts,
 superscripts, primes and Greek letters, a function of the code (legendre_rule(n)) is set as code, and the
-paragraph gets the line height of a book. Rich text for a QLabel; no Qt here.
+paragraph gets the line height of a book. Rich text (HTML) for the page; no Qt here.
 """
 import html
 import re

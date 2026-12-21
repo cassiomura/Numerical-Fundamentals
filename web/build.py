@@ -8,7 +8,7 @@ The build of the web version: a static site in web/dist/ (a build product, git-i
 from a sub-path too (GitHub Pages at https://<user>.github.io/Numerical-Fundamentals/): every address in it is
 relative. No server and no build tool: the standard library, the project's own packages, matplotlib's DejaVu and the
 fontTools that comes with matplotlib. The application's package runs in the browser under Pyodide (CPython on
-WebAssembly) in a Web Worker (shell/worker.js); web/bridge.py plays the window's part there, without Qt.
+WebAssembly) in a Web Worker (shell/worker.js); web/bridge.py drives the laboratories there, without Qt.
 
     python web/build.py                                   builds web/dist/
     python -m http.server 8775 --directory web/dist       serves it here (.claude/launch.json: "web")
@@ -16,7 +16,7 @@ WebAssembly) in a Web Worker (shell/worker.js); web/bridge.py plays the window's
 
 The build itself imports PySide6 (installed wherever the project is: `pip install -e ".[dev]"`, locally and on CI),
 because two things it exports live in modules that import Qt: the code's tokens (fundamentals_ui/code.python_tokens)
-and the desktop's theme (gui/style.THEME and its type scale). The site never imports Qt.
+and the course's theme (gui/style.THEME and its type scale). The site never imports Qt.
 
 What it writes (`build(dist)`; the directory is emptied first):
 - index.html, app.js, cover.js, lab.js, code.js, scene.js, worker.js, style.css, lab.css, scene.css: the shell
@@ -31,8 +31,8 @@ What it writes (`build(dist)`; the directory is emptied first):
   are the .py modules of numerical_fundamentals/ and fundamentals_ui/ that do not need Qt, the catalogs
   (numerical_fundamentals/i18n/locales/*/*.json) at their paths in the repository, and web/bridge.py and web/bench.py as bridge.py and bench.py.
   The rule (`left_out`, checked by tests/test_web_build.py): a module is left out when it imports PySide6 or shiboken6
-  anywhere in it (a function's body too), when it imports a module left out by that rule (so gui/lab_window.py and
-  __main__.py go with gui/widgets.py), and when it belongs to numerical_fundamentals.validation (the comparison with
+  anywhere in it (a function's body too), when it imports a module left out by that rule (gui/style.py goes with
+  fundamentals_ui/code.py), and when it belongs to numerical_fundamentals.validation (the comparison with
   the book's answer keys and with SciPy: not part of the laboratory). A shipped module that imports
   numerical_fundamentals.validation stops the build (it would need a module split). Every member has the same date
   (ZIP_TIME), in the order of its name: the same sources give the same bytes.
@@ -49,14 +49,14 @@ What it writes (`build(dist)`; the directory is emptied first):
        "readings": {"<reading key>": ["<module>.<function>", ...], ...}}
   The key of a function is the last component of function.__module__, a dot and function.__name__ ("roots.newton_phi",
   "least_squares.combine" for explorers/least_squares.combine); two different functions with one key stop the build.
-  "source" is exactly the text the desktop's code panel shows for that function (gui/widgets.CodePanel.show_code:
-  code_notes.readable_source of Reading.code(function), i.e. the function without its docstring, dedented), so the
+  "source" is exactly the text the code panel shows for that function (code_notes.readable_source of
+  Reading.code(function), i.e. the function without its docstring, dedented), so the
   0-based line numbers the bridge sends for the described parts index it. "lines" has one entry per line of
   source.split("\n"); each is a list of runs [text, kind] whose texts joined give that line exactly (an empty line is
   []). kind is a token class of python_tokens ("keyword", "control", "function", "class", "variable", "number",
   "string", "comment") or "default" for what it leaves plain (operators, blanks, punctuation). "readings" lists the
   keys of each reading's functions in the panel's order (its primary function first).
-- theme.css: the desktop's colours and type scale as CSS custom properties on :root (never edit it; edit the Python):
+- theme.css: the theme's colours and type scale as CSS custom properties on :root (never edit it; edit the Python):
       --theme-<name>    every #RRGGBB of fundamentals_ui/theme.py (SURFACE, RAISED, TEXT, SECONDARY, ACCENT, ...)
       --palette-<name>  every #RRGGBB of numerical_fundamentals/palette.py (BACKGROUND, BLUE, ..., CARD, TRACK, HOVER, ...)
       --style-<field>   every field of gui/style.THEME (window, surface, raised, ..., radius and button-radius in px)
@@ -71,7 +71,7 @@ What it writes (`build(dist)`; the directory is emptied first):
   above ASCII in the shipped modules, the catalogs, the bridge, the shell and the scenes' modules and texts (web/scenes/),
   less those all three Selawik faces hold),
   their subscripts scaled and lowered to hang under the baseline (lower_subscripts), with DejaVu's licence
-  (LICENSE_DEJAVU.txt). The figures are drawn by matplotlib with its own DejaVu, as on the desktop: no face is added to
+  (LICENSE_DEJAVU.txt). The figures are drawn by matplotlib with its own DejaVu: no face is added to
   matplotlib (web/fonts' .ttf files are read here for their character maps only, never shipped).
 - cover.json: the cover's view in each language, exactly what the bridge answers to `boot` in it (web/bridge.py, run
   here in CPython), so that the page shows the cover at once, before Pyodide has started:
@@ -115,7 +115,7 @@ PACKAGE = ROOT / "numerical_fundamentals"
 SHARED = ROOT / "fundamentals_ui"
 LOCALES = PACKAGE / "i18n" / "locales"
 ASSETS = PACKAGE / "gui" / "assets"
-WEB_ICONS = WEB / "icons"                # the web's own icons, beside the desktop's
+WEB_ICONS = WEB / "icons"                # the web's own icons, beside the package's (gui/assets/icons)
 PYODIDE_VERSION = "0.29.5"              # Python 3.13, NumPy 2.2.5, matplotlib 3.8.4 (its pyodide-lock.json)
 PYODIDE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 SHELL_FILES = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "scene.js", "worker.js", "style.css", "lab.css",
@@ -329,7 +329,7 @@ def kebab(name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "-", name).replace("_", "-").lower()
 
 def type_scale() -> dict[str, tuple[str, str | None]]:
-    """The font size (pt) and weight of each object name of the desktop's style sheet that sets a size."""
+    """The font size (pt) and weight of each object name of the theme's style sheet (gui/style.py) that sets a size."""
     from numerical_fundamentals.gui import style
     scale = {}
     for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", style.style_sheet(style.THEME)):
@@ -342,7 +342,7 @@ def type_scale() -> dict[str, tuple[str, str | None]]:
     return scale
 
 def theme_css() -> str:
-    """The colours and the type scale of the desktop as CSS custom properties (the module docstring names them)."""
+    """The colours and the type scale of the theme as CSS custom properties (the module docstring names them)."""
     from fundamentals_ui import theme
     from fundamentals_ui.code import CODE_COLORS
     from numerical_fundamentals import palette
@@ -412,7 +412,7 @@ def coloured(source: str, tokens) -> list[list[list[str]]]:
     return result
 
 def code() -> dict:
-    """Every function of every reading of "View code", its source as the desktop's panel shows it, coloured."""
+    """Every function of every reading of "View code", its source as the code panel shows it, coloured."""
     from fundamentals_ui.code import python_tokens
     from numerical_fundamentals.gui import code_notes, lab_code
     for table in (lab_code.CHAPTER_READINGS, lab_code.APART_READINGS):
@@ -590,7 +590,7 @@ def build(dist: Path = DIST) -> Path:
     shutil.copyfile(Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "LICENSE_DEJAVU", dist / "fonts" / "LICENSE_DEJAVU.txt")
     for icon in sorted([*(ASSETS / "icons").glob("*.svg"), *WEB_ICONS.glob("*.svg")]):
         if (dist / "icons" / icon.name).exists():
-            raise SystemExit(f"icons: {icon.name} is both the desktop's and the web's: rename the web's")
+            raise SystemExit(f"icons: {icon.name} is both the package's and the web's: rename the web's")
         (dist / "icons" / icon.name).write_bytes(text_bytes(icon))
     (dist / "icons" / "app.svg").write_bytes(text_bytes(ASSETS / "app_icon.svg"))
     shell = {name: (SHELL / name).read_text(encoding="utf-8") for name in SHELL_FILES}

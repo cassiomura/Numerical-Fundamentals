@@ -17,6 +17,7 @@ requires-python = ">=3.11"
 keywords = ["numerical methods", "numerical analysis", "education", "interactive", "linear systems", "interpolation", "quadrature", "ode"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
     "Intended Audience :: Education",
     "Intended Audience :: Science/Research",
     "Topic :: Education",
@@ -32,8 +33,8 @@ classifiers = [
 # (NumPy 2.5, matplotlib 3.11, PySide6 6.12). A next major version, which nobody has seen, stays out until it is tried.
 dependencies = [
     "numpy>=1.26,<3",
-    "matplotlib>=3.8,<4",           # plots (QtAgg canvas) and equations (mathtext)
-    "PySide6-Essentials>=6.7,<7",   # Qt main window
+    "matplotlib>=3.8,<4",           # plots and equations (mathtext)
+    "PySide6-Essentials>=6.7,<7",   # fundamentals_ui (the look CAE Fundamentals shares) and the code's tokens at build
 ]
 
 [project.optional-dependencies]
@@ -44,9 +45,6 @@ library = ["scipy>=1.11"]                          # the comparison with NumPy a
 Repository = "https://github.com/cassiomura/Numerical-Fundamentals"
 Issues = "https://github.com/cassiomura/Numerical-Fundamentals/issues"
 Changelog = "https://github.com/cassiomura/Numerical-Fundamentals/blob/main/CHANGELOG.md"
-
-[project.gui-scripts]
-numerical-fundamentals = "numerical_fundamentals.__main__:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "numerical_fundamentals.__version__" }
@@ -80,6 +78,5 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 markers = [
-    'gui: opens the Qt window or draws with Qt (deselect with -m "not gui")',
     'numerical_wing: a test of the application (set by tests/numerical/conftest.py)',
 ]

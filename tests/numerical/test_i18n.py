@@ -109,28 +109,6 @@ def test_the_portuguese_text_is_not_in_the_code():
         text = path.read_text(encoding="utf-8").replace("Português (Brasil)", "").replace("Céa", "")   # the name of the language, Céa's lemma
         assert not portuguese.search(text), f"{path}: {portuguese.search(text).group()!r}"
 
-LITERAL_CALLS = {"QLabel", "QPushButton", "QToolButton", "SectionHeading", "setText", "setToolTip", "addItem", "addTab",
-                 "setWindowTitle", "setPlaceholderText"}
-
-def literal_texts(path: Path) -> list[tuple[int, str]]:
-    """The strings with two letters in a row passed as the text of a widget: an interface text written in the code."""
-    found = []
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if not isinstance(node, ast.Call):
-            continue
-        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-        if name not in LITERAL_CALLS:
-            continue
-        arguments = list(node.args) + [k.value for k in node.keywords if k.arg == "text"]
-        for argument in arguments:
-            if isinstance(argument, ast.Constant) and isinstance(argument.value, str) and re.search("[A-Za-z]{2}", argument.value):
-                found.append((node.lineno, argument.value))
-    return found
-
-@pytest.mark.parametrize("name", ["main_window.py", "widgets.py", "page_views.py", "lab_views.py"])
-def test_the_widgets_hold_no_text_of_their_own(name):
-    assert literal_texts(PACKAGE / "gui" / name) == []
-
 def keys_asked_for() -> tuple[set[str], set[str]]:
     """The keys the code asks get_text for (the package's and the web version's): the literal ones, and the beginnings
     of those written as f-strings."""

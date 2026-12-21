@@ -5,8 +5,7 @@
 # ==============================================================================
 """
 The laboratory of a chapter, without Qt: the dominant interactive experiment of a chapter's Overview, or a laboratory
-that opens in a window of its own (gui/lab_code.APART). The window shows every Lab with one widget
-(gui/lab_views.LabView):
+that opens apart (gui/lab_code.APART). The site shows every Lab the same way (web/bridge.py, View):
 
     controls (few)   lead sentence         [Fit to the curve]  [Restore]
     figure (mouse, drag, keyboard)                                  [alert]
@@ -22,7 +21,7 @@ nobody computed. A command may name what it will do next (naming).
 A Lab declares its controls (explorers.base.Control: shortcut values with a small slider, buttons, a check box; shown
 only for the settings where they apply), computes a state for the settings, draws it, finds what is under the
 mouse, and says what to read: compact metrics, a short note tied to the mode, a caption that defines the measures, an
-alert when part of the result is outside the window, and a notice when the scale follows the curve. Settings are a plain dict, so the window can keep them while
+alert when part of the result is outside the window, and a notice when the scale follows the curve. Settings are a plain dict, so the site can keep them while
 the reader visits other pages (state preservation) and give them back.
 
 Two things about room on the figure. The view writes its own alert on the figure's top-right corner: a lab whose figure
@@ -32,11 +31,8 @@ has a panel at the right says its alert and its notice on the plot instead. A le
 
 A phone's figure (web/bridge.py: as wide as the screen, 320 to 430 CSS pixels, its height the lab's height_for) has a
 plan of its own, behind phone(figure) (narrower than PHONE layout pixels): legends above the plot, labels moved off the
-curves, a taller figure. The desktop window keeps its own plans: at its least width (measured on the window)
-it draws roots 509 pixels wide, least squares 547, the ODEs 473, the two laboratories apart 643 and 855, and chapter 1
-413 (its phone's plan starts at 400, linear_systems.PHONE_WIDTH); interpolation and integration only it can squeeze
-below PHONE (down to 356 and 326 pixels, in a window narrower than about 560 pixels), and there it draws the phone's
-plan.
+curves, a taller figure (chapter 1's plan starts at 400, linear_systems.PHONE_WIDTH). A wider figure keeps the
+desktop's plan, and a change for the phone must leave it identical (tests/numerical/test_labs_phone.py).
 """
 from dataclasses import dataclass
 from typing import Any
@@ -89,7 +85,7 @@ class Action:
     opens: bool = False                    # a command that opens something (Lab.link), drawn as a link and named by Lab.naming
 
 def page_link() -> Action:
-    """The command that opens the code panel: the window shows the active real-Python reading beside the same
+    """The command that opens the code panel: the page shows the active real-Python reading beside the same
     experiment, which keeps its state."""
     return Action(LINK, get_text("lab.link"), get_text("lab.link_tip"), top=True, opens=True)
 
@@ -183,7 +179,7 @@ class Lab:
         return self.frame_ms
 
     def link(self, key: str, state) -> str:
-        """What the command `key` opens: a request of gui/lab_code.APART (a laboratory in a window of its own) or any
+        """What the command `key` opens: a request of gui/lab_code.APART (a laboratory apart) or any
         other word for the code panel; "" for a command that changes the settings (a command with `opens` set and no
         word of its own opens the code panel)."""
         return ""
@@ -250,7 +246,7 @@ def size(figure) -> tuple[float, float]:
 def matplotlib_defaults() -> None:
     """matplotlib's own settings (DejaVu Sans, its sizes, its hinting), whatever matplotlibrc the machine keeps: every
     margin, wrap and phone's plan of the labs is measured in them, and another face or size makes texts meet or leave
-    the figure. The window and the web's bridge call it when they are built; this module changes nothing on import,
+    the figure. The web's bridge calls it when it is built; this module changes nothing on import,
     since other code imports the package's cores."""
     matplotlib.rcdefaults()
 

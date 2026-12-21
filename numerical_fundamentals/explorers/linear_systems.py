@@ -14,8 +14,8 @@ SystemsLab: one 2 x 2 system on one picture, each equation a line and the soluti
 - Methods, one at a time on the same A and b: elimination (E2 <- E2 - alpha E1 played frame by frame, each frame a real
   equivalent system whose solution is computed again; then y, then x), PA = LU (factor, Ly = Pb, Ux = y, then new
   right-hand sides with the same factors) and Cholesky (the symmetric pair, L entry by entry, L^T its mirror, the two
-  triangular solves, the factor reused; its command "Fill-in" opens the fill-in laboratory in a window of its own,
-  linear_systems_fill.py and gui/lab_window.py) and the conjugate gradient (an iterative method: from a dragged x0, two
+  triangular solves, the factor reused; its command "Fill-in" opens the fill-in laboratory apart,
+  linear_systems_fill.py) and the conjugate gradient (an iterative method: from a dragged x0, two
   steps along A-orthogonal directions on the level curves of the energy, then the gradient's zigzag from the same x0; a
   new b starts the iterations again, there is no factor to reuse; its command "Convergence and preconditioning" opens
   linear_systems_cg.py apart, with n large and the Jacobi preconditioner).
@@ -426,8 +426,7 @@ ENTRIES = ((0, 0), (1, 0), (1, 1))          # the order in which Cholesky comput
 MOVE_MS, READ_MS = 60, 850
 STACK_WIDTH = 720                           # pixels: narrower, the panel goes under the plot
 PANEL_HEIGHT = 360
-PHONE_WIDTH = 400                           # pixels: narrower, a phone's plan (lab.phone): the window draws this laboratory
-                                            # at least 413 pixels wide, so it never takes this plan
+PHONE_WIDTH = 400                           # pixels: narrower, a phone's plan (lab.phone)
 PHONE_PANELS = {"understand": 212, "elimination": 252, "lu": 380,  # pixels: a phone's panel, as tall as the most that stage
                 "cholesky": 336, "cg": 446, "assess": 344}         # (or method) writes at 320 to 399 pixels wide, in either language
 GRAB = 10                                   # pixels around a line
@@ -614,8 +613,7 @@ class SystemsLab(Lab):
 
     def height_for(self, width: int) -> int:
         """On a phone, the panel only as tall as what the stage (or the method) on show writes in it: the one the last
-        state computed was for, since a view asks for its state before it lays its figure out (gui/lab_views.py,
-        web/bridge.py)."""
+        state computed was for, since a view asks for its state before it lays its figure out (web/bridge.py)."""
         if width < PHONE_WIDTH:
             return 280 + PHONE_PANELS[self.showing] + 46
         return self.height if width >= STACK_WIDTH else 280 + PANEL_HEIGHT + 46
@@ -763,7 +761,7 @@ class SystemsLab(Lab):
         return get_text(f"lab.lin.next.{s.method}.{min(s.step, LAST_STEP - 1)}")
 
     def link(self, key: str, s) -> str:
-        """The code reading (LINK), or a laboratory the window opens apart (fill-in, conjugate gradient)."""
+        """The code reading (LINK), or a laboratory opened apart (fill-in, conjugate gradient)."""
         if key in (FILL_IN, CONJUGATE):
             return key
         return self.topic(s) if key == LINK else ""

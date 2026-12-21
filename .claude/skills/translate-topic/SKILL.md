@@ -41,14 +41,13 @@ with the tests and a portrait of the page.
 4. A new chapter also enters `TRANSLATED_CHAPTERS` in `tests/numerical/conftest.py`.
 5. `python -m ruff check .`, then `python -m pytest tests/numerical/test_i18n.py -p no:faulthandler` and the tests named
    `...speak_portuguese` / `...reads_in_portuguese` of the chapter (`-k portuguese`); the whole suite once before a commit.
-6. Look at it in Portuguese: a portrait of the page with the real Qt platform (the author's portrait tool, where the
-   machine has it; not `offscreen`, which has no fonts). Without it: open the window, choose Português in the language box at the
-   right end of the chapter bar and read the page.
+6. Look at it in Portuguese: build the site (`python web/build.py`), serve `web/dist`, choose PT at the right end of
+   the bar and read the page, on a desktop's size and on a phone's.
 
 ## What the tests refuse (`tests/numerical/test_i18n.py`)
 - an English key of a catalog without its Portuguese, or with different `{places}`;
 - a text a chapter shows without its Portuguese; a Portuguese key that nothing uses (a misspelling, a pruned topic);
-- a letter that only Portuguese has in a `.py` file of the package; a literal text passed to a widget;
+- a letter that only Portuguese has in a `.py` file of the package;
 - a key the code asks for that no catalog has.
 
 ## Traps
@@ -59,4 +58,3 @@ with the tests and a portrait of the page.
 - Avoid an apostrophe after a single letter in prose (it would be read as a prime, as in `f'`).
 - Caches keyed by text must include the language; Computer Modern has no accented letters in plain text (give a
   fallback family); never `.upper()` a text with Greek letters.
-- Tests that read labels filter with `isVisibleTo(window)` after `processEvents()`.

@@ -5,7 +5,7 @@
 # ==============================================================================
 """
 Chapter 1, Linear systems: the conjugate gradient with n large, opened from the conjugate gradient case of the Overview
-(explorers/linear_systems.py shows its two steps on the 2 x 2 system) in a window of its own (gui/lab_window.py).
+(explorers/linear_systems.py shows its two steps on the 2 x 2 system) apart.
 Without Qt (explorers/lab.py).
 
 ConjugateGradientLab: the m x m grid of the fill-in laboratory (4 on the diagonal, -1 between neighbours) with its

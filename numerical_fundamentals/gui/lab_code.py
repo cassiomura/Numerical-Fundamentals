@@ -119,11 +119,11 @@ CHAPTER_READINGS = {
     7: ("euler", "rk4"),
 }
 
-APART_READINGS = {               # the readings of the laboratories a chapter opens in a window of their own
+APART_READINGS = {               # the readings of the laboratories a chapter opens apart
     3: ("fill_in",),
 }
 
-# The laboratories that open apart (a window of their own; a layer over the page on the web): the request a command
+# The laboratories that open apart (a layer over the page): the request a command
 # sends (Lab.link) -> the laboratory's key, the keys of its title, overline and heading, and its reading.
 APART = {
     "fill_in": ("linear.fill_in", ("lab.fill.window.title", "lab.fill.window.overline", "lab.fill.window.heading"), "fill_in"),
