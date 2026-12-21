@@ -840,6 +840,10 @@ def test_the_chips_say_what_adding_a_function_leaves_alone():
             elif count > 1:
                 assert any(c["status"] == "changed" for c in chips[:-1]), "monomials recompute the others"
     assert [c["word"] for c in moved(bridge, "count", 1)["strip"][0]["chips"]] == ["new"]
+    for kind in ("monomial", "orthogonal"):                      # x² lies in the span of three functions: no round-off shown
+        moved(bridge, "kind", kind)
+        assert moved(bridge, "count", 3)["strip"][1]["value"] == "≈ 0"
+        assert moved(bridge, "count", 2)["strip"][1]["value"] == "0.00556"
 
 def test_bench_of_interpolation_has_the_bars_of_the_error_against_n():
     for language in LANGUAGES:

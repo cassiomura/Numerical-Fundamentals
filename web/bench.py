@@ -38,6 +38,7 @@ DIGITS_MOST = 15                # the correct digits drawn: from 0 to this
 RK4_EDGE = 2.79                 # |R(-h lambda)| = 1 for RK4 on the real axis: the edge of its stable zone, 2.7853...
 RULER_MOST = 4                  # h lambda goes up to 4 (h = 4/N, lambda up to 4 over N from 4)
 BAR_LEAST = 0.04                # the shortest bar of the error against n: a computed zero is still seen
+ROUND_OFF = 1e-12               # a squared error under this is round-off: the bench writes "≈ 0"
 SCENE_OF = {"elimination": "elimination", "lu": "lu", "cholesky": "cholesky", "cg": "cg", "conditioning": "conditioning",
             "fixed": "fixed", "newton": "newton", "points": "points", "function": "function", "monomial": "orthogonal",
             "orthogonal": "orthogonal", "polynomial": "polynomial", "linear": "linear", "hermite": "hermite",
@@ -175,6 +176,10 @@ def chips_of(lab, s, settings) -> dict:
         chips.append({"name": name, "status": status, "word": get_text(f"web.bench.chip.{status}")})
     return {"kind": "chips", "label": get_text("web.bench.chips"), "chips": chips}
 
+def squared_error(value: float) -> str:
+    """‖f − g‖² as the bench writes it: "≈ 0" where only round-off is left (f lies in the span of the basis)."""
+    return "≈ 0" if abs(value) < ROUND_OFF else short(value)
+
 def least_squares_bench(lab, s, settings) -> dict:
     out = empty()
     mode = s.mode
@@ -183,11 +188,11 @@ def least_squares_bench(lab, s, settings) -> dict:
         terms = " + ".join("c" + str(i).translate(SUBSCRIPTS) + "φ" + str(i).translate(SUBSCRIPTS) for i in range(s.count))
         out["rules"] = [{"text": f"g = {terms}", "name": get_text("lab.ls.mode.basis"), "color": None}]
         out["scenes"] = scene(s.kind, get_text(f"lab.ls.kind.{s.kind}"), "mode")
-        out["strip"] = [chips_of(lab, s, settings), text("‖f − g‖²", short(s.E))]
+        out["strip"] = [chips_of(lab, s, settings), text("‖f − g‖²", squared_error(s.E))]
     else:
         out["rules"] = [rule(mode, get_text(f"lab.ls.mode.{mode}"))]
         out["scenes"] = scene(mode, get_text(f"lab.ls.mode.{mode}"), "mode")
-        out["strip"] = [text("S = Σ rᵢ²", short(s.S))] if mode == "points" else [text("‖f − g‖²", short(s.E))]
+        out["strip"] = [text("S = Σ rᵢ²", short(s.S))] if mode == "points" else [text("‖f − g‖²", squared_error(s.E))]
     return out
 
 # ------------------------------------------------------------------------------
