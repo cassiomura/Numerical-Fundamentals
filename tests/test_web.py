@@ -954,6 +954,26 @@ def test_every_scene_the_bench_offers_is_one_web_scenes_builds():
     seen.update(scene["key"] for scene in lab(view)["bench"]["scenes"])
     assert seen == built
 
+def test_the_errors_tab_is_the_labs_own_toggle_and_only_the_workbench_takes_it():
+    """lab.js's PLACES names chapter 5's errors command as the workbench's tab "Errors": it is a toggle command of that
+    laboratory, and only the workbench (which builds the tablist) takes it out of the commands; the scrolling page of a
+    phone in landscape keeps it as a chip, so the errors view is always reachable."""
+    script = (WEB / "shell" / "lab.js").read_text(encoding="utf-8")
+    places = re.search(r"const PLACES = \{(.*?)\n  \};", script, re.S)
+    assert places, "lab.js has no PLACES"
+    tabs = dict(re.findall(r'"([\w.]+)":\s*\{[^}]*\btab:\s*"(\w+)"', places.group(1)))
+    assert tabs == {"integration.overview": "errors"}
+    seen = set()
+    bridge = booted("en")
+    for number in (LINEAR, ROOTS, FITTING, INTERPOLATION, INTEGRATION, EVOLUTION):
+        view = ask(bridge, op="open", chapter=number, size=DESKTOP)[0]
+        key = view["chapter"]["lab_key"]
+        if key in tabs:
+            assert action(view, tabs[key])["toggle"], key
+            seen.add(key)
+    assert seen == set(tabs)
+    assert 'mode === "bench" && a.key === n.tabKey' in script, "only the workbench takes the errors command as a tab"
+
 def test_bench_of_the_layers_apart():
     for language in LANGUAGES:
         bridge = booted(language)
@@ -982,15 +1002,15 @@ def test_a_bench_costs_under_five_milliseconds_after_its_first_call():
     for chapter in CHAPTERS:
         ask(bridge, op="open", chapter=chapter, size=DESKTOP)
         view = bridge.top()
-        bench.build(view.key, view.lab, view.state, view.settings, None)                  # the first call: the bars of chapter 4
+        bench.build(view.key, view.lab, view.state, view.settings)                  # the first call: the bars of chapter 4
         start = time.perf_counter()
         for _ in range(20):
-            bench.build(view.key, view.lab, view.state, view.settings, None)
+            bench.build(view.key, view.lab, view.state, view.settings)
         assert (time.perf_counter() - start) / 20 < 0.005, chapter
     ask(bridge, op="open", chapter=FITTING, size=DESKTOP)
     ask(bridge, op="control", key="mode", value=2, size=DESKTOP)
     view = bridge.top()
     start = time.perf_counter()
     for _ in range(20):
-        bench.build(view.key, view.lab, view.state, view.settings, None)
+        bench.build(view.key, view.lab, view.state, view.settings)
     assert (time.perf_counter() - start) / 20 < 0.005

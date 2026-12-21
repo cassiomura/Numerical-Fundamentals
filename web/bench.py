@@ -11,7 +11,7 @@ three readings the figure does not draw). Everything is computed from the labora
 where the state already holds the number; only the bars of chapter 4 (the largest error against n) are computed apart,
 once for each (strategy, distribution), and kept.
 
-    build(chapter_key, lab, state, settings, hovered) -> dict
+    build(chapter_key, lab, state, settings) -> dict
 
 The dictionary has always the same keys (web/README.md, "The view"):
 
@@ -266,7 +266,7 @@ BUILDERS = {"linear.overview": linear, "linear.fill_in": fill_in, "linear.cg": c
             "least_squares.overview": least_squares_bench, "interpolation.overview": interpolation_bench,
             "integration.overview": integration_bench, "ode.overview": ode_bench}
 
-def build(chapter_key: str, lab, state, settings: dict, hovered) -> dict:
+def build(chapter_key: str, lab, state, settings: dict) -> dict:
     """The bench of a laboratory in the state on screen (empty while there is no state)."""
     if state is None or chapter_key not in BUILDERS:
         return empty()

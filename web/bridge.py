@@ -569,7 +569,7 @@ class View:
         note = minus(lab.note(state)) if state is not None else ""
         caption = minus(lab.caption(state)) if state is not None else ""
         return {"controls": self.controls_view(), "actions": self.actions_view(),
-                "bench": bench.build(self.key, lab, state, self.settings, self.hovered),
+                "bench": bench.build(self.key, lab, state, self.settings),
                 "restore": {"shown": bool(lab.restore), "label": get_text("lab.reset"), "tip": get_text("lab.reset_tip")},
                 "lead": minus(lab.lead(state)) if state is not None else "",
                 "metrics": metrics,

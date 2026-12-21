@@ -373,7 +373,7 @@ MARKUP = {("app.js", 'else if (key === "html") node.innerHTML = value;'),
           ("app.js", 'if (node.dataset.tipHtml === "true") tip.innerHTML = words;'),
           ("lab.js", "node.innerHTML = html;"),
           ("lab.js", "template.innerHTML = words(text);")}
-INTERFACE = ("el", "icon", "tip", "ask", "size", "view", "texts", "geometry", "screens", "phone", "onLayout", "reducedMotion", "busy",
+INTERFACE = ("el", "icon", "tip", "ask", "settled", "size", "view", "texts", "geometry", "screens", "phone", "onLayout", "reducedMotion", "busy",
              "announce", "layers")
 
 def shell_text(name: str) -> str:

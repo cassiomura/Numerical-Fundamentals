@@ -13,6 +13,7 @@
  *   icon(name)                    a span.icon showing icons/<name>.svg in currentColor
  *   tip(element, text, options)   the page's tooltip (options.html: the text is HTML of the bridge's own)
  *   ask(request, options)         a request queued for the worker; options.replace = kind: the latest of a kind wins
+ *   settled()                     no request waits or is in flight (the answer being shown answers the last one asked)
  *   size                          null, or a function giving the figure's box {width, height, ratio} (lab.js sets it)
  *   view, texts, geometry         the latest view, its texts and its geometry
  *   screens                       {cover: {show(view), hide()}, chapter: {show(view, picture), hide()}}
@@ -43,7 +44,7 @@
   const coarseQuery = window.matchMedia ? matchMedia("(pointer: coarse)") : null;
 
   const NF = window.NF = {
-    el, icon, tip: setTip, ask, size: null, view: null, texts: {}, geometry: {}, screens: {},
+    el, icon, tip: setTip, ask, settled: () => !flight && !pending.length, size: null, view: null, texts: {}, geometry: {}, screens: {},
     phone: () => document.body.dataset.layout === "phone",
     onLayout: (fn) => { if (typeof fn === "function") layoutListeners.push(fn); },
     reducedMotion: () => !!(motionQuery && motionQuery.matches),
@@ -110,7 +111,7 @@
   }
 
   function visit(label) {
-    if (!label) return;
+    if (!label || (visits.last === label && visits.visited.includes(label))) return;   // written only when it changes
     if (!visits.visited.includes(label)) visits.visited.push(label);
     visits.last = label;
     try {

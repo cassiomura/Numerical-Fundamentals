@@ -139,7 +139,7 @@
   const state = {
     view: null, shown: false, mode: "", header: "", page: null,
     apartOpen: false, apartKey: "", apartNodes: null, apartLayer: null, apartOpener: null, closing: false,
-    opener: null, barTools: null,
+    opener: null,
   };
   const surfaces = { chapter: makeSurface("chapter"), apart: makeSurface("apart") };
   const observed = new Map();
@@ -944,7 +944,7 @@
   // ---------------------------------------------------------------- the lab: built once, then patched
   function signatureOf(lab, extra) {
     const L = lab.layout;
-    return JSON.stringify([extra, L.commands_below, L.tools_row, L.table_beside, L.tools_inside, L.extras_inside, L.tools_wrap,
+    return JSON.stringify([extra, L.table_beside,
       lab.controls.map((c) => [c.key, c.kind, c.label, c.names, c.ends, c.quiet, c.width, c.alone, c.below,
                                c.shortcuts && c.shortcuts.map((shortcut) => shortcut.text)]),
       lab.actions.map((a) => [a.key, a.style, a.place, a.toggle, !!a.apart]), lab.restore.shown, lab.restore.label]);
@@ -973,7 +973,8 @@
       const button = !desk && a.style === "link" ? command(a, NF.icon("code")) : command(a);   // a phone: View code an icon in the bar
       n.actions[a.key] = button;
       if (a.style === "link") links.push(button);
-      else if (!desk && a.key === n.tabKey) n.tabAction = button;    // a phone: the tab "Errors" says it, not a button
+      else if (mode === "bench" && a.key === n.tabKey) n.tabAction = button;   // the workbench: the tab "Errors" says it
+                                                                               // (the scrolling page keeps it a chip)
       else if (!desk && a.apart) aparts.push(button);
       else if (a.style === "primary") primaries.push(button);
       else others.push(button);
@@ -1119,11 +1120,19 @@
     const n = s.nodes;
     if (!n || !n.tabs) return;
     if (tab !== "experiment" && n.tabAction) {                      // Figure and Errors: one stage, the lab's toggle off or on
-      const on = n.tabAction.getAttribute("aria-pressed") === "true";
-      if ((tab === "errors") !== on) NF.ask({ op: "action", key: n.tabKey });
+      const want = tab === "errors";                                // against the state last asked for, not the last shown:
+      if (want !== toggleWanted(n)) {                               // a double tap or a quick arrow run sends one toggle
+        n.tabWant = want;
+        NF.ask({ op: "action", key: n.tabKey });
+      }
     }
     s.tab = tab;
     showTab(s);
+  }
+
+  // The errors toggle as the reader last asked for it while an answer is still to confirm it (n.tabWant), else as shown.
+  function toggleWanted(n) {
+    return n.tabWant !== undefined ? n.tabWant : n.tabAction.getAttribute("aria-pressed") === "true";
   }
 
   function showTab(s) {
@@ -1291,7 +1300,10 @@
     }
     if (n.play) updatePlay(s, lab);
     if (n.tabs) {
-      if (n.tabAction && s.tab !== "experiment") s.tab = n.tabAction.getAttribute("aria-pressed") === "true" ? "errors" : "figure";
+      if (n.tabAction && (n.tabWant === (n.tabAction.getAttribute("aria-pressed") === "true") || NF.settled())) {
+        n.tabWant = undefined;                                      // confirmed, or nothing more to come: the lab's own state
+      }
+      if (n.tabAction && s.tab !== "experiment") s.tab = toggleWanted(n) ? "errors" : "figure";
       if (s.tab === "errors" && !n.tabAction) s.tab = "figure";
       showTab(s);
     }
@@ -1479,7 +1491,8 @@
     const bench = mode === "bench", desk = mode === "desktop";
     const opening = !state.apartOpen;
     if (opening) {
-      state.apartOpen = true;
+      if (NF.scene) NF.scene.close(true);                           // a scene opened while the layer was on its way: closed
+      state.apartOpen = true;                                       // first, so the layer is the top one and never inert
       state.apartOpener = state.opener && state.opener.isConnected ? state.opener : document.activeElement;
       layer.hidden = false;
       app.inert = true;
