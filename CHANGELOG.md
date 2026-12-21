@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
   computer is behind GitHub with commits of its own (`pull --ff-only` cannot bring it up) checked out that old copy,
   built the old site and took the shortcut's command away; now the branch it came from is checked out again, and the
   console says why.
+- **The readings under a chapter's figure on a desktop are all visible again** with the code panel open beside a
+  narrow figure (chapter 2 at 1440 px lost "Stop |f(x_k)|" under the fade, and chapters 4 and 6 lost theirs at that
+  width): a reading that does not fit goes to a second line, since a mouse cannot scroll the strip sideways.
 
 ## [3.0.0] - 2026-12-21
 
