@@ -715,7 +715,7 @@
 
   // The strip's items: a reading (label, value), the chips of the coefficients, or the small bars of the error against n.
   function stripItem(item) {
-    const node = el("div", { class: "strip-item strip-" + item.kind }, el("span", { class: "strip-label" }, item.label));
+    const node = el("div", { class: "strip-item", dataset: { kind: item.kind } }, el("span", { class: "strip-label" }, item.label));
     if (item.kind === "chips") {
       node.append(el("span", { class: "strip-chips" }, (item.chips || []).map((chip) =>
         el("span", { class: "strip-chip", dataset: { status: chip.status } }, el("b", { class: "strip-chip-name" }, chip.name), chip.word))));

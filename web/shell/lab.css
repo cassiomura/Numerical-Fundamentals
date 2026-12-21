@@ -267,7 +267,7 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 /* a rule line: the method's formula, quiet, in the numbers' face; a dot of the method's hue before it */
 .rule-line { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-family: var(--lab-serif); font-size: 14px;
              line-height: 1.45; }
-.rule-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rule-text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }   /* a formula's "  " kept */
 .rule-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hue); }
 .rule-line.pills-only { gap: 8px; flex-wrap: wrap; }
 
@@ -366,6 +366,7 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 .control-after, .rules-list { display: flex; flex-direction: column; gap: 10px; }
 .control-after { padding-top: 2px; }
 .rules-group .rule-line.with-pill { flex-wrap: wrap; row-gap: 6px; }
+.rules-group .rule-line.with-pill .scene-pill { margin-left: auto; }   /* the pills in one column at the right, wrapped or not */
 /* the commands: the primary filled, the others outlined, a laboratory apart a quiet link with its "↗" */
 .desk-commands { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .desk-commands .lab-command { justify-content: center; min-height: 34px; padding: 6px 14px; border: 1px solid var(--button-border);
@@ -547,7 +548,7 @@ body[data-layout="phone"] .lab-nudge-button { width: 44px; min-width: 44px; padd
             font-size: var(--fs-narration); line-height: 1.5; }
 .exp-rules, .exp-links { display: flex; flex-direction: column; gap: 10px; }
 .bench-experiment .rule-line { flex-wrap: wrap; row-gap: 8px; font-size: var(--fs-narration); }
-.bench-experiment .rule-line.with-pill .rule-text { flex-basis: 100%; }
+.bench-experiment .rule-line.with-pill .rule-text { flex-basis: calc(100% - 16px); }   /* beside its dot; the pill under them */
 .bench-experiment .scene-pill { height: 44px; padding: 0 16px; font-size: var(--fs-nav); }
 .bench-experiment .scene-pill .icon { width: 12px; height: 12px; }
 .bench-experiment .block-title, .bench-experiment .block-name { font-size: var(--fs-nav); }
