@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-21
+
 The course is web only from here on: the site is the one place it is shown, developed and tested.
 
 ### Removed
