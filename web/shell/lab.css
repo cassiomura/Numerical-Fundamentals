@@ -288,12 +288,12 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
                transform: translate(-50%, -50%); }
 /* the ruler of h·λ: Euler's zones in words, RK4's edge, the reader's h·λ as a white dot */
 .ruler-label { color: var(--text); font-size: var(--fs-body); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-.ruler { position: relative; height: 74px; margin: 0 8px; }
+.ruler { position: relative; height: 62px; margin: 0 8px; }
 .ruler-line { position: absolute; left: 0; right: 0; top: 19px; height: 2px; border-radius: 1px; background: var(--border); }
 .ruler-edge { position: absolute; left: var(--x); top: 14px; width: 1px; height: 12px; background: var(--muted); }
 .ruler-tick { position: absolute; left: var(--x); top: 27px; color: var(--faint); font-size: 11px; line-height: 1.2; transform: translateX(-50%); }
 .ruler-zone { position: absolute; left: var(--x); top: 44px; width: var(--w); color: var(--hue-GOLD); font-size: 11.5px; line-height: 1.25;
-              text-align: center; }
+              text-align: center; white-space: nowrap; }                /* "decays, alternating" spills over its zone, clear of its neighbours */
 .ruler-mark { position: absolute; left: var(--x); top: 11px; width: 2px; height: 18px; margin-left: -1px; border-radius: 1px; background: var(--hue); }
 .ruler-mark-name { position: absolute; left: var(--x); top: -4px; color: var(--hue); font-size: 11px; font-weight: 600; line-height: 1.2;
                    transform: translateX(-50%); }
@@ -314,12 +314,12 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 /* the aside (the question, the controls, the commands, the foot), scrolling on its own; the main column (the figure
    card, as large as the room, the strip, the table; the code panel beside or under them) */
 .desk { display: flex; height: 100%; min-height: 0; background: var(--window); }
-.desk-aside { flex: none; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; width: var(--aside-width); padding: 20px;
-              overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+.desk-aside { flex: none; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; width: var(--aside-width); padding: 20px;
+              overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
               background: var(--surface); box-shadow: inset -1px 0 0 var(--rule); }
 .desk-head { display: flex; flex-direction: column; gap: 4px; }
 /* the question card: the question, the lab's note (the one sentence that answers it), "About this experiment" */
-.question-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 6px; border-radius: var(--radius-card);
+.question-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 4px; border-radius: var(--radius-card);
                  background: var(--note); box-shadow: var(--depth-panel); }
 .question { color: var(--text); font-size: var(--fs-body); font-weight: 600; line-height: 1.4; text-wrap: pretty; }
 .question-note { color: var(--prose); font-size: var(--fs-note); line-height: 1.5; text-wrap: pretty; }
@@ -346,7 +346,7 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 }
 .about-pop .about-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px; }
 /* the controls, one under another: a label line (the label, a slider's value, the pill), the control, its rules */
-.desk-controls { display: flex; flex-direction: column; gap: 18px; }
+.desk-controls { display: flex; flex-direction: column; gap: 16px; }
 .aside-control { flex-direction: column; align-items: stretch; gap: 8px; }
 .control-head { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .control-head > .lab-control-label, .control-head > .control-spring, .control-head > .lab-check { flex: 1 1 auto; min-width: 0; }
@@ -367,8 +367,8 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 .control-after { padding-top: 2px; }
 .rules-group .rule-line.with-pill { flex-wrap: wrap; row-gap: 6px; }
 /* the commands: the primary filled, the others outlined, a laboratory apart a quiet link with its "↗" */
-.desk-commands { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.desk-commands .lab-command { justify-content: center; min-height: 36px; padding: 6px 14px; border: 1px solid var(--button-border);
+.desk-commands { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.desk-commands .lab-command { justify-content: center; min-height: 34px; padding: 6px 14px; border: 1px solid var(--button-border);
                               border-radius: var(--radius-command); background: transparent; color: var(--prose); font-size: var(--fs-nav);
                               white-space: normal; text-align: center; }
 .desk-commands .lab-primary { min-height: 44px; border-color: var(--accent); background: var(--accent); color: var(--on-accent);
@@ -387,6 +387,21 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 .desk-foot { position: sticky; bottom: -20px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
              margin: auto 0 -20px; padding: 8px 0 14px; background: var(--surface); box-shadow: 0 -1px 0 var(--rule); }
 .desk-foot .lab-command { font-size: var(--fs-small); }
+/* a short window (a laptop's 800 px): the aside denser, so that every chapter's commands stand above the foot */
+@media (max-height: 860px) {
+  .desk-aside { gap: 10px; padding-top: 16px; }
+  .desk-head .lab-heading { font-size: 20px; }
+  .question-card { padding: 10px 12px 2px; }
+  .question-note { font-size: 13px; line-height: 1.45; }
+  .question-foot { margin-top: -4px; }
+  .desk-controls { gap: 12px; }
+  .aside-control { gap: 6px; }
+  .control-after, .rules-list { gap: 6px; }
+  .rules-group .rule-line.with-pill { row-gap: 4px; }
+  .desk-commands .lab-command { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+  .desk-commands .lab-primary { min-height: 40px; }
+  .desk-foot { padding: 6px 0 12px; }
+}
 /* the main column */
 .desk-main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px; }
 .desk-split { flex: 1 1 auto; min-height: 0; }
