@@ -41,7 +41,7 @@ with the tests and a portrait of the page.
 4. A new chapter also enters `TRANSLATED_CHAPTERS` in `tests/numerical/conftest.py`.
 5. `python -m ruff check .`, then `python -m pytest tests/numerical/test_i18n.py -p no:faulthandler` and the tests named
    `...speak_portuguese` / `...reads_in_portuguese` of the chapter (`-k portuguese`); the whole suite once before a commit.
-6. Look at it in Portuguese: build the site (`python web/build.py`), serve `web/dist`, choose PT at the right end of
+6. Look at it in Portuguese: build the site (`python web/build.py`), serve the folder it writes, choose PT at the right end of
    the bar and read the page, on a desktop's size and on a phone's.
 
 ## What the tests refuse (`tests/numerical/test_i18n.py`)

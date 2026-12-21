@@ -36,7 +36,7 @@ Reference book: Humes, Melo, Yoshida & Martins, _Noções de Cálculo Numérico_
 ## Commands (the wing's; the rest at the root)
 - `python -m pytest tests/numerical -p no:faulthandler` (the wing's tests, about 2 minutes). One case: `python -m pytest tests/numerical/test_analysis.py -k Newton_bad_start -p no:faulthandler`
   (case tests are parametrized by the case's folder name).
-- The site: `python web/build.py`, then serve `web/dist` (root `CLAUDE.md`); `tests/test_web.py` drives every
+- The site: `python web/build.py`, then serve the folder it writes (root `CLAUDE.md`); `tests/test_web.py` drives every
   laboratory through the bridge as the page does.
 - The theme names the faces (Segoe UI, Cambria, Consolas) of Windows; a browser without them gets the open face
   Selawik the site carries (`web/README.md`).
