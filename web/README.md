@@ -9,18 +9,22 @@ does. This file is the design record and THE contract between the Python side an
 ```
 web/
     bridge.py          the Python side, without Qt: what gui/ does with the laboratories, ported (below)
+    bench.py           the bench of every laboratory (the view's `lab.bench`): question, rules, scenes, block, strip
     build.py           the build: writes web/dist/ (see "The build")
+    scenes/            the "How it works" scenes, built at build time only (see "How it works")
     fonts/             the page's faces (see "The build")
-    icons/             the web's own icons (the bar's mark, the cover's arrow and close), shipped beside gui/'s
+    icons/             the web's own icons (mark, back, close, code, play, arrow), shipped beside gui/'s
     shell/
         index.html     the page
         app.js         the page's core: the queue, the bar, the tooltip, the errors, window.NF (see "The shell")
         cover.js       the cover and its About sheet
-        lab.js         the chapter, its laboratory and the layer apart
+        lab.js         the chapter's bench, its laboratory and the layer apart
         code.js        the code panel
+        scene.js       the "How it works" player
         worker.js      the Web Worker: Pyodide, NumPy, matplotlib, app.zip unpacked, bridge.Bridge()
         style.css      the design tokens, the base look, the bar, the cover
         lab.css        the chapter, the laboratory, the layer apart, the code panel
+        scene.css      the player's card and sheet
 ```
 
 ## The bridge
@@ -53,6 +57,11 @@ Deliberate differences from the desktop (each small, each said here):
 - The desktop's log window is the view's `error`.
 - The cover and the bar are the web's own since 2.0 (the window keeps its own): a cover of six chapter cards with
   pictures of the laboratories and the reader's visit, a bar of chapter pills and PT | EN (below).
+- The chapter is the web's own BENCH since 2.0 ("The chapter's bench"): the same controls, commands, figure and note
+  as the window, framed by what `web/bench.py` computes from the lab's state (a question, the method's formula, a small
+  picture, a strip of readings) and the "How it works" scenes. The window shows none of these, and nothing of the
+  bench is ever drawn into the lab's figure. One label differs: chapter 2's control "Code for" (`lab.roots.inspect`)
+  reads "Method" (`web.roots.method`), since on the bench it chooses the method of the formula and the scene too.
 
 ## The wire
 ### The call
@@ -110,13 +119,14 @@ language       "en" | "pt_BR"
 persist        {language}          keep it (localStorage) and give it back as boot's `saved` (the visits are the
                                    page's own, see "The start")
 texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down,
-                info, info_new, controls, metrics, about, methods, tab_figure, tab_experiment, tab_errors,
-                scene_button, scene_named}
-                                   the page's own words (web.json); nudge*: a phone's four arrow buttons; controls
-                                   and metrics: the controls' and the strip's group names; about: "About the
-                                   experiment"; methods: the rule lines' group; tab_*: the phone's tabs; scene_*: the
-                                   "How it works" pill and its name. info and info_new (the 1.x workbench's "i") are
-                                   sent but no longer read.
+                controls, metrics, about, methods, tab_figure, tab_experiment, tab_errors, scene_button,
+                scene_named, scene_overline, scene_close, scene_play, scene_pause, scene_again, scene_previous,
+                scene_next, scene_stages, scene_stage, scene_keys}
+                                   the page's own words (web.json, bridge.SHELL_TEXTS); nudge*: a phone's four arrow
+                                   buttons; controls and metrics: the controls' and the strip's group names; about:
+                                   "About the experiment"; methods: the rule lines' group; tab_*: the phone's tabs;
+                                   scene_button and scene_named: the "How it works" pill and its accessible name; the
+                                   other scene_*: the player's card (see "How it works").
                                    What the page says before Python runs is texts.json's (see "The start").
 geometry       {code} (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, full, short, title, brief, tip, current}],
@@ -161,12 +171,13 @@ actions    [action]    in the lab's order
         style   "link" (View code, a link's look), "primary" (the main command: large, filled), "quiet" (grey text),
                 "chip" (a command under the figure), "plot" (a plot command, checkable when toggle)
         place   "top": beside the controls (or beside the lab's title, below); "tools": with Restore
-restore    {shown, label, tip}       a quiet command with the reset icon, last of the tools
-lead       HTML        one sentence beside the controls (its own line when commands_below); "" hides it
+restore    {shown, label, tip}       a quiet command with the reset icon, at the bench's foot
+lead       HTML        the lab's own sentence: "About the experiment" shows it; "" hides it
 metrics    [{title (HTML), value (HTML), kind, tip, color, detail (HTML), detail_kind}]
-               kind/detail_kind: plain | accent | error | ok | warning; color: a dot "●" before the title in it, "" none
+               kind/detail_kind: plain | accent | error | ok | warning; color: a dot "●" before the title in it, "" none;
+               "About the experiment" lists them under `caption.label` ("Measures"); the bench's strip is `bench.strip`
 note       {text (HTML), label}      the state's sentence: the bench's question card shows it under the question
-caption    {text (HTML), label, tip} "Measures": a toggle, CLOSED at first, shown only when text is not ""
+caption    {text (HTML), label, tip} the definitions of the measures: "About the experiment" shows them last
 alert      null | {text, warning}    on the figure's top-right corner, 10 px from the right, 6 from the top
                                      (warning: the amber kind, text starts "▲  "; else a neutral notice)
 table      null | {columns, rows, total, chosen}   cells HTML, right-aligned; chosen: the row on a lighter band
@@ -178,7 +189,7 @@ draggable  bool        the lab drags things: on a phone the plots of `meta.plots
 holding    bool        the last press took hold of something (a drag under way)
 playing    null | {token, ms}  a motion plays: ask frame {token} after ms milliseconds
 bench      {question, rules, scenes, block, strip}   web/bench.py, computed from the lab's state (never from the desktop)
-    question  one line (at most 90 characters) that the state on screen asks; the note answers it
+    question  one line (at most 90 characters) that the state on screen asks; the note answers it, never the page
     rules     [{text, name, color}]   a formula under the control that chooses the method; color a palette name or null
     scenes    [{key, name, place}]    "How it works" scenes the state offers (keys of bench.SCENE_OF), the bar's first;
                                       place: the control that carries the pill
@@ -187,6 +198,10 @@ bench      {question, rules, scenes, block, strip}   web/bench.py, computed from
                     | {kind: "ruler", label, value, most, zones: [{from, to, word}], marks: [{at, name, color}]}
     strip     at most 3 of {kind: "text", label, value} | {kind: "chips", label, chips: [{name, status, word}]}
                     | {kind: "bars", label, bars: [0..1], current, color}; numbers in at most 3 significant digits
+                    (bench.short; the one exception: chapter 5's Q, 4 digits, which with 3 would read equal to I)
+    every key is always present (an empty list or null when the state has none); colours are palette NAMES ("GOLD"),
+    which the page maps to `--hue-<name>`; a call costs under 5 ms in CPython (chapter 4's bars are computed once per
+    strategy and distribution, then cached)
 layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extras_inside, tools_wrap, height,
             least}      height: the lab's own; least: its least height at the width last drawn (null before)
 ```
@@ -284,10 +299,12 @@ keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
 `python web/build.py` writes `web/dist/` (git-ignored; emptied first, and only when it is a folder the build wrote) with
 the standard library, the project's packages and the fontTools that comes with matplotlib; it imports PySide6 only for
 the code's tokens and the desktop's theme. Every file it writes, and its format, is in `build.py`'s docstring:
-- the shell's eight files, stamped with the build's fingerprint (`?v=BUILD` on every address of the site's own files),
-  Pyodide's pinned address, the version and the Content-Security-Policy (a `<meta>`: GitHub Pages sets no header);
+- the shell's ten files (`SHELL_FILES`), stamped with the build's fingerprint (`?v=BUILD` on every address of the site's own files),
+  Pyodide's pinned address, the version, the keys of the scenes written (scene.js) and the Content-Security-Policy (a
+  `<meta>`: GitHub Pages sets no header; `build.CSP`: the site's own files and Pyodide's folder only, WebAssembly
+  through 'wasm-unsafe-eval', no inline script or style, `img-src 'self'`, no frame, form or plugin);
 - `app.zip`: the modules of `numerical_fundamentals/` and `fundamentals_ui/` that need no Qt (the rule is computed from
-  their imports: `build.left_out`), without `validation/`, the catalogs, and `bridge.py`;
+  their imports: `build.left_out`), without `validation/`, the catalogs, `bridge.py` and `bench.py` (never `scenes/`);
 - `texts.json` (the loading screen's words, `build.BOOT_TEXTS`, in both languages), `code.json` (every function a
   reading can show, coloured), `theme.css` (the desktop's colours and type scale as custom properties), `version.json`;
 - `cover.json`: the bridge's own answer to `boot` in each language, run in CPython at build time, so that the page
@@ -295,12 +312,13 @@ the code's tokens and the desktop's theme. Every file it writes, and its format,
   laboratory's first state drawn by the bridge at 720 x 360, cut to its plots (`meta.plots`) and a 2 : 1 box (grown
   with the figure's own ground where it is too wide), 640 x 320 px, lossy WebP through Pillow (matplotlib's own
   dependency); twelve pictures, about 130 KB in all;
-- `fonts/` (Selawik and the subset of DejaVu for the symbols it lacks, with their licences), `icons/` (gui's and
-  web/icons/, a name in both stops the build), `.nojekyll`.
+- `scenes/<language>/<key>.json`: every "How it works" scene, in each language (see "How it works");
+- `fonts/` (Selawik and the subset of DejaVu for the symbols it lacks, the scenes' texts included, with their
+  licences), `icons/` (gui's and web/icons/, a name in both stops the build), `.nojekyll`.
 The same sources give the same bytes (`tests/test_web_build.py` builds twice).
 
 ## The shell
-Plain ES2020 in four scripts, one strict IIFE each, loaded with `defer` in this order; no framework, no build step, no
+Plain ES2020 in five scripts, one strict IIFE each, loaded with `defer` in this order; no framework, no build step, no
 inline script or style (the Content-Security-Policy refuses them), texts through `textContent` but for the fields
 marked HTML above.
 
@@ -310,8 +328,10 @@ marked HTML above.
 | `cover.js` | the cover (the visit, the six cards) and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
 | `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, `NF.lab`, the figure's pointer and keys |
 | `code.js` | the code panel (beside, under, or a phone's sheet) | `NF.code`, the panel's parts and functions |
+| `scene.js` | the "How it works" player (a card over the bench's main column, a phone's sheet) | `NF.scene` |
 | `style.css` | the design tokens (`:root`: colours, type scale in px, radii 6/8/12/16/999, depth, the bar's 48 px), the faces, the base (`[hidden]` hides whatever its display), focus rings, loading, bar, tooltip, dialog, cover, About | its own custom properties (`--face`, `--line`, `--ease`, ...) |
 | `lab.css` | the chapter, the laboratory, the layer apart, the code panel | its own faces for numbers and code (`--lab-serif`, `--lab-mono`, with the symbols' face) |
+| `scene.css` | the player's card, scrim, canvas, caption and transport | |
 
 ### `window.NF`
 The one global, defined by `app.js` before the screens load; the scripts use nothing else of the page's. Two members
@@ -482,6 +502,37 @@ controls, commands, the experiment). The laboratories apart take the same frame 
 its head (overline, heading, ✕) over a `.desk`; on a phone a row (Back, the heading, View code) over a workbench. A
 change of arrangement (a rotation, a resize across 560 px of height or the phone's widths) builds the screen again
 and closes the popover and the code sheet first, so nothing is left inert.
+
+### How it works
+A "How it works" scene shows the method behind a laboratory on a small fixed example, without numbers to read: the
+picture moves, a caption of one or two sentences says each stage, and the reader returns to the lab for the numbers.
+There are 19, one for every method the benches can choose (the four of chapter 1 and its conditioning, fixed point and
+Newton, the fit to points, the approximation of a function and the orthogonal bases, the interpolating polynomial,
+the piecewise lines and Hermite, the three quadrature rules, Euler and RK4, the fill-in); `cg_convergence` offers none
+(its method is chapter 1's `cg` scene).
+- THE FORMAT: `web/scenes/model.py`'s docstring is the model (a scene of 3 to 5 stages, each at least 3 s, at most
+  40 s in all; one region of 480 x 320 layout px; items line, polyline, polygon, circle, rect, mark and text with
+  tracks linear, smooth or step; inks by palette name; text roles tag, word and formula; no number of more than 2
+  significant digits, no caption over 110 characters). A scene module of `web/scenes/` (`linear`, `sparse`, `roots`,
+  `fitting`, `interpolation`, `integration`, `ode`) registers `SCENES = {key: builder}`; its texts, both languages,
+  are the JSON beside it (`<key>.title`, `<key>.example`, `<key>.stage.<n>`, `<key>.tag.<name>`). The geometry comes
+  only from the course's cores and the labs' constants. `tests/test_web_scenes.py` checks every rule.
+- THE BUILD: `build.write_scenes` runs every builder in CPython and writes `scenes/<language>/<key>.json`
+  (`model.to_json`, deterministic); nothing of `web/scenes/` is in app.zip. The keys written are stamped into scene.js.
+- THE OFFER: `bench.scenes` names the scenes the state on screen offers (`bench.SCENE_OF`, from the reading of "View
+  code"); a key the build did not write is not offered (`NF.scene.offers`). On a desktop the pill "How it works"
+  stands on the label line of the control that `place` names (chapter 6: on each rule line); on a phone the bar's ▶
+  opens the first, and "The experiment" carries a pill under each rule line.
+- THE PLAYER (`scene.js`, `NF.scene.open({key, name, chapter, over, from})`): fetches the scene once per language,
+  paints it on a `<canvas>` at the device's ratio and evaluates the tracks exactly as `model.py` does. Desktop: a
+  dialog card over the main column (at most 760 px, 20 px inside it), a scrim over that column only, the aside
+  readable and inert; phone: a bottom sheet, the canvas fitted to the width (no text under 11 CSS px), the bench
+  inert. The card: "How it works · Chapter n", the title, the example, ✕; the canvas; the caption (the stage's number
+  in the accent, a live region two lines high); play or pause ("Play again" at the end), previous and next stage, the
+  progress bar cut at the stages, "Stage n of N". No clock, no stage list, no number. It plays once and rests on the
+  last frame; with reduced motion it opens paused at stage 1's end and the stages show their ends. Space pauses, the
+  arrows change the stage; Esc, ✕ and Back close it (`NF.layers`); the focus stays inside and returns to the pill.
+  Opening or closing a scene never changes the laboratory.
 
 ### Look, keyboard, accessibility
 - Colours only from `theme.css` and style.css's own tokens (`:root`: a colour literal only in a custom property's

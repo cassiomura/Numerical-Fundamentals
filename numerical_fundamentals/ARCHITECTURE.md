@@ -50,7 +50,9 @@ The web version (`web/`, outside this package; its map is `web/README.md`) is a 
 laboratories: `web/bridge.py` does without Qt what `gui/` does (it imports the cores, `explorers/`, `cover.py`, and the
 Qt-free data modules of `gui/`: `chapter_pages`, `pages_*`, `code_notes`, `lab_code`, `localize`, `prose`), and the
 page in `web/shell/` draws what it answers. A module the bridge imports must stay free of Qt (`tests/test_web.py`,
-`tests/test_web_build.py`).
+`tests/test_web_build.py`). What only the web shows is computed in `web/` from a laboratory's state, never in this
+package: the bench's question, formula, block and strip (`web/bench.py`) and the "How it works" scenes (`web/scenes/`,
+built at build time from the cores); a change there changes nothing the window draws.
 
 Dependencies go one way: `gui` → `explorers` → cores; `validation` → cores; the cores import only each other, `math`
 and NumPy. Numerical core, interface state and rendering stay separate. Every module opens with a docstring that

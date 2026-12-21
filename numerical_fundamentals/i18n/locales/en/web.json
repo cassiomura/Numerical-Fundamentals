@@ -37,7 +37,7 @@
   "web.cover.methods.2": "Fixed point · Newton",
   "web.cover.methods.4": "Points · functions · bases",
   "web.cover.methods.5": "Polynomial · piecewise · Hermite",
-  "web.cover.methods.6": "Trapezoidal · Simpson · Gauss",
+  "web.cover.methods.6": "Trapezoids · Simpson · Gauss",
   "web.cover.methods.7": "Euler · Runge-Kutta 4",
   "web.bench.about": "About this experiment",
   "web.bench.methods": "Methods",

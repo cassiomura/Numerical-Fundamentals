@@ -5,38 +5,69 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Version 2.0.0 of the web version: a new cover, a bench for every chapter and a "How it works" scene for every method.
+The desktop window is unchanged.
+
+### Added
+- **"How it works"** (web). Nineteen short animated scenes, one for every method a bench can choose: Gaussian
+  elimination, LU with pivoting, Cholesky, the conjugate gradient and conditioning; fixed point and Newton; the
+  least-squares fit, the approximation of a function and orthogonal bases; the interpolating polynomial, piecewise
+  lines and cubic Hermite; the trapezoids, Simpson and Gauss-Legendre; Euler and Runge-Kutta 4; and the fill-in. Each
+  shows the idea behind its method on a small fixed example, in three to five stages of at most 40 s in all, with one
+  caption per stage and no number to read: the numbers are the laboratory's. A scene is computed at build time by
+  the course's own cores (`web/scenes/`) and played in the page: play and pause, the previous and the next stage, the
+  progress bar cut at the stages; it plays once and rests on its last frame, opens paused with reduced motion, and
+  closes with Esc, its close mark or Back. It opens from the "How it works" pill beside the control that chooses the
+  method (on a phone, the bar's ▶) and never changes the laboratory.
+
 ### Changed
-- **The web version's cover, 2.0.** The cover appears at once, before Python has started: the build writes it in
-  both languages (`cover.json`) with a picture of each laboratory (`covers/`, small WebP images the laboratories
-  draw). Six chapter cards, each with its picture, its role, its methods and its state ("Visited", "Where you left
-  off", "Not seen yet"); a "Your visit" card with six segments and one command, "Continue" to the last chapter opened
-  (or "Start" at the first); the reference book, "About the project" and a link to the code on GitHub. Nothing is
-  locked: every chapter opens at any time, in any order. A chapter opened before Python is ready shows a calm
-  "Preparing the laboratory" state with the loading steps, then the laboratory. The visit is kept in the browser
-  (its own storage key) and the page works without storage. On a phone the cover is one column: the visit, then the
-  chapters as a list.
+- **The web version's cover.** The cover appears at once, before Python has started: the build writes it in both
+  languages with a picture of each laboratory, drawn by the laboratory itself without its words. Six chapter cards,
+  each with its picture, its role, its methods and its state ("Visited", "Where you left off", "Not seen yet"); a
+  "Your visit" card with six segments and one command, "Continue" to the last chapter opened (or "Start" at the
+  first); the reference book, "About the project" and a link to the code on GitHub. Nothing is locked: every chapter
+  opens at any time, in any order, and the visit is only a colour and the "Continue". A chapter opened before Python is
+  ready shows a calm "Preparing the laboratory" card with the loading steps, then the laboratory. The visit is kept in
+  the browser (its own storage key) and the page works without storage. On a phone the cover is one column: the
+  visit, then the chapters as a list.
 - **The web version's bar.** 48 px, with the course's mark and name (back to the cover), the six chapters as pills
-  (number and name, a dot once visited, the current one tinted) and the language as PT | EN. A design system of
-  its own in the page's style sheet (colours, type scale, radii, depth) and icons of its own (`web/icons/`). The
-  desktop window is unchanged.
-- **The web version's bench.** A chapter is one screen. On a desktop: a column of 312 px with the chapter, its
-  question card (the question, the state's sentence, "About the experiment" as a popover with the leads, the measures
-  and the caption), the controls with the method's formula and a small picture (digits per step, the rules' nodes and
-  weights, the ruler of h·λ) under the control they belong to, the commands, Restore and View code; beside it the
-  figure as large as the window allows, and under it a strip of at most three readings. On a phone: a bar with Back,
-  the chapter and the code; tabs Figure | The experiment (and Errors in numerical integration); the figure, the
-  strip, the controls in a sheet and the main command at the foot. The "i" sheet, the lamp and the "Measures" toggle
-  are gone (their texts are in "About the experiment"). The laboratories apart take the same frame.
+  (number and name, a dot once visited, the current one tinted) and the language as PT | EN. A design system of its
+  own in the page's style sheets (colours, type scale, radii, depth) and icons of its own (`web/icons/`).
+- **The web version's bench.** A chapter is one screen. On a desktop, a column at the left holds the chapter's title;
+  a question card (the question the state on screen asks, the laboratory's own sentence under it, and "About the
+  experiment", a popover with the chapter's and the laboratory's leads, the measures and their definitions); the
+  laboratory's controls in its order, with the method's formula under the control that chooses it; the commands,
+  Restore and View code. Beside it the figure as large as the window allows and, under it, a strip of at most three
+  readings the figure does not draw. Each chapter adds at most two small things, computed from the laboratory's state
+  (`web/bench.py`):
+  - linear systems: the formula of the method; in "Assess", the angle between the two equations;
+  - roots: the formula of the method chosen, the correct digits at each step of both methods as bars, their final errors
+    and the stopping test;
+  - least squares: the criterion's formula; in "Explore the basis", which coefficients are kept, recomputed or new
+    when the last function is added;
+  - interpolation: the strategy's formula, the largest sampled error, the data used, and the largest error for every
+    n from 3 to 21 as small bars;
+  - numerical integration: where each rule evaluates f and with what weight, drawn as dots on one line, and Q of the
+    rule on the figure;
+  - ODEs: the formulas of Euler and RK4, a ruler of h·λ with Euler's zones (decays, decays alternating, grows) and
+    RK4's limit, and each method's e_max with its evaluations of F;
+  - the laboratories apart take the same frame: the fill-in with the non-zeros of A and L and the fill-in, the
+    conjugate gradient with κ₂ and the iterations, without and with Jacobi.
+  Readings carry at most three significant digits (Q four); the full values are in "About the experiment". The page's
+  lead, the laboratory's title, the lamp note and the "Measures" toggle leave the first screen; their texts are
+  behind "About the experiment". In chapter 2 the control "Code for" reads "Method".
+- **The web version on a phone.** The same bench, one screen when the phone is held upright: a bar with Back, the
+  chapter, ▶ "How it works" and the code; two tabs, "Figure" and "The experiment" (and "Errors" in numerical
+  integration, the laboratory's own error plot); under "Figure" the figure, the strip, the controls in a sheet at the
+  thumb and the main command at the foot; under "The experiment" the question, the note, the formulas, the
+  chapter's addition, the laboratories apart and what "About the experiment" holds. A phone on its side and a short
+  screen keep the page that scrolls, with the same parts in the same order.
 
 ### Fixed
 - **A machine's own matplotlib settings no longer reach the figures.** The window and the web version draw in
   matplotlib's own settings (its DejaVu Sans, its sizes, its hinting) whatever `matplotlibrc` the machine keeps: with
   another face or size a legend or a hint met a tick label in the phone's figures of interpolation, integration, the
   ODEs and the conjugate gradient (`explorers.lab.matplotlib_defaults`).
-
-### Added
-- Web: every laboratory sends a `bench` (web/bench.py): its question, the formula of its method, the "How it works" scenes it
-  offers, a block (correct digits, quadrature weights, the h·λ ruler) and a strip of at most three readings.
 
 ## [1.0.0] - 2026-11-30
 
