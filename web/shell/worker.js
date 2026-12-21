@@ -36,6 +36,15 @@ let bridge = null;
 const STAGES = [["python", 0.03, 6000], ["numpy", 0.4, 2500], ["matplotlib", 0.55, 5000], ["app", 0.85, 800], ["bridge", 0.93, 1500]];
 const READY = 0.97;
 
+// A download the page's own security policy refuses (a host left out of its connect-src, as in a sandboxed frame) does
+// not reject Pyodide's start: loadPyodide waits for ever. The refusal is said at once as the start's failure.
+let refused = false;
+self.addEventListener("securitypolicyviolation", (event) => {
+  if (bridge !== null || refused) return;
+  refused = true;
+  postMessage({ type: "failed", error: "refused by the page's security policy (" + event.violatedDirective + "): " + event.blockedURI });
+});
+
 function progress(stage) {
   const at = STAGES.findIndex((entry) => entry[0] === stage);
   const [, fraction, expected] = STAGES[at];

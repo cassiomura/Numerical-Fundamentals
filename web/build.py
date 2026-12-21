@@ -39,7 +39,8 @@ What it writes (`build(dist)`; the directory is emptied first):
 - texts.json: what the page must say before Python has started, in both languages, from the catalogs' keys BOOT_TEXTS
   (the shell's own catalog, i18n/locales/<language>/web.json). A key missing from a language stops the build.
       {"en": {"web.loading": "...", "web.loading_python": "...", "web.loading_step": "Step {n} of {total}",
-              "web.loading_failed": "...", "web.unsupported": "...", "web.retry": "...", "web.preparing": "..."},
+              "web.loading_failed": "...", "web.loading_stalled": "... {seconds} ...", "web.unsupported": "...",
+              "web.retry": "...", "web.preparing": "..."},
        "pt_BR": {...the same keys...}}
 - code.json: the Python source of every function a reading of "View code" can show (every function of every
   gui/lab_code.READINGS entry: the primary function and its related ones; CHAPTER_READINGS and APART_READINGS name
@@ -141,8 +142,8 @@ CSP = "; ".join((
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)        # every member of app.zip: the same bytes for the same sources
 QT = ("PySide6", "shiboken6")
 LEFT_OUT = ("numerical_fundamentals.validation",)       # the comparison with the book and with SciPy, not the laboratory
-BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_step", "web.loading_failed", "web.unsupported", "web.retry",
-              "web.preparing")
+BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_step", "web.loading_failed", "web.loading_stalled",
+              "web.unsupported", "web.retry", "web.preparing")
 COVER_SIZE = {"width": 720, "height": 360, "ratio": 1.5}   # a cover's picture: the laboratory drawn at this size (CSS px)
 COVER_PICTURE = (640, 320)              # pixels of a cover's picture as written (2 : 1)
 COVER_MARGIN = 2                        # CSS px kept around the plots (more catches a title's lower edge)

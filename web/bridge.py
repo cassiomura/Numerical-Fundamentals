@@ -128,6 +128,12 @@ def set_size(figure: Figure, width: int, height: int, ratio: float) -> None:
     figure.set_dpi(dpi)
     figure.set_size_inches(whole_inches(round(width * ratio), dpi), whole_inches(round(height * ratio), dpi), forward=False)
 
+def same_hover(new, old) -> bool:
+    """Two hovers of a lab (Lab.hit) alike. A hit may be a NumPy number (the abscissa under the pointer), and a NumPy
+    number compared with a tuple such as ("node", i) is compared element by element, an array no `if` can read; hovers
+    of different types are simply different."""
+    return type(new) is type(old) and bool(new == old)
+
 def mouse_event(canvas, name: str, x: float, y: float, button=None) -> MouseEvent:
     """A matplotlib mouse event at CSS pixels (x, y) from the top left of the canvas's figure: device pixels from its
     bottom, as the Qt canvas gives them."""
@@ -422,7 +428,7 @@ class View:
         self.set_hovered(self.lab.hit(self.figure, self.state, event))
 
     def set_hovered(self, hovered) -> None:
-        if hovered != self.hovered:
+        if not same_hover(hovered, self.hovered):
             self.hovered = hovered
             self.stale = True
 

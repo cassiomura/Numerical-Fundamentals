@@ -1,6 +1,7 @@
 {
   "web.loading": "Carregando o laboratório",
   "web.loading_failed": "Não foi possível carregar o laboratório.",
+  "web.loading_stalled": "O download não responde há {seconds} s: a rede, ou a página que contém esta, pode estar bloqueando.",
   "web.loading_python": "Iniciando o Python no navegador. A primeira visita baixa algumas dezenas de megabytes; as seguintes carregam do cache.",
   "web.loading_step": "Etapa {n} de {total}",
   "web.retry": "Tentar de novo",

@@ -72,6 +72,12 @@ The desktop window is unchanged.
   matplotlib's own settings (its DejaVu Sans, its sizes, its hinting) whatever `matplotlibrc` the machine keeps: with
   another face or size a legend or a hint met a tick label in the phone's figures of interpolation, integration, the
   ODEs and the conjugate gradient (`explorers.lab.matplotlib_defaults`).
+- **The pointer leaving an interpolation node** (web). Moving from a node onto the plot showed "This action could not
+  be completed": the hover over the plot is a NumPy number, and comparing it with the node's hover gave an array no
+  test can read. The page compares hovers by type first (`bridge.same_hover`).
+- **A start that cannot download Python** (web). When the network or the page that holds this one refuses a download
+  of Pyodide, the loading screen no longer creeps for ever: a download refused by a security policy is said at once,
+  and a stage with no answer for 120 s is said as stalled, both with "Try again".
 
 ## [1.0.0] - 2026-11-30
 

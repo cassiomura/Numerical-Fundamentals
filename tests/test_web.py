@@ -305,6 +305,26 @@ def test_an_interior_interpolation_node_is_dragged_along_f():
     positions = bridge.page.settings["positions"]
     assert positions is not None and positions[1] > nodes[1] and positions[0] == nodes[0]
 
+def test_the_pointer_moves_from_an_interpolation_node_onto_the_plot():
+    """Over a node the hover is ("node", i); off it, the abscissa as a NumPy number: comparing the two must not fail."""
+    bridge = booted()
+    ask(bridge, op="open", chapter=5, size=DESKTOP)
+    nodes, values = bridge.page.state.active.nodes, bridge.page.state.active.values
+    def node():                                                     # the figure is drawn anew at a move: its axes too
+        return css(bridge.page.figure.axes[0], nodes[1], values[1])
+
+    def aside():
+        ax = bridge.page.figure.axes[0]
+        low, high = ax.get_ylim()
+        return css(ax, 0.5 * (nodes[1] + nodes[2]), low + 0.1 * (high - low))
+    for point, hovered in ((node, ("node", 1)), (aside, None), (node, ("node", 1)), (aside, None)):
+        x, y = point()
+        ask(bridge, op="pointer", kind="move", x=x, y=y, size=DESKTOP)
+        if hovered is None:
+            assert isinstance(bridge.page.hovered, float)
+        else:
+            assert bridge.page.hovered == hovered
+
 def test_a_click_on_the_ode_legend_examines_that_method():
     from numerical_fundamentals.explorers.ode import METHODS
     bridge = booted()

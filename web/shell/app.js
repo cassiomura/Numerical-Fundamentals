@@ -892,7 +892,10 @@
   // never reaches it (a stage longer than usual still moves); with reduced motion it jumps from stage to stage. "Step n
   // of N" changes once per stage (a live region: the stages are said, not the percentages).
   const CREEP_SHARE = 0.9;                                           // of the way to the next stage: the most a stage creeps
-  const meter = { value: 0, frame: 0, step: 0, steps: 0 };
+  // A stage with no word from the worker for STALL ms has stalled (a download that never answers): the loading screen
+  // says so and offers to try again, instead of creeping for ever.
+  const STALL = 120000;
+  const meter = { value: 0, frame: 0, step: 0, steps: 0, stall: 0, failed: false };
   const share = (value) => Math.min(Math.max(Number(value) || 0, 0), 1);
 
   function draw(value) {                                             // never backwards
@@ -904,7 +907,10 @@
   }
 
   function progress(message) {
+    if (meter.failed) return;
     cancelAnimationFrame(meter.frame);
+    clearTimeout(meter.stall);
+    meter.stall = setTimeout(() => failed(bootText("web.loading_stalled").replace("{seconds}", String(STALL / 1000))), STALL);
     const fraction = share(message.fraction);
     draw(fraction);
     const step = Number(message.step) || 0, steps = Number(message.steps) || 0;
@@ -930,7 +936,10 @@
   }
 
   function failed(error) {
+    if (meter.failed) return;                                        // said once (the worker may fail after the stall)
+    meter.failed = true;
     cancelAnimationFrame(meter.frame);
+    clearTimeout(meter.stall);
     const box = byId("loading-error");
     box.textContent = bootText("web.loading_failed") + (error ? "\n" + error : "");
     box.hidden = false;
@@ -960,6 +969,7 @@
       else if (message.type === "reply") received(message);
       else if (message.type === "ready") {
         progress({ fraction: 0.97 });
+        clearTimeout(meter.stall);
         console.info("Numerical Fundamentals: Python ready", message.timing);
         ready = true;
         pending.unshift({ request: { op: "boot", saved: load(), language: navigator.language || "en", motion: !NF.reducedMotion() },
