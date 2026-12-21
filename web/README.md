@@ -306,7 +306,8 @@ keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
 most recently committed first (Enter keeps the one checked out), switches and pulls when the working tree has no
 changes of its own, runs the build, serves `web/dist/` on 127.0.0.1 (8775, or a free port when something already
 answers there) with `Cache-Control: no-store` and each file's own type (`preview.TYPES`: Windows can map `.js` to
-text/plain), and opens the browser; a failure keeps its console open until Enter. Its steps are in its docstring;
+text/plain), and opens the browser; it stops once the last tab of the site is closed (the page it serves, and only
+that one, gets `preview.SCRIPT`, a line kept open to the server); a failure keeps its console open until Enter. Its steps are in its docstring;
 `tests/test_web_preview.py`.
 
 ## The build

@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **`web/preview.py` opens with the course's mark and name in pixel art** and speaks the system's language (Portuguese
+  or English): the branches as a numbered list, the one checked out and the published site marked, then each step
+  with a ✓. It stops by itself once the site's tab is closed: only the page it serves carries one more script, which
+  keeps a line open to it (the published site is unchanged).
+
 ## [2.0.0] - 2026-12-21
 
 Version 2.0.0 of the web version: a new cover, a bench for every chapter and a "How it works" scene for every method.

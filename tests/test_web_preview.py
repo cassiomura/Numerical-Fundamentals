@@ -8,6 +8,7 @@ import shutil
 import socket
 import subprocess
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -24,6 +25,90 @@ def load():
 
 
 preview = load()
+
+
+@pytest.fixture(autouse=True)
+def english(monkeypatch):
+    """The console speaks the system's language: the tests read its English words."""
+    monkeypatch.setattr(preview, "LANGUAGE", "en")
+
+
+def started(directory, grace=0.3, ping=0.05):
+    server = preview.Server((preview.HOST, 0), directory, grace=grace, ping=ping)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    return server, thread, f"http://{preview.HOST}:{server.server_address[1]}"
+
+
+def site(tmp_path):
+    (tmp_path / "index.html").write_text("<!DOCTYPE html><html><head><title>t</title></head><body></body></html>",
+                                         encoding="utf-8")
+    (tmp_path / "app.js").write_text("// the site's own", encoding="utf-8")
+    return tmp_path
+
+
+def test_the_page_gets_one_script_of_the_server_and_nothing_else_changes(tmp_path):
+    server, thread, address = started(site(tmp_path))
+    try:
+        with urllib.request.urlopen(address + "/", timeout=5) as answer:
+            page = answer.read().decode("utf-8")
+        assert page == (tmp_path / "index.html").read_text(encoding="utf-8").replace("</head>", preview.TAG + "</head>")
+        with urllib.request.urlopen(address + "/index.html?v=1", timeout=5) as answer:
+            assert preview.TAG in answer.read().decode("utf-8")
+        with urllib.request.urlopen(address + preview.SCRIPT, timeout=5) as answer:
+            assert answer.headers["Content-Type"].startswith("text/javascript")
+            assert preview.ALIVE in answer.read().decode("utf-8")
+        with urllib.request.urlopen(address + "/app.js", timeout=5) as answer:
+            assert answer.read() == b"// the site's own"
+    finally:
+        server.leave()
+        thread.join(5)
+
+
+def test_the_server_stops_once_its_last_page_is_closed(tmp_path):
+    server, thread, address = started(site(tmp_path))
+    time.sleep(0.6)
+    assert thread.is_alive()                               # no page yet: it waits (the browser may be slow to open)
+    line = urllib.request.urlopen(address + preview.ALIVE, timeout=5)
+    assert line.headers["Content-Type"].startswith("text/event-stream")
+    line.readline()
+    time.sleep(0.6)
+    assert thread.is_alive()                               # a page holds its line: it serves on
+    line.close()
+    thread.join(5)
+    assert not thread.is_alive() and server.left
+
+
+def test_a_reload_does_not_stop_the_server(tmp_path):
+    server, thread, address = started(site(tmp_path), grace=1.0)
+    try:
+        first = urllib.request.urlopen(address + preview.ALIVE, timeout=5)
+        first.readline()
+        first.close()
+        time.sleep(0.2)                                    # the page loads again, well within the grace
+        second = urllib.request.urlopen(address + preview.ALIVE, timeout=5)
+        second.readline()
+        time.sleep(1.5)
+        assert thread.is_alive()
+        second.close()
+        thread.join(5)
+        assert not thread.is_alive()
+    finally:
+        server.leave()
+
+
+def test_the_banner_is_pixel_art_of_even_lines_in_both_languages():
+    for colour in (False, True):
+        lines = preview.banner("2.0.0", colour=colour)
+        plain = [preview.ANSI.sub("", line) for line in lines]
+        assert len(plain) >= 7 and any(set(line) & set("▀▄█") for line in plain)
+        assert max(len(line) for line in plain) <= 80
+        assert any("2.0.0" in line for line in plain)
+        assert not colour or any("\x1b[" in line for line in lines)
+    for glyph in preview.GLYPHS.values():
+        assert len(glyph) == 5 and len({len(row) for row in glyph}) == 1
+    assert len({len(row) for row in preview.MARK}) == 1
+    assert preview.TEXTS["en"] and set(preview.TEXTS["pt"]) == set(preview.TEXTS["en"])
 
 
 def test_a_port_nothing_holds_is_kept_and_a_held_one_is_seen_as_taken():
@@ -78,7 +163,7 @@ def test_a_branch_is_picked_by_its_number_and_enter_keeps_the_one_checked_out(mo
     for answer, chosen in (("1", "claude/new-work"), ("2", None), ("", None), ("9", None), ("x", None)):
         monkeypatch.setattr("builtins.input", lambda _prompt, said=answer: said)
         assert preview.ask_branch(offered, "main") == chosen
-    assert "(checked out)" in capsys.readouterr().out
+    assert preview.words("checked_out") in capsys.readouterr().out
     assert preview.ask_branch([], "main") is None
 
 
