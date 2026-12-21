@@ -528,6 +528,14 @@
   function buildBar(bar, view, model, phone) {
     const focused = document.activeElement;
     const focusKey = focused && bar.contains(focused) ? (focused.dataset.chapter || focused.dataset.part || "") : null;
+    if (phone && !model.cover) {
+      phoneChapterBar(bar, view, model);
+      if (focusKey !== null) {
+        const again = bar.querySelector(focusKey ? `[data-part="${focusKey}"]` : "button");
+        if (again) again.focus({ preventScroll: true });
+      }
+      return;
+    }
     const brand = el("button", { class: "brand bar-button", type: "button", dataset: { part: "home" },
                                  "aria-current": model.cover ? "page" : null,
                                  on: { click: () => { if (!model.cover) goHome(); } } },
@@ -558,10 +566,26 @@
                phone && !model.cover ? languageBox(model.language) : languageGroup(model.language));
     bar.replaceChildren(...parts);
     bar.classList.toggle("on-cover", model.cover);
+    bar.classList.remove("on-chapter");
     if (focusKey !== null) {
       const again = bar.querySelector(focusKey ? `[data-chapter="${focusKey}"], [data-part="${focusKey}"]` : "button");
       if (again) again.focus({ preventScroll: true });
     }
+  }
+
+  // A phone's chapter (the approved bench of 2.0): back to the cover, the chapter's number and title, then the slot
+  // where lab.js puts its two icons ("How it works", View code). The chapters and the language are the cover's.
+  function phoneChapterBar(bar, view, model) {
+    const current = model.chapters.find((chapter) => chapter.current) || {};
+    const back = el("button", { class: "bar-back bar-button", type: "button", dataset: { part: "home" }, "aria-label": model.home.label,
+                                on: { click: () => goHome() } }, icon("back"));
+    setTip(back, model.home.tip);
+    const title = el("p", { class: "bar-chapter" }, el("span", { class: "bar-chapter-number", text: String(current.label || "") }),
+                     el("span", { class: "bar-chapter-name", text: current.title || "" }));
+    const slot = el("span", { class: "bar-lab", hidden: true });
+    bar.replaceChildren(back, title, slot);
+    bar.classList.remove("on-cover");
+    bar.classList.add("on-chapter");
   }
 
   function languageGroup(language) {                                 // PT | EN: a radiogroup (NF.rove gives its keys)

@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format follows
   (number and name, a dot once visited, the current one tinted) and the language as PT | EN. A design system of
   its own in the page's style sheet (colours, type scale, radii, depth) and icons of its own (`web/icons/`). The
   desktop window is unchanged.
+- **The web version's bench.** A chapter is one screen. On a desktop: a column of 312 px with the chapter, its
+  question card (the question, the state's sentence, "About the experiment" as a popover with the leads, the measures
+  and the caption), the controls with the method's formula and a small picture (digits per step, the rules' nodes and
+  weights, the ruler of h·λ) under the control they belong to, the commands, Restore and View code; beside it the
+  figure as large as the window allows, and under it a strip of at most three readings. On a phone: a bar with Back,
+  the chapter and the code; tabs Figure | The experiment (and Errors in numerical integration); the figure, the
+  strip, the controls in a sheet and the main command at the foot. The "i" sheet, the lamp and the "Measures" toggle
+  are gone (their texts are in "About the experiment"). The laboratories apart take the same frame.
 
 ### Fixed
 - **A machine's own matplotlib settings no longer reach the figures.** The window and the web version draw in

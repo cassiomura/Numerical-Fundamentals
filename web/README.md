@@ -112,9 +112,11 @@ persist        {language}          keep it (localStorage) and give it back as bo
 texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down,
                 info, info_new, controls, metrics, about, methods, tab_figure, tab_experiment, tab_errors,
                 scene_button, scene_named}
-                                   the page's own words (web.json); nudge*: a phone's four arrow buttons; info: the
-                                   workbench's "i" (its name and its sheet's title), info_new: what its name adds while
-                                   the note changed unread, controls and metrics: the dock's and the strip's group names.
+                                   the page's own words (web.json); nudge*: a phone's four arrow buttons; controls
+                                   and metrics: the controls' and the strip's group names; about: "About the
+                                   experiment"; methods: the rule lines' group; tab_*: the phone's tabs; scene_*: the
+                                   "How it works" pill and its name. info and info_new (the 1.x workbench's "i") are
+                                   sent but no longer read.
                                    What the page says before Python runs is texts.json's (see "The start").
 geometry       {code} (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, full, short, title, brief, tip, current}],
@@ -163,7 +165,7 @@ restore    {shown, label, tip}       a quiet command with the reset icon, last o
 lead       HTML        one sentence beside the controls (its own line when commands_below); "" hides it
 metrics    [{title (HTML), value (HTML), kind, tip, color, detail (HTML), detail_kind}]
                kind/detail_kind: plain | accent | error | ok | warning; color: a dot "●" before the title in it, "" none
-note       {text (HTML), label}      the lamp: hidden when text is ""; its tooltip is text; click/Enter shows it
+note       {text (HTML), label}      the state's sentence: the bench's question card shows it under the question
 caption    {text (HTML), label, tip} "Measures": a toggle, CLOSED at first, shown only when text is not ""
 alert      null | {text, warning}    on the figure's top-right corner, 10 px from the right, 6 from the top
                                      (warning: the amber kind, text starts "▲  "; else a neutral notice)
@@ -189,7 +191,8 @@ layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extr
             least}      height: the lab's own; least: its least height at the width last drawn (null before)
 ```
 
-How LabView places a lab (`layout`), which the page follows:
+How the desktop's LabView places a lab (`layout`). Since 2.0 the page does not follow it: the bench has its own
+frame ("The chapter's bench") and reads only `height`, `least` and `stretch`.
 - Not `commands_below`: one flowing row (gaps 16 x 8) of the controls not `below`, then the lead, then (when
   `tools_inside` and not `tools_row`) the tools: the actions with place "tools" and Restore, wrapping (gaps 8 x 6) when
   `tools_wrap`, else on one line pushed right. `tools_row` and `tools_inside`: the tools on a row of their own above, at
@@ -258,15 +261,15 @@ How LabView places a lab (`layout`), which the page follows:
   last part of its module, a dot, its name) is its entry in the build's `code.json`, whose tokens colour it (the build
   writes the same source). Hovering or focusing a part highlights its `lines` (the desktop's line colour, full width)
   and scrolls the first into view. `locations`: "name  (path/of/its/file.py)" under the parts. `reference`: the book.
-- Placement (`geometry.code`): beside the lab, `width` px, from a window `beside_from` px wide; narrower, under the lab,
-  `below_least` to `below_most` px tall (a third of the room). The layer apart's panel stands beside its lab.
+- Placement (`geometry.code`): on a desktop the panel splits the bench's main column only (the controls' column stays):
+  beside the figure, `width` px, from a window `beside_from` px wide; narrower, under it, `below_least` to `below_most`
+  px tall (a third of the room). The layer apart follows the same rule. On a phone a sheet.
 
 ### `geometry`
 The window's numbers the scripts place things by, copied from its Qt modules (tested against them): only `code`
-(above) since 2.0, whose cover and bar are the web's own. The numbers only the style sheets use stay in them: the chapter's column
-  (1320 px, `gui/page_views.OVERVIEW_COLUMN`) and its lead's width, the table beside the figure (330 px,
-  `gui/lab_views.BESIDE_WIDTH`; these two checked against the window's), the commands' heights, the quiet slider's
-  width. The bridge keeps for itself the number of commands that makes the tools wrap (`MANY_COMMANDS`) and a slider's
+(above) since 2.0, whose cover, bar and bench are the web's own. The numbers only the style sheets use stay in them:
+  the table beside the figure (330 px, `gui/lab_views.BESIDE_WIDTH`, checked against the window's), the commands'
+  heights, the quiet slider's width. The bridge keeps for itself the number of commands that makes the tools wrap (`MANY_COMMANDS`) and a slider's
   least width (`SLIDER_WIDTH`, sent as the control's `width`).
 
 ### Timings (CPython 3.12 on the author's Windows machine; Pyodide is several times slower)
@@ -340,7 +343,7 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
 - `phone()`, `onLayout(fn)`: `body[data-layout]` is `"phone"` under 720 px of viewport, or with a coarse pointer under
   1000 px, else `"desktop"`; both style sheets key their phone rules on it, never on a media query of their own.
   `onLayout` listeners run 100 ms after the arrangement or the viewport's size last changed. Within "phone" lab.js
-  chooses the workbench or the scrolling page by the viewport's shape (below, "The phone's workbench").
+  chooses the workbench or the scrolling page by the viewport's shape (below, "The chapter's bench").
 - `reducedMotion()`: `prefers-reduced-motion: reduce` (sent as `motion: false` in `boot`).
 - `busy(on)`: the bar's note (`texts.busy`), shown when a request has been in flight for 400 ms; app.js calls it
   around every request; `#screen` gets `aria-busy`. On a phone a sweeping 2 px line instead of the words, outside `#app`
@@ -409,7 +412,9 @@ translated; a choice sends `language`. The arrows (and Home, End) move along the
 On a phone: one 44 px row (the safe areas kept at its sides), every target 44 x 44 px: the mark, the chapters by
 number (the current one by its `brief` when the row holds it whole, else its number too: at 360 px "4 Interpolation"
 does not fit), the language a native `<select>` shown by its code ("PT", "EN"; at 16 px so that iOS does not zoom on
-focus); on the cover the name and PT | EN. Never an ellipsis.
+focus); on the cover the name and PT | EN. Never an ellipsis. In a chapter the phone's bar is the chapter's own row:
+Back (to the cover), "n Title" (one line, an ellipsis), then lab.js's icons in its slot (`.bar-lab`): ▶ "How it works"
+(while the state offers a scene and `NF.scene` exists) and View code; the chapters and the language are the cover's.
 
 ### The cover
 As the approved canvas of 2.0, the same words in both languages. A desktop: a column at the left, sticky while the
@@ -434,45 +439,49 @@ six chapters as a list, each one button (its picture 96 x 64 px at the left, its
 right; the methods left to the chapter), then the book and the two links (44 px targets). The bar names the course,
 so the version and the title are not repeated. The About sheet takes the whole screen.
 
-### The phone's workbench
-On a phone (`body[data-layout="phone"]`) in portrait (`innerHeight > innerWidth`) at least 560 px tall (`BENCH_FROM`),
-a chapter is ONE SCREEN THAT NEVER SCROLLS AS A PAGE, as Statistical Fundamentals' phone bench: the lab card is the
-bench (`.lab-bench`, the chapter section `.bench`, `body.lab-benched`), filling the room under the bar; in landscape or
-on a shorter screen the scrolling page (`lab.js`'s head comment) stays exactly as it was, and the desktop is untouched
-(checked: every visible element of every chapter and of the layer apart at 1500 x 900, and of every chapter at 700 x
-375, has the same box and text before and after). Top to bottom:
-- the ROW (`.bench-row`, 44 px): the chapter's title on one line (an ellipsis; the bar shows only the numbers), then
-  44 x 44 px icon buttons 8 px apart (`.bench-icon`): Restore (`reset`, when `restore.shown`), "i" (when the lab has a
-  lead, a note or a caption), View code (`book`, the "link" commands). Their labels are read, not shown, and their
-  tooltips come on a long press.
-- the STAGE (`.bench-stage`): the figure at the screen's width, asked with `size.height: null` as on any phone, and the
-  table under it; it takes the room the others leave and scrolls inside itself (`overscroll-behavior: contain`), its
-  lower edge fading while more lies below (`.more`). The finger keeps its rules (the plots of `meta.plots` hold it,
-  the rest pans the stage). Neither a control nor a command moves its scroll; a rebuild of the same lab (a language)
-  keeps it, and the dock's; another chapter starts at the top.
-- the STRIP (`.bench-strip`, 48 px, only with metrics): the metrics on one line, each its title over its value (a
-  detail beside the value), scrolling sideways, its right edge fading while more lies there; a labelled group
-  (`texts.metrics`), a tab stop for the keyboard's scroll, no live region.
-- the DOCK (`.bench-dock`, a group named `texts.controls`): every control (a segmented one on its line, its label
-  beside it while both fit; a slider label | track | value; the check boxes) and every command but the main ones as
-  chips (a "quiet" or "plot" command docked looks like a chip; pressed: filled with the accent and bolder), then the
-  four arrows of a lab that drags. Its height is its content's, at most `--dock-most` = max(96, min(0.38 x bench,
-  bench - row - strip - foot - 340)) px (`DOCK_FLOOR`, `DOCK_SHARE`, `STAGE_GOOD` in lab.js, `settleBench`): on a tall
-  phone everything shows without scrolling the dock; on a small one the dock gives way first so that the stage keeps
-  340 px, down to two rows (96 px), then the stage. Beyond its most it scrolls, its lower edge fading.
-- the FOOT (`.bench-foot`, 57 px with its 4 px paddings, only while a "primary" command is on show): the primary
-  commands filled, 48 px tall, side by side in equal widths (a label that changes keeps the width), the bottom
-  safe-area inset under them. Without a foot the dock keeps that inset.
-"i" opens a sheet over the bench's lower part (`.bench-sheet`, at most 64 % of it): a modal dialog titled
-`texts.info`, the bench's other parts and the bar inert, pushed on `NF.layers` (Esc and Back close it, so does a press
-outside it), the focus on its close button and back on "i" when it closes. It holds what is read, not operated: the
-lab's lead, the note of the state (the lamp's look, named `note.label`), the caption under "Measures". While the note
-differs from the one last read there, "i" carries a dot at its corner and its name adds `texts.info_new`; nothing opens
-by itself. The laboratories apart take the same form in their layer: its header is the row (the heading, Restore, "i",
-View code, and Close as a 44 px "✕"). A change of arrangement (a rotation, a resize across 560 px of height or the
-phone's widths) builds the screen again and closes the "i" sheet and the code sheet first, so nothing is left inert.
-Measured in the Browser pane (Chromium, emulated touch): the document never scrolls; at 375 x 812 the dock holds every
-control of every chapter's first state without scrolling; at 360 x 640 the stage keeps 340 px.
+### The chapter's bench
+A chapter is a BENCH: one screen that holds the lab whole, as the approved canvases of 2.0. lab.js builds it from the
+lab's view and `lab.bench` (`web/bench.py`); nothing in it is ever locked and nothing is a verdict.
+
+On a DESKTOP (`body[data-layout="desktop"]`, `.desk`) the screen under the bar is two columns that never scroll as a
+page:
+- the ASIDE (`.desk-aside`, 312 px, scrolls inside itself): the chapter's overline and heading; the QUESTION card
+  (`.question-card`: `bench.question`, under it the state's `note` as a live line, and "About the experiment"); the
+  CONTROLS (`.desk-controls`): each control as label and value on one line over its widget (a slider's ends under
+  its track), and under the control that `bench.scenes[0].place` names (`PLACES` in lab.js says which one when a
+  state offers no scene) the RULE LINES (`.rules-group`, named `texts.methods`: a hue's dot and the rule in the
+  serif) and the BLOCK (`.bench-block`: `digits`, `weights` or `ruler`, plain HTML, sizes set as custom properties, a
+  hue by its palette name through `data-hue`); the "How it works" pill (`.scene-pill`) sits on that control's label
+  line, shown only while `NF.scene` exists, and calls `NF.scene.open({key, name, chapter, opener})`; then the
+  COMMANDS (`.desk-commands`, in the lab's order, the main ones filled); at the foot Restore and View code.
+- the MAIN column (`.desk-main`): the FIGURE card (`.desk-figure`, the figure as large as the room allows, the alert on
+  its top right corner), the STRIP under it (`.desk-strip`, `bench.strip`: text, chips or bars, separated by thin
+  rules; no items, no strip) and the table. The code panel splits this column only.
+"About the experiment" opens a popover (`.about-pop`, a non-modal dialog anchored under its button, at most 440 px
+wide, kept inside the window): the chapter's lead, the lab's lead, the measures (each metric's title, value and
+detail) and the caption. Esc, its close button or a press outside close it; the focus goes in and comes back to the
+button.
+
+On a PHONE in portrait at least 560 px tall (`BENCH_FROM`) the chapter is the WORKBENCH (`.lab-bench`, the chapter
+section `.bench`, `body.lab-benched`), one screen that never scrolls as a page, under the chapter's bar ("The bar"):
+- the TABS (`.bench-tabs`, a tablist, automatic activation): Figure | The experiment, and Errors in chapter 5 (it
+  turns the lab's own errors command on; Figure turns it off).
+- Figure (`.bench-panel.bench-figure`): the STAGE (`.bench-stage`: the figure at the screen's width, asked with
+  `size.height: null`, and the table; it scrolls inside itself, `overscroll-behavior: contain`, the lower edge fading
+  while more lies below, `.more`; the plots of `meta.plots` keep the finger, the rest pans the stage); the STRIP
+  (`.bench-strip`, 40 px, only with `bench.strip` items: one line that scrolls sideways, its right edge fading); the
+  DOCK sheet (`.bench-dock` with its grabber, a group named `texts.controls`: every control,
+  the other commands as chips, the four arrows of a lab that drags; no pill, no rule line, no block; its height is
+  its content's, at most `--dock-most` = max(96, min(0.38 x bench, bench - tabs - strip - foot - 340)) px,
+  `DOCK_FLOOR`, `DOCK_SHARE`, `STAGE_GOOD`, `settleBench`, then it scrolls); the FOOT (`.bench-foot`, 64 px: Restore
+  and the main commands, else the first other one).
+- The experiment (`.bench-experiment`): the question, the note, the rule lines each with its pill, the block, the
+  links to the laboratories apart, then what the desktop's popover holds.
+In landscape or on a shorter screen the scrolling page keeps the same parts in the same order (figure, table, strip,
+controls, commands, the experiment). The laboratories apart take the same frame inside their layer: on a desktop
+its head (overline, heading, ✕) over a `.desk`; on a phone a row (Back, the heading, View code) over a workbench. A
+change of arrangement (a rotation, a resize across 560 px of height or the phone's widths) builds the screen again
+and closes the popover and the code sheet first, so nothing is left inert.
 
 ### Look, keyboard, accessibility
 - Colours only from `theme.css` and style.css's own tokens (`:root`: a colour literal only in a custom property's

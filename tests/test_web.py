@@ -589,7 +589,7 @@ def test_a_malformed_request_in_a_chapter_is_answered_with_an_error(request_):
 @pytest.mark.skipif(ON_CI, reason="no display on CI: skipped as the window tests are")
 def test_the_laboratories_apart_and_the_numbers_are_the_windows():
     pytest.importorskip("PySide6")
-    from numerical_fundamentals.gui import lab_views, page_views, widgets
+    from numerical_fundamentals.gui import lab_views, widgets
     from numerical_fundamentals.gui import lab_code, lab_window
     bridge = load()
     assert bridge.APART is lab_code.APART is lab_window.APART                    # one registry, read by both
@@ -597,9 +597,8 @@ def test_the_laboratories_apart_and_the_numbers_are_the_windows():
     assert set(bridge.GEOMETRY) == {"code"}
     assert bridge.GEOMETRY["code"]["width"] == widgets.CODE_PANEL_WIDTH
     assert bridge.MANY_COMMANDS == lab_views.MANY_COMMANDS
-    # the numbers the style sheet holds itself: the chapter's column, the table beside the figure
+    # the number the style sheet holds itself: the table beside the figure (the bench's frame is the web's own, 2.0)
     lab_css = (WEB / "shell" / "lab.css").read_text(encoding="utf-8")
-    assert f"width: min({page_views.OVERVIEW_COLUMN}px," in lab_css
     assert f".lab-table.beside {{ flex: 0 0 {lab_views.BESIDE_WIDTH}px;" in lab_css
 
 def test_importing_the_bridge_loads_no_qt():

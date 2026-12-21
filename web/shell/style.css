@@ -229,6 +229,17 @@ body[data-layout="phone"] .bar-spring { flex: 1 1 0; }
 body[data-layout="phone"] .busy-note { display: none; }
 body[data-layout="phone"] .languages { padding: 2px; }
 body[data-layout="phone"] .language-option { min-width: 44px; height: 40px; }
+/* a phone's chapter: back to the cover, the chapter's number and title, then lab.js's icons ("How it works", the code) */
+body[data-layout="phone"] .bar.on-chapter { gap: 2px; }
+.bar-back { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: var(--radius-command); color: var(--muted); }
+.bar-back .icon { width: 18px; height: 18px; }
+.bar-chapter { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--text); font-size: 15px; font-weight: 600; text-overflow: ellipsis;
+               white-space: nowrap; }
+.bar-chapter-number { margin-right: 0.4em; color: var(--accent); }
+.bar-lab { flex: none; display: flex; align-items: center; }
+@media (hover: hover) {
+  .bar-back:hover { background: var(--raised); color: var(--text); }
+}
 
 /* the busy line of a phone (app.js: outside #app, whose stacking context the layers cover): 2 px under the bar, or at
    the top edge over a layer (the layer apart 40, the code sheet 45; the tooltip 100) */

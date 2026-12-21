@@ -1,72 +1,62 @@
 /*
- * Numerical Fundamentals, the web version: the CHAPTER screen, its LABORATORY and the LAYER APART
- * (window.NF.screens.chapter), the page's side of gui/page_views.OverviewView (the chapter's page), gui/lab_views.LabView
- * (a laboratory at work), gui/lab_window.LabWindow (a laboratory apart: here a full-screen layer) and
- * gui/main_window.arrange_panel (the code panel beside or under the page; its body is code.js's NF.code). Nothing is
- * computed here: every number, word and picture comes in the bridge's view (web/README.md, "The view"); this file only
- * places them, paints the figure and sends what the reader does.
+ * Numerical Fundamentals, the web version: the CHAPTER screen, its laboratory as a BENCH, and the LAYER APART
+ * (window.NF.screens.chapter): the page's side of gui/lab_views.LabView (a laboratory at work), gui/lab_window.LabWindow
+ * (a laboratory apart: here a full-screen layer) and gui/main_window.arrange_panel (the code panel; its body is code.js's
+ * NF.code). Nothing is computed here: every number, word and picture comes in the bridge's view (web/README.md, "The
+ * view"; the bench's own readings in lab.bench, web/bench.py); this file only places them, paints the figure and sends
+ * what the reader does.
  *
  * Structure. Two SURFACES, each a laboratory with its own figure: "chapter" (in section#chapter) and "apart" (in
  * div#apart). A surface keeps one <canvas> for its whole life (moved into each new tree), so that the picture survives
- * a rebuild. The chapter screen on a desktop is a fixed-height split under the bar: the page (a scroll container: the
- * column of OverviewView, at most geometry.page.overview_column wide, its overline, title, lead and the lab card) and
- * the code panel beside it (geometry.code.width px from a window geometry.code.beside_from px wide) or under it
- * (below_least..below_most px, a third of the room). The lab card follows `layout` as LabView does (README, "How
- * LabView places a lab"): the controls in a flowing row, the commands by their place, the figure, the strip (metrics,
- * the lamp, "Measures"), the table and the caption. The figure fills the room the first screen leaves (the window's
- * fit_first_screen), never less than the lab's least height (then the page scrolls).
+ * a rebuild. Three arrangements (arrangement()):
+ *
+ * The DESKTOP bench, under the bar (or under the layer's own head): an ASIDE of ASIDE_WIDTH px that scrolls on its own
+ * (the chapter's overline and title; the QUESTION card: bench.question over the lab's note, and "About this
+ * experiment", a popover anchored to its button with what the first screen leaves out: the chapter's lead, the lab's
+ * lead, the measures and the caption; the lab's CONTROLS in its order, each with its label line (the "How it works"
+ * pill at its right when a scene of bench.scenes is placed on it), the RULE lines of bench.rules and the BLOCK of
+ * bench.block under the control PLACES names; the COMMANDS; the FOOT: Restore and View code), and the MAIN column: the
+ * FIGURE card, as large as the room leaves it, then the STRIP (bench.strip on one line; no items, no strip) and the
+ * table. The code panel splits the main column: beside the figure from geometry.code.beside_from px of window, else
+ * under it, so the aside and its controls stay whole.
+ *
+ * The phone's WORKBENCH (a phone in portrait from BENCH_FROM px of height): one screen that never scrolls as a page. The
+ * bar (app.js) says back, the chapter's number and title, and holds this file's two icons: "How it works" (the first
+ * scene offered) and View code (the layer apart has the same row of its own: close, heading, the two icons). Under it a
+ * TABLIST: Figure | The experiment (chapter 5: Figure | Errors | The experiment, where Errors is the lab's own toggle
+ * on, Figure off: one stage). The panel Figure: the STAGE (the figure at the panel's width, drawn at the lab's least
+ * height for it, and the table under it, scrolling inside itself, its lower edge fading while more lies below), the
+ * STRIP (bench.strip on one line that scrolls sideways), the DOCK sheet (every control and the other commands; its own
+ * content's height, at most DOCK_SHARE of the panel and never so tall that the stage keeps less than STAGE_GOOD, never
+ * less than DOCK_FLOOR: settleBench) and the FOOT (Restore, then the lab's primary commands or, without any, its first
+ * other one). The panel The experiment: the question, the note, the rule lines each with its pill, the block, the
+ * commands that open a laboratory apart, and the About contents.
+ *
+ * The scrolling PAGE (a phone in landscape, or a short one): the same parts in the same order, as a page that scrolls
+ * with the document: the figure at the screen's width, the strip, the controls, the commands, then the experiment.
  *
  * The incremental update. show() is called after every answer (a pointer move that changed the picture included): the
- * page header is built once per (chapter, language, arrangement), the lab card once per signature of its structure
- * (the controls, the commands, the layout's fixed flags, the language), and then only patched: values, visibility,
- * enabled states, labels, the metrics and the table (rebuilt only when their content changed), the picture. A rebuild
- * puts the keyboard's focus back on the element with the same data-focus key. NF.size measures the topmost surface's
- * figure box; after each answer (and on every resize, ResizeObserver) the box is measured again and a "render" is asked
- * only when the picture on screen was drawn for another size.
+ * page is built once per (chapter, language, arrangement), the lab once per signature of its structure (the controls,
+ * the commands, the layout's fixed flags, the language), and then only patched: values, visibility, enabled states,
+ * labels, the bench's readings (rebuilt only when their content changed, their nodes kept so that a focused pill keeps
+ * the focus), the table, the picture. A rebuild puts the keyboard's focus back on the element with the same data-focus
+ * key. NF.size measures the topmost surface's figure box; after each answer (and on every resize, ResizeObserver) the
+ * box is measured again and a "render" is asked only when the picture on screen was drawn for another size.
  *
  * The figure. A canvas of meta.pixel_width x meta.pixel_height device pixels shown at their CSS size and moved by the
  * fraction of a device pixel its box starts at (crisp, never resampled), painted with putImageData. Pointer: move,
  * press, release, leave in CSS pixels of the figure as drawn ("pointer" moves replace each other; a press and a release
  * never do), the pointer captured on a press, touch: true for fingers and pens (whose moves count only while pressed).
  * Keys: the figure is focusable; the four arrows send "key". Frames: an answer with lab.playing waits its ms and asks
- * frame {token} (one timer per surface, the newest answer replacing it).
- *
- * Three arrangements (arrangement()): "desktop", and two on a phone (body[data-layout="phone"]): the WORKBENCH ("bench")
- * in portrait from BENCH_FROM px of height, and the scrolling page ("phone") in landscape or on a shorter screen.
- *
- * The workbench: one screen that never scrolls as a page (the lab card is the bench, .lab-bench, filling the room under
- * the bar, or the layer apart's whole screen), top to bottom: the ROW (44 px: the chapter's or the layer's name on one
- * line, then 44 px icon buttons: Restore, "i", View code, and the layer's Close); the STAGE (the figure at the screen's
- * width, drawn at the lab's least height for it, and the table under it, scrolling inside itself, its lower edge fading
- * while more lies below); the STRIP (the metrics on one line that scrolls sideways, its right edge fading); the DOCK
- * (every control and every command but the main ones: the choices, the sliders, the check boxes, the chips, the four
- * arrows; its own content's height, at most DOCK_SHARE of the bench and never so tall that the stage keeps less than
- * STAGE_GOOD (on a small phone the dock gives way first), but never less than DOCK_FLOOR: settleBench); the FOOT (the
- * "primary" commands, filled, side by side).
- * "i" opens a sheet over the bench's lower part (a modal dialog: the rest and the bar inert, NF.layers, Esc and Back
- * close it, so does a press outside; the focus goes in and comes back to "i") holding what is read, not operated: the
- * lab's lead, the note of the state, the caption ("Measures"); a dot on "i" (and its name) says the note changed since
- * the sheet was last open. Neither a control nor a command moves the stage's scroll (the reader keeps the part of the
- * figure looked at); a rebuild (a language) keeps the stage's and the dock's scroll.
- *
- * The scrolling page (a phone in landscape, or a short one): a page that scrolls with the document, as the window's own
- * page does, built in the order it is seen (the DOM's order is the focus's): the chapter's title alone (no overline, no
- * lead paragraph, no lab title); the segmented controls (what the figure shows); the lab's lead sentence; the figure
- * at the screen's full width, drawn at that width, its height the lab's least for it (size.height null); the primary
- * commands full width under it; the sliders (label | track | value) and check boxes; the metrics in two columns; the
- * other commands as one wrapping row of chips (with, for a lab that drags, four buttons that send the arrows: touch's
- * alternative to a drag); the lamp and "Measures"; the caption; the table scrolling sideways in its own box. The
- * finger (both phone arrangements): the figure
- * scrolls the page (pan-y) and a tap still reaches the lab; only over its PLOTS (meta.plots, grown by PLOT_GROW, never
- * within EDGE_LANE of the screen's right edge) a lab that drags keeps the finger (transparent boxes, touch-action:
- * none). The code panel is a full-screen sheet (code.js), the layer apart a full-screen page of its own whose header
- * (and its close button) stays on top while it scrolls.
+ * frame {token} (one timer per surface, the newest answer replacing it). On a phone the figure scrolls the page (or
+ * the stage: pan-y) and a tap still reaches the lab; only over its PLOTS (meta.plots, grown by PLOT_GROW, never within
+ * EDGE_LANE of the screen's right edge) a lab that drags keeps the finger; four arrow buttons send the keys.
  *
  * The keyboard. Segmented controls are radio groups with one tab stop (NF.rove; the arrows move and choose, app.js);
- * sliders are native ranges; every command is a button (a disabled one is aria-disabled, its tooltip still readable);
- * the lamp shows the note on Enter or a click (a small note that Esc closes, through NF.layers); the figure answers
- * the arrows. The layer apart takes the focus on its heading, makes the page under it inert, closes by its button or
- * Esc (NF.layers), and gives the focus back to the command that opened it.
+ * the phone's tablist moves with the arrows too; sliders are native ranges; every command is a button (a disabled one
+ * is aria-disabled, its tooltip still readable); the figure answers the arrows. The About popover and the layer apart
+ * close with Esc (NF.layers) and give the focus back to what opened them; a "How it works" scene is NF.scene's
+ * (scene.js), opened only when that script is there (else no pill is shown).
  */
 "use strict";
 (() => {
@@ -80,10 +70,29 @@
   const LEAST_WIDTH = 120;               // bridge.LEAST_WIDTH
   const MOST_RATIO = 2;                  // bridge.MOST_RATIO
   const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-  // The workbench (web/README.md, "The phone's workbench"): a phone in portrait at least BENCH_FROM px tall; the dock
-  // takes its content's height, at most DOCK_SHARE of the bench, and gives way while the stage keeps under STAGE_GOOD
+  // The workbench (web/README.md, "The chapter's bench"): a phone in portrait at least BENCH_FROM px tall; the dock
+  // takes its content's height, at most DOCK_SHARE of the panel, and gives way while the stage keeps under STAGE_GOOD
   // px, but never under DOCK_FLOOR (two rows); FADE_SLACK px of more beyond an edge before it fades.
   const BENCH_FROM = 560, DOCK_SHARE = 0.38, STAGE_GOOD = 340, DOCK_FLOOR = 96, FADE_SLACK = 2;
+  // The desktop's popover "About this experiment": at most POP_WIDTH px wide, POP_GAP px from its button, and opened
+  // above it when less than POP_LEAST px are left below.
+  const POP_WIDTH = 440, POP_GAP = 8, POP_LEAST = 240, POP_MARGIN = 16;
+  // Where the bench's rule lines and its block stand (web/README.md, "The bench"): under the first of these controls
+  // on show ("rules": a group of their own at the top of the controls, each line with its pill), unless the first scene
+  // names its place. A lab's toggle the phone shows as a tab ("Errors").
+  const PLACES = {
+    "linear.overview": { rules: ["method", "stage"] },
+    "linear.fill_in": { rules: ["order"] },
+    "roots.overview": { rules: ["method"], block: "method" },
+    "least_squares.overview": { rules: ["mode"] },
+    "interpolation.overview": { rules: ["strategy"] },
+    "integration.overview": { rules: ["method"], block: "method", tab: "errors" },
+    "ode.overview": { rules: ["rules"], block: "rate" },
+  };
+  // The palette names the bench speaks (bench.py's HUES and the ruler's white): lab.css's --hue-<NAME>.
+  const HUES = new Set(["BLUE", "GOLD", "GREEN", "TEAL", "RED", "SLATE", "PURPLE", "YELLOW", "WHITE"]);
+  const CACHE_MOST = 64;                 // the bench's nodes kept by their content, forgotten past this many
+  const TAB_INSET = 3;                   // px: the chosen tab's raised ground inside its 44 px target, on the groove
 
   const screen = document.getElementById("chapter");
   const layer = document.getElementById("apart");
@@ -130,7 +139,7 @@
   const state = {
     view: null, shown: false, mode: "", header: "", page: null,
     apartOpen: false, apartKey: "", apartNodes: null, apartLayer: null, apartOpener: null, closing: false,
-    opener: null,
+    opener: null, barTools: null,
   };
   const surfaces = { chapter: makeSurface("chapter"), apart: makeSurface("apart") };
   const observed = new Map();
@@ -148,9 +157,8 @@
     const plots = el("div", { class: "lab-plots", "aria-hidden": "true" });
     const box = el("div", { class: "lab-figure" }, canvas, plots, alert);
     const s = { name, canvas, box, alert, plots, plotsSaid: "", lab: null, labKey: "", signature: "", nodes: null, meta: null,
-                painted: false, timer: 0, fitTimer: 0, asked: "", caption: false, down: false, root: null, column: null,
-                card: null, code: null, codeMode: "", split: null, note: null, noteAway: null, alertSaid: "",
-                info: null, infoAway: null, infoBehind: [], infoBar: false, noteSeen: "", kept: null };
+                painted: false, timer: 0, fitTimer: 0, asked: "", down: false, root: null, card: null, code: null,
+                codeMode: "", split: null, alertSaid: "", about: null, aboutAway: null, tab: "figure", kept: null };
     wireFigure(s);
     return s;
   }
@@ -168,11 +176,17 @@
     observer.observe(node);
   }
 
-  // A surface's page built again: its old page is no longer watched, and its old code panel and "i" sheet are closed (a
-  // phone's sheet gives back the bar and the page it made inert), so that nothing of the tree replaced stays alive.
+  // A surface's page built again: its old page is no longer watched, and its old code panel and About popover are
+  // closed (a phone's code sheet gives back the bar and the page it made inert), so that nothing of the tree replaced
+  // stays alive.
   function forget(s) {
-    closeInfo(s, true);
-    if (s.root && observed.delete(s.root)) observer.unobserve(s.root);
+    closeAbout(s, true);
+    for (const [node, owner] of observed) {
+      if (owner === s && node !== s.box) {
+        observed.delete(node);
+        observer.unobserve(node);
+      }
+    }
     if (s.code) NF.code.render(s.code, null);
     s.root = s.code = null;
   }
@@ -184,23 +198,24 @@
   }
 
   // ---------------------------------------------------------------- the figure's box
-  // The box the topmost figure may take: its width; its height the room the first screen leaves after everything
-  // else on the page (a desktop), or null (a phone: the lab's least height for that width).
+  // The box the topmost figure may take: its width; its height the figure card's room (a desktop: the card fills what
+  // the main column leaves), or null (a phone: the lab's least height for that width). A box not on show (the phone's
+  // other tab) asks nothing.
   function measure(s) {
     if (!s || !s.nodes || !s.box.isConnected) return null;
     const width = s.box.clientWidth;
     if (!width) return null;
     const ratio = window.devicePixelRatio || 1;
     if (NF.phone()) return { width: Math.floor(width), height: null, ratio };
-    const others = s.column.offsetHeight - s.nodes.figRow.offsetHeight;   // the column's margins (its padding) included
-    const room = s.root.clientHeight - others;
-    // The width the box will have once the figure takes its height: with the page's scroll bar if the lab's least
+    const card = s.nodes.figureCard;
+    const room = card.clientHeight;
+    // The width the box will have once the figure takes its height: with the card's scroll bar if the lab's least
     // height does not fit the room, else without it (a scroll bar that only comes and goes between two answers would
     // ask for a third picture).
     const least = s.meta && s.meta.least ? s.meta.least : s.lab.layout.least || s.lab.layout.height;
-    s.root.style.setProperty("overflow-y", room < least ? "scroll" : "hidden");
+    card.style.setProperty("overflow-y", room < least ? "scroll" : "hidden");
     const settled = s.box.clientWidth;
-    s.root.style.removeProperty("overflow-y");
+    card.style.removeProperty("overflow-y");
     return { width: Math.floor(settled || width), height: Math.max(Math.floor(room), 1), ratio };
   }
 
@@ -237,6 +252,8 @@
       settleBench(s);
       placePills(s);
       placePlots(s);
+      placeAbout(s);
+      foldStrip(s);
       fit(s);
     }, RESIZE_MS);
   }
@@ -447,41 +464,65 @@
   }
 
   // ---------------------------------------------------------------- the controls
-  function control(c, phone) {
+  // A control as the lab gives it. On the desktop's aside (mode "desktop") every control has a LABEL LINE over it (its
+  // label, a slider's value at the right, the "How it works" pill's slot at the end) and, under it, a slot for the
+  // bench's rule lines and block (`after`); a slider's track takes the aside's width, its `ends` in small words under
+  // it. On a phone (both arrangements) as before: a segmented control with its label beside it, a slider label | track
+  // | value.
+  function control(c, mode) {
     const kinds = { check: "lab-check-control", buttons: "lab-buttons", slider: "lab-slider-control" };
-    const group = el("div", { class: "lab-control " + (kinds[c.kind] || "") + (c.alone ? " alone" : "") + (c.below ? " below" : "") });
-    const parts = { group, kind: c.kind, key: c.key };
+    const aside = mode === "desktop";
+    const group = el("div", { class: "lab-control " + (kinds[c.kind] || "") + (c.alone ? " alone" : "") + (c.below ? " below" : "") +
+                                     (aside ? " aside-control" : "") });
+    const parts = { group, kind: c.kind, key: c.key, worded: !!c.label };
+    if (aside) {
+      parts.pillSlot = el("span", { class: "control-pill", hidden: true });
+      parts.head = el("div", { class: "control-head" });
+      parts.after = el("div", { class: "control-after", hidden: true });
+    }
     if (c.kind === "check") {
       parts.input = el("input", { type: "checkbox", class: "lab-check-box", dataset: { focus: "c:" + c.key },
                                   on: { change: (event) => NF.ask({ op: "control", key: c.key, value: event.target.checked }) } });
-      group.append(el("label", { class: "lab-check" }, parts.input, el("span", { class: "lab-check-text" }, c.label)));
+      const box = el("label", { class: "lab-check" }, parts.input, el("span", { class: "lab-check-text" }, c.label));
+      if (aside) {
+        parts.head.append(box, parts.pillSlot);
+        group.append(...[parts.head, parts.after].filter(Boolean));
+        parts.worded = true;
+      } else {
+        group.append(box);
+      }
     } else if (c.kind === "buttons") {
-      if (c.label) group.append(el("span", { class: "lab-control-label" }, c.label));
+      const label = c.label ? el("span", { class: "lab-control-label" }, c.label) : null;
       parts.segments = segmented(c.names, true, c.label || c.tip, "c:" + c.key,
                                  (index) => NF.ask({ op: "control", key: c.key, value: index }));
-      group.append(parts.segments.node);
+      if (aside) {
+        parts.head.append(label || el("span", { class: "control-spring" }), parts.pillSlot);
+        group.append(...[parts.head, parts.segments.node, parts.after].filter(Boolean));
+      } else {
+        if (label) group.append(label);
+        group.append(parts.segments.node);
+      }
     } else {
-      sliderParts(c, parts, phone);
+      sliderParts(c, parts, mode);
     }
     return parts;
   }
 
-  // A slider: its label, the shortcut buttons and a 64 px quiet slider (a `quiet` one), or the slider at its least width
-  // between its two `ends`; then the value it shows. The native range runs over the values' indexes. On a phone one row,
-  // label | track | value (a quiet one's shortcuts and track share the middle), its `ends` in small words under the track.
-  function sliderParts(c, parts, phone) {
+  // A slider: its label, the shortcut buttons and a 64 px quiet slider (a `quiet` one), or the slider between its two
+  // `ends`; then the value it shows. The native range runs over the values' indexes.
+  function sliderParts(c, parts, mode) {
     const group = parts.group;
+    const phone = mode !== "desktop";
     group.classList.toggle("quiet", !!c.quiet);
-    group.append(el("span", { class: c.below ? "lab-scrub-label" : "lab-control-label" }, c.label));
+    const label = el("span", { class: c.below ? "lab-scrub-label" : "lab-control-label" }, c.label);
     if (c.quiet) {
       parts.shortcuts = segmented(c.shortcuts.map((shortcut) => shortcut.text), false, c.label, "p:" + c.key,
                                   (index) => NF.ask({ op: "pick", key: c.key, index }));
-      group.append(parts.shortcuts.node);
     }
     parts.input = el("input", { class: "lab-range" + (c.quiet ? " quiet" : c.below ? " scrub" : ""), type: "range", min: "0",
                                 max: String(c.top), step: "1", value: String(c.index), "aria-label": c.label,
                                 dataset: { focus: "c:" + c.key } });
-    if (!c.quiet) parts.input.style.setProperty("--slider-width", c.width + "px");
+    if (!c.quiet && phone) parts.input.style.setProperty("--slider-width", c.width + "px");
     parts.input.addEventListener("input", () => {
       fill(parts.input);
       NF.ask({ op: "control", key: c.key, value: Number(parts.input.value) }, { replace: "slider" });
@@ -492,20 +533,19 @@
     parts.input.addEventListener("pointercancel", release);
     parts.input.addEventListener("change", release);
     parts.value = el("span", { class: "lab-value" + (c.quiet ? " quiet" : ""), "aria-hidden": "true" });
-    const ends = c.ends && c.ends.length === 2 && !c.quiet;
-    if (phone) {
-      if (parts.shortcuts) group.append(el("div", { class: "lab-quiet-track" }, parts.shortcuts.node, parts.input), parts.value);
-      else group.append(parts.input, parts.value);
-      if (ends) {
-        group.append(el("div", { class: "lab-control-ends" },
-                        el("span", { class: "lab-control-end" }, c.ends[0]), el("span", { class: "lab-control-end" }, c.ends[1])));
-      }
-    } else if (ends) {
-      group.append(el("span", { class: "lab-control-end" }, c.ends[0]), parts.input,
-                   el("span", { class: "lab-control-end" }, c.ends[1]), parts.value);
-    } else {
-      group.append(parts.input, parts.value);
+    const ends = c.ends && c.ends.length === 2 && !c.quiet ?
+      el("div", { class: "lab-control-ends" }, el("span", { class: "lab-control-end" }, c.ends[0]),
+         el("span", { class: "lab-control-end" }, c.ends[1])) : null;
+    if (!phone) {                                                   // the aside: label line, then the track, its ends under it
+      parts.head.append(label, parts.value, parts.pillSlot);
+      const track = el("div", { class: "lab-track" }, parts.shortcuts ? parts.shortcuts.node : null, parts.input);
+      group.append(...[parts.head, track, ends, parts.after].filter(Boolean));
+      return;
     }
+    group.append(label);
+    if (parts.shortcuts) group.append(el("div", { class: "lab-quiet-track" }, parts.shortcuts.node, parts.input), parts.value);
+    else group.append(parts.input, parts.value);
+    if (ends) group.append(ends);
   }
 
   function fill(input) {                                            // the part of the track travelled (lab.css's --fill)
@@ -545,11 +585,11 @@
   }
 
   // ---------------------------------------------------------------- the commands
-  // A command: a button with its label; with `mark`, the workbench's 44 px icon button (its label read, not shown).
+  // A command: a button with its label; with `mark` (an icon), a 44 px icon button (its label read, not shown).
   function command(a, mark) {
     const label = el("span", { class: "lab-command-label" + (mark ? " visually-hidden" : "") });
-    const button = el("button", { class: mark ? "bench-icon bench-" + a.style : "lab-command lab-" + a.style, type: "button",
-                                  dataset: { focus: "a:" + a.key, style: a.style },
+    const button = el("button", { class: mark ? "bench-icon bench-" + a.style : "lab-command lab-" + a.style + (a.apart ? " lab-apart" : ""),
+                                  type: "button", dataset: { focus: "a:" + a.key, style: a.style },
                                   "aria-pressed": a.toggle ? "false" : null,
                                   on: { click: () => {
                                     if (button.getAttribute("aria-disabled") === "true") return;
@@ -561,7 +601,7 @@
                                     if (opensLayer) button.setAttribute("aria-busy", "true");
                                     NF.ask(opensLayer ? { op: "action", key: a.key, size: null } : { op: "action", key: a.key });
                                   } } },
-                          label, mark ? NF.icon(mark) : null);
+                          label, mark || null);
     return button;
   }
 
@@ -624,93 +664,16 @@
     return button;
   }
 
+  // Restore: on the desktop's foot the icon and its words; on the workbench's foot a 44 px icon (its label read).
   function restoreButton(restore, bench) {
-    if (bench) {                                                    // the workbench's row: the icon, its label read
+    if (bench) {
       return el("button", { class: "bench-icon bench-restore", type: "button", dataset: { focus: "restore" },
                             on: { click: () => NF.ask({ op: "restore" }) } },
                 el("span", { class: "lab-command-label visually-hidden" }, restore.label), NF.icon("reset"));
     }
-    const button = el("button", { class: "lab-command lab-quiet lab-restore", type: "button", dataset: { focus: "restore" },
-                                  on: { click: () => NF.ask({ op: "restore" }) } },
-                          NF.icon("reset"), el("span", { class: "lab-command-label" }, restore.label));
-    return button;
-  }
-
-  // ---------------------------------------------------------------- the lamp: the note of the state, on demand
-  function lampButton(s) {
-    const button = el("button", { class: "lab-lamp", type: "button", "aria-expanded": "false", dataset: { focus: "lamp" },
-                                  "aria-controls": "lab-note-" + s.name,
-                                  on: { click: () => (s.note ? closeNote(s) : openNote(s)) } }, NF.icon("idea"));
-    return button;
-  }
-
-  // A phone's note opens in the page's flow, above its lamp: the page moves by the note's height so that the lamp stays
-  // under the finger (and back when it closes).
-  function keepLamp(s, change) {
-    const lamp = s.nodes && s.nodes.lamp;
-    if (!NF.phone() || !lamp || !lamp.isConnected) {
-      change();
-      return;
-    }
-    const before = lamp.getBoundingClientRect().top;
-    change();
-    const moved = lamp.getBoundingClientRect().top - before;
-    for (let node = lamp.parentElement; node && moved; node = node.parentElement) {
-      const overflow = getComputedStyle(node).overflowY;
-      if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight) {
-        node.scrollTop += moved;
-        return;
-      }
-    }
-  }
-
-  function openNote(s) {
-    const n = s.nodes;
-    if (!n || !s.lab || !s.lab.note.text) return;
-    keepLamp(s, () => { n.notePop.hidden = false; });
-    n.lamp.setAttribute("aria-expanded", "true");
-    s.note = { close: () => closeNote(s) };
-    NF.layers.push(s.note);
-    const away = (event) => {
-      if (!n.notePop.contains(event.target) && !n.lamp.contains(event.target)) closeNote(s);
-    };
-    s.noteAway = away;
-    document.addEventListener("pointerdown", away, true);
-  }
-
-  function closeNote(s) {
-    if (!s.note) return;
-    const at = NF.layers.indexOf(s.note);                           // Esc took it off already, or it is still there
-    if (at >= 0) NF.layers.splice(at, 1);
-    s.note = null;
-    document.removeEventListener("pointerdown", s.noteAway, true);
-    if (s.nodes) {
-      keepLamp(s, () => { s.nodes.notePop.hidden = true; });
-      s.nodes.lamp.setAttribute("aria-expanded", "false");
-    }
-  }
-
-  // ---------------------------------------------------------------- the strip's parts
-  function metric(m) {
-    const title = el("div", { class: "metric-title" });
-    if (m.color) {
-      const dot = el("span", { class: "metric-dot", "aria-hidden": "true" }, "●");
-      dot.style.setProperty("color", m.color);
-      title.append(dot);
-    }
-    const name = el("span", { class: "metric-name" });
-    setHTML(name, m.title);
-    title.append(name);
-    const value = el("div", { class: "metric-value", dataset: { kind: m.kind || "plain" } });
-    setHTML(value, m.value);
-    const node = el("div", { class: "lab-metric" }, title, value);
-    if (m.detail) {
-      const detail = el("div", { class: "metric-detail", dataset: { kind: m.detail_kind || "plain" } });
-      setHTML(detail, m.detail);
-      node.append(detail);
-    }
-    if (m.tip) tip(node, m.tip);
-    return node;
+    return el("button", { class: "lab-command lab-quiet lab-restore", type: "button", dataset: { focus: "restore" },
+                          on: { click: () => NF.ask({ op: "restore" }) } },
+              NF.icon("reset"), el("span", { class: "lab-command-label" }, restore.label));
   }
 
   function tableNode(table) {                                       // gui/lab_views.table_html
@@ -729,304 +692,567 @@
     return el("table", { class: "lab-table-grid" }, body);
   }
 
-  // ---------------------------------------------------------------- the lab card: built once, then patched
+  // ---------------------------------------------------------------- the bench's readings (lab.bench), drawn in HTML
+  // Plain elements: a hue is a palette NAME the style sheet maps (data-hue -> --hue), a size a custom property set here.
+  function hue(node, name) {
+    if (HUES.has(name)) node.dataset.hue = name;
+    return node;
+  }
+
+  function share(value) {                                           // 0..1 -> "37.5%"
+    return (100 * Math.min(Math.max(Number(value) || 0, 0), 1)).toFixed(2) + "%";
+  }
+
+  // A node kept by its content: the same reading gives the same node (a focused pill keeps the focus, nothing flickers).
+  function kept(s, key, make) {
+    const cache = s.nodes.cache;
+    if (cache.has(key)) return cache.get(key);
+    if (cache.size >= CACHE_MOST) cache.clear();
+    const node = make();
+    cache.set(key, node);
+    return node;
+  }
+
+  // The strip's items: a reading (label, value), the chips of the coefficients, or the small bars of the error against n.
+  function stripItem(item) {
+    const node = el("div", { class: "strip-item strip-" + item.kind }, el("span", { class: "strip-label" }, item.label));
+    if (item.kind === "chips") {
+      node.append(el("span", { class: "strip-chips" }, (item.chips || []).map((chip) =>
+        el("span", { class: "strip-chip", dataset: { status: chip.status } }, el("b", { class: "strip-chip-name" }, chip.name), chip.word))));
+    } else if (item.kind === "bars") {
+      const bars = hue(el("span", { class: "strip-bars", "aria-hidden": "true" }), item.color);
+      (item.bars || []).forEach((height, index) => {
+        const bar = el("span", { class: "strip-bar" + (index === item.current ? " current" : "") });
+        bar.style.setProperty("--h", share(height));
+        bars.append(bar);
+      });
+      node.append(bars);
+    } else {
+      node.append(el("span", { class: "strip-value" }, item.value));
+    }
+    return node;
+  }
+
+  // The "How it works" pill: its words, its name with the method's ("How it works: Newton"); it opens NF.scene's card
+  // (scene.js), which gives the focus back to it when it closes. Never changes the lab.
+  function scenesReady() {
+    return !!(NF.scene && typeof NF.scene.open === "function");
+  }
+
+  function sceneName(scene) {
+    return words((NF.texts || {}).scene_named).replace("{method}", scene.name);
+  }
+
+  function openScene(s, scene, opener) {
+    if (!scenesReady()) return;
+    const at = state.view && state.view.chapter;
+    NF.scene.open({ key: scene.key, name: scene.name, chapter: at ? at.label : "", opener });
+  }
+
+  function pill(s, scene) {
+    return kept(s, "pill|" + scene.key + "|" + scene.name, () => {
+      const named = sceneName(scene);
+      const button = el("button", { class: "scene-pill", type: "button", "aria-label": named, dataset: { focus: "pill:" + scene.key },
+                                    on: { click: () => openScene(s, scene, button) } },
+                        NF.icon("play"), el("span", { class: "scene-pill-text", "aria-hidden": "true" }, (NF.texts || {}).scene_button || ""));
+      tip(button, named);
+      return button;
+    });
+  }
+
+  // A rule line: the method's formula (a dot of its hue before it), and on a line of its own pill when it carries one.
+  function ruleLine(s, rule, scene) {
+    return kept(s, "rule|" + JSON.stringify(rule) + "|" + (scene ? scene.key : ""), () => {
+      const node = el("div", { class: "rule-line" + (scene ? " with-pill" : "") });
+      if (rule.color && HUES.has(rule.color)) node.append(hue(el("span", { class: "rule-dot", "aria-hidden": "true" }), rule.color));
+      node.append(el("span", { class: "rule-text" }, rule.text));
+      if (scene) node.append(pill(s, scene));
+      return node;
+    });
+  }
+
+  // The block: the correct digits per step, the nodes and weights of the three rules, or the ruler of h·λ.
+  function blockNode(s, block) {
+    return kept(s, "block|" + JSON.stringify(block), () => {
+      if (block.kind === "digits") return digitsBlock(block);
+      if (block.kind === "weights") return weightsBlock(block);
+      if (block.kind === "ruler") return rulerBlock(block);
+      return el("div", { hidden: true });
+    });
+  }
+
+  function digitsBlock(block) {
+    const most = Number(block.most) || 1;
+    const rows = block.rows.map((row) => {
+      const bars = hue(el("span", { class: "digits-bars", role: "img", "aria-label": row.name + ": " + row.values.join(", ") }), row.color);
+      for (const value of row.values) {
+        const bar = el("span", { class: "digits-bar" });
+        bar.style.setProperty("--h", share(value / most));
+        bars.append(bar);
+      }
+      return el("div", { class: "digits-row" }, hue(el("span", { class: "block-name" }, row.name), row.color), bars);
+    });
+    return el("div", { class: "bench-block block-digits" }, el("div", { class: "block-title" }, block.title), ...rows);
+  }
+
+  function weightsBlock(block) {
+    const rows = block.rows.map((row) => {
+      const track = el("span", { class: "weights-track", "aria-hidden": "true" });
+      row.nodes.forEach((at, index) => {
+        const dot = el("span", { class: "weights-dot" });
+        dot.style.setProperty("--x", share(at));
+        dot.style.setProperty("--d", (4 + 14 * (Number(row.sizes[index]) || 0)).toFixed(1) + "px");
+        track.append(dot);
+      });
+      return hue(el("div", { class: "weights-row" + (row.focus ? " focus" : "") }, el("span", { class: "block-name" }, row.name), track),
+                 row.color);
+    });
+    return el("div", { class: "bench-block block-weights" }, el("div", { class: "block-title" }, block.title), ...rows);
+  }
+
+  function rulerBlock(block) {
+    const most = Number(block.most) || 1;
+    const at = (x) => share(x / most);
+    const ruler = el("div", { class: "ruler", "aria-hidden": "true" }, el("span", { class: "ruler-line" }));
+    for (const zone of block.zones) {
+      if (zone.from > 0) ruler.append(place(el("span", { class: "ruler-edge" }), at(zone.from)));
+      const word = place(el("span", { class: "ruler-zone" }, zone.word), at(zone.from));
+      word.style.setProperty("--w", share((zone.to - zone.from) / most));
+      ruler.append(word);
+    }
+    for (let tick = 0; tick <= most; tick += 1) ruler.append(place(el("span", { class: "ruler-tick" }, String(tick)), at(tick)));
+    for (const mark of block.marks) {
+      ruler.append(hue(place(el("span", { class: "ruler-mark" }), at(mark.at)), mark.color),
+                   hue(place(el("span", { class: "ruler-mark-name" }, mark.name), at(mark.at)), mark.color));
+    }
+    ruler.append(place(el("span", { class: "ruler-dot" }), at(Math.min(Math.max(Number(block.value) || 0, 0), most))));
+    const said = block.label + "; " + block.zones.map((zone) => `${zone.from}–${zone.to}: ${zone.word}`).join("; ") + "; " +
+                 block.marks.map((mark) => `${mark.name} ${mark.at}`).join("; ");
+    return el("div", { class: "bench-block block-ruler", role: "img", "aria-label": said },
+              el("div", { class: "ruler-label", "aria-hidden": "true" }, block.label), ruler);
+  }
+
+  function place(node, x) {
+    node.style.setProperty("--x", x);
+    return node;
+  }
+
+  // ---------------------------------------------------------------- "About this experiment"
+  // What the first screen leaves out, in this order: the chapter's lead (the chapter only), the lab's lead, the measures
+  // (each its title, its value, its detail) and the caption. The desktop's popover and the phone's experiment both.
+  function aboutNodes() {
+    const nodes = { chapterLead: el("div", { class: "about-lead" }), labLead: el("div", { class: "about-lab-lead" }),
+                    measuresHead: el("h3", { class: "about-heading" }), measures: el("div", { class: "about-measures" }),
+                    caption: el("div", { class: "about-caption" }), said: "" };
+    nodes.root = el("div", { class: "about-body" }, nodes.chapterLead, nodes.labLead, nodes.measuresHead, nodes.measures, nodes.caption);
+    return nodes;
+  }
+
+  function fillAbout(nodes, lab, chapterLead) {
+    setHTML(nodes.chapterLead, chapterLead || "");
+    nodes.chapterLead.hidden = !chapterLead;
+    setHTML(nodes.labLead, lab.lead);
+    nodes.labLead.hidden = !lab.lead;
+    setText(nodes.measuresHead, words(lab.caption.label).replace(/^[^\p{L}]+/u, ""));
+    const said = JSON.stringify(lab.metrics);
+    if (nodes.said !== said) {
+      nodes.said = said;
+      nodes.measures.replaceChildren(...lab.metrics.map((m) => {
+        const title = el("span", { class: "about-measure-title" });
+        const value = el("span", { class: "about-measure-value" });
+        setHTML(title, m.title);
+        setHTML(value, m.value);
+        const line = el("p", { class: "about-measure" }, title, ": ", value);
+        if (m.detail) {
+          const detail = el("span", { class: "about-measure-detail" });
+          setHTML(detail, m.detail);
+          line.append(" · ", detail);
+        }
+        return line;
+      }));
+    }
+    nodes.measuresHead.hidden = nodes.measures.hidden = !lab.metrics.length;
+    setHTML(nodes.caption, lab.caption.text);
+    nodes.caption.hidden = !lab.caption.text;
+  }
+
+  function chapterLead(s) {
+    return s.name === "chapter" && state.view && state.view.chapter ? state.view.chapter.lead : "";
+  }
+
+  // The desktop's popover, anchored to its button: Esc (NF.layers), its close button or a press outside close it; the
+  // focus goes into it and comes back to the button.
+  function openAbout(s) {
+    const n = s.nodes;
+    if (!n || !n.aboutPop || s.about || !s.lab) return;
+    fillAbout(n.about, s.lab, chapterLead(s));
+    n.aboutPop.hidden = false;
+    n.aboutButton.setAttribute("aria-expanded", "true");
+    placeAbout(s);
+    s.about = { close: () => closeAbout(s) };
+    NF.layers.push(s.about);
+    const away = (event) => {
+      if (!n.aboutPop.contains(event.target) && !n.aboutButton.contains(event.target)) closeAbout(s, true);
+    };
+    s.aboutAway = away;
+    document.addEventListener("pointerdown", away, true);
+    n.aboutPop.focus({ preventScroll: true });
+  }
+
+  // quiet: closed by a press elsewhere or because its tree goes: the focus is left where it is.
+  function closeAbout(s, quiet) {
+    if (!s.about) return;
+    const at = NF.layers.indexOf(s.about);                          // Esc took it off already, or it is still there
+    if (at >= 0) NF.layers.splice(at, 1);
+    s.about = null;
+    document.removeEventListener("pointerdown", s.aboutAway, true);
+    s.aboutAway = null;
+    const n = s.nodes;
+    if (!n || !n.aboutPop) return;
+    n.aboutPop.hidden = true;
+    n.aboutButton.setAttribute("aria-expanded", "false");
+    if (!quiet && n.aboutButton.isConnected) n.aboutButton.focus({ preventScroll: true });
+  }
+
+  // Under its button (above it when the room below is short), at most POP_WIDTH wide, never past the window's edges.
+  function placeAbout(s) {
+    const n = s.nodes;
+    if (!s.about || !n || !n.aboutPop || !n.aboutButton.isConnected) return;
+    const button = n.aboutButton.getBoundingClientRect(), card = n.question.getBoundingClientRect();
+    const width = Math.max(240, Math.min(POP_WIDTH, window.innerWidth - card.left - POP_MARGIN));
+    const below = window.innerHeight - button.bottom - POP_GAP - POP_MARGIN;
+    const pop = n.aboutPop.style;
+    pop.setProperty("--pop-left", Math.round(card.left) + "px");
+    pop.setProperty("--pop-width", Math.round(width) + "px");
+    if (below >= POP_LEAST) {
+      pop.setProperty("--pop-top", Math.round(button.bottom + POP_GAP) + "px");
+      pop.setProperty("--pop-most", Math.round(below) + "px");
+      pop.removeProperty("--pop-bottom");
+    } else {
+      pop.setProperty("--pop-top", "auto");
+      pop.setProperty("--pop-bottom", Math.round(window.innerHeight - button.top + POP_GAP) + "px");
+      pop.setProperty("--pop-most", Math.round(button.top - POP_GAP - POP_MARGIN) + "px");
+    }
+  }
+
+  // ---------------------------------------------------------------- the lab: built once, then patched
   function signatureOf(lab, extra) {
     const L = lab.layout;
     return JSON.stringify([extra, L.commands_below, L.tools_row, L.table_beside, L.tools_inside, L.extras_inside, L.tools_wrap,
       lab.controls.map((c) => [c.key, c.kind, c.label, c.names, c.ends, c.quiet, c.width, c.alone, c.below,
                                c.shortcuts && c.shortcuts.map((shortcut) => shortcut.text)]),
-      lab.actions.map((a) => [a.key, a.style, a.place, a.toggle]), lab.restore.shown, lab.restore.label,
-      lab.note.label, lab.caption.label]);
+      lab.actions.map((a) => [a.key, a.style, a.place, a.toggle, !!a.apart]), lab.restore.shown, lab.restore.label]);
   }
 
-  function buildLab(s, lab, title, mode, head) {
-    const L = lab.layout;
-    const bench = mode === "bench", phone = mode !== "desktop";
-    closeNote(s);
-    closeInfo(s, true);
-    const n = s.nodes = { controls: {}, actions: {}, groups: [], metricsSaid: null, tableSaid: null };
-    const tops = [], tools = [], links = [];
+  function shown(node) {                                            // a part with something on show
+    return !!node && [...node.children].some((child) => !child.hidden);
+  }
+
+  function setChildren(node, children) {                            // only when they differ (a focused child keeps the focus)
+    const now = [...node.children];
+    if (now.length !== children.length || now.some((child, index) => child !== children[index])) node.replaceChildren(...children);
+    node.hidden = !children.length;
+  }
+
+  // mode: "desktop", "bench" or "phone" (arrangement()); head: the desktop chapter's {overline, title}, a phone's layer
+  // apart {tools} (its row's slot for the two icons), or null.
+  function buildLab(s, lab, mode, head) {
+    closeAbout(s, true);
+    const desk = mode === "desktop";
+    const n = s.nodes = { controls: {}, actions: {}, groups: [], cache: new Map(), tableSaid: null, stripSaid: null,
+                          mode, tabKey: (PLACES[s.labKey] || {}).tab || "" };
+    const texts = NF.texts || {};
+    const links = [], primaries = [], others = [], aparts = [];
     for (const a of lab.actions) {
-      const button = bench && a.style === "link" ? command(a, "book") : command(a);   // the workbench: View code in the row
+      const button = !desk && a.style === "link" ? command(a, NF.icon("code")) : command(a);   // a phone: View code an icon in the bar
       n.actions[a.key] = button;
-      (bench && a.style === "link" ? links : a.place === "top" ? tops : tools).push(button);
+      if (a.style === "link") links.push(button);
+      else if (!desk && a.key === n.tabKey) n.tabAction = button;    // a phone: the tab "Errors" says it, not a button
+      else if (!desk && a.apart) aparts.push(button);
+      else if (a.style === "primary") primaries.push(button);
+      else others.push(button);
     }
-    if (lab.restore.shown) n.restore = restoreButton(lab.restore, bench);
-    if (lab.restore.shown && !bench) tools.push(n.restore);
-    const row = [], below = [], choices = [], settings = [];
+    if (lab.restore.shown) n.restore = restoreButton(lab.restore, !desk);
+    const groups = [];
     for (const c of lab.controls) {
-      const parts = control(c, phone);
+      const parts = control(c, mode);
       n.controls[c.key] = parts;
       if (parts.segments) n.groups.push(parts.segments);
       if (parts.shortcuts) n.groups.push(parts.shortcuts);
-      (c.below ? below : row).push(parts.group);
-      (c.kind === "buttons" ? choices : settings).push(parts.group);
+      groups.push(parts.group);
     }
-    n.controlsRow = el("div", { class: "lab-controls" }, ...(phone ? choices : row));
-    n.lead = el("div", { class: "lab-lead", hidden: true });
     n.figRow = el("div", { class: "lab-figure-row" }, s.box);
-    n.metrics = el("div", { class: "lab-metrics" });
-    n.lamp = lampButton(s);
-    n.notePop = el("div", { class: "lab-note", id: "lab-note-" + s.name, role: "note", hidden: true });
-    n.measures = el("button", { class: "lab-command lab-quiet lab-measures", type: "button", "aria-pressed": "false",
-                                dataset: { focus: "measures" },
-                                on: { click: () => {
-                                  s.caption = !s.caption;
-                                  showCaption(s);
-                                  if (s.caption && NF.phone()) {           // it opens under the fold: brought into view
-                                    n.caption.scrollIntoView({ block: "nearest", behavior: NF.reducedMotion() ? "auto" : "smooth" });
-                                  }
-                                } } },
-                    el("span", { class: "lab-command-label" }, lab.caption.label));
-    n.lamp.setAttribute("aria-label", lab.note.label);
-    n.caption = el("div", { class: "lab-caption", hidden: true });
     n.table = el("div", { class: "lab-table", hidden: true, tabindex: "0", role: "region" });
-    const end = n.end = el("div", { class: "lab-strip-end" }, n.lamp, n.notePop, n.measures);   // the note right after its lamp
-    n.title = title ? el("h2", { class: "lab-title" }, title) : null;
-    const parts = [];
-    if (bench) {
-      benchParts(s, lab, head, [...tops, ...tools], choices, settings, links);
+    n.stripItems = el("div", { class: "strip-items" });
+    n.stripItems.addEventListener("scroll", () => fold(n.stripItems, true), { passive: true });
+    if (desk) deskParts(s, lab, head, groups, links, texts);
+    else phoneParts(s, lab, mode, head, groups, { links, primaries, others, aparts }, texts);
+  }
+
+  // The desktop: the aside (the chapter's head, the question card, the controls, the commands, the foot) and the main
+  // column (the figure card, the strip, the table; the code panel beside or under them).
+  function deskParts(s, lab, head, groups, links, texts) {
+    const n = s.nodes, L = lab.layout, id = "lab-about-" + s.name;
+    n.questionText = el("p", { class: "question" });
+    n.note = el("div", { class: "question-note", "aria-live": "polite" });
+    n.aboutButton = el("button", { class: "about-button", type: "button", "aria-haspopup": "dialog", "aria-expanded": "false",
+                                   "aria-controls": id, dataset: { focus: "about" },
+                                   on: { click: () => (s.about ? closeAbout(s) : openAbout(s)) } },
+                       NF.icon("idea"), el("span", {}, texts.about || ""));
+    n.about = aboutNodes();
+    const close = el("button", { class: "about-pop-close", type: "button", "aria-label": texts.close || null,
+                                 on: { click: () => closeAbout(s) } }, NF.icon("close"));
+    n.aboutPop = el("div", { class: "about-pop", id, role: "dialog", "aria-labelledby": id + "-title", tabindex: "-1", hidden: true },
+                    el("div", { class: "about-pop-head" }, el("h2", { class: "about-pop-title", id: id + "-title" }, texts.about || ""), close),
+                    n.about.root);
+    n.question = el("div", { class: "question-card" }, n.questionText, n.note,
+                    el("div", { class: "question-foot" }, n.aboutButton), n.aboutPop);
+    n.rulesList = el("div", { class: "rules-list" });
+    n.rulesGroup = el("div", { class: "lab-control aside-control rules-group", hidden: true },
+                      el("div", { class: "control-head" }, el("span", { class: "lab-control-label" }, texts.methods || "")), n.rulesList);
+    n.commands = el("div", { class: "desk-commands" }, ...lab.actions.filter((a) => a.style !== "link").map((a) => n.actions[a.key]));
+    n.foot = el("div", { class: "desk-foot" }, n.restore || null, ...links);
+    const aside = n.aside = el("div", { class: "desk-aside" },
+                               head && head.title ? el("div", { class: "desk-head" }, head.overline, head.title) : null,
+                               n.question, el("div", { class: "desk-controls" }, n.rulesGroup, ...groups), n.commands, n.foot);
+    aside.addEventListener("scroll", () => placeAbout(s), { passive: true });
+    n.figureCard = el("div", { class: "desk-figure" }, n.figRow);
+    if (L.table_beside) {
+      n.table.classList.add("beside");
+      n.figRow.append(n.table);
+      n.figRow.classList.add("with-table");
+    }
+    n.stripBox = el("div", { class: "desk-strip", role: "group", "aria-label": texts.metrics || null }, n.stripItems);
+    const stage = el("div", { class: "desk-stage" }, n.figureCard, n.stripBox, L.table_beside ? null : n.table);
+    s.split = el("div", { class: "lab-split desk-split" }, stage, s.code);
+    s.card.replaceChildren(aside, el("div", { class: "desk-main" }, s.split));
+    watch(s, n.figureCard);
+  }
+
+  // A phone: the workbench (tabs: the figure's panel and the experiment's) or the scrolling page (the same parts in the
+  // same order). The commands: View code an icon in the bar (or the layer's row) with "How it works"; the foot holds
+  // Restore and the primary commands, or the first other one when the lab has none; the commands that open a layer
+  // apart go with the experiment; the rest are chips in the dock.
+  function phoneParts(s, lab, mode, head, groups, commands, texts) {
+    const n = s.nodes, bench = mode === "bench";
+    const foot = commands.primaries.length ? commands.primaries : commands.others.slice(0, 1);
+    const chips = commands.others.filter((button) => !foot.includes(button));
+    if (lab.draggable) chips.push(nudgeGroup());
+    n.play = el("button", { class: "bench-icon bench-play", type: "button", dataset: { focus: "play" },
+                            on: { click: () => {
+                              const scene = s.lab && s.lab.bench.scenes[0];
+                              if (scene) openScene(s, scene, n.play);
+                            } } },
+                el("span", { class: "visually-hidden" }), NF.icon("play"));
+    n.barTools = [n.play, ...commands.links];
+    if (head && head.tools) head.tools.replaceChildren(...n.barTools);
+    n.chips = el("div", { class: "lab-tools wrap bench-chips" }, ...chips);
+    n.foot = el("div", { class: bench ? "bench-foot" : "page-foot" }, n.restore || null, ...foot);
+    n.experiment = experimentPanel(s, commands.aparts, bench, texts);
+    if (!bench) {
+      n.stripBox = el("div", { class: "page-strip", role: "group", "aria-label": texts.metrics || null }, n.stripItems);
+      n.dock = el("div", { class: "page-controls", role: "group", "aria-label": texts.controls || null }, ...groups);
+      s.card.replaceChildren(...[n.figRow, n.table, n.stripBox, n.dock, n.foot, n.chips, n.experiment].filter(Boolean));
       return;
     }
-    if (phone) {
-      // The reading order (lab.js's header): what the figure shows, why, the figure, its commands, its settings, the
-      // numbers, the rest. No lab title: the chapter's title above says it.
-      const all = [...tops, ...tools];
-      const primaries = all.filter((button) => button.dataset.style === "primary");
-      const others = all.filter((button) => button.dataset.style !== "primary");
-      if (lab.draggable) others.push(nudgeGroup());
-      n.rows = [n.controlsRow];
-      parts.push(n.controlsRow, n.lead, n.figRow);
-      if (primaries.length) parts.push(n.primaries = el("div", { class: "lab-primaries" }, ...primaries));
-      if (settings.length) parts.push(n.settings = el("div", { class: "lab-controls lab-settings" }, ...settings));
-      n.strip = el("div", { class: "lab-strip" }, n.metrics);
-      parts.push(n.strip);
-      if (others.length) parts.push(n.tools = el("div", { class: "lab-tools wrap" }, ...others));
-      parts.push(end, n.caption, n.table);
-      n.rows.push(n.primaries, n.settings, end);
-    } else if (L.commands_below) {
-      const extras = el("div", { class: "lab-extras" }, ...tops);
-      n.tools = el("div", { class: "lab-tools" }, ...tools);
-      if (n.title) parts.push(el("div", { class: "lab-title-row beside" }, n.title, L.extras_inside ? null : extras));
-      parts.push(L.extras_inside ? el("div", { class: "lab-top" }, n.controlsRow, extras) : n.controlsRow);
-      parts.push(n.lead, n.figRow);
-      const strip = el("div", { class: "lab-strip" }, n.metrics);
-      if (below.length) parts.push(el("div", { class: "lab-moving" }, n.tools, ...below));
-      else strip.append(n.tools);
-      strip.append(end);
-      parts.push(strip, n.caption);
-    } else {
-      n.tools = el("div", { class: "lab-tools" + (L.tools_wrap ? " wrap" : "") }, ...tools);
-      if (n.title) parts.push(el("div", { class: "lab-title-row top" }, n.title, L.tools_inside ? null : n.tools));
-      if (L.tools_inside && L.tools_row) parts.push(el("div", { class: "lab-tools-row" }, n.tools));
-      n.controlsRow.append(n.lead);
-      if (L.tools_inside && !L.tools_row) {
-        n.tools.classList.add("pushed");
-        n.controlsRow.append(n.tools);
-      }
-      parts.push(n.controlsRow);
-      if (L.table_beside) {
-        n.table.classList.add("beside");
-        n.figRow.append(n.table);
-        n.figRow.classList.add("with-table");
-      }
-      parts.push(n.figRow);
-      if (below.length) parts.push(el("div", { class: "lab-moving" }, ...below));
-      parts.push(el("div", { class: "lab-strip" }, n.metrics, end));
-      if (!L.table_beside) parts.push(n.table);
-      parts.push(n.caption);
-    }
-    s.card.replaceChildren(...parts);
-    s.card.classList.toggle("commands-below", !!L.commands_below);
-  }
-
-  // ---------------------------------------------------------------- the workbench (a phone in portrait)
-  // The bench is s.card itself: the row, the stage, the strip, the dock, the foot and the "i" sheet over them.
-  // head: {name: the chapter's h1 or the layer's heading, close: the layer's close button or null}.
-  function benchParts(s, lab, head, commands, choices, settings, links) {
-    const n = s.nodes, texts = NF.texts || {};
-    const primaries = commands.filter((button) => button.dataset.style === "primary");
-    const chips = commands.filter((button) => button.dataset.style !== "primary");
-    if (lab.draggable) chips.push(nudgeGroup());
-    n.info = el("button", { class: "bench-icon bench-info", type: "button", "aria-haspopup": "dialog", "aria-expanded": "false",
-                            "aria-controls": "lab-info-" + s.name, dataset: { focus: "info" },
-                            on: { click: () => (s.info ? closeInfo(s) : openInfo(s)) } },
-                    el("span", { class: "bench-info-glyph", "aria-hidden": "true" }, "i"),
-                    el("span", { class: "bench-info-mark", "aria-hidden": "true" }),
-                    el("span", { class: "visually-hidden" }, texts.info || ""),
-                    n.infoNew = el("span", { class: "visually-hidden", hidden: true }, ", " + (texts.info_new || "")));
-    tip(n.info, texts.info);
-    n.info.removeAttribute("aria-description");                    // the tooltip's words are its name already
-    const buttons = [n.restore, n.info, ...links, head.close].filter(Boolean);
-    n.row = el("div", { class: "bench-row" }, head.name, el("div", { class: "bench-tools" }, ...buttons));
     n.stage = el("div", { class: "bench-stage" }, n.figRow, n.table);
-    n.strip = el("div", { class: "bench-strip", role: "group", "aria-label": texts.metrics || null }, n.metrics);
-    n.metrics.tabIndex = 0;                                          // a line that scrolls sideways: the keyboard's too
-    n.chips = el("div", { class: "lab-tools wrap bench-chips" }, ...chips);
+    n.stripBox = el("div", { class: "bench-strip", role: "group", "aria-label": texts.metrics || null }, n.stripItems);
     n.dock = el("div", { class: "bench-dock", role: "group", "aria-label": texts.controls || null },
-                ...choices, ...settings, n.chips);
-    n.foot = el("div", { class: "bench-foot" }, ...primaries);
-    n.sheet = infoSheet(s, lab, texts);
+                el("span", { class: "bench-grabber", "aria-hidden": "true" }), ...groups, n.chips);
+    n.figurePanel = el("div", { class: "bench-panel bench-figure", id: "lab-figure-" + s.name, role: "tabpanel" },
+                       n.stage, n.stripBox, n.dock, n.foot);
+    n.tabs = tabList(s, texts);
     n.stage.addEventListener("scroll", () => fold(n.stage, false), { passive: true });
     n.dock.addEventListener("scroll", () => fold(n.dock, false), { passive: true });
-    n.metrics.addEventListener("scroll", () => fold(n.metrics, true), { passive: true });
-    s.card.replaceChildren(n.row, n.stage, n.strip, n.dock, n.foot, n.sheet);
+    s.card.replaceChildren(...[head && head.row, n.tabs, n.figurePanel, n.experiment].filter(Boolean));
   }
 
-  function infoSheet(s, lab, texts) {
-    const n = s.nodes, id = "lab-info-" + s.name;
-    n.infoClose = el("button", { class: "bench-icon bench-sheet-close", type: "button", "aria-label": texts.close || null,
-                                 on: { click: () => closeInfo(s) } }, el("span", { "aria-hidden": "true" }, "✕"));
-    n.infoLead = el("div", { class: "bench-sheet-lead" });
-    n.infoNoteText = el("div", { class: "bench-sheet-note-text" });
-    n.infoNote = el("div", { class: "bench-sheet-note", role: "note", "aria-label": lab.note.label }, NF.icon("idea"), n.infoNoteText);
-    n.infoCaptionHead = el("h3", { class: "bench-sheet-heading" }, words(lab.caption.label).replace(/^[^\p{L}]+/u, ""));
-    n.infoCaption = el("div", { class: "bench-sheet-caption" });
-    return el("div", { class: "bench-sheet", id, role: "dialog", "aria-modal": "true", "aria-labelledby": id + "-title", hidden: true },
-              el("div", { class: "bench-sheet-head" }, el("h2", { class: "bench-sheet-title", id: id + "-title" }, texts.info || ""),
-                 n.infoClose),
-              el("div", { class: "bench-sheet-body" }, n.infoLead, n.infoNote, n.infoCaptionHead, n.infoCaption));
+  // The experiment: the question, the note, the rule lines each with its pill (a scene no line names: its pill alone),
+  // the block, the commands that open a layer apart, and what "About this experiment" holds.
+  function experimentPanel(s, aparts, tabbed, texts) {
+    const n = s.nodes, id = "lab-experiment-" + s.name;
+    n.expQuestion = el("h2", { class: "exp-question" });
+    n.expNote = el("div", { class: "exp-note" });
+    n.expRules = el("div", { class: "exp-rules" });
+    n.expBlock = el("div", { class: "exp-block" });
+    n.expLinks = el("div", { class: "exp-links" }, ...aparts);
+    n.expAbout = aboutNodes();
+    return el("div", { class: "bench-experiment" + (tabbed ? " bench-panel" : ""), id, role: tabbed ? "tabpanel" : null,
+                       tabindex: tabbed ? "0" : null, hidden: tabbed ? true : null },
+              n.expQuestion, n.expNote, n.expRules, n.expBlock, n.expLinks,
+              el("h2", { class: "exp-about-head" }, texts.about || ""), n.expAbout.root);
   }
 
-  // The patch of the workbench after every answer: the sheet's words, the mark on "i", which parts are on show.
-  function updateBench(s, lab) {
+  // ---------------------------------------------------------------- the workbench's tabs
+  // Figure | The experiment (chapter 5: Figure | Errors | The experiment, Errors being the lab's own toggle on). One tab
+  // stop; the arrows, Home and End move and choose (automatic activation).
+  function tabList(s, texts) {
     const n = s.nodes;
-    setHTML(n.infoLead, lab.lead);
-    n.infoLead.hidden = !lab.lead;
-    setHTML(n.infoNoteText, lab.note.text);
-    n.infoNote.hidden = !lab.note.text;
-    setHTML(n.infoCaption, lab.caption.text);
-    n.infoCaptionHead.hidden = n.infoCaption.hidden = !lab.caption.text;
-    n.info.hidden = !(lab.lead || lab.note.text || lab.caption.text);
-    if (s.info) s.noteSeen = lab.note.text;                        // read as it changes
-    const marked = !!lab.note.text && lab.note.text !== s.noteSeen;
-    n.info.classList.toggle("marked", marked);
-    n.infoNew.hidden = !marked;
-    if (n.info.hidden && s.info) closeInfo(s);
-    n.strip.hidden = !lab.metrics.length;
-    n.chips.hidden = ![...n.chips.children].some((child) => !child.hidden);
-    n.dock.hidden = ![...n.dock.children].some((child) => !child.hidden);
-    n.foot.hidden = ![...n.foot.children].some((child) => !child.hidden);
-    s.card.classList.toggle("footless", n.foot.hidden);
-    settleBench(s);
+    const tabs = [["figure", texts.tab_figure], ...(n.tabAction ? [["errors", texts.tab_errors]] : []), ["experiment", texts.tab_experiment]];
+    n.tabButtons = tabs.map(([tab, label]) => el("button", {
+      class: "bench-tab", type: "button", role: "tab", id: `lab-tab-${s.name}-${tab}`, "aria-selected": "false", tabindex: "-1",
+      "aria-controls": tab === "experiment" ? "lab-experiment-" + s.name : "lab-figure-" + s.name, dataset: { tab, focus: "tab:" + tab },
+      on: { click: () => chooseTab(s, tab) } }, el("span", { class: "bench-tab-text" }, label || tab)));
+    const list = el("div", { class: "bench-tabs", role: "tablist" }, el("span", { class: "segment-pill bench-tab-pill", "aria-hidden": "true" }),
+                    ...n.tabButtons);
+    list.addEventListener("keydown", (event) => {
+      const buttons = n.tabButtons, at = buttons.indexOf(document.activeElement);
+      if (at < 0) return;
+      const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: buttons.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      const next = buttons[(to + buttons.length) % buttons.length];
+      next.focus();
+      chooseTab(s, next.dataset.tab);
+    });
+    return list;
   }
 
-  // The dock's most: DOCK_SHARE of the bench, less while the stage would keep under STAGE_GOOD, never under DOCK_FLOOR.
-  function settleBench(s) {
+  function chooseTab(s, tab) {
     const n = s.nodes;
-    if (!n || !n.dock || !s.card || !s.card.isConnected) return;
-    const room = s.card.clientHeight;
-    if (!room) return;
-    const fixed = n.row.offsetHeight + n.strip.offsetHeight + n.foot.offsetHeight;   // a hidden part measures 0
-    const most = Math.floor(Math.max(DOCK_FLOOR, Math.min(DOCK_SHARE * room, room - fixed - STAGE_GOOD)));
-    const said = most + "px";
-    if (s.card.style.getPropertyValue("--dock-most") !== said) s.card.style.setProperty("--dock-most", said);
-    foldBench(s);
+    if (!n || !n.tabs) return;
+    if (tab !== "experiment" && n.tabAction) {                      // Figure and Errors: one stage, the lab's toggle off or on
+      const on = n.tabAction.getAttribute("aria-pressed") === "true";
+      if ((tab === "errors") !== on) NF.ask({ op: "action", key: n.tabKey });
+    }
+    s.tab = tab;
+    showTab(s);
   }
 
-  function foldBench(s) {
+  function showTab(s) {
     const n = s.nodes;
-    if (!n || !n.dock) return;
-    fold(n.stage, false);
-    fold(n.dock, false);
-    fold(n.metrics, true);
+    if (!n || !n.tabs) return;
+    const tab = s.tab;
+    for (const button of n.tabButtons) {
+      const on = button.dataset.tab === tab;
+      button.setAttribute("aria-selected", String(on));
+      button.tabIndex = on ? 0 : -1;
+      if (on) {
+        n.figurePanel.setAttribute("aria-labelledby", button.id);
+        if (tab === "experiment") n.experiment.setAttribute("aria-labelledby", button.id);
+      }
+    }
+    const away = tab === "experiment";
+    n.figurePanel.hidden = away;
+    n.experiment.hidden = !away;
+    placeTab(s);
+    if (!away) {
+      settleBench(s);
+      later(s);
+    }
   }
 
-  // A scroller with more beyond its edge says so: the class "more" fades that edge (lab.css).
-  function fold(node, across) {
-    if (!node || !node.isConnected) return;
-    const more = across ? node.scrollLeft + node.clientWidth < node.scrollWidth - FADE_SLACK
-                        : node.scrollTop + node.clientHeight < node.scrollHeight - FADE_SLACK;
-    node.classList.toggle("more", more);
-  }
-
-  // The stage's and the dock's scroll, kept across a rebuild of the same lab (a language, another set of controls).
-  function remember(s) {
+  function placeTab(s) {                                            // the chosen tab's raised ground (no slide: a panel changes at once)
     const n = s.nodes;
-    return n && n.stage && n.stage.isConnected ? { stage: n.stage.scrollTop, dock: n.dock.scrollTop } : null;
+    const button = n && n.tabButtons && n.tabButtons.find((b) => b.getAttribute("aria-selected") === "true");
+    const ground = n && n.tabs && n.tabs.firstElementChild;
+    if (!button || !ground || !button.offsetParent) return;
+    ground.style.setProperty("--x", button.offsetLeft + TAB_INSET + "px");
+    ground.style.setProperty("--y", button.offsetTop + TAB_INSET + "px");
+    ground.style.setProperty("--w", button.offsetWidth - 2 * TAB_INSET + "px");
+    ground.style.setProperty("--h", button.offsetHeight - 2 * TAB_INSET + "px");
   }
 
-  function putBack(s, kept) {
-    const n = s.nodes;
-    if (!kept || !n || !n.stage) return;
-    n.stage.scrollTop = kept.stage;
-    n.dock.scrollTop = kept.dock;
-    foldBench(s);
+  // ---------------------------------------------------------------- the bench's readings in place
+  // The desktop's aside: the rule lines and the block under the control PLACES names (the first scene's place first),
+  // each scene's pill on its control's label line, or on its rule line in the group "Methods".
+  function arrangeAside(s, lab) {
+    const n = s.nodes, b = lab.bench, places = PLACES[s.labKey] || {}, play = scenesReady();
+    const visible = (key) => key === "rules" || lab.controls.some((c) => c.key === key && c.visible);
+    const want = new Map([[n.rulesList, []]]);
+    for (const parts of Object.values(n.controls)) {
+      want.set(parts.pillSlot, []);
+      want.set(parts.after, []);
+    }
+    const first = b.scenes[0] && b.scenes[0].place;
+    const where = (first && (first === "rules" || n.controls[first]) ? first : "") || (places.rules || []).find(visible) || "";
+    const slot = (key) => (key === "rules" ? n.rulesList : n.controls[key] ? n.controls[key].after : null);
+    const rulesAt = slot(where);
+    for (const rule of b.rules) {
+      const scene = where === "rules" && play ? b.scenes.find((x) => x.place === "rules" && x.name === rule.name) : null;
+      if (rulesAt) want.get(rulesAt).push(ruleLine(s, rule, scene || null));
+    }
+    for (const scene of b.scenes) {
+      const parts = scene.place !== "rules" && n.controls[scene.place];
+      if (play && parts && !want.get(parts.pillSlot).length) want.get(parts.pillSlot).push(pill(s, scene));
+    }
+    if (b.block) {
+      const blockAt = slot(places.block) || rulesAt;
+      if (blockAt) want.get(blockAt).push(blockNode(s, b.block));
+    }
+    for (const [node, children] of want) setChildren(node, children);
+    n.rulesGroup.hidden = !want.get(n.rulesList).length;
+    for (const parts of Object.values(n.controls)) parts.head.hidden = !parts.worded && parts.pillSlot.hidden;
   }
 
-  // "i": the sheet opened over the bench's lower part, everything else and the bar inert, the focus on its close button.
-  function openInfo(s) {
-    const n = s.nodes;
-    if (!n || !n.sheet || s.info || !s.lab) return;
-    n.sheet.hidden = false;
-    n.info.setAttribute("aria-expanded", "true");
-    s.infoBehind = [...s.card.children].filter((child) => child !== n.sheet && !child.inert);
-    for (const child of s.infoBehind) child.inert = true;
-    const bar = document.getElementById("bar");
-    s.infoBar = !!bar && !bar.inert;
-    if (s.infoBar) bar.inert = true;
-    s.info = { close: () => closeInfo(s) };
-    NF.layers.push(s.info);
-    s.noteSeen = s.lab.note.text;
-    n.info.classList.remove("marked");
-    n.infoNew.hidden = true;
-    const away = (event) => { if (!n.sheet.contains(event.target)) closeInfo(s); };
-    s.infoAway = away;
-    document.addEventListener("pointerdown", away, true);
-    n.infoClose.focus({ preventScroll: true });
+  function fillExperiment(s, lab) {
+    const n = s.nodes, b = lab.bench, play = scenesReady();
+    setText(n.expQuestion, b.question);
+    n.expQuestion.hidden = !b.question;
+    setHTML(n.expNote, lab.note.text);
+    n.expNote.hidden = !lab.note.text;
+    const named = b.scenes.some((scene) => scene.place === "rules");
+    const used = new Set();
+    const lines = b.rules.map((rule, index) => {
+      const scene = !play ? null : named ? b.scenes.find((x) => x.place === "rules" && x.name === rule.name) : index === 0 ? b.scenes[0] : null;
+      if (scene) used.add(scene);
+      return ruleLine(s, rule, scene || null);
+    });
+    const alone = play ? b.scenes.filter((scene) => !used.has(scene)).slice(0, named ? 0 : 1) : [];
+    if (alone.length) lines.push(kept(s, "pills|" + alone.map((scene) => scene.key).join(), () =>
+      el("div", { class: "rule-line pills-only" }, ...alone.map((scene) => pill(s, scene)))));
+    setChildren(n.expRules, lines);
+    setChildren(n.expBlock, b.block ? [blockNode(s, b.block)] : []);
+    n.expLinks.hidden = !shown(n.expLinks);
+    fillAbout(n.expAbout, lab, chapterLead(s));
   }
 
-  // quiet: closed because its tree goes (a rebuild, another arrangement): the focus is left to whoever rebuilds.
-  function closeInfo(s, quiet) {
-    if (!s.info) return;
-    const at = NF.layers.indexOf(s.info);                           // Esc or Back took it off already, or it is still there
-    if (at >= 0) NF.layers.splice(at, 1);
-    s.info = null;
-    document.removeEventListener("pointerdown", s.infoAway, true);
-    s.infoAway = null;
-    for (const child of s.infoBehind) child.inert = false;
-    s.infoBehind = [];
-    const bar = document.getElementById("bar");
-    if (s.infoBar && bar) bar.inert = false;
-    s.infoBar = false;
-    const n = s.nodes;
-    if (!n || !n.sheet) return;
-    n.sheet.hidden = true;
-    n.info.setAttribute("aria-expanded", "false");
-    if (!quiet && n.info.isConnected) n.info.focus({ preventScroll: true });
+  // The two icons of a phone's bar (or of the layer's row): "How it works" (the first scene offered) and View code.
+  function updatePlay(s, lab) {
+    const n = s.nodes, scene = lab.bench.scenes[0];
+    n.play.hidden = !scene || !scenesReady();
+    if (!scene) return;
+    const named = sceneName(scene);
+    setText(n.play.firstElementChild, named);
+    tip(n.play, named);
   }
 
-  function showCaption(s) {
-    const n = s.nodes, lab = s.lab;
-    if (!n || !lab) return;
-    const written = !!lab.caption.text;
-    n.measures.hidden = !written;
-    n.measures.setAttribute("aria-pressed", String(s.caption && written));
-    n.measures.classList.toggle("checked", s.caption && written);
-    n.caption.hidden = !(written && s.caption);
+  function dockBar() {                                              // the chapter's icons in the bar's slot (app.js draws it)
+    const s = surfaces.chapter, n = s.nodes;
+    if (!state.shown || !n || !n.barTools || state.mode === "desktop") return;
+    const slot = document.querySelector("#bar .bar-lab");
+    if (!slot) return;
+    for (const node of n.barTools) node.classList.add("bar-button");   // app.js's arrows go along the bar's buttons
+    setChildren(slot, n.barTools);
+    slot.hidden = false;
   }
 
-  // The lab's own sentence only (a phone too: never the chapter's lead, whose paragraph a phone hides).
+  // ---------------------------------------------------------------- the patch after every answer
   function updateLab(s, lab, name) {
     const n = s.nodes;
     s.lab = lab;
     for (const c of lab.controls) updateControl(n.controls[c.key], c);
     for (const a of lab.actions) updateCommand(n.actions[a.key], a);
     if (n.restore) tip(n.restore, lab.restore.tip);
-    setHTML(n.lead, lab.lead);
-    n.lead.hidden = !lab.lead;
-    const metrics = JSON.stringify(lab.metrics);
-    if (n.metricsSaid !== metrics) {
-      n.metricsSaid = metrics;
-      n.metrics.replaceChildren(...lab.metrics.map(metric));
+    if (n.questionText) {
+      setText(n.questionText, lab.bench.question);
+      n.questionText.hidden = !lab.bench.question;
+      setHTML(n.note, lab.note.text);
+      n.note.hidden = !lab.note.text;
     }
-    n.lamp.hidden = !lab.note.text;
-    tip(n.lamp, lab.note.text, true);
-    if (lab.note.text) setHTML(n.notePop, lab.note.text);
-    else closeNote(s);
-    tip(n.measures, lab.caption.tip);
-    setHTML(n.caption, lab.caption.text);
-    showCaption(s);
+    const strip = JSON.stringify(lab.bench.strip);
+    if (n.stripSaid !== strip) {
+      n.stripSaid = strip;
+      n.stripItems.replaceChildren(...lab.bench.strip.map(stripItem));
+    }
+    n.stripBox.hidden = !lab.bench.strip.length;
+    if (n.rulesList) arrangeAside(s, lab);
+    if (n.expQuestion) fillExperiment(s, lab);
+    if (s.about) fillAbout(n.about, lab, chapterLead(s));
+    if (n.commands) n.commands.hidden = !shown(n.commands);
+    if (n.chips) n.chips.hidden = !shown(n.chips);
+    if (n.foot) n.foot.hidden = !shown(n.foot);
+    if (n.dock && n.dock.classList.contains("page-controls")) n.dock.hidden = !shown(n.dock);
     const table = JSON.stringify(lab.table);
     if (n.tableSaid !== table) {
       n.tableSaid = table;
@@ -1034,11 +1260,6 @@
     }
     n.table.hidden = !lab.table;
     n.table.setAttribute("aria-label", plain(name));
-    if (n.tools) n.tools.hidden = ![...n.tools.children].some((child) => !child.hidden);
-    if (n.rows) {                                                   // a phone: a row with nothing on show takes no room
-      for (const node of n.rows) if (node) node.hidden = ![...node.children].some((child) => !child.hidden && !child.matches(".lab-note"));
-      n.strip.hidden = !lab.metrics.length;
-    }
     const alert = lab.alert;
     s.alert.hidden = !alert;
     if (alert) {
@@ -1061,42 +1282,101 @@
     if (!s.meta) {                                                  // the first picture to come: its room kept meanwhile
       s.box.style.setProperty("height", (lab.layout.least || lab.layout.height) + "px");
     }
-    if (n.dock) updateBench(s, lab);
+    if (n.play) updatePlay(s, lab);
+    if (n.tabs) {
+      if (n.tabAction && s.tab !== "experiment") s.tab = n.tabAction.getAttribute("aria-pressed") === "true" ? "errors" : "figure";
+      if (s.tab === "errors" && !n.tabAction) s.tab = "figure";
+      showTab(s);
+    }
+    settleBench(s);
     placePlots(s);
+  }
+
+  // ---------------------------------------------------------------- the workbench's sizes and edges
+  // The dock's most: DOCK_SHARE of the figure's panel, less while the stage would keep under STAGE_GOOD, never under
+  // DOCK_FLOOR.
+  function settleBench(s) {
+    const n = s.nodes;
+    if (!n || !n.figurePanel || !s.card || !s.card.isConnected || n.figurePanel.hidden) return;
+    const room = n.figurePanel.clientHeight;
+    if (!room) return;
+    const fixed = n.stripBox.offsetHeight + n.foot.offsetHeight;   // a hidden part measures 0
+    const most = Math.floor(Math.max(DOCK_FLOOR, Math.min(DOCK_SHARE * room, room - fixed - STAGE_GOOD)));
+    const said = most + "px";
+    if (s.card.style.getPropertyValue("--dock-most") !== said) s.card.style.setProperty("--dock-most", said);
+    foldBench(s);
+  }
+
+  function foldBench(s) {
+    const n = s.nodes;
+    if (!n) return;
+    fold(n.stage, false);
+    fold(n.dock, false);
+    fold(n.stripItems, true);
+    placeTab(s);
+  }
+
+  function foldStrip(s) {
+    if (s.nodes) fold(s.nodes.stripItems, true);
+  }
+
+  // A scroller with more beyond its edge says so: the class "more" fades that edge (lab.css).
+  function fold(node, across) {
+    if (!node || !node.isConnected) return;
+    const more = across ? node.scrollLeft + node.clientWidth < node.scrollWidth - FADE_SLACK
+                        : node.scrollTop + node.clientHeight < node.scrollHeight - FADE_SLACK;
+    node.classList.toggle("more", more);
+  }
+
+  // The stage's and the dock's scroll, kept across a rebuild of the same lab (a language, another set of controls).
+  function remember(s) {
+    const n = s.nodes;
+    return n && n.stage && n.stage.isConnected ? { stage: n.stage.scrollTop, dock: n.dock.scrollTop } : null;
+  }
+
+  function putBack(s, scroll) {
+    const n = s.nodes;
+    if (!scroll || !n || !n.stage) return;
+    n.stage.scrollTop = scroll.stage;
+    n.dock.scrollTop = scroll.dock;
+    foldBench(s);
   }
 
   function focusKey() {
     const node = document.activeElement;
-    return node && node.dataset && node.dataset.focus && (screen.contains(node) || layer.contains(node)) ? node.dataset.focus : "";
+    const ours = node && (screen.contains(node) || layer.contains(node) || (node.closest && node.closest("#bar .bar-lab")));
+    return ours && node.dataset && node.dataset.focus ? node.dataset.focus : "";
   }
 
   function refocus(s, key) {
     if (!key || !s.card) return;
-    const again = s.card.querySelector(`[data-focus="${CSS.escape(key)}"]`);
+    const again = s.card.querySelector(`[data-focus="${CSS.escape(key)}"]`) ||
+                  (s.nodes && s.nodes.barTools ? s.nodes.barTools.find((node) => node.dataset.focus === key) : null);
     if (again && !again.hidden) again.focus({ preventScroll: true });
   }
 
   // A surface's lab: built when its structure changed (another lab, language, arrangement), then patched. The same lab
-  // built again on the workbench keeps its stage's and its dock's scroll (s.kept: taken before its page was replaced).
-  function labIn(s, lab, title, name, key, mode, head) {
+  // built again on the workbench keeps its stage's and its dock's scroll and its tab (s.kept: taken before its page was
+  // replaced).
+  function labIn(s, lab, name, key, mode, head) {
     if (s.labKey !== key) {                                         // another laboratory: its picture is still to come
       s.labKey = key;
       s.meta = null;
       s.painted = false;
       s.asked = "";
-      s.caption = false;
-      s.noteSeen = "";
       s.kept = null;
+      s.tab = "figure";
     }
-    const signature = signatureOf(lab, [key, NF.view.language, mode, title]);
+    const signature = signatureOf(lab, [key, NF.view.language, mode]);
     if (signature !== s.signature) {
       const focused = focusKey();
-      const kept = s.kept || remember(s);
+      const scroll = s.kept || remember(s);
       s.kept = null;
-      buildLab(s, lab, title, mode, head);
+      buildLab(s, lab, mode, head);
       s.signature = signature;
       updateLab(s, lab, name);
-      if (mode === "bench") putBack(s, kept);
+      if (mode === "bench") putBack(s, scroll);
+      if (s === surfaces.chapter) dockBar();
       refocus(s, focused);
     } else {
       updateLab(s, lab, name);
@@ -1105,14 +1385,17 @@
   }
 
   // ---------------------------------------------------------------- the code panel's place
-  function codeMode(apart) {
+  // A desktop: beside the figure from geometry.code.beside_from px of window, else under it (a third of the room); a
+  // phone: a sheet over the page (code.js).
+  function codeMode() {
     if (NF.phone()) return "sheet";
-    return apart || window.innerWidth >= NF.geometry.code.beside_from ? "beside" : "below";
+    return window.innerWidth >= NF.geometry.code.beside_from ? "beside" : "below";
   }
 
-  function placeCode(s, code, apart) {
+  function placeCode(s, code) {
+    if (!s.split) return;
     const g = NF.geometry.code;
-    const mode = codeMode(apart);
+    const mode = codeMode();
     const open = !!(code && code.open);
     s.split.dataset.code = open ? mode : "";
     s.split.style.setProperty("--code-width", g.width + "px");
@@ -1121,11 +1404,7 @@
       s.split.style.setProperty("--code-height", Math.min(g.below_most, Math.max(g.below_least, Math.floor(room / 3))) + "px");
     }
     NF.code.render(s.code, code, { mode, behind: s.root });
-    const opened = open && s.codeMode !== mode;
     s.codeMode = open ? mode : "";
-    if (opened && mode === "below" && s.card) {                    // main_window.focus_experiment: the lab, not the header
-      s.root.scrollTop += s.card.getBoundingClientRect().top - s.root.getBoundingClientRect().top;
-    }
   }
 
   // ---------------------------------------------------------------- the chapter's page
@@ -1135,6 +1414,7 @@
     const bench = mode === "bench";
     const key = [ch.number, view.language, mode].join("|");
     screen.classList.toggle("bench", bench);
+    screen.dataset.mode = mode;
     document.body.classList.toggle("lab-benched", bench);
     if (state.header !== key) {
       const before = state.header.split("|");
@@ -1145,29 +1425,34 @@
       forget(s);
       const n = state.page = { focus: another };
       n.overline = el("p", { class: "lab-overline" });
-      n.title = el("h1", { class: "lab-heading" + (bench ? " bench-name" : ""), tabindex: "-1" });
-      n.lead = el("div", { class: "lab-page-lead" });
-      if (bench) {                                                  // the workbench: the lab card is the whole screen
-        s.card = s.column = s.root = el("div", { class: "lab-bench" });
-        n.head = { name: n.title, close: null };
-      } else {
-        s.card = el("div", { class: "lab-card" });
-        s.column = el("div", { class: "lab-column" }, n.overline, n.title, n.lead, s.card);
-        s.root = el("div", { class: "lab-page" }, s.column);
-        n.head = null;
-      }
+      n.title = el("h1", { class: "lab-heading" + (mode !== "desktop" ? " visually-hidden" : ""), tabindex: "-1" });   // a phone's bar says it
       s.code = el("aside", { class: "code-panel", hidden: true });
-      s.split = el("div", { class: "lab-split" + (bench ? " bench-split" : "") }, s.root, s.code);
+      if (mode === "desktop") {                                     // the bench fills the screen: buildLab makes its split
+        s.card = s.root = el("div", { class: "desk" });
+        s.split = null;
+        n.head = { overline: n.overline, title: n.title };
+        screen.replaceChildren(s.root);
+      } else if (bench) {                                           // the workbench: the bar says the chapter (its title read)
+        s.card = s.root = el("div", { class: "lab-bench" });
+        s.split = el("div", { class: "lab-split bench-split" }, s.root, s.code);
+        n.head = { row: n.title };
+        screen.replaceChildren(s.split);
+      } else {                                                      // the scrolling page: its title (read), then the lab
+        s.card = el("div", { class: "lab-card page-card" });
+        s.root = el("div", { class: "lab-page" }, el("div", { class: "lab-column" }, n.title, s.card));
+        s.split = el("div", { class: "lab-split" }, s.root, s.code);
+        n.head = null;
+        screen.replaceChildren(s.split);
+      }
       s.signature = "";
-      screen.replaceChildren(s.split);
       watch(s, s.root);
     }
     const n = state.page;
     setText(n.overline, ch.overline);
     setText(n.title, ch.title);
-    setHTML(n.lead, ch.lead);
-    labIn(s, ch.lab, bench ? "" : ch.lab_title, ch.lab_title || ch.title, ch.lab_key, mode, n.head);
-    placeCode(s, view.code, false);
+    labIn(s, ch.lab, ch.lab_title || ch.title, ch.lab_key, mode, n.head);
+    placeCode(s, view.code);
+    dockBar();
     // Another chapter: its title takes the focus, so that a screen reader hears where it is (a phone always; a desktop
     // only when the focus was lost with the screen it was on: a press in the bar keeps the bar's arrows).
     if (n.focus) {
@@ -1179,10 +1464,12 @@
   }
 
   // ---------------------------------------------------------------- the layer apart
+  // The same bench in a full-screen layer: on a desktop under a head of its own (the overline and the heading, Close);
+  // on a phone under a row like the bar (Close, the heading, "How it works", View code).
   function apartPage(view, mode) {
     const a = view.apart;
     const s = surfaces.apart;
-    const bench = mode === "bench";
+    const bench = mode === "bench", desk = mode === "desktop";
     const opening = !state.apartOpen;
     if (opening) {
       state.apartOpen = true;
@@ -1192,6 +1479,7 @@
       document.body.classList.add("lab-apart-open");
     }
     layer.classList.toggle("bench", bench);
+    layer.dataset.mode = mode;
     if (!state.apartLayer) state.apartLayer = { close: () => closeApart() };
     if (!NF.layers.includes(state.apartLayer)) NF.layers.push(state.apartLayer);
     const key = [a.key, view.language, mode].join("|");
@@ -1202,23 +1490,34 @@
       forget(s);
       const n = state.apartNodes = {};
       n.overline = el("p", { class: "lab-overline" });
-      n.heading = el("h1", { class: "lab-heading" + (bench ? " bench-name" : ""), id: "apart-heading", tabindex: "-1" });
-      n.close = el("button", { class: bench ? "bench-icon apart-close" : "apart-close", type: "button", dataset: { focus: "apart-close" },
+      n.heading = el("h1", { class: "lab-heading" + (desk ? "" : " bench-name"), id: "apart-heading", tabindex: "-1" });
+      n.close = el("button", { class: desk ? "apart-close" : "bench-icon apart-close", type: "button", dataset: { focus: "apart-close" },
                                on: { click: () => closeApart() } },
-                   el("span", { class: "apart-close-mark", "aria-hidden": "true" }, "✕"),
-                   el("span", { class: "apart-close-label" + (bench ? " visually-hidden" : "") }));
-      if (bench) {                                                  // the workbench: its row is the layer's header
-        s.card = s.column = s.root = el("div", { class: "lab-bench apart-bench" });
-      } else {
-        s.card = el("div", { class: "lab-card" });
-        s.column = el("div", { class: "lab-column apart-column" },
-                      el("div", { class: "apart-head" }, el("div", { class: "apart-titles" }, n.overline, n.heading), n.close), s.card);
-        s.root = el("div", { class: "lab-page apart-page" }, s.column);
-      }
+                   desk ? el("span", { class: "apart-close-mark", "aria-hidden": "true" }, "✕") : NF.icon("back"),
+                   el("span", { class: "apart-close-label" + (desk ? "" : " visually-hidden") }));
       s.code = el("aside", { class: "code-panel", hidden: true });
-      s.split = el("div", { class: "lab-split apart-split" + (bench ? " bench-split" : "") }, s.root, s.code);
+      if (desk) {
+        s.card = s.root = el("div", { class: "desk apart-desk" });
+        s.split = null;
+        n.head = null;
+        layer.replaceChildren(el("div", { class: "apart-head" }, el("div", { class: "apart-titles" }, n.overline, n.heading), n.close), s.root);
+      } else {
+        const tools = el("div", { class: "bench-tools" });
+        const row = el("div", { class: "bench-row" }, n.close, n.heading, tools);
+        if (bench) {
+          s.card = s.root = el("div", { class: "lab-bench apart-bench" });
+          n.head = { row, tools };
+          s.split = el("div", { class: "lab-split apart-split bench-split" }, s.root, s.code);
+          layer.replaceChildren(s.split);
+        } else {
+          s.card = el("div", { class: "lab-card page-card" });
+          s.root = el("div", { class: "lab-page apart-page" }, el("div", { class: "lab-column apart-column" }, s.card));
+          n.head = { tools };
+          s.split = el("div", { class: "lab-split apart-split" }, s.root, s.code);
+          layer.replaceChildren(row, s.split);
+        }
+      }
       s.signature = "";
-      layer.replaceChildren(s.split);
       layer.setAttribute("aria-labelledby", "apart-heading");
       watch(s, s.root);
     }
@@ -1228,8 +1527,8 @@
     setText(n.close.lastElementChild, a.close.label);
     tip(n.close, a.close.tip);
     layer.setAttribute("aria-label", a.title);
-    labIn(s, a.lab, "", a.heading, a.lab_key, mode, bench ? { name: n.heading, close: n.close } : null);
-    placeCode(s, a.code, true);
+    labIn(s, a.lab, a.heading, a.lab_key, mode, n.head);
+    placeCode(s, a.code);
     if (opening) {
       layer.scrollTop = 0;                                          // a phone's layer scrolls itself: from its top, every time
       s.root.scrollTop = 0;
@@ -1250,7 +1549,6 @@
     if (!state.apartOpen) return;
     state.apartOpen = false;
     const s = surfaces.apart;
-    closeNote(s);
     forget(s);
     clearTimeout(s.timer);
     clearTimeout(s.fitTimer);
@@ -1297,10 +1595,13 @@
   // figure on whole device pixels, and a new picture asked when the box is not the one the picture was drawn for.
   function settle() {
     if (!state.shown) return;
-    placePills(surfaces.chapter);
-    placePills(surfaces.apart);
-    placePlots(surfaces.chapter);
-    placePlots(surfaces.apart);
+    dockBar();
+    for (const s of Object.values(surfaces)) {
+      placePills(s);
+      placePlots(s);
+      placeAbout(s);
+      foldStrip(s);
+    }
     const s = topSurface();
     if (s) {
       align(s);
@@ -1318,7 +1619,7 @@
     forget(surfaces.chapter);                                       // its code panel too (Alt+Home over a phone's sheet)
     surfaces.chapter.nodes = null;
     for (const s of Object.values(surfaces)) {
-      closeNote(s);
+      closeAbout(s, true);
       clearTimeout(s.timer);
       s.timer = 0;
       s.meta = null;
@@ -1336,8 +1637,8 @@
       show(state.view, { pixels: null, meta: {} });
       return;
     }
-    placeCode(surfaces.chapter, state.view.code, false);
-    if (state.apartOpen && state.view.apart) placeCode(surfaces.apart, state.view.apart.code, true);
+    placeCode(surfaces.chapter, state.view.code);
+    if (state.apartOpen && state.view.apart) placeCode(surfaces.apart, state.view.apart.code);
     settle();
   });
 })();
