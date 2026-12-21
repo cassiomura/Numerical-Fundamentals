@@ -55,13 +55,17 @@ The desktop window is unchanged.
     conjugate gradient with κ₂ and the iterations, without and with Jacobi.
   Readings carry at most three significant digits (Q four); the full values are in "About the experiment". The page's
   lead, the laboratory's title, the lamp note and the "Measures" toggle leave the first screen; their texts are
-  behind "About the experiment". In chapter 2 the control "Code for" reads "Method".
+  behind "About the experiment". In chapter 2 the control "Code for" reads "Method", and the controls that carry a
+  formula or a "How it works" pill and had no name get one: "Lesson" and "Method" in linear systems, "Problem" in
+  least squares, "Strategy" in interpolation, "Order of the unknowns" in the fill-in. The formulas are set in the page's own face, at the size and in the
+  colour of its prose.
 - **The web version on a phone.** The same bench, one screen when the phone is held upright: a bar with Back, the
   chapter, ▶ "How it works" and the code; two tabs, "Figure" and "The experiment" (and "Errors" in numerical
   integration, the laboratory's own error plot); under "Figure" the figure, the strip, the controls in a sheet at the
   thumb and the main command at the foot; under "The experiment" the question, the note, the formulas, the
   chapter's addition, the laboratories apart and what "About the experiment" holds. A phone on its side and a short
-  screen keep the page that scrolls, with the same parts in the same order.
+  screen keep the page that scrolls, with the same parts in the same order (there "Errors" is a command among the
+  others).
 
 ### Fixed
 - **A machine's own matplotlib settings no longer reach the figures.** The window and the web version draw in

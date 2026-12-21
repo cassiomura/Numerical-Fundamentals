@@ -436,6 +436,14 @@ def test_no_colour_is_typed_in_a_style_sheet_but_in_a_custom_property() -> None:
                 if declaration and not declaration.startswith("--"):
                     assert not re.search(r"#[0-9A-Fa-f]{3,8}\b|\brgba?\(|\bhsla?\(", declaration), (name, declaration)
 
+def test_the_readme_lists_the_texts_the_bridge_sends() -> None:
+    """web/README.md's "The view" names every key of view.texts (bridge.SHELL_TEXTS), and nothing else."""
+    readme = read(WEB / "README.md")
+    block = re.search(r"^texts\s+\{(.*?)\}", readme, re.S | re.M)
+    assert block, "the README's view has no texts"
+    listed = {name.strip() for name in block.group(1).replace("\n", " ").split(",") if name.strip()}
+    assert listed == set(load("bridge").SHELL_TEXTS), sorted(listed ^ set(load("bridge").SHELL_TEXTS))
+
 def test_window_nf_exposes_the_whole_interface() -> None:
     text = shell_text("app.js")
     block = re.search(r"window\.NF\s*=\s*\{(.*?)\};", text, re.S)

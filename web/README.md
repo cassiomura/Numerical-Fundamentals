@@ -60,8 +60,11 @@ Deliberate differences from the desktop (each small, each said here):
 - The chapter is the web's own BENCH since 2.0 ("The chapter's bench"): the same controls, commands, figure and note
   as the window, framed by what `web/bench.py` computes from the lab's state (a question, the method's formula, a small
   picture, a strip of readings) and the "How it works" scenes. The window shows none of these, and nothing of the
-  bench is ever drawn into the lab's figure. One label differs: chapter 2's control "Code for" (`lab.roots.inspect`)
-  reads "Method" (`web.roots.method`), since on the bench it chooses the method of the formula and the scene too.
+  bench is ever drawn into the lab's figure. A few labels differ (`bridge.LABEL_OF`): a control that carries the
+  bench's rule lines or a "How it works" pill and has no label in the window gets one on the web, so that the pill sits
+  at the right of a name: chapter 1's stage ("Lesson") and method ("Method"), chapter 3's mode ("Problem"), chapter 4's
+  strategy ("Strategy"), the fill-in's order ("Order of the unknowns"); and chapter 2's "Code for" reads "Method",
+  since on the bench it chooses the method of the formula and the scene too.
 
 ## The wire
 ### The call
@@ -207,7 +210,8 @@ layout     {commands_below, tools_row, table_beside, stretch, tools_inside, extr
 ```
 
 How the desktop's LabView places a lab (`layout`). Since 2.0 the page does not follow it: the bench has its own
-frame ("The chapter's bench") and reads only `height`, `least` and `stretch`.
+frame ("The chapter's bench") and reads only `height`, `least`, `stretch` and `table_beside` (the desktop's table
+beside the figure). The other fields stay in the view as the record of the window's placement.
 - Not `commands_below`: one flowing row (gaps 16 x 8) of the controls not `below`, then the lead, then (when
   `tools_inside` and not `tools_row`) the tools: the actions with place "tools" and Restore, wrapping (gaps 8 x 6) when
   `tools_wrap`, else on one line pushed right. `tools_row` and `tools_inside`: the tools on a row of their own above, at
@@ -353,6 +357,8 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
   of that kind still waiting is dropped and this one goes to the end (the latest wins: pointer moves, resizes, drags).
   At sending, a request without `size` gets `NF.size()` when `NF.size` is a function returning non-null. The answer
   comes back through the screens' `show`.
+- `settled()`: true when no request waits or is in flight, so the answer being shown answers the last one asked for
+  (lab.js: chapter 5's Errors tab keeps the state the reader chose until then).
 - `size`: `null`, or lab.js's function `() => {width, height, ratio} | null` (the topmost figure's box).
 - `view`, `texts`, `geometry`: the latest view, its `texts` and its `geometry`.
 - `screens`: `{cover: {show(view), hide()}, chapter: {show(view, picture), hide()}}`, `picture` = `{pixels: ArrayBuffer
@@ -470,9 +476,10 @@ page:
   CONTROLS (`.desk-controls`): each control as label and value on one line over its widget (a slider's ends under
   its track), and under the control that `bench.scenes[0].place` names (`PLACES` in lab.js says which one when a
   state offers no scene) the RULE LINES (`.rules-group`, named `texts.methods`: a hue's dot and the rule in the
-  serif) and the BLOCK (`.bench-block`: `digits`, `weights` or `ruler`, plain HTML, sizes set as custom properties, a
-  hue by its palette name through `data-hue`); the "How it works" pill (`.scene-pill`) sits on that control's label
-  line, shown only while `NF.scene` exists, and calls `NF.scene.open({key, name, chapter, opener})`; then the
+  page's face, the prose's colour) and the BLOCK (`.bench-block`: `digits`, `weights` or `ruler`, plain HTML, sizes
+  set as custom properties, a hue by its palette name through `data-hue`); the "How it works" pill (`.scene-pill`) sits on that control's label
+  line, shown only while `NF.scene` exists, and calls `NF.scene.open({key, name, chapter, over, from})` (`over`: the
+  main column the card stands over; `from`: the pill, where the focus goes back on close); then the
   COMMANDS (`.desk-commands`, in the lab's order, the main ones filled); at the foot Restore and View code.
 - the MAIN column (`.desk-main`): the FIGURE card (`.desk-figure`, the figure as large as the room allows, the alert on
   its top right corner), the STRIP under it (`.desk-strip`, `bench.strip`: text, chips or bars, separated by thin
@@ -485,7 +492,9 @@ button.
 On a PHONE in portrait at least 560 px tall (`BENCH_FROM`) the chapter is the WORKBENCH (`.lab-bench`, the chapter
 section `.bench`, `body.lab-benched`), one screen that never scrolls as a page, under the chapter's bar ("The bar"):
 - the TABS (`.bench-tabs`, a tablist, automatic activation): Figure | The experiment, and Errors in chapter 5 (it
-  turns the lab's own errors command on; Figure turns it off).
+  turns the lab's own errors command on; Figure turns it off; a toggle is sent only when the choice differs from the
+  state last asked for, so a double tap or a quick run of the arrows ends on the tab chosen). The scrolling page has no
+  tabs: there the errors command stays a chip.
 - Figure (`.bench-panel.bench-figure`): the STAGE (`.bench-stage`: the figure at the screen's width, asked with
   `size.height: null`, and the table; it scrolls inside itself, `overscroll-behavior: contain`, the lower edge fading
   while more lies below, `.more`; the plots of `meta.plots` keep the finger, the rest pans the stage); the STRIP
@@ -532,7 +541,8 @@ the piecewise lines and Hermite, the three quadrature rules, Euler and RK4, the 
   progress bar cut at the stages, "Stage n of N". No clock, no stage list, no number. It plays once and rests on the
   last frame; with reduced motion it opens paused at stage 1's end and the stages show their ends. Space pauses, the
   arrows change the stage; Esc, ✕ and Back close it (`NF.layers`); the focus stays inside and returns to the pill.
-  Opening or closing a scene never changes the laboratory.
+  Opening or closing a scene never changes the laboratory. A layer apart that arrives while a scene is open (its
+  command was pressed, then a pill, before Python answered) closes the scene first, so the layer is the top one.
 
 ### Look, keyboard, accessibility
 - Colours only from `theme.css` and style.css's own tokens (`:root`: a colour literal only in a custom property's
