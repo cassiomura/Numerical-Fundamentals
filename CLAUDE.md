@@ -23,7 +23,9 @@ Always through `python -m` (a bare `pytest` may not be on PATH).
 - The window: `python -m numerical_fundamentals`.
 - The web version: `python web/build.py` writes the static site; `python -m http.server 8775 --bind 127.0.0.1
   --directory web/dist` serves it here (`.claude/launch.json`: "web"; "web-subpath" serves it from a sub-path, as
-  GitHub Pages does).
+  GitHub Pages does). `python web/preview.py` does it all on a person's computer (asks which branch, updates it,
+  builds, serves at 127.0.0.1 without cache, opens the browser): the owner's desktop shortcut runs it to test a branch
+  before it is published.
 - CI: GitHub Actions on Windows. `.github/workflows/tests.yml`: ruff and the tests on every push, Python 3.11 and
   3.12, window tests skipped. `.github/workflows/pages.yml`: on a push to `main`, ruff, the whole suite, the build and
   the deployment to GitHub Pages (https://cassiomura.github.io/Numerical-Fundamentals/).
