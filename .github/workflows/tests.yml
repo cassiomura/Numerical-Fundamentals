@@ -1,11 +1,15 @@
 # On every push and pull request GitHub creates a clean Windows machine, installs the
 # project, runs the linter and the tests, and marks the commit with a check or a cross.
+# Every Monday it runs again on main: a new release of a dependency (NumPy, matplotlib,
+# PySide6, Pyodide's packages) can break the suite with no commit of ours.
 name: tests
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"         # Mondays, 09:00 UTC
 
 # The job only reads the repository: its token can change nothing in it.
 permissions:
