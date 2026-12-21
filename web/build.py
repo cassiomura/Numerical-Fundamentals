@@ -35,7 +35,7 @@ What it writes (`build(dist)`; the directory is emptied first):
 - texts.json: what the page must say before Python has started, in both languages, from the catalogs' keys BOOT_TEXTS
   (the shell's own catalog, i18n/locales/<language>/web.json). A key missing from a language stops the build.
       {"en": {"web.loading": "...", "web.loading_python": "...", "web.loading_step": "Step {n} of {total}",
-              "web.loading_failed": "...", "web.unsupported": "...", "web.retry": "..."},
+              "web.loading_failed": "...", "web.unsupported": "...", "web.retry": "...", "web.preparing": "..."},
        "pt_BR": {...the same keys...}}
 - code.json: the Python source of every function a reading of "View code" can show (every function of every
   gui/lab_code.READINGS entry: the primary function and its related ones; CHAPTER_READINGS and APART_READINGS name
@@ -67,8 +67,16 @@ What it writes (`build(dist)`; the directory is emptied first):
   their subscripts scaled and lowered to hang under the baseline (lower_subscripts), with DejaVu's licence
   (LICENSE_DEJAVU.txt). The figures are drawn by matplotlib with its own DejaVu, as on the desktop: no face is added to
   matplotlib (web/fonts' .ttf files are read here for their character maps only, never shipped).
-- icons/: the SVG icons of gui/assets/icons/ (16 px line icons in currentColor: a CSS mask or an inline SVG colours
-  them, as gui/style.icon does), and the application's icon as icons/app.svg (the favicon).
+- cover.json: the cover's view in each language, exactly what the bridge answers to `boot` in it (web/bridge.py, run
+  here in CPython), so that the page shows the cover at once, before Pyodide has started:
+      {"en": {<the view, as web/README.md "The view" says it>}, "pt_BR": {...}}
+- covers/<language>/<chapter>.webp: the cover's pictures (the view's cover.cards[].picture), the chapter's laboratory in
+  its first state drawn by the bridge at COVER_SIZE, cut to its plots (meta.plots), made 2 : 1 (cut, or grown with the
+  figure's own ground), scaled to COVER_PICTURE pixels and written as lossy WebP (Pillow, matplotlib's own dependency)
+  without metadata: the same sources give the same bytes.
+- icons/: the SVG icons of gui/assets/icons/ and of web/icons/ (the web's own: the bar's mark, the cover's arrow and
+  close; 16 px line icons in currentColor that a CSS mask colours, as gui/style.icon does, but the mark, drawn in its
+  own colours; a name in both folders stops the build), and the application's icon as icons/app.svg (the favicon).
 - version.json: {"version": "<numerical_fundamentals.__version__>", "build": "<BUILD>", "pyodide": "<PYODIDE_VERSION>"}.
 - .nojekyll: GitHub Pages serves every file as it is.
 
@@ -99,6 +107,7 @@ PACKAGE = ROOT / "numerical_fundamentals"
 SHARED = ROOT / "fundamentals_ui"
 LOCALES = PACKAGE / "i18n" / "locales"
 ASSETS = PACKAGE / "gui" / "assets"
+WEB_ICONS = WEB / "icons"                # the web's own icons, beside the desktop's
 PYODIDE_VERSION = "0.29.5"              # Python 3.13, NumPy 2.2.5, matplotlib 3.8.4 (its pyodide-lock.json)
 PYODIDE_URL = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 SHELL_FILES = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "worker.js", "style.css", "lab.css")
@@ -123,7 +132,12 @@ CSP = "; ".join((
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)        # every member of app.zip: the same bytes for the same sources
 QT = ("PySide6", "shiboken6")
 LEFT_OUT = ("numerical_fundamentals.validation",)       # the comparison with the book and with SciPy, not the laboratory
-BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_step", "web.loading_failed", "web.unsupported", "web.retry")
+BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_step", "web.loading_failed", "web.unsupported", "web.retry",
+              "web.preparing")
+COVER_SIZE = {"width": 720, "height": 360, "ratio": 1.5}   # a cover's picture: the laboratory drawn at this size (CSS px)
+COVER_PICTURE = (640, 320)              # pixels of a cover's picture as written (2 : 1)
+COVER_MARGIN = 2                        # CSS px kept around the plots (more catches a title's lower edge)
+COVER_QUALITY = 82                      # WebP's quality
 FACES = ("selawk", "selawksb", "selawkb")               # regular 400, semibold 600, bold 700
 SYMBOLS = {"symbols.ttf": "DejaVuSans.ttf", "symbols-bold.ttf": "DejaVuSans-Bold.ttf"}    # the glyphs Selawik lacks
 # The subscripts of the page's symbols (digits, signs, and the Latin letters U+1D62 to U+1D6A, U+2090 to U+209C, U+2C7C):
@@ -405,6 +419,76 @@ def code() -> dict:
             readings[key].append(name)
     return {"functions": dict(sorted(functions.items())), "readings": readings}
 
+# ------------------------------------------------------------------------------ the cover, before Python starts
+def bridge_module():
+    """web/bridge.py as the module "bridge" (the one tests/test_web.py loads, when it is loaded already)."""
+    import importlib.util
+    found = sys.modules.get("bridge")
+    if found is not None and Path(found.__file__).resolve() == BRIDGE:
+        return found
+    spec = importlib.util.spec_from_file_location("bridge", BRIDGE)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["bridge"] = module
+    spec.loader.exec_module(module)
+    return module
+
+def answer(bridge, **request) -> tuple[dict, object, dict]:
+    """A request to the bridge, its view and meta read; an error stops the build."""
+    text, pixels, meta, _ = bridge.handle(json.dumps(request))
+    view = json.loads(text)
+    if view.get("error"):
+        raise SystemExit(f"cover: the bridge answered {request['op']!r} with an error:\n{view['error']}")
+    return view, pixels, json.loads(meta)
+
+def card_picture(pixels, meta: dict) -> bytes:
+    """A cover's picture from a laboratory's figure: its plots and COVER_MARGIN around them (what stands outside the
+    plots, a title or a panel of text, is left out: cut in half it would read badly), the box made 2 : 1 about its centre,
+    shorter by cutting, wider or taller by the figure's ground, scaled to COVER_PICTURE, WebP without metadata."""
+    import io
+
+    from PIL import Image
+    figure = Image.fromarray(pixels, "RGBA").convert("RGB")
+    ratio = meta["ratio"]
+    plots = meta["plots"]
+    left = round((min(x for x, _, _, _ in plots) - COVER_MARGIN) * ratio)
+    top = round((min(y for _, y, _, _ in plots) - COVER_MARGIN) * ratio)
+    right = round((max(x + w for x, _, w, _ in plots) + COVER_MARGIN) * ratio)
+    bottom = round((max(y + h for _, y, _, h in plots) + COVER_MARGIN) * ratio)
+    inside = (max(left, 0), max(top, 0), min(right, figure.width), min(bottom, figure.height))
+    plot = figure.crop(inside)
+    aim = COVER_PICTURE[0] / COVER_PICTURE[1]
+    width, height = plot.size
+    if width / height < aim:                                    # too tall: the middle rows
+        kept = round(width / aim)
+        plot = plot.crop((0, (height - kept) // 2, width, (height - kept) // 2 + kept))
+    else:                                                       # too wide: the figure's ground above and below
+        grown = Image.new("RGB", (width, round(width / aim)), figure.getpixel((0, 0)))
+        grown.paste(plot, (0, (grown.height - height) // 2))
+        plot = grown
+    buffer = io.BytesIO()
+    plot.resize(COVER_PICTURE, Image.Resampling.LANCZOS).save(buffer, "WEBP", quality=COVER_QUALITY, method=6)
+    return buffer.getvalue()
+
+def cover(dist: Path) -> dict:
+    """cover.json's views, one per language, and the pictures they name, written into `dist`. The bridge is the one the
+    page runs, here in CPython; the language of the package is given back as it was."""
+    from numerical_fundamentals import i18n
+    bridge = bridge_module()
+    before = i18n.current_language()
+    views = {}
+    try:
+        for language in sorted(i18n.LANGUAGES):
+            page = bridge.Bridge()
+            views[language], _, _ = answer(page, op="boot", saved={"language": language}, language=language, motion=True)
+            for card in views[language]["cover"]["cards"]:
+                _, pixels, meta = answer(page, op="open", chapter=card["chapter"], size=COVER_SIZE, force=True)
+                target = dist / card["picture"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(card_picture(pixels, meta))
+    finally:
+        i18n.set_language(before)
+    return views
+
 # ------------------------------------------------------------------------------ the site
 def write_json(path: Path, data) -> None:
     path.write_bytes(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
@@ -429,13 +513,16 @@ def build(dist: Path = DIST) -> Path:
     write_zip(dist / "app.zip")
     write_json(dist / "texts.json", texts())
     write_json(dist / "code.json", code())
+    write_json(dist / "cover.json", cover(dist))
     (dist / "theme.css").write_bytes(theme_css().encode("utf-8"))
     for face in FACES:
         shutil.copyfile(FONTS / f"{face}.woff2", dist / "fonts" / f"{face}.woff2")
     (dist / "fonts" / "OFL.txt").write_bytes(text_bytes(FONTS / "OFL.txt"))
     write_symbols(dist / "fonts")
     shutil.copyfile(Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "LICENSE_DEJAVU", dist / "fonts" / "LICENSE_DEJAVU.txt")
-    for icon in sorted((ASSETS / "icons").glob("*.svg")):
+    for icon in sorted([*(ASSETS / "icons").glob("*.svg"), *WEB_ICONS.glob("*.svg")]):
+        if (dist / "icons" / icon.name).exists():
+            raise SystemExit(f"icons: {icon.name} is both the desktop's and the web's: rename the web's")
         (dist / "icons" / icon.name).write_bytes(text_bytes(icon))
     (dist / "icons" / "app.svg").write_bytes(text_bytes(ASSETS / "app_icon.svg"))
     shell = {name: (SHELL / name).read_text(encoding="utf-8") for name in SHELL_FILES}

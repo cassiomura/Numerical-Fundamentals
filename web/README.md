@@ -11,6 +11,7 @@ web/
     bridge.py          the Python side, without Qt: what gui/ does with the laboratories, ported (below)
     build.py           the build: writes web/dist/ (see "The build")
     fonts/             the page's faces (see "The build")
+    icons/             the web's own icons (the bar's mark, the cover's arrow and close), shipped beside gui/'s
     shell/
         index.html     the page
         app.js         the page's core: the queue, the bar, the tooltip, the errors, window.NF (see "The shell")
@@ -18,7 +19,7 @@ web/
         lab.js         the chapter, its laboratory and the layer apart
         code.js        the code panel
         worker.js      the Web Worker: Pyodide, NumPy, matplotlib, app.zip unpacked, bridge.Bridge()
-        style.css      the base look, the bar, the cover
+        style.css      the design tokens, the base look, the bar, the cover
         lab.css        the chapter, the laboratory, the layer apart, the code panel
 ```
 
@@ -27,18 +28,18 @@ web/
 
 | bridge.py | the desktop | what it keeps |
 |---|---|---|
-| `Bridge` | `gui/main_window.MainWindow`, `gui/cover.CoverView` | cover or chapter, the language, `lab_states` (per chapter, in memory), the code panel, the layer apart |
+| `Bridge` | `gui/main_window.MainWindow` (the cover is the web's own) | cover or chapter, the language, `lab_states` (per chapter, in memory), the code panel, the layer apart |
 | `View` | `gui/lab_views.LabView` | one laboratory: its settings and state, the frames, the pointer, its own figure |
 | `Apart` | `gui/lab_window.LabWindow` | a laboratory apart (`APART`: `fill_in`, `cg_convergence`) with its own code panel |
 | `Code` | `gui/widgets.CodePanel` | open or not, the reading on show, the function chosen |
 | `Canvas` | the QtAgg canvas | the figure's Agg canvas; `draw_idle` only marks it |
 
-It imports only Qt-free modules: the cores, `explorers/`, `cover.py`, `palette.py`, `chapters.py`, `i18n/`, and from
+It imports only Qt-free modules: the cores, `explorers/`, `chapters.py`, `i18n/`, and from
 `gui/` exactly `chapter_pages`, `pages_*`, `code_notes`, `lab_code`, `localize`, `prose` (app.zip must ship them). It never
 imports PySide6, `fundamentals_ui.code`, a Qt module of `gui/` or `validation/` (`tests/test_web.py` checks it in a process
-where PySide6 cannot be imported). What the page needs of the Qt modules (the cover's colours, the window's
-numbers) is copied into the bridge and checked against the window's modules by a test that runs wherever the window
-tests run.
+where PySide6 cannot be imported). What the page needs of the Qt modules (the code panel's width, the number of
+commands that wraps the tools) is copied into the bridge and checked against the window's modules by a test that runs
+wherever the window tests run.
 
 Deliberate differences from the desktop (each small, each said here):
 - A laboratory apart is a full-screen LAYER over the page (bar included), at most one, not a second window. `open` and
@@ -50,6 +51,8 @@ Deliberate differences from the desktop (each small, each said here):
 - Frames run on the page's clock (a token per motion, below) instead of a QTimer; `motion` comes from the page's
   `prefers-reduced-motion` instead of Windows' animation setting.
 - The desktop's log window is the view's `error`.
+- The cover and the bar are the web's own since 2.0 (the window keeps its own): a cover of six chapter cards with
+  pictures of the laboratories and the reader's visit, a bar of chapter pills and PT | EN (below).
 
 ## The wire
 ### The call
@@ -104,28 +107,31 @@ app            str                 "Numerical Fundamentals" (the page's title)
 surface        "cover" | "chapter" what the page shows under any layer
 top            "cover" | "chapter" | "apart"     where the figure, the code panel and the lab ops belong
 language       "en" | "pt_BR"
-persist        {language}          keep it (localStorage) and give it back as boot's `saved`
+persist        {language}          keep it (localStorage) and give it back as boot's `saved` (the visits are the
+                                   page's own, see "The start")
 texts          {busy, error, error_details, close, chapters, nudge, nudge_left, nudge_right, nudge_up, nudge_down,
                 info, info_new, controls, metrics}
                                    the page's own words (web.json); nudge*: a phone's four arrow buttons; info: the
                                    workbench's "i" (its name and its sheet's title), info_new: what its name adds while
                                    the note changed unread, controls and metrics: the dock's and the strip's group names.
                                    What the page says before Python runs is texts.json's (see "The start").
-geometry       the window's numbers (below), the same in every view
-bar            {home: {label, tip, current}, chapters: [{number, label, full, short, tip, current}],
+geometry       {code} (below), the same in every view
+bar            {home: {label, tip, current}, chapters: [{number, label, full, short, title, brief, tip, current}],
                 language: {label, current, options: [{code, name}]}}
-                   full "1  Linear systems", short "1  Systems", label "1": the bar shows the first form that fits
-                   (full, short, number only); tip: the chapter's heading. Home keeps only its icon under
-                   geometry.bar.home_words_from px. language.label: the box's tooltip and accessible name;
-                   options: the box's languages (names never translated).
-cover          null | {purpose, title, lead, cards: [card], about, last}
-                   purpose: the kicker over the title; last: the chapter key the arrow keys start from
-    card       {chapter, number "01", digit "1" (its key on the keyboard), title, role, name (accessible name),
-                picture: {window: [x0, x1, y0, y1], marks: [{kind "line"|"area"|"dots", color "#RRGGBB" (its role's),
-                          width (px, before bold), dashed, hollow, points: [[x, y], ...]}]}}
-    about      {about, about_tip (the "i" button's name and tip), about_title, about_close, about_close_mark,
-                author_label, author_name, author_note, author_link, author_url (open in a new tab, rel=noopener),
-                literature_label, book_title, book_authors, book_edition, book_note, book_cited, version}
+                   label "1" (the pill's number and the address), title "Linear systems", brief "Systems": the
+                   pill's names (see "The bar"); full and short: the window's forms; tip: the chapter's heading.
+                   language.label: the group's accessible name; options: its languages (names never translated).
+cover          null | {purpose, title, lead, version, chapters_label, cards: [card], visit, reference, about_label,
+                       source: {label, tip, url}, about}
+                   purpose: the line under the title; version: the pill over it; reference: the book line, its
+                   "{title}" set in italics by cover.js; source: the repository's link (a new tab)
+    card       {chapter (the key `open` takes), label "1" (its digit and badge), title, role, name (accessible name),
+                methods "Elimination · LU · ...", picture "covers/<language>/<chapter>.webp" (written by the build)}
+    visit      {visit (the card's heading), visited_none, visited_count "{n} of {total} chapters visited", unlocked,
+                resume "Continue: {chapter}", begin "Start: {chapter}", states: {visited, current, unseen}}
+    about      {about_title, about_close, about_close_mark, author_label, author_name, author_note, author_link,
+                author_url (open in a new tab, rel=noopener), literature_label, book_title, book_authors,
+                book_edition, book_note, book_cited, version}
 chapter        null | {number, label, lab_key, overline (already upper case), title, lead (HTML), lab_title, lab: lab}
                    lab_title "": no title row (chapter 2)
 apart          null | {key, lab_key, title (the layer's accessible name), overline (upper case), heading, lab: lab,
@@ -245,18 +251,8 @@ How LabView places a lab (`layout`), which the page follows:
   `below_least` to `below_most` px tall (a third of the room). The layer apart's panel stands beside its lab.
 
 ### `geometry`
-The window's numbers the scripts place things by, copied from its Qt modules (tested against them):
-- `cover`: `gui/cover.py`'s `COLUMN` ... `BUTTON` in lower case (the journey's column, the thread's rail and nodes, the
-  cards' paddings, radius, pictures, rows, their arrival and the About sheet's width). A card's lift (`LIFT`) is
-  style.css's own number (checked against the window's); its press is every button's 0.96, not the window's `SINK`.
-- `picture`: how `gui/cover.paint_picture` paints the marks in a box of the card: x = left + (px - x0)/(x1 - x0) w, y =
-  bottom - (py - y0)/(y1 - y0) h; `bold` = min(max(h / stroke, 1), bold_most); clip to the box grown by 6 px; "area":
-  filled in its colour at alpha `area_alpha` + `area_alpha_lit` x lit (lit 0..1 under the pointer), no outline; "line":
-  `width` x bold, round caps and joins, `dashed` with flat caps and the dash `dash` in units of the line's width (Qt's;
-  on a canvas `setLineDash([3 w, 3 w])`); "dots": circles of radius `dot_radius` x bold with an outline `dot_pen` x bold,
-  `hollow` an outline in the colour over the card's ground, else filled in the colour with an outline in the ground. The
-  picture's opacity is 0.86 + 0.14 lit.
-- `bar.home_words_from` and `code` (above). The numbers only the style sheets use stay in them: the chapter's column
+The window's numbers the scripts place things by, copied from its Qt modules (tested against them): only `code`
+(above) since 2.0, whose cover and bar are the web's own. The numbers only the style sheets use stay in them: the chapter's column
   (1320 px, `gui/page_views.OVERVIEW_COLUMN`) and its lead's width, the table beside the figure (330 px,
   `gui/lab_views.BESIDE_WIDTH`; these two checked against the window's), the commands' heights, the quiet slider's
   width. The bridge keeps for itself the number of commands that makes the tools wrap (`MANY_COMMANDS`) and a slider's
@@ -280,7 +276,13 @@ the code's tokens and the desktop's theme. Every file it writes, and its format,
   their imports: `build.left_out`), without `validation/`, the catalogs, and `bridge.py`;
 - `texts.json` (the loading screen's words, `build.BOOT_TEXTS`, in both languages), `code.json` (every function a
   reading can show, coloured), `theme.css` (the desktop's colours and type scale as custom properties), `version.json`;
-- `fonts/` (Selawik and the subset of DejaVu for the symbols it lacks, with their licences), `icons/`, `.nojekyll`.
+- `cover.json`: the bridge's own answer to `boot` in each language, run in CPython at build time, so that the page
+  shows the cover before Python has started; `covers/<language>/<chapter>.webp`: each card's picture, the
+  laboratory's first state drawn by the bridge at 720 x 360, cut to its plots (`meta.plots`) and a 2 : 1 box (grown
+  with the figure's own ground where it is too wide), 640 x 320 px, lossy WebP through Pillow (matplotlib's own
+  dependency); twelve pictures, about 130 KB in all;
+- `fonts/` (Selawik and the subset of DejaVu for the symbols it lacks, with their licences), `icons/` (gui's and
+  web/icons/, a name in both stops the build), `.nojekyll`.
 The same sources give the same bytes (`tests/test_web_build.py` builds twice).
 
 ## The shell
@@ -291,10 +293,10 @@ marked HTML above.
 | file | what it draws | owns |
 |---|---|---|
 | `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, the address and the history, Esc and Alt+Home |
-| `cover.js` | the cover and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
+| `cover.js` | the cover (the visit, the six cards) and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
 | `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, `NF.lab`, the figure's pointer and keys |
 | `code.js` | the code panel (beside, under, or a phone's sheet) | `NF.code`, the panel's parts and functions |
-| `style.css` | the faces, the base (`[hidden]` hides whatever its display), focus rings, loading, bar, tooltip, dialog, cover, About | its own custom properties (`--face`, `--line`, `--ease`, ...) |
+| `style.css` | the design tokens (`:root`: colours, type scale in px, radii 6/8/12/16/999, depth, the bar's 48 px), the faces, the base (`[hidden]` hides whatever its display), focus rings, loading, bar, tooltip, dialog, cover, About | its own custom properties (`--face`, `--line`, `--ease`, ...) |
 | `lab.css` | the chapter, the laboratory, the layer apart, the code panel | its own faces for numbers and code (`--lab-serif`, `--lab-mono`, with the symbols' face) |
 
 ### `window.NF`
@@ -307,7 +309,10 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
   left out, `true` an empty attribute). A `style` key throws: style through `element.style.setProperty`, which the
   policy allows. Children: nodes, strings or arrays of them; null skipped.
 - `icon(name)`: a `span.icon` (16 px, `currentColor`, a CSS mask of `icons/<name>.svg?v=BUILD`): the files of
-  `numerical_fundamentals/gui/assets/icons/`.
+  `numerical_fundamentals/gui/assets/icons/` and `web/icons/`.
+- `open(chapter)`, `home()`, `language(code)`: what the bar and the cover ask for; before Python is ready they act on
+  the page's own (the cover from cover.json, the chapter's "preparing" state) and queue the request (see "The start").
+- `visits()`: `{visited: [labels], last: label}`, the page's own record (see "The start").
 - `tip(element, text, options)`: the page's tooltip (below); empty text removes it; again replaces it;
   `{html: true}` only for a field marked HTML.
 - `ask(request, options)`: queues `{op, ...}`; one request in flight, in order. `options.replace = "<kind>"`: a request
@@ -339,6 +344,20 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
 - `timings`: `{op, ms, worker, pixels}` of the last 200 answers (for measuring; the console has the start's).
 
 ### The start
+The cover comes AT ONCE, before Python: `cover.json` (with `texts.json`) is fetched at the start and its view in the
+language kept, else the browser's, is shown as the bridge would show it, while the worker loads behind it. When the
+answer to `boot` arrives it replaces that view, unless a chapter is being prepared or the reader changed the language
+meanwhile (then it is only adopted, and the pending request follows). A chapter opened before Python is ready (a card,
+a pill, a digit, a link `#/n`) counts as visited at once and shows a calm card under the bar: the chapter's number
+and name, `web.preparing` ("Preparing the laboratory…") and the loading's steps; the chapter follows as soon as Python
+answers. Home, Back and the language work meanwhile on the page's own views.
+
+The visits are the page's own, never the bridge's: localStorage `numerical-fundamentals-visits` = `{visited: [labels],
+last: label}` (a chapter counts as visited when it is opened), read and written in try/catch, so a browser without
+storage still works (the visit is then this page's alone). They are kept apart from `numerical-fundamentals` (the
+bridge's `persist`), which every answer overwrites. Nothing is ever locked: they only colour the cover's segments and
+cards and name the "Continue".
+
 `texts.json` gives the loading screen its words in the language kept (localStorage), else the browser's; a browser
 without `Worker` or `WebAssembly` is told so (and which browsers will do). The worker's five stages (`worker.js`
 `STAGES`: Python, NumPy, matplotlib, app.zip, the bridge) each post `progress {stage, fraction, next, step, steps,
@@ -346,8 +365,8 @@ expected}`: the bar jumps to `fraction`, then creeps toward `next` (an ease-out 
 and never passes 90 % of the way, so a stage longer than `expected` still moves; with reduced motion it only jumps), and
 `web.loading_step` ("Step {n} of {total}") under it changes once per stage, the one live region (stages are said, not
 percentages). `ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
-or an error answer to `boot`, says `loading_failed` with the reason and "Try again" (a reload). The first view hides
-the loading screen.
+or an error answer to `boot`, says `loading_failed` with the reason and "Try again" (a reload). Without cover.json the
+loading screen stays until boot answers; it appears only after 400 ms (`WAIT_CARD`), so a quick start never flashes it.
 
 ### The address
 The cover is the page's own address (no hash); a chapter is `#/<n>`, `n` its `bar.chapters[].label` ("1" to "6"),
@@ -367,45 +386,42 @@ base}`:
   localStorage: the hash survives a reload.
 
 ### The bar
-As the window's (`gui/main_window.build_toolbar`, `fit_chapter_bar`; `gui/style.py`'s ModeBar): Home with the
-application's icon, its word from `geometry.bar.home_words_from` px of window; the six chapters, each showing the first
-of `full`, `short`, `label` with which ALL of them fit the row, measured on the row as laid out (the row is tried in each
-form, the window's rule: one form for all), the current one in the accent, underlined, semibold, `aria-current="page"`,
-the chapter's heading its tooltip and accessible description; a number alone is named by the full name. The language
-box at the right end: a native `<select>` (the system's own list, keyboard and screen reader) made transparent over the
-window's look (the name shown, as wide as the widest name, and its caret); `bar.language.label` its name and tooltip;
-a choice sends `language`. The arrows (and Home, End) move along Home and the chapters; Tab reaches each.
-On a phone: one 44 px row (the safe areas kept at its sides), every target 44 x 44 px: Home's icon, the chapters by
-number, the language by its code ("EN", "PT"; its `<select>` at 16 px so that iOS does not zoom on focus). The current
-chapter shows its short name only when the row holds it whole beside five 44 px tabs (measured: 430 px holds "5
-Integração", 390 px "2  Roots"; at 430 px "3  Mín. quadrados" is "3"), else its number, underlined and `aria-current` alike; never
-an ellipsis. Under 360 px eight 44 px targets do not fit: the six tabs share what is left (38 px at 320).
+48 px, the web's own since 2.0. At the left the course's mark and name (a button to the cover, `aria-current` there);
+on a chapter the six chapters as pills: a dot (filled once the chapter was visited), the number and a name; the
+current one tinted in the accent, `aria-current="page"`, the chapter's heading the tooltip. The row takes the first of
+these forms that fits, measured on the row as laid out: the name beside the mark, the current chapter's `title` and
+the others' `brief`; then the current one's `brief`; then without the course's name; then the others by number; then
+every one by number (a number alone is named by the chapter's heading). On the cover the bar holds only the mark, the
+name and the language (the cards are the chapters). At the right the language as a group of two, PT | EN
+(`role="radiogroup"`, one tab stop, the arrows choose; Portuguese, the course's own, first), the names never
+translated; a choice sends `language`. The arrows (and Home, End) move along the mark and the pills; Tab reaches each.
+On a phone: one 44 px row (the safe areas kept at its sides), every target 44 x 44 px: the mark, the chapters by
+number (the current one by its `brief` when the row holds it whole, else its number too: at 360 px "4 Interpolation"
+does not fit), the language a native `<select>` shown by its code ("PT", "EN"; at 16 px so that iOS does not zoom on
+focus); on the cover the name and PT | EN. Never an ellipsis.
 
 ### The cover
-`gui/cover.py`'s numbers from `geometry.cover`: from `wide` px of room the title's column (`lede_share` of the column,
-`lede_least` to `lede_most`) stands beside the journey (`stage_gap` apart, the whole at most `column` wide, centred),
-the title a little above the journey's middle (the window's stretches 2 : 3); narrower, the title above and the column
-at most `path_width`. A card's height shares the first screen up to `row_most` (or `row_narrow` when the page
-scrolls), never less than the tallest card's texts; every title stands at the same height. A card's picture is
-`picture_share` of the card up to `picture_most`, none in a card narrower than `picture_least_card`; it is painted on a
-`<canvas>` of device pixels by `geometry.picture`'s rules (`paint_picture`: the box grown by 6 px, `bold`, areas,
-lines with round caps and joins or dashed with flat caps, dots outlined in the card's ground), again when the card is
-lit, resized or the screen's density changes. A card is a `<button>` named by the chapter's heading and described by
-its role; lit (ground, node, sentence, picture, the arrow "→") under the pointer or the keyboard's focus, lifted
-(the window's `LIFT`) under the pointer, sunk to 0.96 while pressed: the lit, hover and press values are registered custom
-properties (`@property --lit` ...) eased as the window's springs (350 and 160 ms), and the canvas follows `--lit` in
-script. On a desktop the cards arrive one after another (`stagger_ms`, `rise`) the first time the cover is seen. Keys while the
-cover is shown and no layer is open: the digits (`card.digit`) open a chapter, the arrows go from card to card starting
-from `cover.last`. The "i" button (top right) opens the About sheet: `panel_width` wide from the right edge over the
-cover's whole height, the cover dimmed (the window's `QColor(8, 10, 12, 165)`, named `--about-scrim`), every field of
-`cover.about`, the profile's link in a new tab (`rel="noopener noreferrer"`); Esc, its close button or a press outside
-close it; the focus goes to its close button, stays inside while it is open (Tab cycles), and comes back to the "i".
-On a phone the cover keeps only what leads into a chapter (the owner's choice: no additional information there): the
-title on one line beside the "i", without the kicker (it repeats the title) or the lead (the About sheet's kind of
-reading), and without the thread and its nodes; then six compact rows 8 px apart, each one button at least 64 px tall:
-its picture at the left (88 x 64 px, painted for that box at the screen's density), its title and role at the right,
-wrapped, never cut. At 390 x 844 and 360 x 780 the six fit the first screen; at 320 x 640 the roles take four lines
-and the cover scrolls a third of a screen. The About sheet keeps everything and takes the whole screen.
+As the approved canvas of 2.0, the same words in both languages. A desktop: a column at the left, sticky while the
+cards scroll (from 1200 px 340 px wide, else 300 px): the version pill, the title, the purpose and the lead; the
+card "Your visit", six segments (dashed: not seen; filled: visited; the accent: where the reader left off), "n of 6
+chapters visited · none is ever locked" and the one primary command, "Continue: n · <chapter>" (the last chapter
+opened) or "Start: 1 · Linear systems"; at the column's foot the book (its title in italics), "About the project"
+(the About sheet) and "View the code on GitHub" (a new tab, `rel="noopener noreferrer"`). At the right the six chapters
+as a grid of cards, 3 x 2 (2 x 3 under 1200 px): the laboratory's picture (decorative, `alt=""`: the card names the
+chapter), the number's badge, the title, the role, the methods and the state ("Visited", "Where you left off", "Not
+seen yet"; the last one opened outlined in the accent). A card is a `<button>` named by the chapter's heading and
+described by its role, methods and state. The whole is at most 1600 px wide and 860 px tall, centred, so 1024 to
+1920 px hold it without holes. Nothing is ever locked: progress is only a colour and the "Continue".
+Keys while the cover is shown and no layer is open: the digits 1 to 6 open a chapter, the arrows go from card to card
+across the grid as laid out (starting from the last one opened). On a desktop without reduced motion the cards arrive
+one after another (60 ms apart) the first time the cover is seen; a card rises a little under a hovering pointer.
+The About sheet: from the right edge over the cover, the cover dimmed (`--scrim`), every field of `cover.about`, the
+profile's link in a new tab; Esc, its close button or a press outside close it; the focus goes to its close button,
+stays inside while it is open (Tab cycles), and comes back to the link that opened it.
+On a phone the cover is one column of what leads into a chapter: the visit card with its "Continue" (48 px), then the
+six chapters as a list, each one button (its picture 96 x 64 px at the left, its badge, title, role and state at the
+right; the methods left to the chapter), then the book and the two links (44 px targets). The bar names the course,
+so the version and the title are not repeated. The About sheet takes the whole screen.
 
 ### The phone's workbench
 On a phone (`body[data-layout="phone"]`) in portrait (`innerHeight > innerWidth`) at least 560 px tall (`BENCH_FROM`),
@@ -448,9 +464,11 @@ Measured in the Browser pane (Chromium, emulated touch): the document never scro
 control of every chapter's first state without scrolling; at 360 x 640 the stage keeps 340 px.
 
 ### Look, keyboard, accessibility
-- Colours only from `theme.css`; sizes in the desktop's points (`pt`, 4/3 px), from the window's modules; the faces
+- Colours only from `theme.css` and style.css's own tokens (`:root`: a colour literal only in a custom property's
+  declaration, the depth a `color-mix` of `--shade`); the page's type scale in px (`--fs-*`), the radii 6 (a field), 8
+  (a command), 12 (a card), 16 (a sheet), 999 (a pill); the laboratory's sizes in the desktop's points; the faces
   Selawik (Segoe UI's metrics) and the symbols it lacks, served by the site; Cambria and Consolas from the system.
-- One focus ring everywhere (`:focus-visible`, 2 px accent); a card's ring is the window's, inside the card.
+- One focus ring everywhere (`:focus-visible`, 2 px accent).
 - Tooltips: after 600 ms of rest, at once along a row once one was shown, at once for the keyboard's focus, on a long
   press (500 ms) on touch; they stay while the pointer is on them, go with Esc, a press or a scroll (WCAG 1.4.13); the
   same words are the element's `aria-description` unless they are its name.
@@ -458,8 +476,8 @@ control of every chapter's first state without scrolling; at 360 x 640 the stage
   behind `texts.error_details` (a `<details>`, textContent), `texts.close`; its heights in `dvh` (a `vh` line first),
   `overscroll-behavior: contain`; on a phone its button and summary 44 px tall.
 - Hover only under `@media (hover: hover)` (a hover sticks after a tap; `tests/test_web_build.py` parses both sheets);
-  one press for the page's buttons: `scale: 0.96` in 150 ms ease-out (the bar, the "i", the lab's commands; a cover card
-  by its `--press`), no tap highlight. The tooltip has the lamp note's edge (1 px `--theme-field-border`, 6 px radius),
+  one press for the page's buttons: `scale: 0.96` in 150 ms ease-out (the bar, the visit's command, the lab's commands; a cover
+  card 0.98), no tap highlight. The tooltip has the lamp note's edge (1 px `--theme-field-border`, 6 px radius),
   14 px text on a phone. Under `forced-colors: active` the mask icons are `CanvasText` and the busy marks `Highlight`.
 - Motion only under `prefers-reduced-motion: no-preference`; with reduce nothing slides, rises or eases.
 - Phone targets are at least 44 px tall; the bar's text never wraps. Text that wraps to three lines or more on a phone

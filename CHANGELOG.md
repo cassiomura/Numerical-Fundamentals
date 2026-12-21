@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **The web version's cover, 2.0.** The cover appears at once, before Python has started: the build writes it in
+  both languages (`cover.json`) with a picture of each laboratory (`covers/`, small WebP images the laboratories
+  draw). Six chapter cards, each with its picture, its role, its methods and its state ("Visited", "Where you left
+  off", "Not seen yet"); a "Your visit" card with six segments and one command, "Continue" to the last chapter opened
+  (or "Start" at the first); the reference book, "About the project" and a link to the code on GitHub. Nothing is
+  locked: every chapter opens at any time, in any order. A chapter opened before Python is ready shows a calm
+  "Preparing the laboratory" state with the loading steps, then the laboratory. The visit is kept in the browser
+  (its own storage key) and the page works without storage. On a phone the cover is one column: the visit, then the
+  chapters as a list.
+- **The web version's bar.** 48 px, with the course's mark and name (back to the cover), the six chapters as pills
+  (number and name, a dot once visited, the current one tinted) and the language as PT | EN. A design system of
+  its own in the page's style sheet (colours, type scale, radii, depth) and icons of its own (`web/icons/`). The
+  desktop window is unchanged.
+
 ### Fixed
 - **A machine's own matplotlib settings no longer reach the figures.** The window and the web version draw in
   matplotlib's own settings (its DejaVu Sans, its sizes, its hinting) whatever `matplotlibrc` the machine keeps: with

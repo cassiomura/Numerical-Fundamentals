@@ -65,12 +65,14 @@ def imported_modules(source: str) -> list[str]:
 # ------------------------------------------------------------------------------ the files
 def test_the_build_writes_the_site(site: Path) -> None:
     build = load("build")
-    for name in (*STAMPED, "theme.css", "texts.json", "code.json", "version.json", "app.zip", ".nojekyll", "icons/app.svg",
+    for name in (*STAMPED, "theme.css", "texts.json", "code.json", "cover.json", "version.json", "app.zip", ".nojekyll",
+                 "icons/app.svg", "icons/mark.svg",
                  "fonts/OFL.txt", "fonts/symbols.ttf", "fonts/symbols-bold.ttf", "fonts/LICENSE_DEJAVU.txt",
                  *(f"fonts/{face}.woff2" for face in build.FACES)):
         assert (site / name).is_file(), name
-    icons = sorted(path.name for path in (ROOT / "numerical_fundamentals" / "gui" / "assets" / "icons").glob("*.svg"))
-    assert icons and all((site / "icons" / name).is_file() for name in icons)
+    for folder in (ROOT / "numerical_fundamentals" / "gui" / "assets" / "icons", WEB / "icons"):   # the window's and the web's own
+        icons = sorted(path.name for path in folder.glob("*.svg"))
+        assert icons and all((site / "icons" / name).is_file() for name in icons), folder.name
     assert not list((site / "fonts").glob("selawk*.ttf"))            # the .ttf of web/fonts are read, never shipped
     version = json.loads(read(site / "version.json"))
     from numerical_fundamentals import __version__
@@ -80,6 +82,31 @@ def test_the_build_writes_the_site(site: Path) -> None:
         assert "{{" not in read(site / name), name                                   # every place stamped
     assert f'data-build="{version["build"]}"' in read(site / "index.html")
     assert f'const PYODIDE = "{build.PYODIDE_URL}";' in read(site / "worker.js")
+
+def test_the_cover_is_the_bridges_boot_view_and_its_pictures_are_built(site: Path) -> None:
+    """cover.json lets the page show the cover before Python has started: it is the bridge's own boot view in each
+    language, and each card's picture is the laboratory's figure, cut to its plot, in a small WebP of 640 x 320 px."""
+    from PIL import Image
+    build = load("build")
+    bridge = build.bridge_module()
+    covers = json.loads(read(site / "cover.json"))
+    assert set(covers) == {"en", "pt_BR"}
+    from numerical_fundamentals import i18n
+    kept, total = i18n.current_language(), 0
+    for language, view in covers.items():
+        request = {"op": "boot", "saved": {"language": language}, "language": language, "motion": True}
+        booted = bridge.Bridge().handle(json.dumps(request))[0]
+        i18n.set_language(kept)
+        assert view == json.loads(booted), language
+        assert view["surface"] == "cover" and view["language"] == language and len(view["cover"]["cards"]) == 6
+        for card in view["cover"]["cards"]:
+            path = site / card["picture"]
+            assert path.is_file(), card["picture"]
+            with Image.open(path) as picture:
+                assert picture.format == "WEBP" and picture.size == build.COVER_PICTURE, card["picture"]
+            total += path.stat().st_size
+    assert total < 1_500_000
+    assert covers["en"]["cover"]["cards"][0]["title"] != covers["pt_BR"]["cover"]["cards"][0]["title"]
 
 def test_every_address_of_the_site_is_relative(site: Path) -> None:
     """The site is served from a sub-path (GitHub Pages): no address of it starts at the root of the host."""
@@ -391,14 +418,17 @@ def test_window_nf_exposes_the_whole_interface() -> None:
             assert '"use strict";' in script and "(() => {" in script, name                # one strict IIFE per file
 
 def test_every_icon_the_scripts_ask_for_exists() -> None:
-    icons = {path.stem for path in (ROOT / "numerical_fundamentals" / "gui" / "assets" / "icons").glob("*.svg")} | {"app"}
+    icons = {path.stem for folder in (ROOT / "numerical_fundamentals" / "gui" / "assets" / "icons", WEB / "icons")
+             for path in folder.glob("*.svg")} | {"app"}
     asked = set()
     for name in SCRIPTS:
         text = shell_text(name)
         asked |= set(re.findall(r"""\bicon\(\s*["'](\w+)["']""", text))
         asked |= set(re.findall(r"icons/(\w+)\.svg", text))
-    assert "app" in asked
     assert asked <= icons, sorted(asked - icons)
+    own = {path.stem for path in (WEB / "icons").glob("*.svg")}
+    assert own <= asked, sorted(own - asked)                          # the web ships no icon of its own that nothing shows
+    assert 'href="icons/app.svg?v={{BUILD}}"' in (SHELL / "index.html").read_text(encoding="utf-8")   # the favicon
 
 def css_rules(text: str) -> list[tuple[str, tuple[str, ...]]]:
     """Each rule of a style sheet: its prelude (a selector, or an at-rule's head) and the preludes of the blocks around

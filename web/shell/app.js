@@ -1,9 +1,11 @@
 /*
- * Numerical Fundamentals, the web version: the page's core. It starts the laboratory in Python (worker.js runs
- * web/bridge.py in Pyodide), shows the loading screen with the worker's real share, keeps the one queue of requests,
- * hands every answer to the screen it belongs to, draws the chapter bar, and owns what every screen shares: the
- * tooltip, the error dialog, the busy note, the live region, the layers' Esc and the phone or desktop arrangement.
- * It computes nothing of the course: every number and every picture comes from the bridge.
+ * Numerical Fundamentals, the web version: the page's core. It shows the cover at once from the build's cover.json (the
+ * bridge's own cover view, written at the build), starts the laboratory in Python behind it (worker.js runs
+ * web/bridge.py in Pyodide), shows "Preparing the laboratory" with the worker's real share when a chapter is opened
+ * before Python is ready, keeps the one queue of requests, hands every answer to the screen it belongs to, draws the
+ * bar, keeps the reader's visit (the chapters opened, the last one), and owns what every screen shares: the tooltip,
+ * the error dialog, the busy note, the live region, the layers' Esc and the phone or desktop arrangement.
+ * It computes nothing of the course: every number and every picture comes from the bridge or the build.
  *
  * One global, window.NF, the interface between this file and the screens (cover.js, lab.js, code.js; web/README.md,
  * "The shell", says it in full):
@@ -18,6 +20,8 @@
  *   reducedMotion(), busy(on), announce(text), layers ([{close()}]: Esc closes the top one)
  *   rove(group)                   the roving tab stop of a group of [role="radio"] (the arrows move and choose)
  *   timings                       how long each answer took, for whoever measures (the last 200)
+ *   open(number), home(), language(code)   go to a chapter, the cover, a language (before Python is ready too)
+ *   visits()                      the reader's visit: {visited: [labels of the chapters opened], last: label}
  * Every request goes to the worker one at a time, in order; the answer is the whole view, drawn by the screens.
  * No framework, no build step; texts only through textContent, but for the fields web/README.md marks HTML.
  */
@@ -25,6 +29,7 @@
 (() => {
   const BUILD = document.body.dataset.build || "";
   const STORE = "numerical-fundamentals";           // localStorage: the bridge's `persist` (the language)
+  const VISITS = "numerical-fundamentals-visits";   // localStorage: the page's own, {visited: [labels], last: label}
   const BUSY_AFTER = 400;                           // milliseconds a request may take before the bar says it computes
   const TIP_DELAY = 600;                            // milliseconds the mouse rests before a tooltip shows
   const TIP_AGAIN = 400;                            // a tooltip closed this recently: the next one shows at once
@@ -33,7 +38,6 @@
   const LONG_PRESS = 500;                           // milliseconds a finger rests before the tooltip of what it presses
   const SETTLE_MS = 100;                            // the viewport resized: onLayout's calls wait for it to settle
   const PHONE_WIDTH = 720, COARSE_WIDTH = 1000;     // the phone arrangement: narrower, or a coarse pointer and narrower
-  const PHONE_TAB = 44;                             // pixels: a phone's chapter tab, wide and tall (style.css)
   const byId = (id) => document.getElementById(id);
   const motionQuery = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   const coarseQuery = window.matchMedia ? matchMedia("(pointer: coarse)") : null;
@@ -44,6 +48,7 @@
     onLayout: (fn) => { if (typeof fn === "function") layoutListeners.push(fn); },
     reducedMotion: () => !!(motionQuery && motionQuery.matches),
     busy, announce, layers: [], rove, timings: [],
+    open: openChapter, home: goHome, language: setLanguage, visits: () => ({ visited: visits.visited.slice(), last: visits.last }),
   };
   const layoutListeners = [];
 
@@ -91,6 +96,30 @@
     }
   }
 
+  // The reader's visit, the page's own (the bridge keeps no place between visits): the chapters opened, by their label
+  // ("1" to "6"), and the last one. Only shown by colour and by "Continue" on the cover: nothing is ever locked.
+  const visits = readVisits();
+  function readVisits() {
+    try {
+      const kept = JSON.parse(localStorage.getItem(VISITS) || "{}") || {};
+      const visited = Array.isArray(kept.visited) ? kept.visited.filter((label) => typeof label === "string") : [];
+      return { visited, last: typeof kept.last === "string" ? kept.last : "" };
+    } catch (error) {
+      return { visited: [], last: "" };
+    }
+  }
+
+  function visit(label) {
+    if (!label) return;
+    if (!visits.visited.includes(label)) visits.visited.push(label);
+    visits.last = label;
+    try {
+      localStorage.setItem(VISITS, JSON.stringify(visits));
+    } catch (error) {
+      /* a private window: the visit is kept for this page only */
+    }
+  }
+
   // ---------------------------------------------------------------- the arrangement: phone or desktop
   function arrangement() {
     const width = window.innerWidth;
@@ -131,7 +160,11 @@
 
   // ---------------------------------------------------------------- the worker and its queue
   let worker = null;
-  let ready = false;
+  let ready = false;                                                 // Python is ready: the requests go
+  let booted = false;                                                // the bridge answered boot: its views are on screen
+  let waiting = null;                                                // the bar's chapter asked for before boot answered
+  let localViews = null;                                             // cover.json: the cover's view per language
+  let localLanguage = "en";                                          // the language of the page before boot answered
   let pending = [];                                                  // [{request, replace, navigation}] in order
   let flight = null;                                                 // {id, op, at, navigation}
   let nextId = 1;
@@ -175,7 +208,7 @@
     NF.timings.push({ op: done.op, ms: Math.round(performance.now() - done.at), worker: message.timing, pixels: !!pixels });
     if (NF.timings.length > 200) NF.timings.shift();
     if (typeof message.text !== "string") {
-      if (NF.view) showError(message.error || "");
+      if (booted) showError(message.error || "");
       else failed(message.error || "");                            // the boot itself failed: the loading screen says so
     } else {
       let view = null, meta = {};
@@ -184,6 +217,14 @@
         meta = JSON.parse(message.meta || "{}") || {};
       } catch (error) {
         showError(trace(error));
+      }
+      if (view && typeof view === "object" && done.op === "boot" && !booted) {
+        booted = true;
+        cancelAnimationFrame(meter.frame);
+        if (waiting || (localViews && view.language !== localLanguage)) {          // a chapter or another language is on its way: not the cover
+          adopt(view);
+          view = null;
+        }
       }
       if (view && typeof view === "object") {
         try {
@@ -198,22 +239,14 @@
   }
 
   // ---------------------------------------------------------------- an answer: the view to the screens
-  function show(view, picture) {
-    NF.view = view;
-    NF.texts = view.texts || {};
-    NF.geometry = view.geometry || {};
-    if (view.persist && typeof view.persist === "object") save(view.persist);
-    document.documentElement.lang = view.language === "pt_BR" ? "pt-BR" : "en";
+  // local: a view of cover.json (before boot answered), never kept as the bridge's persist
+  function show(view, picture, local) {
+    adopt(view, local);
+    if (!local) waiting = null;
     const heading = view.surface !== "cover" && view.chapter && view.chapter.title;
     if (view.app) document.title = heading ? heading + " · " + view.app : view.app;
-    const loading = byId("loading");
-    const first = !loading.hidden;
-    if (first) {
-      cancelAnimationFrame(meter.frame);
-      loading.hidden = true;
-      byId("app").hidden = false;
-      console.info("Numerical Fundamentals: first view", Math.round(performance.now()), "ms after the page began");
-    }
+    reveal();
+    if (view.surface !== "cover" && view.chapter) visit(String(view.chapter.label));
     drawBar(view);
     const cover = view.surface === "cover";
     byId("cover").hidden = !cover;
@@ -222,7 +255,109 @@
     if (cover) call("cover", "show", view);
     else call("chapter", "show", view, picture);
     if (view.error) showError(view.error);
-    if (first) linked(view);
+    if (!linkedOnce) {
+      linkedOnce = true;
+      linked();
+    }
+  }
+
+  function adopt(view, local) {                                      // the latest view, its words and numbers
+    NF.view = view;
+    NF.texts = view.texts || {};
+    NF.geometry = view.geometry || {};
+    if (!local && view.persist && typeof view.persist === "object") save(view.persist);
+    document.documentElement.lang = view.language === "pt_BR" ? "pt-BR" : "en";
+  }
+
+  let linkedOnce = false, revealed = false;
+  function reveal() {                                                // the page instead of the loading screen
+    const loading = byId("loading");
+    loading.hidden = true;
+    loading.classList.remove("preparing");
+    document.body.classList.remove("preparing");
+    byId("app").hidden = false;
+    if (!revealed) {
+      revealed = true;
+      console.info("Numerical Fundamentals: first view", Math.round(performance.now()), "ms after the page began");
+    }
+  }
+
+  // ---------------------------------------------------------------- going somewhere: before and after Python is ready
+  // After boot every move is a request. Before it the cover is cover.json's: a chapter asked for shows "Preparing the
+  // laboratory" (the loading screen under the bar, with the chapter's name) and its request waits in the queue, sent
+  // right after boot (whose cover is then not shown); the cover or another language are the page's own until then.
+  function openChapter(number, options) {
+    const navigation = !!(options && options.navigation);
+    const chapter = NF.view && NF.view.bar && NF.view.bar.chapters.find((item) => item.number === number);
+    if (!chapter) return;
+    if (booted) {
+      queue({ op: "open", chapter: number, size: null }, null, navigation);
+      return;
+    }
+    waiting = chapter;
+    visit(String(chapter.label));
+    pending = pending.filter((item) => item.request.op !== "open" && item.request.op !== "home");
+    queue({ op: "open", chapter: number, size: null }, null, true);
+    if (!navigation) write(String(chapter.label), true);
+    prepare();
+  }
+
+  function goHome(options) {
+    const navigation = !!(options && options.navigation);
+    if (booted) {
+      queue({ op: "home" }, null, navigation);
+      return;
+    }
+    if (!waiting) return;
+    waiting = null;
+    pending = pending.filter((item) => item.request.op !== "open" && item.request.op !== "home");
+    if (localViews) show(localViews[localLanguage], null, true);
+    if (!navigation) write("", true);
+  }
+
+  function setLanguage(code) {
+    if (booted) {
+      ask({ op: "language", language: code });
+      return;
+    }
+    const local = localViews && localViews[code];
+    if (!local || code === localLanguage) return;
+    localLanguage = code;
+    save(Object.assign(load(), { language: code }));             // boot reads it, if it is not sent yet
+    boot = bootTexts[code] || {};
+    if (ready) {                                                     // boot went in the old language: this follows it at once
+      pending = pending.filter((item) => item.replace !== "language");
+      pending.unshift({ request: { op: "language", language: code }, replace: "language", navigation: false });
+    }
+    if (waiting) {
+      adopt(local, true);
+      waiting = local.bar.chapters.find((item) => item.number === waiting.number) || waiting;
+      prepare();
+    } else {
+      show(local, null, true);
+    }
+  }
+
+  function prepare() {                                               // "Preparing the laboratory", under the bar
+    call("cover", "hide");
+    call("chapter", "hide");
+    byId("cover").hidden = true;
+    byId("chapter").hidden = true;
+    byId("app").hidden = false;
+    if (NF.view && NF.view.app) document.title = waiting.title + " · " + NF.view.app;
+    drawBar(NF.view);
+    const loading = byId("loading");
+    loading.classList.add("preparing");
+    loading.classList.remove("waiting");
+    document.body.classList.add("preparing");
+    const kicker = byId("loading-kicker");
+    kicker.textContent = waiting.label + " · " + waiting.title;
+    kicker.hidden = false;
+    byId("loading-title").textContent = bootText("web.preparing");
+    byId("loading-stage").textContent = bootText("web.loading_python");
+    const step = byId("loading-step");
+    if (meter.step && meter.steps) step.textContent = stepText(meter.step, meter.steps);
+    loading.hidden = false;
   }
 
   function call(name, method, ...args) {                             // a screen that throws never stops the page
@@ -257,6 +392,7 @@
   }
 
   function placeOf(view) {                                           // the view's place: "" the cover, else its chapter's label
+    if (waiting) return String(waiting.label);
     if (!view || view.surface === "cover") return "";
     const current = view.bar && view.bar.chapters.find((chapter) => chapter.current);
     return String((view.chapter && view.chapter.label) || (current && current.label) || "");
@@ -285,9 +421,9 @@
     if (!ours) write("", false, true);                               // a reload of a pushed entry keeps it (the base is under it)
   }
 
-  function linked(view) {                                            // the first view: the chapter the address asked for
-    const chapter = chapterOf(asked, view);
-    if (chapter) queue({ op: "open", chapter: chapter.number, size: null }, null, placeOfHash(location.hash) === asked);
+  function linked() {                                                // the first view: the chapter the address asked for
+    const chapter = chapterOf(asked, NF.view);
+    if (chapter) openChapter(chapter.number, { navigation: placeOfHash(location.hash) === asked });
     else if (location.hash) write("", false);
   }
 
@@ -321,7 +457,8 @@
       follow({ navigation: true });                                  // already there: an address that names nothing is the cover's
       return;
     }
-    queue(chapter ? { op: "open", chapter: chapter.number, size: null } : { op: "home" }, null, true);
+    if (chapter) openChapter(chapter.number, { navigation: true });
+    else goHome({ navigation: true });
   }
   window.addEventListener("popstate", navigated);
   window.addEventListener("hashchange", navigated);
@@ -358,110 +495,137 @@
     requestAnimationFrame(() => { live.textContent = String(text || ""); });
   }
 
-  // ---------------------------------------------------------------- the chapter bar
-  // As the window's (gui/main_window.build_toolbar, fit_chapter_bar): Home with the application's icon (its word from
-  // geometry.bar.home_words_from px), the six chapters, each in the first of its full name, its short name and its
-  // number with which the row holds them all (measured), the current one underlined in the accent, the language box at
-  // the right end. On a phone one row of 44 px: Home's icon, the chapters by number (the current one by its short
-  // name), a compact language box.
+  // ---------------------------------------------------------------- the bar
+  // 48 px: the application's mark and name (the cover), the six chapters as pills in a chapter (each its number and
+  // short name, a small square marking the visited ones, the current one tinted with its whole title), the busy note
+  // and the language, a group of two options (PT | EN). The names the row holds are measured (fitBar). On the cover
+  // only the mark, the name and the language. On a phone in a chapter: the mark, the chapters by number (the current
+  // one by its short name where it fits), the language as a compact native box; on a phone's cover the name and the
+  // two options.
   let barSignature = "";
   function drawBar(view, refit) {
+    if (!view || !view.bar) return;
     const bar = byId("bar");
     const phone = NF.phone();
-    const words = !phone && window.innerWidth >= view.geometry.bar.home_words_from;
-    const signature = JSON.stringify([view.bar, view.texts.chapters, view.texts.busy, phone, words]);
+    const model = barModel(view);
+    const signature = JSON.stringify([model, view.app, view.texts && view.texts.chapters, view.texts && view.texts.busy, phone,
+                                      visits.visited]);
     if (signature !== barSignature || !bar.childElementCount) {
       barSignature = signature;
-      buildBar(bar, view, phone, words);
+      buildBar(bar, view, model, phone);
       refit = true;
     }
     if (refit) fitBar(bar, phone);
   }
 
-  function buildBar(bar, view, phone, words) {
+  function barModel(view) {                                          // the view's bar, or the chapter being prepared
+    const cover = !waiting && view.surface === "cover";
+    const chapters = view.bar.chapters.map((chapter) => Object.assign({}, chapter,
+      { current: waiting ? chapter.number === waiting.number : !cover && chapter.current }));
+    return { cover, home: view.bar.home, chapters, language: view.bar.language };
+  }
+
+  function buildBar(bar, view, model, phone) {
     const focused = document.activeElement;
     const focusKey = focused && bar.contains(focused) ? (focused.dataset.chapter || focused.dataset.part || "") : null;
-    const home = view.bar.home;
-    const homeButton = el("button", { class: "home bar-button" + (words ? " words" : "") + (home.current ? " current" : ""), type: "button",
-                                      dataset: { part: "home" },
-                                      "aria-current": home.current ? "page" : null, "aria-label": words ? null : home.label,
-                                      on: { click: () => { if (!NF.view || NF.view.top !== "cover") ask({ op: "home" }); } } },
-                          el("img", { class: "home-mark", src: `icons/app.svg?v=${BUILD}`, alt: "", width: 24, height: 24 }),
-                          words ? el("span", { class: "home-word", text: home.label }) : null);
-    setTip(homeButton, home.tip);
-    const nav = el("nav", { class: "chapters", "aria-label": view.texts.chapters || null });
-    for (const chapter of view.bar.chapters) {
-      const tab = el("button", { class: "tab bar-button" + (chapter.current ? " current" : ""), type: "button",
-                                 dataset: { chapter: String(chapter.number), full: chapter.full, short: chapter.short,
-                                            label: chapter.label },
-                                 "aria-current": chapter.current ? "page" : null,
-                                 on: { click: () => { if (!chapter.current) ask({ op: "open", chapter: chapter.number, size: null }); } } },
-                     el("span", { class: "tab-text", text: chapter.full }));
-      setTip(tab, chapter.tip);
-      nav.append(tab);
+    const brand = el("button", { class: "brand bar-button", type: "button", dataset: { part: "home" },
+                                 "aria-current": model.cover ? "page" : null,
+                                 on: { click: () => { if (!model.cover) goHome(); } } },
+                     el("img", { class: "brand-mark", src: `icons/mark.svg?v=${BUILD}`, alt: "", width: 22, height: 22 }),
+                     el("span", { class: "brand-name", text: view.app || "" }));
+    setTip(brand, model.home.tip);
+    const parts = [brand];
+    if (!model.cover) {
+      const nav = el("nav", { class: "chapters", "aria-label": (view.texts && view.texts.chapters) || null });
+      for (const chapter of model.chapters) {
+        const seen = visits.visited.includes(String(chapter.label));
+        const pill = el("button", { class: "pill bar-button" + (chapter.current ? " current" : "") + (seen ? " visited" : ""), type: "button",
+                                    dataset: { chapter: String(chapter.number), title: chapter.title, brief: chapter.brief,
+                                               heading: chapter.tip },
+                                    "aria-current": chapter.current ? "page" : null,
+                                    on: { click: () => { if (!chapter.current) openChapter(chapter.number); } } },
+                         el("span", { class: "pill-dot", "aria-hidden": "true" }),
+                         el("span", { class: "pill-number", text: String(chapter.label) }),
+                         el("span", { class: "pill-name", text: chapter.brief }));
+        setTip(pill, chapter.tip);
+        nav.append(pill);
+      }
+      parts.push(nav);
     }
-    const language = view.bar.language;
-    const select = el("select", { class: "language-select", "aria-label": language.label, dataset: { part: "language" },
-                                  on: { change: (event) => ask({ op: "language", language: event.target.value }) } },
-                      language.options.map((option) => el("option", { value: option.code, text: option.name,
-                                                                        lang: option.code === "pt_BR" ? "pt-BR" : "en",
-                                                                        selected: option.code === language.current })));
-    select.value = language.current;
-    const chosen = language.options.find((option) => option.code === language.current)
-      || { code: language.current, name: language.current };
-    const names = phone ? [el("span", { class: "shown", text: shortCode(chosen.code) })]          // the box as wide as its widest
-                        : language.options.map((option) => el("span", { class: option.code === chosen.code ? "shown" : null,
-                                                                         text: option.name }));
-    const box = el("span", { class: "language" }, el("span", { class: "language-names", "aria-hidden": "true" }, names),
-                   el("span", { class: "caret", "aria-hidden": "true" }), select);
-    setTip(select, language.label);
-    const note = el("span", { class: "busy-note", id: "busy", "aria-hidden": "true", text: view.texts.busy || "" });
+    const note = el("span", { class: "busy-note", id: "busy", "aria-hidden": "true", text: (view.texts && view.texts.busy) || "" });
     if (document.body.classList.contains("busy")) note.classList.add("shown");
-    bar.replaceChildren(homeButton, nav, el("span", { class: "bar-spring" }), note, box);
+    parts.push(el("span", { class: "bar-spring" }), note,
+               phone && !model.cover ? languageBox(model.language) : languageGroup(model.language));
+    bar.replaceChildren(...parts);
+    bar.classList.toggle("on-cover", model.cover);
     if (focusKey !== null) {
       const again = bar.querySelector(focusKey ? `[data-chapter="${focusKey}"], [data-part="${focusKey}"]` : "button");
       if (again) again.focus({ preventScroll: true });
     }
   }
 
+  function languageGroup(language) {                                 // PT | EN: a radiogroup (NF.rove gives its keys)
+    const options = [...language.options].sort((a, b) => (b.code === "pt_BR") - (a.code === "pt_BR"));   // the course's own first
+    const group = el("div", { class: "languages", role: "radiogroup", "aria-label": language.label },
+                     options.map((option) => el("button", {
+                       class: "language-option", type: "button", role: "radio", dataset: { part: "language-" + option.code },
+                       "aria-checked": option.code === language.current ? "true" : "false", "aria-label": option.name,
+                       lang: option.code === "pt_BR" ? "pt-BR" : "en",
+                       on: { click: () => { if (option.code !== language.current) setLanguage(option.code); } } },
+                     shortCode(option.code))));
+    rove(group);
+    return group;
+  }
+
+  function languageBox(language) {                                   // a phone's chapter: the system's own list, by its code
+    const select = el("select", { class: "language-select", "aria-label": language.label, dataset: { part: "language" },
+                                  on: { change: (event) => setLanguage(event.target.value) } },
+                      language.options.map((option) => el("option", { value: option.code, text: option.name,
+                                                                        lang: option.code === "pt_BR" ? "pt-BR" : "en",
+                                                                        selected: option.code === language.current })));
+    select.value = language.current;
+    setTip(select, language.label);
+    return el("span", { class: "language" },
+              el("span", { class: "language-names", "aria-hidden": "true" }, el("span", { class: "shown", text: shortCode(language.current) })),
+              el("span", { class: "caret", "aria-hidden": "true" }), select);
+  }
+
   function shortCode(code) {                                        // "pt_BR" -> "PT": a language's code, not a word
     return String(code).split("_")[0].toUpperCase();
   }
 
-  // The names the row holds: the first form of full, short, number with which every chapter fits (one form for all, as
-  // the window's), measured on the row as it is laid out; a phone shows numbers and the current one's short name.
+  // What the row holds, in this order of preference (the first that fits, measured on the row as laid out): the name
+  // beside the mark, the current chapter's whole title, the others' short names; then shorter forms down to numbers
+  // alone (a number alone is named by the chapter's heading). A phone: the chapters by number, the current one by its
+  // short name where it fits; the name beside the mark only on the cover.
+  const FORMS = [[true, "title", "brief"], [true, "brief", "brief"], [false, "title", "brief"], [false, "brief", "brief"],
+                 [false, "brief", ""], [false, "", ""]];
+  const PHONE_FORMS = [[false, "brief", ""], [false, "", ""]];
+  const COVER_FORMS = [[true, "", ""], [false, "", ""]];
+
   function fitBar(bar, phone) {
-    const nav = bar.querySelector(".chapters");
-    if (!nav) return;
-    const tabs = [...nav.querySelectorAll(".tab")];
-    const name = (tab, form) => {                                   // a number alone is named by the chapter's full name
-      const text = tab.dataset[form] || tab.dataset.label;
-      const span = tab.firstElementChild;
+    const brand = bar.querySelector(".brand");
+    if (!brand) return;
+    const pills = [...bar.querySelectorAll(".pill")];
+    const nav = bar.querySelector(".chapters");                      // a phone's row shrinks it: its own overflow counts
+    const name = (pill, form) => {
+      const text = form ? pill.dataset[form] : "";
+      const span = pill.querySelector(".pill-name");
       if (span.textContent !== text) span.textContent = text;
-      if (form === "label") tab.setAttribute("aria-label", tab.dataset.full);
-      else tab.removeAttribute("aria-label");
+      if (text) pill.removeAttribute("aria-label");
+      else pill.setAttribute("aria-label", pill.dataset.heading);
     };
-    const put = (form) => { for (const tab of tabs) name(tab, form); };
-    if (phone) {                                                    // the current one by its short name only where it fits whole
-      put("label");
-      const current = tabs.find((tab) => tab.classList.contains("current"));
-      if (!current) return;
-      const room = nav.clientWidth - (tabs.length - 1) * PHONE_TAB;
-      name(current, "short");
-      current.classList.add("named");
-      if (current.getBoundingClientRect().width > room + 0.5) {
-        current.classList.remove("named");
-        name(current, "label");
-      }
-      return;
-    }
-    for (const form of ["full", "short", "label"]) {
-      put(form);
-      if (nav.scrollWidth <= nav.clientWidth + 0.5) return;
+    const forms = bar.classList.contains("on-cover") ? COVER_FORMS : phone ? PHONE_FORMS : FORMS;
+    for (const [words, current, others] of forms) {
+      brand.classList.toggle("bare", !words);
+      if (words) brand.removeAttribute("aria-label");
+      else brand.setAttribute("aria-label", brand.textContent);
+      for (const pill of pills) name(pill, pill.classList.contains("current") ? current : others);
+      if (bar.scrollWidth <= bar.clientWidth + 0.5 && (!nav || nav.scrollWidth <= nav.clientWidth + 0.5)) return;
     }
   }
 
-  // The arrows move along Home and the chapters (Tab reaches each too); Home and End go to the row's ends.
+  // The arrows move along the mark and the chapters (Tab reaches each too); Home and End go to the row's ends.
   document.addEventListener("keydown", (event) => {
     const bar = byId("bar");
     const button = event.target.closest && event.target.closest(".bar-button");
@@ -657,7 +821,7 @@
     }
     if (event.altKey && !event.ctrlKey && !event.metaKey && event.key === "Home" && NF.view) {
       event.preventDefault();
-      ask({ op: "home" });
+      goHome();
     }
   });
 
@@ -686,7 +850,8 @@
   }
 
   // ---------------------------------------------------------------- the loading screen
-  let boot = {};                                                     // texts.json: the words before Python runs
+  let bootTexts = {};                                                // texts.json: the words before Python runs, per language
+  let boot = {};                                                     // ... in the language on screen
   function bootText(key) {
     return boot[key] || "";
   }
@@ -702,7 +867,7 @@
   // never reaches it (a stage longer than usual still moves); with reduced motion it jumps from stage to stage. "Step n
   // of N" changes once per stage (a live region: the stages are said, not the percentages).
   const CREEP_SHARE = 0.9;                                           // of the way to the next stage: the most a stage creeps
-  const meter = { value: 0, frame: 0, step: 0 };
+  const meter = { value: 0, frame: 0, step: 0, steps: 0 };
   const share = (value) => Math.min(Math.max(Number(value) || 0, 0), 1);
 
   function draw(value) {                                             // never backwards
@@ -720,7 +885,8 @@
     const step = Number(message.step) || 0, steps = Number(message.steps) || 0;
     if (step && steps && step !== meter.step) {
       meter.step = step;
-      byId("loading-step").textContent = bootText("web.loading_step").replace("{n}", String(step)).replace("{total}", String(steps));
+      meter.steps = steps;
+      byId("loading-step").textContent = stepText(step, steps);
     }
     const next = share(message.next);
     if (NF.reducedMotion() || !(next > fraction)) return;
@@ -732,6 +898,10 @@
       meter.frame = cap - meter.value > 0.0005 ? requestAnimationFrame(creep) : 0;
     };
     meter.frame = requestAnimationFrame(creep);
+  }
+
+  function stepText(step, steps) {                                   // "Step 2 of 5"
+    return bootText("web.loading_step").replace("{n}", String(step)).replace("{total}", String(steps));
   }
 
   function failed(error) {
@@ -747,7 +917,7 @@
   }
 
   function start() {
-    byId("loading-title").textContent = bootText("web.loading");
+    if (!waiting) byId("loading-title").textContent = bootText("web.loading");
     if (typeof WebAssembly !== "object" || typeof Worker !== "function") {
       const box = byId("loading-error");
       box.textContent = bootText("web.unsupported");
@@ -774,17 +944,37 @@
     };
     worker.onerror = (event) => {
       const said = (event && event.message) || "worker";
-      if (NF.view) showError(said);
+      if (booted) showError(said);
       else failed(said);
     };
     worker.postMessage({ type: "start", build: BUILD });
   }
 
+  // The start: the words of the loading screen and the cover's views come together; the cover shows at once (and the
+  // chapter the address asks for, preparing), then Python starts behind it. Without cover.json the loading screen
+  // stays until boot answers, as before. The loading card shows only when the page takes a moment (WAIT_CARD).
+  const WAIT_CARD = 400;
+  function data(name) {
+    return fetch(name + "?v=" + encodeURIComponent(BUILD))
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+  }
+
   startAddress();
-  const language = firstLanguage();
-  document.documentElement.lang = language === "pt_BR" ? "pt-BR" : "en";
-  fetch("texts.json?v=" + encodeURIComponent(BUILD))
-    .then((response) => response.json())
-    .then((data) => { boot = (data && data[language]) || {}; }, () => { boot = {}; })
-    .then(start);
+  localLanguage = firstLanguage();
+  document.documentElement.lang = localLanguage === "pt_BR" ? "pt-BR" : "en";
+  setTimeout(() => byId("loading").classList.remove("waiting"), WAIT_CARD);
+  Promise.all([data("texts.json"), data("cover.json")]).then(([texts, covers]) => {
+    bootTexts = texts && typeof texts === "object" ? texts : {};
+    boot = bootTexts[localLanguage] || {};
+    if (covers && covers[localLanguage] && covers[localLanguage].cover) {
+      localViews = covers;
+      try {
+        show(localViews[localLanguage], null, true);
+      } catch (error) {
+        showError(trace(error));
+      }
+    }
+    start();
+  });
 })();

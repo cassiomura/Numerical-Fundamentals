@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
   Numerical Fundamentals, the web version: the page (app.js) and the laboratory in Python (worker.js runs Pyodide).
-  Every text of this page comes from the catalogs (texts.json before Python starts, the bridge's views after);
-  written by web/build.py into web/dist/. No inline script, style or handler: the Content-Security-Policy forbids them.
+  Every text of this page comes from the catalogs (texts.json and cover.json before Python starts, the bridge's views
+  after); written by web/build.py into web/dist/. No inline script, style or handler: the Content-Security-Policy forbids them.
 -->
 <html lang="en">
 <head>
@@ -20,9 +20,10 @@
 <link rel="stylesheet" href="lab.css?v={{BUILD}}">
 </head>
 <body data-build="{{BUILD}}" data-version="{{VERSION}}">
-<div id="loading" class="loading">
+<div id="loading" class="loading waiting">
   <div class="loading-card">
-    <img class="loading-mark" src="icons/app.svg?v={{BUILD}}" alt="" width="56" height="56">
+    <img class="loading-mark" src="icons/mark.svg?v={{BUILD}}" alt="" width="44" height="44">
+    <p class="loading-kicker" id="loading-kicker" hidden></p>
     <h1 class="loading-title" id="loading-title"></h1>
     <div class="loading-meter" aria-hidden="true">
       <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>

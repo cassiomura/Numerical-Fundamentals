@@ -120,17 +120,24 @@ def test_the_bridge_boots_on_the_cover(language):
     cover = view["cover"]
     assert cover["title"] == i18n.get_text("cover.title") and cover["lead"] == i18n.get_text("cover.lead")
     assert [card["chapter"] for card in cover["cards"]] == list(CHAPTERS)
-    assert [card["number"] for card in cover["cards"]] == ["01", "02", "03", "04", "05", "06"]
+    assert [card["label"] for card in cover["cards"]] == [chapter.label for chapter in CHAPTERS.values()]
     for card in cover["cards"]:
-        assert card["title"] and card["role"] == i18n.get_text(f"cover.role.{card['chapter']}")
-        picture = card["picture"]
-        assert len(picture["window"]) == 4 and picture["marks"]
-        for mark in picture["marks"]:
-            assert mark["kind"] in ("line", "area", "dots") and mark["color"].startswith("#") and mark["points"]
+        n = card["chapter"]
+        assert card["title"] and card["role"] == i18n.get_text(f"cover.role.{n}")
+        assert card["methods"] == i18n.get_text(f"web.cover.methods.{n}") and " · " in card["methods"]
+        assert card["picture"] == f"covers/{language}/{n}.webp"                  # web/build.py renders it from the lab
     from numerical_fundamentals import __version__
-    assert cover["about"]["author_url"].startswith("https://") and cover["about"]["version"].endswith(__version__)
+    assert cover["version"].endswith(__version__) and cover["about"]["version"] == cover["version"]
+    assert cover["about"]["author_url"].startswith("https://")
+    assert cover["source"]["url"] == "https://github.com/cassiomura/Numerical-Fundamentals" and cover["source"]["label"]
+    assert cover["reference"] == i18n.get_text("web.cover.reference") and "{title}" in cover["reference"]   # cover.js sets the title
+    visit = cover["visit"]                                                      # progress is a colour and a "Continue"
+    assert "{n}" in visit["visited_count"] and "{total}" in visit["visited_count"]
+    assert "{chapter}" in visit["resume"] and "{chapter}" in visit["begin"] and visit["unlocked"]
+    assert set(visit["states"]) == {"visited", "current", "unseen"} and all(visit["states"].values())
     bar = view["bar"]
     assert bar["home"]["current"] and not any(chapter["current"] for chapter in bar["chapters"])
+    assert all(chapter["title"] and chapter["brief"] for chapter in bar["chapters"])     # a pill's long and short names
     assert [option["code"] for option in bar["language"]["options"]] == list(i18n.LANGUAGES)
     assert all(view["texts"].values()) and view["texts"]["busy"] == i18n.get_text("web.busy")
 
@@ -579,26 +586,18 @@ def test_a_malformed_request_in_a_chapter_is_answered_with_an_error(request_):
 @pytest.mark.skipif(ON_CI, reason="no display on CI: skipped as the window tests are")
 def test_the_laboratories_apart_and_the_numbers_are_the_windows():
     pytest.importorskip("PySide6")
-    from numerical_fundamentals.gui import cover, lab_views, main_window, page_views, widgets
+    from numerical_fundamentals.gui import lab_views, page_views, widgets
     from numerical_fundamentals.gui import lab_code, lab_window
     bridge = load()
     assert bridge.APART is lab_code.APART is lab_window.APART                    # one registry, read by both
-    assert bridge.ROLE_COLORS == cover.ROLE_COLORS and bridge.ROLE_WIDTHS == cover.ROLE_WIDTHS
-    geometry = bridge.GEOMETRY
-    for name in ("column", "path_width", "wide", "lede_share", "lede_least", "lede_most", "stage_gap", "rail", "node", "edge",
-                 "pad_x", "pad_y", "radius", "arrow", "picture_share", "picture_most", "picture_least_card", "row_most",
-                 "row_narrow", "rise", "stagger_ms", "panel_width", "button"):
-        assert geometry["cover"][name] == getattr(cover, name.upper()), name
-    assert geometry["picture"]["stroke"] == cover.STROKE
-    assert geometry["bar"]["home_words_from"] == main_window.COVER_WORD_WIDTH
-    assert geometry["code"]["width"] == widgets.CODE_PANEL_WIDTH
+    # the web's cover and bar are its own (2.0): only the code panel's width is the window's
+    assert set(bridge.GEOMETRY) == {"code"}
+    assert bridge.GEOMETRY["code"]["width"] == widgets.CODE_PANEL_WIDTH
     assert bridge.MANY_COMMANDS == lab_views.MANY_COMMANDS
-    # the numbers the style sheets hold themselves: the chapter's column, the table beside the figure, a card's lift
+    # the numbers the style sheet holds itself: the chapter's column, the table beside the figure
     lab_css = (WEB / "shell" / "lab.css").read_text(encoding="utf-8")
-    style_css = (WEB / "shell" / "style.css").read_text(encoding="utf-8")
     assert f"width: min({page_views.OVERVIEW_COLUMN}px," in lab_css
     assert f".lab-table.beside {{ flex: 0 0 {lab_views.BESIDE_WIDTH}px;" in lab_css
-    assert f"scale: calc(1 + {cover.LIFT:.3f} * var(--hover)" in style_css
 
 def test_importing_the_bridge_loads_no_qt():
     """In a process where PySide6 cannot be imported, the bridge boots, opens a chapter, draws it and opens a laboratory

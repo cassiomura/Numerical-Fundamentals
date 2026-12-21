@@ -6,12 +6,12 @@
 """
 The web version's Python side, without Qt: what the window (numerical_fundamentals/gui/) does with the laboratories,
 played for a page in a browser. It runs in Pyodide, in a Web Worker (web/shell/worker.js), on the same package the
-desktop window runs: the cores, explorers/, cover.py, palette.py, chapters.py, i18n/ and the Qt-free modules of gui/
+desktop window runs: the cores, explorers/, chapters.py, i18n/ and the Qt-free modules of gui/
 (chapter_pages, pages_*, code_notes, lab_code, localize, prose). What the web needs of the Qt modules of gui/ is ported
 here in plain Python, behaviour for behaviour, and the names keep the window's so that the two read side by side:
 
     Bridge      gui/main_window.MainWindow   the cover, the chapter, the language, lab_states, the code panel,
-                gui/cover.CoverView          the cover's texts and pictures (as marks the page paints)
+                gui/cover.CoverView          the cover's texts, and its pictures' addresses (build.py draws them)
                 gui/lab_window.LabWindow     a laboratory apart: on the web a layer over the chapter (at most one)
     View        gui/lab_views.LabView        one laboratory at work: its settings, the frames, the pointer, the figure
     Canvas      backend_qtagg's canvas       the figure's Agg canvas (drawn once per request)
@@ -39,14 +39,13 @@ import json
 import math
 import re
 import traceback
-from functools import cache
 
 import numpy as np
 from matplotlib.backend_bases import MouseButton, MouseEvent
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
-from numerical_fundamentals import __version__, cover, i18n, palette
+from numerical_fundamentals import __version__, i18n
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.base import minus
@@ -73,23 +72,16 @@ def prose_html(text: str) -> str:
     view that carries a style attribute is prose_html's (tests/test_web.py checks every view): the page strips none."""
     return INLINE_STYLE.sub("", window_prose(text))
 
-# The cover's pictures as gui/cover.py paints them (ROLE_COLORS, ROLE_WIDTHS, paint_picture), and the numbers the page's
-# scripts place the window's parts by (gui/cover.py, gui/main_window.py, gui/widgets.py): the page cannot read the Qt
-# modules, so they are said here and sent once in every view (checked against the window's numbers). The numbers the
-# style sheets hold themselves (the chapter's column, the table beside, the commands' heights) are checked there.
-ROLE_COLORS = {cover.REFERENCE: palette.SLATE, cover.ANSWER: palette.BLUE, cover.SECOND: palette.GOLD,
-               cover.GUIDE: palette.GREY, cover.AXIS: palette.DARK_GREY}
-ROLE_WIDTHS = {cover.REFERENCE: 2.8, cover.ANSWER: 2.4, cover.SECOND: 2.2, cover.GUIDE: 1.2, cover.AXIS: 1.2}
+# The numbers the page's scripts place the window's parts by (gui/widgets.py): the page cannot read the Qt modules, so
+# they are said here and sent once in every view (checked against the window's numbers). The numbers the style sheets
+# hold themselves (the chapter's column, the table beside, the commands' heights) are checked there.
 GEOMETRY = {
-    "cover": {"column": 1240, "path_width": 860, "wide": 980, "lede_share": 0.30, "lede_least": 320, "lede_most": 400,
-              "stage_gap": 56, "rail": 64, "node": 15, "edge": 4, "pad_x": 22, "pad_y": 11, "radius": 18, "arrow": 24,
-              "picture_share": 0.30, "picture_most": 205, "picture_least_card": 430, "row_most": 150, "row_narrow": 118,
-              "rise": 14, "stagger_ms": 70, "panel_width": 400, "button": 32},
-    "picture": {"stroke": 150.0, "bold_most": 1.4, "dash": [3.0, 3.0], "dot_radius": 4.4, "dot_pen": 1.8,
-                "area_alpha": 0.13, "area_alpha_lit": 0.07},
-    "bar": {"home_words_from": 1200},                   # main_window.COVER_WORD_WIDTH: narrower, Home keeps its icon only
     "code": {"width": 520, "beside_from": 1200, "below_least": 180, "below_most": 240},
 }
+# The cover's pictures: one per chapter and language, the chapter's laboratory in its first state drawn by build.py at
+# its build (covers/<language>/<chapter>.webp beside the page); the cover shows them before Python has started.
+COVER_PICTURES = "covers"
+REPOSITORY_URL = "https://github.com/cassiomura/Numerical-Fundamentals"
 MANY_COMMANDS = 4               # gui/lab_views.MANY_COMMANDS: more plot commands than this wrap to a second line
 SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's least width when its control names none
 
@@ -143,15 +135,9 @@ def system_language(asked) -> str:
     for anything else."""
     return "pt_BR" if isinstance(asked, str) and asked.replace("-", "_").lower().startswith("pt") else i18n.DEFAULT_LANGUAGE
 
-@cache
-def picture_of(chapter: int) -> dict:
-    """A cover's picture (cover.picture: computed by the cores, the same in every language) as the page paints it: the
-    window it shows and its marks, each with the colour and the width of its role."""
-    picture = cover.picture(chapter)
-    marks = [{"kind": mark.kind, "color": ROLE_COLORS[mark.role], "width": ROLE_WIDTHS[mark.role],
-              "dashed": mark.dashed, "hollow": mark.hollow, "points": [[round(float(x), 5), round(float(y), 5)] for x, y in mark.points]}
-             for mark in picture.marks]
-    return {"window": [float(v) for v in picture.window], "marks": marks}
+def cover_picture(language: str, chapter: int) -> str:
+    """The address of a cover's picture of a chapter in a language, relative to the page (web/build.py writes it)."""
+    return f"{COVER_PICTURES}/{language}/{chapter}.webp"
 
 def field(asked: dict, name: str, kind=None):
     """A field of the request, refused when it is missing or not of its kind."""
@@ -878,8 +864,9 @@ class Bridge:
     def bar_view(self) -> dict:
         """The chapter bar (main_window.build_toolbar, retranslate_static, fit_chapter_bar): Home, the six chapters with
         their full and short names and their tooltip, the language box."""
-        chapters = [{"number": n, "label": c.label, "full": f"{c.label}  {chapter_title(c)}",
-                     "short": f"{c.label}  {get_text(f'app.chapter_short.{n}')}", "tip": chapter_heading(n),
+        chapters = [{"number": n, "label": c.label, "title": chapter_title(c), "brief": get_text(f"app.chapter_short.{n}"),
+                     "full": f"{c.label}  {chapter_title(c)}", "short": f"{c.label}  {get_text(f'app.chapter_short.{n}')}",
+                     "tip": chapter_heading(n),
                      "current": not self.on_cover and n == self.chapter} for n, c in CHAPTERS.items()]
         return {"home": {"label": get_text("cover.button"), "tip": get_text("cover.button_tip"), "current": self.on_cover},
                 "chapters": chapters,
@@ -887,18 +874,26 @@ class Bridge:
                              "options": [{"code": code, "name": name} for code, name in LANGUAGES.items()]}}
 
     def cover_view(self) -> dict:
-        """The cover (gui/cover.CoverView, ChapterTile, AboutSheet): its words, a card per chapter with its picture as
-        marks in the problem's coordinates, and the sheet of the author and the book."""
+        """The cover: its words, a card per chapter (its picture's address, its title, its role, the methods it shows),
+        the words of the reader's visit (the page keeps which chapters were opened and fills them in), the book, the
+        project's repository, and the sheet of the author and the book (gui/cover.AboutSheet's fields)."""
+        language = i18n.current_language()
         cards = []
         for n, chapter in CHAPTERS.items():
-            cards.append({"chapter": n, "number": f"{int(chapter.label):02d}", "digit": chapter.label, "title": chapter_title(chapter),
-                          "role": get_text(f"cover.role.{n}", ""), "name": chapter_heading(n), "picture": picture_of(n)})
+            cards.append({"chapter": n, "label": chapter.label, "title": chapter_title(chapter), "role": get_text(f"cover.role.{n}", ""),
+                          "name": chapter_heading(n), "methods": get_text(f"web.cover.methods.{n}"),
+                          "picture": cover_picture(language, n)})
         about = {name: get_text(f"cover.{name}") for name in (
-            "about", "about_tip", "about_title", "about_close", "about_close_mark", "author_label", "author_name", "author_note",
+            "about_title", "about_close", "about_close_mark", "author_label", "author_name", "author_note",
             "author_link", "author_url", "literature_label", "book_title", "book_authors", "book_edition", "book_note", "book_cited")}
         about["version"] = get_text("cover.version", version=__version__)
+        visit = {name: get_text(f"web.cover.{name}") for name in ("visit", "visited_none", "visited_count", "unlocked", "resume", "begin")}
+        visit["states"] = {state: get_text(f"web.cover.state.{state}") for state in ("visited", "current", "unseen")}
         return {"purpose": get_text("cover.purpose"), "title": get_text("cover.title"), "lead": get_text("cover.lead"),
-                "cards": cards, "about": about, "last": self.chapter}
+                "version": about["version"], "chapters_label": get_text("web.cover.chapters"), "cards": cards, "visit": visit,
+                "reference": get_text("web.cover.reference"), "about_label": about["about_title"],
+                "source": {"label": get_text("web.cover.source"), "tip": get_text("web.cover.source_tip"), "url": REPOSITORY_URL},
+                "about": about}
 
     def code_view(self, code: Code, reading, follow: bool) -> dict:
         """A code panel as CodePanel.show_code fills it: the reading's title and note, the functions that can be read, the
