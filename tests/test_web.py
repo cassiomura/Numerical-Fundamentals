@@ -671,3 +671,12 @@ def test_a_command_says_when_it_opens_a_laboratory_apart():
         ask(bridge, op="apart_close")
     view = ask(bridge, op="control", key="method", value=0)[0]
     assert not any(a["apart"] and a["visible"] for a in view["chapter"]["lab"]["actions"])
+
+def test_a_readers_matplotlibrc_does_not_reach_the_figures():
+    """The figures are laid out for matplotlib's own settings (DejaVu Sans, its sizes, its hinting): the bridge sets
+    them back, whatever matplotlibrc the interpreter found."""
+    import matplotlib
+    foreign = {"font.family": ["serif"], "font.size": 14.0, "text.hinting": "no_hinting", "figure.dpi": 200.0}
+    with matplotlib.rc_context(foreign):
+        load().Bridge()
+        assert {key: matplotlib.rcParams[key] for key in foreign} == {key: matplotlib.rcParamsDefault[key] for key in foreign}

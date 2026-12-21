@@ -41,6 +41,7 @@ plan.
 from dataclasses import dataclass
 from typing import Any
 
+import matplotlib
 import numpy as np
 from matplotlib.font_manager import FontProperties
 
@@ -245,6 +246,13 @@ def size(figure) -> tuple[float, float]:
     denser screen (125 %, 200 %) the canvas raises the figure's dpi and the fonts grow with it; measured at LAYOUT_DPI,
     the margins grow with them, so tick labels, titles and legends keep their room at any scaling."""
     return figure.get_figwidth() * LAYOUT_DPI, figure.get_figheight() * LAYOUT_DPI
+
+def matplotlib_defaults() -> None:
+    """matplotlib's own settings (DejaVu Sans, its sizes, its hinting), whatever matplotlibrc the machine keeps: every
+    margin, wrap and phone's plan of the labs is measured in them, and another face or size makes texts meet or leave
+    the figure. The window and the web's bridge call it when they are built; this module changes nothing on import,
+    since other code imports the package's cores."""
+    matplotlib.rcdefaults()
 
 PHONE = 440                                # layout pixels: a narrower figure is a phone's (the docstring above)
 

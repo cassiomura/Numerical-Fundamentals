@@ -24,6 +24,13 @@ def pytest_collection_modifyitems(config, items):
         if ON_CI and item.get_closest_marker("gui"):
             item.add_marker(pytest.mark.skip(reason="no display on CI"))
 
+@pytest.fixture(scope="session", autouse=True)
+def matplotlib_settings():
+    """The figures as the window and the bridge draw them: in matplotlib's own settings, whatever matplotlibrc this
+    machine keeps (explorers.lab.matplotlib_defaults)."""
+    from numerical_fundamentals.explorers.lab import matplotlib_defaults
+    matplotlib_defaults()
+
 @pytest.fixture(scope="package")
 def qt_app():
     """The QApplication of this wing's tests, with the wing's style. There is one QApplication per process: the style

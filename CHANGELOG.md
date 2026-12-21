@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **A machine's own matplotlib settings no longer reach the figures.** The window and the web version draw in
+  matplotlib's own settings (its DejaVu Sans, its sizes, its hinting) whatever `matplotlibrc` the machine keeps: with
+  another face or size a legend or a hint met a tick label in the phone's figures of interpolation, integration, the
+  ODEs and the conjugate gradient (`explorers.lab.matplotlib_defaults`).
+
 ## [1.0.0] - 2026-11-30
 
 The first version of the public repository: the course in a browser and on a phone beside the window, and a package

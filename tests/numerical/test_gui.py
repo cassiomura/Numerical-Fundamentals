@@ -51,6 +51,19 @@ def window(qt_app, tmp_path):
     discard(w)
 
 
+def test_the_window_draws_with_matplotlibs_own_settings(qt_app, tmp_path):
+    """The figures are laid out for matplotlib's own settings (DejaVu Sans, its sizes, its hinting): the window sets
+    them back, whatever matplotlibrc the reader keeps."""
+    import matplotlib
+    from PySide6.QtCore import QSettings
+    from numerical_fundamentals.gui.main_window import MainWindow
+    foreign = {"font.family": ["serif"], "font.size": 14.0, "text.hinting": "no_hinting", "figure.dpi": 200.0}
+    with matplotlib.rc_context(foreign):
+        w = MainWindow(settings=QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat))
+        assert {key: matplotlib.rcParams[key] for key in foreign} == {key: matplotlib.rcParamsDefault[key] for key in foreign}
+    discard(w)
+
+
 def test_the_first_chapter_opens_on_its_overview(window):
     from numerical_fundamentals.gui.page_views import OverviewView
     assert window.chapter == 3                                                       # Linear systems, chapter 1 of the story

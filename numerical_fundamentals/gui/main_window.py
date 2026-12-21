@@ -28,6 +28,7 @@ from fundamentals_ui.platform import set_windows_app_id, system_language
 from numerical_fundamentals import __version__
 from numerical_fundamentals import i18n
 from numerical_fundamentals.chapters import CHAPTERS
+from numerical_fundamentals.explorers.lab import matplotlib_defaults
 from numerical_fundamentals.gui import style
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.cover import CoverView
@@ -54,6 +55,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, settings: QSettings | None = None):
         super().__init__()
+        matplotlib_defaults()
         self.fitting_toolbar = False                    # fit_chapter_bar under way (it resizes the bar, which calls it again)
         self.settings = settings or QSettings(*SETTINGS)
         self.theme = style.THEME

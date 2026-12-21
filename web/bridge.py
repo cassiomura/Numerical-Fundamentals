@@ -50,7 +50,7 @@ from numerical_fundamentals import __version__, cover, i18n, palette
 from numerical_fundamentals.chapters import CHAPTERS
 from numerical_fundamentals.explorers import lab_for
 from numerical_fundamentals.explorers.base import minus
-from numerical_fundamentals.explorers.lab import LAYOUT_DPI, LINK, Lab
+from numerical_fundamentals.explorers.lab import LAYOUT_DPI, LINK, Lab, matplotlib_defaults
 from numerical_fundamentals.gui.chapter_pages import CHAPTER_DESIGNS
 from numerical_fundamentals.gui.code_notes import anchor_lines, locations, readable_source
 from numerical_fundamentals.gui.lab_code import APART, READINGS, reading_for
@@ -621,6 +621,7 @@ class Bridge:
     """The cover, the chapter, the language, the laboratories' states and the code panel: what the page asks, answered."""
 
     def __init__(self):
+        matplotlib_defaults()
         self.chapter = next(iter(CHAPTERS))
         self.on_cover = True
         self.page: View | None = None                           # the chapter's laboratory on screen (OverviewView's)
