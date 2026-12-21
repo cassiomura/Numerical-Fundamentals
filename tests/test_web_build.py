@@ -530,7 +530,7 @@ def test_the_workbench_texts_are_sent_and_said_in_both_languages() -> None:
         i18n.set_language("en")
     for language, texts in said.items():
         assert all(text and not text.startswith("web.") for text in texts.values()), language
-    assert said["pt_BR"]["info"] == "Sobre este laboratório" and said["en"]["info"] == "About this laboratory"
+    assert said["pt_BR"]["about"] == "Sobre o experimento" and said["en"]["about"] == "About this experiment"
     assert all(said["en"][name] != said["pt_BR"][name] for name in BENCH_TEXTS)
     read = code_of(shell_text("lab.js"))
     assert all(f"texts.{name}" in read for name in BENCH_TEXTS), "lab.js reads every workbench text"

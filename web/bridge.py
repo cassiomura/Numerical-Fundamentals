@@ -91,7 +91,7 @@ SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's le
 SHELL_TEXTS = {"busy": "web.busy", "error": "web.error", "error_details": "web.error_details", "close": "web.close",
                "chapters": "web.chapters", "nudge": "web.nudge", "nudge_left": "web.nudge_left",
                "nudge_right": "web.nudge_right", "nudge_up": "web.nudge_up", "nudge_down": "web.nudge_down",
-               "info": "web.info", "info_new": "web.info_new", "controls": "web.controls", "metrics": "web.metrics",
+               "controls": "web.controls", "metrics": "web.metrics",
                "about": "web.bench.about", "methods": "web.bench.methods", "tab_figure": "web.tab.figure",
                "tab_experiment": "web.tab.experiment", "tab_errors": "web.tab.errors", "scene_button": "web.scene.button",
                "scene_named": "web.scene.named", "scene_overline": "web.scene.overline",
