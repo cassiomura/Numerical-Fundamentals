@@ -739,14 +739,20 @@
     return !!(NF.scene && typeof NF.scene.open === "function");
   }
 
+  function offered(bench) {                                          // the scenes the build wrote (scene.js knows them)
+    if (!scenesReady()) return [];
+    return bench.scenes.filter((scene) => typeof NF.scene.offers !== "function" || NF.scene.offers(scene.key));
+  }
+
   function sceneName(scene) {
     return words((NF.texts || {}).scene_named).replace("{method}", scene.name);
   }
 
-  function openScene(s, scene, opener) {
+  // Desktop: the card over the surface's main column (the chapter's, or the layer apart's); the focus back to `from`.
+  function openScene(s, scene, from) {
     if (!scenesReady()) return;
     const at = state.view && state.view.chapter;
-    NF.scene.open({ key: scene.key, name: scene.name, chapter: at ? at.label : "", opener });
+    NF.scene.open({ key: scene.key, name: scene.name, chapter: at ? at.label : "", over: (s.nodes && s.nodes.main) || null, from });
   }
 
   function pill(s, scene) {
@@ -1025,7 +1031,8 @@
     n.stripBox = el("div", { class: "desk-strip", role: "group", "aria-label": texts.metrics || null }, n.stripItems);
     const stage = el("div", { class: "desk-stage" }, n.figureCard, n.stripBox, L.table_beside ? null : n.table);
     s.split = el("div", { class: "lab-split desk-split" }, stage, s.code);
-    s.card.replaceChildren(aside, el("div", { class: "desk-main" }, s.split));
+    n.main = el("div", { class: "desk-main" }, s.split);
+    s.card.replaceChildren(aside, n.main);
     watch(s, n.figureCard);
   }
 
@@ -1040,7 +1047,7 @@
     if (lab.draggable) chips.push(nudgeGroup());
     n.play = el("button", { class: "bench-icon bench-play", type: "button", dataset: { focus: "play" },
                             on: { click: () => {
-                              const scene = s.lab && s.lab.bench.scenes[0];
+                              const scene = s.lab && offered(s.lab.bench)[0];
                               if (scene) openScene(s, scene, n.play);
                             } } },
                 el("span", { class: "visually-hidden" }), NF.icon("play"));
@@ -1157,24 +1164,24 @@
   // The desktop's aside: the rule lines and the block under the control PLACES names (the first scene's place first),
   // each scene's pill on its control's label line, or on its rule line in the group "Methods".
   function arrangeAside(s, lab) {
-    const n = s.nodes, b = lab.bench, places = PLACES[s.labKey] || {}, play = scenesReady();
+    const n = s.nodes, b = lab.bench, places = PLACES[s.labKey] || {}, scenes = offered(b);
     const visible = (key) => key === "rules" || lab.controls.some((c) => c.key === key && c.visible);
     const want = new Map([[n.rulesList, []]]);
     for (const parts of Object.values(n.controls)) {
       want.set(parts.pillSlot, []);
       want.set(parts.after, []);
     }
-    const first = b.scenes[0] && b.scenes[0].place;
+    const first = scenes[0] && scenes[0].place;
     const where = (first && (first === "rules" || n.controls[first]) ? first : "") || (places.rules || []).find(visible) || "";
     const slot = (key) => (key === "rules" ? n.rulesList : n.controls[key] ? n.controls[key].after : null);
     const rulesAt = slot(where);
     for (const rule of b.rules) {
-      const scene = where === "rules" && play ? b.scenes.find((x) => x.place === "rules" && x.name === rule.name) : null;
+      const scene = where === "rules" ? scenes.find((x) => x.place === "rules" && x.name === rule.name) : null;
       if (rulesAt) want.get(rulesAt).push(ruleLine(s, rule, scene || null));
     }
-    for (const scene of b.scenes) {
+    for (const scene of scenes) {
       const parts = scene.place !== "rules" && n.controls[scene.place];
-      if (play && parts && !want.get(parts.pillSlot).length) want.get(parts.pillSlot).push(pill(s, scene));
+      if (parts && !want.get(parts.pillSlot).length) want.get(parts.pillSlot).push(pill(s, scene));
     }
     if (b.block) {
       const blockAt = slot(places.block) || rulesAt;
@@ -1186,19 +1193,19 @@
   }
 
   function fillExperiment(s, lab) {
-    const n = s.nodes, b = lab.bench, play = scenesReady();
+    const n = s.nodes, b = lab.bench, scenes = offered(b);
     setText(n.expQuestion, b.question);
     n.expQuestion.hidden = !b.question;
     setHTML(n.expNote, lab.note.text);
     n.expNote.hidden = !lab.note.text;
-    const named = b.scenes.some((scene) => scene.place === "rules");
+    const named = scenes.some((scene) => scene.place === "rules");
     const used = new Set();
     const lines = b.rules.map((rule, index) => {
-      const scene = !play ? null : named ? b.scenes.find((x) => x.place === "rules" && x.name === rule.name) : index === 0 ? b.scenes[0] : null;
+      const scene = named ? scenes.find((x) => x.place === "rules" && x.name === rule.name) : index === 0 ? scenes[0] : null;
       if (scene) used.add(scene);
       return ruleLine(s, rule, scene || null);
     });
-    const alone = play ? b.scenes.filter((scene) => !used.has(scene)).slice(0, named ? 0 : 1) : [];
+    const alone = scenes.filter((scene) => !used.has(scene)).slice(0, named ? 0 : 1);
     if (alone.length) lines.push(kept(s, "pills|" + alone.map((scene) => scene.key).join(), () =>
       el("div", { class: "rule-line pills-only" }, ...alone.map((scene) => pill(s, scene)))));
     setChildren(n.expRules, lines);
@@ -1209,8 +1216,8 @@
 
   // The two icons of a phone's bar (or of the layer's row): "How it works" (the first scene offered) and View code.
   function updatePlay(s, lab) {
-    const n = s.nodes, scene = lab.bench.scenes[0];
-    n.play.hidden = !scene || !scenesReady();
+    const n = s.nodes, scene = offered(lab.bench)[0];
+    n.play.hidden = !scene;
     if (!scene) return;
     const named = sceneName(scene);
     setText(n.play.firstElementChild, named);

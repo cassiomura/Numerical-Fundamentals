@@ -41,7 +41,10 @@ SVG = "http://www.w3.org/2000/svg"
 KINDS = {"default", "keyword", "control", "function", "class", "variable", "number", "string", "comment"}
 
 def load(name: str):
-    """A module of web/ (it is not a package), imported once (the same module tests/test_web.py loads)."""
+    """A module of web/ (it is not a package), imported once (the same module tests/test_web.py loads); web/ goes on
+    sys.path first, since the bridge imports bench.py beside it, as the worker's path has it."""
+    if str(WEB) not in sys.path:
+        sys.path.insert(0, str(WEB))
     if name in sys.modules:
         return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, WEB / f"{name}.py")

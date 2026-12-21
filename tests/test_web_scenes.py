@@ -35,8 +35,6 @@ PLANNED = {
     "integration": ("trapezoidal", "simpson", "gauss_legendre"),
     "ode": ("euler", "rk4"),
 }
-# True once every planned scene is written: then a missing one fails instead of being reported as skipped.
-ALL_WRITTEN = False
 
 def package():
     """web/scenes/ as the package `scenes` (web/ is not a package), the same one web/build.py imports."""
@@ -68,16 +66,11 @@ def test_every_registered_scene_is_planned_in_its_module() -> None:
 
 def test_every_planned_scene_has_a_builder() -> None:
     planned = {key for keys in PLANNED.values() for key in keys}
-    missing = sorted(planned - set(registered()))
-    if missing and not ALL_WRITTEN:
-        pytest.skip(f"not written yet: {', '.join(missing)}")
-    assert missing == []
+    assert sorted(planned - set(registered())) == []
 
 def test_the_bench_offers_the_planned_scenes() -> None:
     from tests.test_web_build import load
-    offered = getattr(load("bridge"), "SCENE_OF", None)
-    if not isinstance(offered, dict):
-        pytest.skip("the bridge names no SCENE_OF yet")
+    offered = load("bridge").SCENE_OF
     assert set(offered.values()) == {key for keys in PLANNED.values() for key in keys}
 
 def test_each_module_says_its_scenes_in_both_languages() -> None:

@@ -924,6 +924,32 @@ def test_the_ode_scenes_put_the_examined_method_first():
     item = lab(ask(bridge, op="render", size=DESKTOP)[0])["bench"]
     assert [s["key"] for s in item["scenes"]] == ["rk4", "euler"] and len(item["rules"]) == 2
 
+def test_every_scene_the_bench_offers_is_one_web_scenes_builds():
+    """Each state that offers "How it works" (chapter 1's stages and four methods, both root finders, the three modes and
+    both bases of least squares, the three strategies, the three rules, Euler and RK4, the fill-in layer) names scenes
+    that web/scenes registers, and together they are every scene it registers."""
+    import scenes
+    built, seen = set(scenes.keys()), set()
+    states = {LINEAR: [[("stage", 1), ("method", m)] for m in range(4)] + [[("stage", 2)]],
+              ROOTS: [[("method", 0)], [("method", 1)]],
+              FITTING: [[("mode", 0)], [("mode", 1)], [("mode", 2), ("kind", 0)], [("mode", 2), ("kind", 1)]],
+              INTERPOLATION: [[("strategy", i)] for i in range(3)], INTEGRATION: [[("method", i)] for i in range(3)],
+              EVOLUTION: [[]]}
+    for chapter, cases in states.items():
+        bridge = booted("pt_BR")
+        for case in cases:
+            ask(bridge, op="open", chapter=chapter, size=DESKTOP)
+            view = None
+            for key, index in case:
+                view = ask(bridge, op="control", key=key, value=index, size=DESKTOP)[0]
+            view = view or ask(bridge, op="render", size=DESKTOP)[0]
+            offered = [scene["key"] for scene in lab(view)["bench"]["scenes"]]
+            assert offered and set(offered) <= built, (chapter, case, offered)
+            seen.update(offered)
+    view = open_apart(booted("pt_BR"), "cholesky", "fill_in")[0]
+    seen.update(scene["key"] for scene in lab(view)["bench"]["scenes"])
+    assert seen == built
+
 def test_bench_of_the_layers_apart():
     for language in LANGUAGES:
         bridge = booted(language)
