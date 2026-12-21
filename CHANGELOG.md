@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-21
+
 Version 2.0.0 of the web version: a new cover, a bench for every chapter and a "How it works" scene for every method.
 The desktop window is unchanged.
 
