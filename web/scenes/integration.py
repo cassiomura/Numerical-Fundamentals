@@ -6,7 +6,15 @@
 """
 The "How it works" scenes of chapter 5, numerical integration (the model and its rules: model.py's docstring). Every
 place is computed by the course's core (numerical_fundamentals.integration): the nodes and weights of the rules, the
-values of the integrand. Texts: integration.json.
+values of the integrand, the parabolas through three points (numerical_fundamentals.interpolation), the errors the
+bars compare. Texts: integration.json.
+
+trapezoidal (e^x on [0, 1], N = 4), in four stages: [a, b] cut into N pieces of width h, f replaced in each by the
+line between its ends; the trapezoids rising one after another; their halves h/2 given to their two ends, the weight
+dots growing (the bench's look); N = 8, and the errors of h and h/2 as two bars (the second a quarter of the first).
+simpson (the same example), in four stages: the pieces in pairs; a parabola through each pair's three points, the
+weights 1, 4, 1 times h/3; the second pair adding its 1 to the shared node: 1, 4, 2, 4, 1; N = 8 and the two bars
+(the second about a sixteenth).
 
 gauss_legendre, the reference scene (e^x on [0, 1], m = 2), in four stages:
 1. the fixed rules' nodes pinned at equal spacing (Simpson's three, at a, the middle and b), their dots growing to
@@ -20,6 +28,7 @@ gauss_legendre, the reference scene (e^x on [0, 1], m = 2), in four stages:
 import math
 
 from numerical_fundamentals import integration as core
+from numerical_fundamentals import interpolation
 
 from .model import Plot, axes, circle, fade, line, polygon, polyline, rect, steps, text, track
 
@@ -29,6 +38,11 @@ FIXED = 3                                    # the fixed rule's nodes in stage 1
 DOT_LEAST, DOT_GROWTH = 2.0, 7.0             # px: a weight dot's radius, 2 + 7 sqrt(W / max W) (the bench's look)
 REGION_SAMPLES = 160                         # columns per unit of x where the "+" and "−" regions are computed
 TAGGED_ROOM = 18.0                           # px: a region at least this wide and this tall carries its sign
+PIECES = 4                                   # the pieces of the fixed rules, then twice as many
+UNDER = 24.0                                 # px under the axis: the line of a, b and the weights
+BAR_LEFT, BAR_LONGEST, BAR_THICK = 140.0, 120.0, 12.0   # px: the error bars, in the plot's empty corner
+BAR_ROWS = (74.0, 100.0)                     # px: the bars' middles, h then h/2
+FORMULA_Y = 296.0
 
 def cubic(x: float) -> float:
     """Stage 4's polynomial of degree 3 = 2m − 1, rising and positive on [a, b]: 1.4 + 7 (x − ½)³ + ½ (x − ½)."""
@@ -112,11 +126,11 @@ def gauss_legendre(say):
     shown = (s4 + 2.8, s4 + 3.8)
     differences = regions(cubic, xs, weights, [cubic(x) for x in xs])
     for _, points in differences:
-        items.append(polygon(p.points(points), "YELLOW", fill_opacity=0.5, opacity=fade(*shown), during=(shown[0], None)))
+        items.append(polygon(p.points(points), "BLUE", fill_opacity=0.45, opacity=fade(*shown), during=(shown[0], None)))
     for sign, points in differences:
         drawn = list(p.points(points))
         if roomy(drawn):
-            items.append(text(centroid(drawn), say.tag(sign), color="BACKGROUND", align="center", halo=False,
+            items.append(text(centroid(drawn), say.tag(sign), color="WHITE", align="center", halo=False,
                               opacity=fade(shown[1], shown[1] + 0.5), during=(shown[1], None)))
     # the integrand, then the cubic
     items += [polyline(p.curve(f, A, B), "SLATE", width=2.5, opacity=fade(0.2, 1.0, s4, s4 + 0.8), during=(0.0, s4 + 0.8)),
@@ -163,4 +177,166 @@ def gauss_legendre(say):
                    opacity=fade(shown[1] + 0.8, shown[1] + 1.6), during=(shown[1] + 0.8, None))]
     return say.scene(end, (0.0, s2, s3, s4), items)
 
-SCENES = {"gauss_legendre": gauss_legendre}
+# ------------------------------------------------------------------------------ the fixed rules: trapezoids, Simpson
+def nodes(count: int) -> list[float]:
+    return [A + (B - A) * k / count for k in range(count + 1)]
+
+def frame(p):
+    """The axes and the dashed line at b (drawn first: what the rules build stands over them)."""
+    return [*axes(p, ("x", "y")),
+            line(p.at((B, 0.0)), p.at((B, p.ys[1])), "GREY", width=1.0, dash=(3, 4), opacity=0.7)]
+
+def ends(say, p, floor, gone, back):
+    """The names a and b under the axis: shown from the start, away while the weights stand there, back at `back`."""
+    found = []
+    for name, x in (("a", A), ("b", B)):
+        found.append(text((p.px(x), floor + UNDER), say.tag(name), color="GREY", align="center",
+                          opacity=track((0.3, 0.0), (0.9, 1.0), (gone, 1.0), (gone + 0.4, 0.0), (back, 0.0), (back + 0.6, 1.0))))
+    return found
+
+def integrand(say, p):
+    return [polyline(p.curve(math.exp, A, B), "SLATE", width=2.5, opacity=fade(0.2, 1.0)),
+            text((p.px(B) + 8, p.py(math.e)), say.tag("f"), color="SLATE", opacity=fade(0.6, 1.2))]
+
+def bars(say, hue, rule, start):
+    """The errors of `rule` with N and 2N pieces as two bars from the plot's empty corner, the first BAR_LONGEST long
+    (the second as long as its error is to the first's), each with its h; the second grows lit."""
+    exact = math.e - 1.0
+    first, second = (abs(rule(math.exp, A, B, n) - exact) for n in (PIECES, 2 * PIECES))
+    found = [text((BAR_LEFT - 36, BAR_ROWS[0] - 26), say.tag("error"), role="word", opacity=fade(start, start + 0.6),
+                  during=(start, None))]
+    for k, (row, length) in enumerate(zip(BAR_ROWS, (BAR_LONGEST, BAR_LONGEST * second / first), strict=True)):
+        grow = (start + 0.4 + 1.4 * k, start + 1.2 + 1.4 * k)
+        found += [text((BAR_LEFT - 36, row), say.tag(f"h{k + 1}"), opacity=fade(grow[0] - 0.2, grow[0] + 0.3), during=(grow[0] - 0.2, None)),
+                  rect((BAR_LEFT, row - BAR_THICK / 2), track((grow[0], (0.0, BAR_THICK)), (grow[1], (length, BAR_THICK))),
+                       fill=steps((0.0, hue), (grow[0], "YELLOW"), (grow[1] + 0.6, hue)) if k else hue, fill_opacity=1.0,
+                       radius=2.0, during=(grow[0], None))]
+    return found
+
+def weight_dot(p, floor, x, grows, most, hue, leave):
+    """A weight dot on the axis at x (the bench's look): it appears at the first growth's start and grows to each weight
+    over its span; grows is a list of ((start, end), weight); it leaves over `leave`."""
+    keys, radius = [(grows[0][0][0], DOT_LEAST)], DOT_LEAST
+    for (start, end), weight in grows:
+        if start > keys[-1][0]:
+            keys.append((start, radius))
+        radius = dot_radius(weight, most)
+        keys.append((end, radius))
+    return circle((p.px(x), floor), track(*keys), fill=hue, opacity=fade(keys[0][0], keys[0][0] + 0.3, *leave),
+                  during=(keys[0][0], leave[1]))
+
+def trapezoidal(say):
+    p, f = PLOT, math.exp
+    floor = p.py(0.0)
+    s2, s3, s4, end = 7.0, 15.0, 23.0, 31.0
+    four, eight = nodes(PIECES), nodes(2 * PIECES)
+    h = (B - A) / PIECES
+    leave = (s4, s4 + 0.6)
+    items = frame(p) + ends(say, p, floor, s3, s4 + 0.4)
+    # 2: each trapezoid rising from the axis, lit while it rises; 3: lit again while it gives its halves
+    give = [s3 + 0.6 + 1.2 * k for k in range(PIECES)]
+    for k in range(PIECES):
+        left, right = four[k], four[k + 1]
+        flat = ((p.px(left), floor), (p.px(right), floor), (p.px(right), floor), (p.px(left), floor))
+        full = ((p.px(left), floor), (p.px(right), floor), p.at((right, f(right))), p.at((left, f(left))))
+        rise = (s2 + 0.6 + 1.0 * k, s2 + 1.4 + 1.0 * k)
+        items.append(polygon(track((rise[0], flat), (rise[1], full)), "GOLD", fill_opacity=0.22,
+                             stroke=steps((0.0, "YELLOW"), (rise[1] + 0.2, "GOLD"), (give[k], "YELLOW"), (give[k] + 1.0, "GOLD")),
+                             width=1.5, opacity=fade(rise[0], rise[0] + 0.2, *leave), during=(rise[0], leave[1])))
+    # 4: twice as many pieces
+    for k in range(2 * PIECES):
+        left, right = eight[k], eight[k + 1]
+        items.append(polygon(((p.px(left), floor), (p.px(right), floor), p.at((right, f(right))), p.at((left, f(left)))),
+                             "GOLD", fill_opacity=0.22, stroke="GOLD", width=1.5, opacity=fade(s4 + 0.6, s4 + 1.2),
+                             during=(s4 + 0.6, None)))
+    items += integrand(say, p)
+    # 1: the pieces' edges, then the line between the ends of each piece
+    for x in four:
+        items.append(line(p.at((x, 0.0)), p.at((x, f(x))), "GOLD", width=1.2, dash=(3, 4), opacity=fade(1.2, 1.8, *leave),
+                          during=(1.2, leave[1])))
+    for k in range(PIECES):
+        a, b = p.at((four[k], f(four[k]))), p.at((four[k + 1], f(four[k + 1])))
+        grow = (2.6 + 0.6 * k, 3.2 + 0.6 * k)
+        items.append(line(a, track((grow[0], a), (grow[1], b)), "GOLD", width=2.5, opacity=fade(grow[0], grow[0] + 0.2, *leave),
+                          during=(grow[0], leave[1])))
+    items += [circle(p.at((x, f(x))), 4.5, fill="WHITE", stroke="BACKGROUND", width=2.0, opacity=fade(1.8, 2.4, *leave),
+                     during=(1.8, leave[1])) for x in four]
+    # 1: the width h of a piece
+    bracket = (p.px(four[1]), p.px(four[2]))
+    items += [polyline(((bracket[0], floor + 6), (bracket[0], floor + 12), (bracket[1], floor + 12), (bracket[1], floor + 6)),
+                       "GREY", width=1.5, opacity=fade(4.6, 5.2, s3, s3 + 0.4), during=(4.6, s3 + 0.4)),
+              text(((bracket[0] + bracket[1]) / 2, floor + UNDER + 2), say.tag("h"), color="GREY", align="center",
+                   opacity=fade(4.8, 5.4, s3, s3 + 0.4), during=(4.8, s3 + 0.4))]
+    # 3: each trapezoid gives h/2 to each of its ends; the dots grow to their weights h/2, h, ..., h, h/2
+    for i, x in enumerate(four):
+        given = [(give[k], give[k] + 0.5) for k in (i - 1, i) if 0 <= k < PIECES]
+        items.append(weight_dot(p, floor, x, [(span, h / 2 * (n + 1)) for n, span in enumerate(given)], h, "GOLD", leave))
+        items.append(text((p.px(x), floor + UNDER), say.tag("half" if i in (0, PIECES) else "whole"), color="GOLD",
+                          align="center", opacity=fade(give[-1] + 1.0, give[-1] + 1.6, *leave), during=(give[-1] + 1.0, leave[1])))
+    # 4: the errors of h and h/2
+    items += bars(say, "GOLD", core.trapezoidal, s4 + 1.6)
+    for name, shown, gone in (("area", s2 + 1.0, s3), ("sum", give[-1] + 1.4, s4), ("order", s4 + 4.6, None)):
+        items.append(text((240.0, FORMULA_Y), say.tag(name), role="formula", align="center",
+                          opacity=fade(shown, shown + 0.6, gone, None if gone is None else gone + 0.5),
+                          during=(shown, None if gone is None else gone + 0.5)))
+    return say.scene(end, (0.0, s2, s3, s4), items)
+
+def parabola(p, xs, f, count=24):
+    """The parabola through f at three nodes (the interpolating polynomial of the course's core), as px points."""
+    values = [f(x) for x in xs]
+    return p.curve(lambda x: interpolation.lagrange(xs, values, x), xs[0], xs[-1], count)
+
+def simpson(say):
+    p, f = PLOT, math.exp
+    floor = p.py(0.0)
+    s2, s3, s4, end = 7.0, 15.0, 23.0, 31.0
+    four, eight = nodes(PIECES), nodes(2 * PIECES)
+    h = (B - A) / PIECES
+    leave = (s4, s4 + 0.6)
+    most = 4 * h / 3
+    items = frame(p) + ends(say, p, floor, s2, s4 + 0.4)
+    # 2: a parabola through each pair's three points, its area; 4: twice as many pairs
+    def pair(xs, shown, gone=None):
+        arc = parabola(p, xs, f)
+        area = ((p.px(xs[0]), floor),) + arc + ((p.px(xs[-1]), floor),)
+        out = () if gone is None else gone
+        return (polygon(area, "GREEN", fill_opacity=0.22, stroke="GREEN", width=1.5, opacity=fade(shown, shown + 0.8, *out),
+                        during=(shown, None if gone is None else gone[1])),
+                polyline(arc, "GREEN", width=2.5, opacity=fade(shown, shown + 0.8, *out),
+                         during=(shown, None if gone is None else gone[1])))
+    pairs = [pair(four[2 * k: 2 * k + 3], shown, leave) for k, shown in enumerate((s2 + 0.6, s2 + 3.6))]
+    pairs += [pair(eight[2 * k: 2 * k + 3], s4 + 0.6) for k in range(PIECES)]
+    items += [area for area, _ in pairs] + integrand(say, p) + [arc for _, arc in pairs]   # the arcs over f, as the chords
+    # 1: the nodes, then the pairs bracketed under the axis
+    for x in four:
+        items.append(line(p.at((x, 0.0)), p.at((x, f(x))), "GREEN", width=1.2, dash=(3, 4), opacity=fade(1.2, 1.8, *leave),
+                          during=(1.2, leave[1])))
+    items += [circle(p.at((x, f(x))), 4.5, fill="WHITE", stroke="BACKGROUND", width=2.0, opacity=fade(1.8, 2.4, *leave),
+                     during=(1.8, leave[1])) for x in four]
+    for k in range(PIECES // 2):
+        left, right = p.px(four[2 * k]) + (2 if k else 0), p.px(four[2 * k + 2]) - (0 if k else 2)
+        shown = 2.8 + 1.0 * k
+        items.append(polyline(((left, floor + 6), (left, floor + 12), (right, floor + 12), (right, floor + 6)), "GREY", width=1.5,
+                              opacity=fade(shown, shown + 0.6, s3, s3 + 0.4), during=(shown, s3 + 0.4)))
+    # 2: the first pair's weights 1, 4, 1 (times h/3); 3: the second pair adds its own, 2 at the node they share
+    first, second = s2 + 1.6, s3 + 0.8
+    said = s2 + 2.4
+    for i, x in enumerate(four):
+        mine = [((first, first + 0.6), (1, 4, 1)[i] * h / 3)] if i <= 2 else []
+        if i >= 2:
+            mine.append(((second, second + 0.6), (1, 4, 1)[i - 2] * h / 3 + (h / 3 if i == 2 else 0.0)))
+        lit = steps((0.0, "GREEN"), (second, "YELLOW"), (second + 1.4, "GREEN")) if i >= 2 else "GREEN"
+        items.append(weight_dot(p, floor, x, mine, most, lit, leave))
+        label = steps((0.0, say.tag("w1")), (second + 0.6, say.tag("w2"))) if i == 2 else say.tag(("w1", "w4", "", "w4", "w1")[i])
+        shown = said if i <= 2 else second + 0.6
+        items.append(text((p.px(x), floor + UNDER), label, color=lit if i == 2 else "GREEN", align="center",
+                          opacity=fade(shown, shown + 0.6, *leave), during=(shown, leave[1])))
+    # 4: the errors of h and h/2
+    items += bars(say, "GREEN", core.simpson, s4 + 1.6)
+    for name, shown, gone in (("pair", said + 0.4, s3), ("sum", s3 + 2.6, s4), ("order", s4 + 4.6, None)):
+        items.append(text((240.0, FORMULA_Y), say.tag(name), role="formula", align="center",
+                          opacity=fade(shown, shown + 0.6, gone, None if gone is None else gone + 0.5),
+                          during=(shown, None if gone is None else gone + 0.5)))
+    return say.scene(end, (0.0, s2, s3, s4), items)
+
+SCENES = {"trapezoidal": trapezoidal, "simpson": simpson, "gauss_legendre": gauss_legendre}
