@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/cassiomura/Numerical-Fundamentals/actions/workflows/tests.yml"><img src="https://github.com/cassiomura/Numerical-Fundamentals/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-3d4f72" alt="Python 3.11+">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3d4f72" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-all%20rights%20reserved-3d4f72" alt="All rights reserved"></a>
   <img src="https://img.shields.io/badge/English%20%C2%B7%20Portugu%C3%AAs-3d4f72" alt="English and Português (Brasil)">
 </p>
 
@@ -167,4 +167,4 @@ This is a one-author educational project. Corrections are welcome, above all of 
 
 ## License
 
-MIT: see [LICENSE](LICENSE).
+All rights reserved: see [LICENSE](LICENSE). The course is free to use on its site; copying, modifying, publishing or selling it takes the author's written permission. The fonts keep their authors' own licences.

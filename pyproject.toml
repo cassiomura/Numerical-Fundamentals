@@ -10,7 +10,7 @@ name = "numerical-fundamentals"
 dynamic = ["version"]   # read from numerical_fundamentals.__version__
 description = "A first course in numerical methods, as an interactive laboratory: every method written by hand, in readable Python, and seen at work"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-All-Rights-Reserved"   # not open source: see LICENSE
 license-files = ["LICENSE"]
 authors = [{ name = "Cássio Murakami" }]
 requires-python = ">=3.11"

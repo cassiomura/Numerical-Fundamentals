@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **The licence: all rights reserved**, in place of MIT, from the next version on. The course is free to use on its site;
+  copying, modifying, publishing or selling it takes the author's written permission. The versions already published
+  under MIT keep that licence, and the fonts keep their authors' own.
+
 ### Fixed
 - **`web/preview.py` no longer leaves the clone on a branch without itself.** Choosing a branch whose copy on this
   computer is behind GitHub with commits of its own (`pull --ff-only` cannot bring it up) checked out that old copy,
