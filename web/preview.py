@@ -13,7 +13,8 @@ The web version on this computer, in one command: what a desktop shortcut runs t
 
 The console opens with the course's mark and name in pixel art, then says each step in the system's language
 (Portuguese or English, `LANGUAGE`; the words are in the catalogs' preview.json):
-1. The branch (git): `git fetch origin`; the branches on origin that have this file, the most recently committed
+1. The branch (git): `git fetch --prune origin` (a branch deleted on GitHub, as after its merge, is forgotten here
+   too); the branches on origin that have this file, the most recently committed
    first (at most CHOICES; `main` is marked as the published site), offered by number when the console can answer
    (Enter keeps the branch checked out); a branch without it is never checked out, so the shortcut always finds its
    command; `git checkout` of the one chosen or named; then `git pull --ff-only` when the branch follows one on
@@ -323,7 +324,7 @@ def update(branch: str | None, choose=None) -> None:
         step("warn", name, words("dirty"))
         say(tint(status.stdout.rstrip(), MUTED))
         return
-    fetched = git("fetch", "origin")
+    fetched = git("fetch", "--prune", "origin")              # a branch GitHub deleted (merged) leaves the menu too
     if fetched.returncode != 0:
         step("warn", name, words("fetch_failed"))
         say(tint(fetched.stderr.strip(), MUTED))

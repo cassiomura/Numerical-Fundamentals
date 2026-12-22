@@ -257,3 +257,28 @@ def test_a_failure_keeps_the_console_open_until_enter(monkeypatch, capsys):
     asked.clear()
     monkeypatch.setattr(preview, "main", lambda argv=None: 0)
     assert preview.run() == 0 and not asked
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_a_branch_deleted_on_github_is_no_longer_offered(tmp_path, monkeypatch):
+    """GitHub deletes a branch once its pull request is merged: the menu must stop offering it, not keep the clone's old
+    copy of it as if it were still a version to test."""
+    def git(where, *args):
+        subprocess.run(["git", "-c", "user.name=preview", "-c", "user.email=", *args], cwd=where, check=True,
+                       capture_output=True)
+
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    (origin / "web").mkdir()
+    (origin / "web" / "preview.py").write_text("# the launcher\n", encoding="utf-8")
+    git(origin, "add", ".")
+    git(origin, "commit", "-q", "-m", "The launcher")
+    git(origin, "branch", "merged")
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    git(origin, "branch", "-q", "-D", "merged")
+
+    monkeypatch.setattr(preview, "ROOT", clone)
+    seen = []
+    preview.update(None, lambda offered, current: seen.extend(name for name, _, _ in offered))
+    assert seen == ["main"]
