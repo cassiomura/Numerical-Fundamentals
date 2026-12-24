@@ -40,7 +40,7 @@ What it writes (`build(dist)`; the directory is emptied first):
   (the shell's own catalog, i18n/locales/<language>/web.json). A key missing from a language stops the build.
       {"en": {"web.loading": "...", "web.loading_python": "...", "web.loading_step": "Step {n} of {total}",
               "web.loading_failed": "...", "web.loading_stalled": "... {seconds} ...", "web.unsupported": "...",
-              "web.retry": "...", "web.preparing": "..."},
+              "web.retry": "...", "web.preparing": "...", "web.error_details": "..."},
        "pt_BR": {...the same keys...}}
 - code.json: the Python source of every function a reading of "View code" can show (every function of every
   gui/lab_code.READINGS entry: the primary function and its related ones; CHAPTER_READINGS and APART_READINGS name
@@ -138,7 +138,7 @@ ZIP_TIME = (2026, 1, 1, 0, 0, 0)        # every member of app.zip: the same byte
 QT = ("PySide6", "shiboken6")
 LEFT_OUT = ("numerical_fundamentals.validation",)       # the comparison with the book and with SciPy, not the laboratory
 BOOT_TEXTS = ("web.loading", "web.loading_python", "web.loading_step", "web.loading_failed", "web.loading_stalled",
-              "web.unsupported", "web.retry", "web.preparing")
+              "web.unsupported", "web.retry", "web.preparing", "web.error_details")
 FACES = ("selawk", "selawksb", "selawkb")               # regular 400, semibold 600, bold 700
 SYMBOLS = {"symbols.ttf": "DejaVuSans.ttf", "symbols-bold.ttf": "DejaVuSans-Bold.ttf"}    # the glyphs Selawik lacks
 # The subscripts of the page's symbols (digits, signs, and the Latin letters U+1D62 to U+1D6A, U+2090 to U+209C, U+2C7C):

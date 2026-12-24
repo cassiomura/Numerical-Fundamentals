@@ -416,7 +416,9 @@ expected}`: the bar jumps to `fraction`, then creeps toward `next` (an ease-out 
 and never passes 90 % of the way, so a stage longer than `expected` still moves; with reduced motion it only jumps), and
 `web.loading_step` ("Step {n} of {total}") under it changes once per stage, the one live region (stages are said, not
 percentages). `ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
-or an error answer to `boot`, says `loading_failed` with the reason and "Try again" (a reload). Without cover.json the
+or an error answer to `boot`, says `loading_failed` (what happened and what to do) with "Try again" (a reload: the
+address keeps the chapter) and the technical text closed behind `web.error_details`; these words, the slow download's and the
+unsupported browser's follow the language chosen meanwhile. Without cover.json the
 loading screen stays until boot answers; it appears only after 400 ms (`WAIT_CARD`), so a quick start never flashes it.
 
 ### The address
@@ -588,7 +590,8 @@ the piecewise lines and Hermite, the three quadrature rules, Euler and RK4, the 
   same words are the element's `aria-description` unless they are its name.
 - The error dialog: a native modal `<dialog>`, `texts.error` (what to do next: go on, or reload), the technical text
   behind `texts.error_details` (a `<details>`, textContent), `texts.close`; its heights in `dvh` (a `vh` line first),
-  `overscroll-behavior: contain`; on a phone its button and summary 44 px tall.
+  `overscroll-behavior: contain`; on a phone its button and summary 44 px tall. The loading screen's failure folds its
+  technical text the same way (`.dialog-details`).
 - Hover only under `@media (hover: hover)` (a hover sticks after a tap; `tests/test_web_build.py` parses both sheets);
   one press for the page's buttons: `scale: 0.96` in 150 ms ease-out (the bar, the lab's commands; a cover
   panel 0.98), no tap highlight. The tooltip has the lamp note's edge (1 px `--theme-field-border`, 6 px radius),

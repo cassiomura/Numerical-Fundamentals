@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows
   under MIT keep that licence, and the fonts keep their authors' own.
 
 ### Fixed
+- **A laboratory that does not load says what to do**, in the reader's language: check the internet connection and try
+  again. The browser's technical text, in English and until now under the sentence, is closed behind "Details".
 - **`web/preview.py` no longer leaves the clone on a branch without itself.** Choosing a branch whose copy on this
   computer is behind GitHub with commits of its own (`pull --ff-only` cannot bring it up) checked out that old copy,
   built the old site and took the shortcut's command away; now the branch it came from is checked out again, and the

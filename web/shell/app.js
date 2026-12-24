@@ -335,6 +335,7 @@
     localLanguage = code;
     save(Object.assign(load(), { language: code }));             // boot reads it, if it is not sent yet
     boot = bootTexts[code] || {};
+    sayTrouble();
     if (ready) {                                                     // boot went in the old language: this follows it at once
       pending = pending.filter((item) => item.replace !== "language");
       pending.unshift({ request: { op: "language", language: code }, replace: "language", navigation: false });
@@ -889,7 +890,7 @@
   // A stage with no word from the worker for STALL ms has stalled (a download that never answers, or a slow one): the
   // loading screen says so and offers to try again, and goes on waiting: a later stage, or ready, takes the words away.
   const STALL = 120000;
-  const meter = { value: 0, frame: 0, step: 0, steps: 0, stall: 0, stalled: false, failed: false };
+  const meter = { value: 0, frame: 0, step: 0, steps: 0, stall: 0, stalled: false, failed: false, trouble: null };
   const share = (value) => Math.min(Math.max(Number(value) || 0, 0), 1);
 
   function draw(value) {                                             // never backwards
@@ -933,12 +934,23 @@
   function stalled(on) {                                            // no word for STALL ms: said, the download goes on
     if (meter.failed || on === meter.stalled) return;
     meter.stalled = on;
-    const box = byId("loading-error"), retry = byId("loading-retry");
-    box.textContent = on ? bootText("web.loading_stalled").replace("{seconds}", String(STALL / 1000)) : "";
-    box.hidden = !on;
-    retry.textContent = bootText("web.retry");
-    retry.hidden = !on;
-    retry.onclick = on ? () => location.reload() : null;
+    meter.trouble = on ? { key: "web.loading_stalled", retry: true } : null;
+    sayTrouble();
+  }
+
+  // What stopped or holds the start, in the language on screen (said again when it changes): the sentence, the technical
+  // text closed behind "Details" (its text only, never markup), and "Try again", a reload that keeps the address.
+  function sayTrouble() {
+    const { key, details, retry } = meter.trouble || {};
+    const box = byId("loading-error"), again = byId("loading-retry");
+    box.textContent = key ? bootText(key).replace("{seconds}", String(STALL / 1000)) : "";
+    box.hidden = !key;
+    byId("loading-details-name").textContent = bootText("web.error_details");
+    byId("loading-details-text").textContent = details || "";
+    byId("loading-details").hidden = !details;
+    again.textContent = bootText("web.retry");
+    again.hidden = !retry;
+    again.onclick = retry ? () => location.reload() : null;
   }
 
   function failed(error) {
@@ -946,22 +958,17 @@
     meter.failed = true;
     cancelAnimationFrame(meter.frame);
     clearTimeout(meter.stall);
-    const box = byId("loading-error");
-    box.textContent = bootText("web.loading_failed") + (error ? "\n" + error : "");
-    box.hidden = false;
-    const retry = byId("loading-retry");
-    retry.textContent = bootText("web.retry");
-    retry.hidden = false;
-    retry.addEventListener("click", () => location.reload(), { once: true });
+    console.error(error);
+    meter.trouble = { key: "web.loading_failed", details: String(error || ""), retry: true };
+    sayTrouble();
     byId("loading").classList.add("failed");
   }
 
   function start() {
     if (!waiting) byId("loading-title").textContent = bootText("web.loading");
     if (typeof WebAssembly !== "object" || typeof Worker !== "function") {
-      const box = byId("loading-error");
-      box.textContent = bootText("web.unsupported");
-      box.hidden = false;
+      meter.trouble = { key: "web.unsupported" };
+      sayTrouble();
       byId("loading").classList.add("failed");
       return;
     }

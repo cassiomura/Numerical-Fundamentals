@@ -295,6 +295,22 @@ def test_texts_json_says_the_loading_screen_in_both_languages(site: Path) -> Non
     for table in texts.values():                                   # app.js fills in the stage: "Step {n} of {total}"
         assert "{n}" in table["web.loading_step"] and "{total}" in table["web.loading_step"]
 
+def test_a_failed_start_says_what_to_do_and_folds_the_technical_text(site: Path) -> None:
+    """The sentence and "Try again" are in sight, in the language on screen; the browser's own text is only in the closed
+    "Details", as in the error dialog."""
+    texts = json.loads(read(site / "texts.json"))
+    assert texts["en"]["web.loading_failed"] == "The laboratory could not be loaded. Check your internet connection and try again."
+    assert texts["pt_BR"]["web.loading_failed"].endswith("Confira a internet e tente de novo.")
+    assert (texts["en"]["web.error_details"], texts["pt_BR"]["web.error_details"]) == ("Details", "Detalhes")
+    page = shell_text("index.html")
+    details = re.search(r'<details[^>]*id="loading-details"[^>]*>(.*?)</details>', page, re.S)
+    assert details and 'id="loading-details-text"' in details.group(1) and not re.search(r"<details[^>]*\sopen", page)
+    script = code_of(shell_text("app.js"))
+    failed = re.search(r"function failed\(error\)\s*\{(.*?)\n  \}", script, re.S).group(1)
+    assert "details: String(error" in failed and "textContent" not in failed
+    language = re.search(r"function setLanguage\(code\)\s*\{(.*?)\n  \}", script, re.S).group(1)
+    assert "sayTrouble()" in language                              # the words follow the language chosen meanwhile
+
 def test_a_text_missing_from_the_catalogs_stops_the_build_naming_its_key(monkeypatch) -> None:
     build = load("build")
     monkeypatch.setattr(build, "BOOT_TEXTS", (*build.BOOT_TEXTS, "web.no_such_text"))

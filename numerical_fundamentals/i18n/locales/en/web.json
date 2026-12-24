@@ -1,6 +1,6 @@
 {
   "web.loading": "Loading the laboratory",
-  "web.loading_failed": "The laboratory could not be loaded.",
+  "web.loading_failed": "The laboratory could not be loaded. Check your internet connection and try again.",
   "web.loading_stalled": "Still downloading: no news for {seconds} s. The network may be slow, or blocking the download; you can wait or try again.",
   "web.loading_python": "Starting Python in the browser. The first visit downloads a few tens of megabytes; later visits load from the cache.",
   "web.loading_step": "Step {n} of {total}",
