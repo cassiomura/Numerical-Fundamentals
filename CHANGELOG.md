@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
 - **Chapter 1's buttons are where the other chapters have them**: Restore at the foot of the column, discreet and with
   its icon (on a phone, the icon at the foot of the screen), and on a computer the filled button of the next step right
   above it. What each button does is the same.
+- **"Como funciona"**, without the question mark, is the Portuguese name of the button of the scenes, as "How it works"
+  is in English.
 - **The licence: all rights reserved**, in place of MIT, from the next version on. The course is free to use on its site;
   copying, modifying, publishing or selling it takes the author's written permission. The versions already published
   under MIT keep that licence, and the fonts keep their authors' own.

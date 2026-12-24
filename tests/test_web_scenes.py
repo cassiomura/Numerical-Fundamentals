@@ -213,6 +213,6 @@ def test_the_player_says_only_texts_the_bridge_sends_in_both_languages() -> None
             said[language] = {name: i18n.get_text(bridge.SHELL_TEXTS[name]) for name in read | {"scene_button", "scene_named"}}
     finally:
         i18n.set_language("en")
-    assert said["pt_BR"]["scene_button"] == "Como funciona?" and said["en"]["scene_button"] == "How it works"
+    assert said["pt_BR"]["scene_button"] == "Como funciona" and said["en"]["scene_button"] == "How it works"
     assert said["pt_BR"]["scene_stage"] == "Etapa {n} de {total}" and "{method}" in said["en"]["scene_named"]
     assert all(said["en"][name] != said["pt_BR"][name] for name in said["en"])
