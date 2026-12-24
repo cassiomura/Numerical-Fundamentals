@@ -100,7 +100,7 @@ Every request is a JSON object with `op` and, while a laboratory is on screen, `
 | `control` | `key`, `value`: the index of the value for a `buttons` or `slider` control (0..`top`), `true`/`false` for a `check` | the control moved (ignored when it is not `visible`) |
 | `pick` | `key`, `index`: of `shortcuts` | a slider's shortcut button |
 | `action` | `key` | a command: plays, pauses or hurries frames, opens the code panel or the layer apart (a command not `visible` or not `enabled` does nothing) |
-| `restore` | | the lab's initial state (only when `restore.shown`) |
+| `restore` | | the lab's initial state, or the lab's own command `restore` (chapter 1: the lesson on screen; only when `restore.shown`) |
 | `frame` | `token` | the next frame of the motion that token names (a stale token does nothing) |
 | `pointer` | `kind`: `move`, `press`, `release` or `leave`; `x`, `y`: CSS pixels from the top left of the figure as drawn (`meta.width` x `meta.height`; undo any scaling of the image first); `touch`: true for a finger or a pen | hover, click, drag (below) |
 | `key` | `key`: `left`, `right`, `up`, `down` | an arrow key while the figure has the focus |
@@ -167,7 +167,7 @@ controls   [control]   in the lab's order; hide those not visible
                         ends [left, right] or [] (written at its two ends), width (its least width, px),
                         quiet (it has shortcuts: the shortcut buttons, then a 64 px slider and a quiet value),
                         fine_tip (the small slider's tip), shortcuts [{text, checked, tip}]
-actions    [action]    in the lab's order
+actions    [action]    in the lab's order, without `restore` (below)
     action   {key, label, tip, visible, enabled, toggle, checked, playing (a "run" that plays: its label is then Pause),
               style, place, apart}
         apart   true when the command opens a laboratory apart: the page sends it with `size: null` (nothing is drawn
@@ -175,7 +175,8 @@ actions    [action]    in the lab's order
         style   "link" (View code, a link's look), "primary" (the main command: large, filled), "quiet" (grey text),
                 "chip" (a command under the figure), "plot" (a plot command, checkable when toggle)
         place   "top": beside the controls (or beside the lab's title, below); "tools": with Restore
-restore    {shown, label, tip}       a quiet command with the reset icon, at the bench's foot
+restore    {shown, label, tip}       a quiet command with the reset icon, at the bench's foot; a lab's own command
+                                     `restore` is said here, never among the actions
 lead       HTML        the lab's own sentence: "About the experiment" shows it; "" hides it
 metrics    [{title (HTML), value (HTML), kind, tip, color, detail (HTML), detail_kind}]
                kind/detail_kind: plain | accent | error | ok | warning; color: a dot "●" before the title in it, "" none;
@@ -505,7 +506,8 @@ page:
   set as custom properties, a hue by its palette name through `data-hue`); the "How it works" pill (`.scene-pill`) sits on that control's label
   line, shown only while `NF.scene` exists, and calls `NF.scene.open({key, name, chapter, over, from})` (`over`: the
   main column the card stands over; `from`: the pill, where the focus goes back on close); then the
-  COMMANDS (`.desk-commands`, in the lab's order, the main ones filled); at the foot Restore and View code.
+  COMMANDS (`.desk-commands`, in the lab's order); at the foot (`.desk-foot`, always in sight) the chapter's main
+  command, filled, and under it Restore and View code. A layer apart keeps its main command among the others.
 - the MAIN column (`.desk-main`): the FIGURE card (`.desk-figure`, the figure as large as the room allows, the alert on
   its top right corner), the STRIP under it (`.desk-strip`, `bench.strip`: text, chips or bars, separated by thin
   rules; no items, no strip) and the table. The code panel splits this column only.

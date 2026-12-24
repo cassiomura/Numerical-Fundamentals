@@ -342,6 +342,7 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 .desk { display: flex; height: 100%; min-height: 0; background: var(--window); }
 .desk-aside { flex: none; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; width: var(--aside-width); padding: 20px;
               overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+              scroll-padding-bottom: 112px;    /* what the keyboard reaches is brought above the foot */
               background: var(--surface); box-shadow: inset -1px 0 0 var(--rule); }
 .desk-head { display: flex; flex-direction: column; gap: 4px; }
 /* the question card: the question, the lab's note (the one sentence that answers it), "About this experiment" */
@@ -398,22 +399,24 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
 .desk-commands .lab-command { justify-content: center; min-height: 34px; padding: 6px 14px; border: 1px solid var(--button-border);
                               border-radius: var(--radius-command); background: transparent; color: var(--prose); font-size: var(--fs-nav);
                               white-space: normal; text-align: center; }
-.desk-commands .lab-primary { min-height: 44px; border-color: var(--accent); background: var(--accent); color: var(--on-accent);
+.desk-commands .lab-primary, .desk-foot .lab-primary { min-height: 44px; border-color: var(--accent); background: var(--accent); color: var(--on-accent);
                               font-size: var(--fs-body); font-weight: 600; }
 .desk-commands .lab-command.checked { border-color: var(--accent); background: var(--accent-pill); color: var(--accent); font-weight: 600; }
 .desk-commands .lab-apart { justify-content: flex-start; min-height: 30px; padding: 4px 0; border-color: transparent; color: var(--accent); }
-.desk-commands .lab-command[aria-disabled="true"] { border-color: var(--lab-track); background: transparent; color: var(--style-disabled); }
+.desk-commands .lab-command[aria-disabled="true"], .desk-foot .lab-primary[aria-disabled="true"] { border-color: var(--lab-track); background: transparent; color: var(--style-disabled); }
 @media (hover: hover) {
   .desk-commands .lab-command:not(.lab-primary):not(.lab-apart):hover { background: var(--lab-hover); color: var(--text); }
-  .desk-commands .lab-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .desk-commands .lab-primary:hover, .desk-foot .lab-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
   .desk-commands .lab-apart:hover { color: var(--accent-hover); text-decoration: underline; }
 }
-.desk-commands .lab-primary:active { border-color: var(--style-muted); background: var(--style-muted); }
-/* the foot: Restore and View code, at the aside's foot */
+.desk-commands .lab-primary:active, .desk-foot .lab-primary:active { border-color: var(--style-muted); background: var(--style-muted); }
+/* the foot, at the aside's foot: the chapter's main command, then the row of Restore and View code */
 /* the foot stays in sight while the aside scrolls (a short window): it covers the aside's own bottom padding */
-.desk-foot { position: sticky; bottom: -20px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+.desk-foot { position: sticky; bottom: -20px; z-index: 1; display: flex; flex-direction: column; gap: 6px;
              margin: auto 0 -20px; padding: 8px 0 14px; background: var(--surface); box-shadow: 0 -1px 0 var(--rule); }
-.desk-foot .lab-command { font-size: var(--fs-small); }
+.desk-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.desk-foot-row .lab-command { font-size: var(--fs-small); }
+.desk-foot .lab-primary { padding: 6px 14px; border-radius: var(--radius-command); white-space: normal; }
 /* a short window (a laptop's 800 px): the aside denser, so that every chapter's commands stand above the foot */
 @media (max-height: 860px) {
   .desk-aside { gap: 10px; padding-top: 16px; }
@@ -426,7 +429,7 @@ body:not([data-layout="phone"]) .lab-figure.drags .lab-canvas { touch-action: no
   .control-after, .rules-list { gap: 6px; }
   .rules-group .rule-line.with-pill { row-gap: 4px; }
   .desk-commands .lab-command { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
-  .desk-commands .lab-primary { min-height: 40px; }
+  .desk-commands .lab-primary, .desk-foot .lab-primary { min-height: 40px; }
   .desk-foot { padding: 6px 0 12px; }
 }
 /* the main column */

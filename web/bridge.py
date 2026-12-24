@@ -66,6 +66,7 @@ KEYS = ("left", "right", "up", "down")                  # the keys a figure answ
 POINTER = ("move", "press", "release", "leave")
 OPS = ("boot", "language", "open", "home", "control", "pick", "action", "restore", "frame", "pointer", "key", "code",
        "apart_close", "render")
+RESTORE = "restore"             # the key of a lab's own Restore command (Page.own_restore)
 LATE = ("frame", "pointer", "key")                              # what the figure sends by itself: dropped on the cover
 INLINE_STYLE = re.compile(r'\s+style="[^"]*"')
 
@@ -265,8 +266,21 @@ class View:
             return True
         return False
 
+    def own_restore(self):
+        """The lab's own Restore command, shown and asked as every lab's Restore, or None."""
+        return next((action for action in self.lab.actions if action.key == RESTORE), None)
+
+    def restore_view(self) -> dict:
+        own = self.own_restore()
+        if own is not None:
+            return {"shown": bool(self.lab.offered(RESTORE, self.settings)), "label": own.label, "tip": own.tip}
+        return {"shown": bool(self.lab.restore), "label": get_text("lab.reset"), "tip": get_text("lab.reset_tip")}
+
     def reset(self) -> None:
-        """Restore: the lab's initial state."""
+        """Restore: the lab's initial state, or the lab's own command of that name (chapter 1's: the lesson on screen)."""
+        if self.own_restore() is not None:
+            self.act(RESTORE)
+            return
         if not self.lab.restore:
             raise RequestError("this laboratory has no Restore")
         self.halt()
@@ -554,6 +568,8 @@ class View:
         """Each command as LabView shows it for the state on screen (refresh)."""
         found, state, lab = [], self.state, self.lab
         for action in lab.actions:
+            if action.key == RESTORE:                            # shown as Restore (restore_view), not among the commands
+                continue
             playing = action.motion == "run" and self.motion == "run"
             named = lab.naming(action.key, state) if state is not None else ""
             if action.playing_label:
@@ -585,7 +601,7 @@ class View:
         caption = minus(lab.caption(state)) if state is not None else ""
         return {"controls": self.controls_view(), "actions": self.actions_view(),
                 "bench": bench.build(self.key, lab, state, self.settings),
-                "restore": {"shown": bool(lab.restore), "label": get_text("lab.reset"), "tip": get_text("lab.reset_tip")},
+                "restore": self.restore_view(),
                 "lead": minus(lab.lead(state)) if state is not None else "",
                 "metrics": metrics,
                 "note": {"text": note, "label": get_text("lab.note")},

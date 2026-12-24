@@ -15,9 +15,9 @@
  * experiment", a popover anchored to its button with what the first screen leaves out: the chapter's lead, the lab's
  * lead, the measures and the caption; the lab's CONTROLS in its order, each with its label line (the "How it works"
  * pill at its right when a scene of bench.scenes is placed on it), the RULE lines of bench.rules and the BLOCK of
- * bench.block under the control PLACES names; the COMMANDS; the FOOT: Restore and View code), and the MAIN column: the
- * FIGURE card, as large as the room leaves it, then the STRIP (bench.strip on one line; no items, no strip) and the
- * table. The code panel splits the main column: beside the figure from geometry.code.beside_from px of window, else
+ * bench.block under the control PLACES names; the COMMANDS; the FOOT: the chapter's main command, filled, over Restore
+ * and View code), and the MAIN column: the FIGURE card, as large as the room leaves it, then the STRIP (bench.strip on
+ * one line; no items, no strip) and the table. The code panel splits the main column: beside the figure from geometry.code.beside_from px of window, else
  * under it, so the aside and its controls stay whole.
  *
  * The phone's WORKBENCH (a phone in portrait from BENCH_FROM px of height): one screen that never scrolls as a page. The
@@ -1080,8 +1080,11 @@
     n.rulesList = el("div", { class: "rules-list" });
     n.rulesGroup = el("div", { class: "lab-control aside-control rules-group", hidden: true },
                       el("div", { class: "control-head" }, el("span", { class: "lab-control-label" }, texts.methods || "")), n.rulesList);
-    n.commands = el("div", { class: "desk-commands" }, ...lab.actions.filter((a) => a.style !== "link").map((a) => n.actions[a.key]));
-    n.foot = el("div", { class: "desk-foot" }, n.restore || null, ...links);
+    const low = (a) => s.name === "chapter" && a.style === "primary";   // the next step: at the foot, over Restore
+    const commands = lab.actions.filter((a) => a.style !== "link");
+    n.commands = el("div", { class: "desk-commands" }, ...commands.filter((a) => !low(a)).map((a) => n.actions[a.key]));
+    n.foot = el("div", { class: "desk-foot" }, ...commands.filter(low).map((a) => n.actions[a.key]),
+                el("div", { class: "desk-foot-row" }, n.restore || null, ...links));
     const aside = n.aside = el("div", { class: "desk-aside" },
                                head && head.title ? el("div", { class: "desk-head" }, head.overline, head.title) : null,
                                n.question, el("div", { class: "desk-controls" }, n.rulesGroup, ...groups), n.commands, n.foot);

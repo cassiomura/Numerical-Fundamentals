@@ -586,6 +586,16 @@ def test_the_workbench_is_built_and_styled() -> None:
     for name in ("BENCH_FROM", "DOCK_SHARE", "STAGE_GOOD", "DOCK_FLOOR"):
         assert re.search(rf"\b{name} = [\d.]+", script), name
 
+def test_the_foot_holds_the_chapters_next_step_over_restore() -> None:
+    """The one filled button of a chapter stands at the aside's foot, over the row of Restore and View code; a layer apart
+    keeps its own among its commands. What the keyboard reaches is scrolled clear of the foot, which stays in sight."""
+    script, sheet = shell_text("lab.js"), re.sub(r"/\*.*?\*/", "", shell_text("lab.css"), flags=re.S)
+    assert re.search(r'const low = \(a\) => s\.name === "chapter" && a\.style === "primary";', script)
+    foot = re.search(r'n\.foot = el\("div", \{ class: "desk-foot" \}(.*?)\);\n    const aside', script, re.S).group(1)
+    assert foot.index("filter(low)") < foot.index('"desk-foot-row"') < foot.index("n.restore") < foot.index("...links")
+    assert "position: sticky" in re.search(r"\.desk-foot \{([^}]*)\}", sheet).group(1)
+    assert "scroll-padding-bottom" in re.search(r"\.desk-aside \{([^}]*)\}", sheet).group(1)
+
 def test_lessons_are_steps_and_options_an_equal_grid() -> None:
     """A `buttons` control flagged `series` (web/README.md, "Lessons and options") is drawn as numbered steps, a radio
     group whose steps say their place ("1 of 3"), never locked; any other is a grid of equal columns that lab.js

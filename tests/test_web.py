@@ -216,7 +216,7 @@ def sweep(bridge, closing: bool = True) -> int:
                     requests += 1
             press_all()
     press_all()
-    if bridge.top().lab.restore:
+    if lab(bridge.view())["restore"]["shown"]:
         ask(bridge, op="restore")
     return requests
 
@@ -262,6 +262,40 @@ def test_the_frames_of_elimination_play_by_their_tokens_to_the_end():
     before = dict(bridge.page.settings)
     view = ask(bridge, op="frame", token=token)[0]
     assert lab(view)["playing"] is None and bridge.page.settings == before
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_every_chapter_says_restore_in_one_place(language):
+    """Restore is the view's own field, never one of the commands: the page draws it alike in the six chapters."""
+    bridge = booted(language)
+    for n in CHAPTERS:
+        view = lab(ask(bridge, op="open", chapter=n)[0])
+        assert view["restore"]["shown"] and view["restore"]["label"] == {"en": "Restore", "pt_BR": "Restaurar"}[language]
+        assert "restore" not in [a["key"] for a in view["actions"]]
+
+@pytest.mark.parametrize("stage, method, changes, kept", [
+    ("understand", None, {"b1": 2, "b2": 5}, {}),
+    ("methods", "elimination", {"elim": 2}, {}),
+    ("methods", "lu", {"lu": 3, "swap": True}, {"eps": 0.1}),
+    ("methods", "cholesky", {"chol": 2}, {}),
+    ("methods", "cg", {"cg": 2, "x0": (0.5, 0.5)}, {}),
+    ("assess", None, {"delta": 0.01, "fit": True}, {"elim": 2})])
+def test_restore_of_chapter_1_is_the_labs_own_and_keeps_the_lesson(stage, method, changes, kept):
+    bridge = booted()
+    ask(bridge, op="open", chapter=3)
+    choose(bridge, "stage", stage)
+    if method:
+        choose(bridge, "method", method)
+    page = bridge.page
+    page.settings = page.settings | kept
+    page.refresh()
+    before = dict(page.settings)
+    if "b1" in changes:
+        changes = {key: page.lab.controls[2].values[index] for key, index in changes.items()}
+    page.settings = before | changes
+    page.refresh()
+    assert page.settings != before
+    ask(bridge, op="restore")
+    assert page.settings == before                                  # this lesson's start; the others as they were
 
 def test_without_motion_a_step_is_shown_whole_at_once():
     bridge = booted(motion=False)

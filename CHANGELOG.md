@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
   nodes of the polynomial, the number of trapezoids or Euler's step, and the result is computed again at once. A chapter
   visited has a check and the last one says "Where you left off". The visit's card and its button, the sentences and
   methods of each chapter, the version and the link to GitHub left the cover; the book and the version are in About.
+- **Chapter 1's buttons are where the other chapters have them**: Restore at the foot of the column, discreet and with
+  its icon (on a phone, the icon at the foot of the screen), and on a computer the filled button of the next step right
+  above it. What each button does is the same.
 - **The licence: all rights reserved**, in place of MIT, from the next version on. The course is free to use on its site;
   copying, modifying, publishing or selling it takes the author's written permission. The versions already published
   under MIT keep that licence, and the fonts keep their authors' own.
