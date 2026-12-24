@@ -12,7 +12,7 @@ window named below in parentheses (gui/main_window, gui/lab_views, gui/lab_windo
 module at the tag, the record of where a behaviour came from:
 
     Bridge      MainWindow, CoverView   the cover, the chapter, the language, lab_states, the code panel,
-                                        the cover's texts, and its pictures' addresses (build.py draws them)
+                                        the cover's texts
                 LabWindow               a laboratory apart: on the web a layer over the chapter (at most one)
     View        LabView                 one laboratory at work: its settings, the frames, the pointer, the figure
     Canvas      backend_qtagg's canvas  the figure's Agg canvas (drawn once per request)
@@ -90,10 +90,6 @@ def prose_html(text: str) -> str:
 GEOMETRY = {
     "code": {"width": 520, "beside_from": 1200, "below_least": 180, "below_most": 240},
 }
-# The cover's pictures: one per chapter and language, the chapter's laboratory in its first state drawn by build.py at
-# its build (covers/<language>/<chapter>.webp beside the page); the cover shows them before Python has started.
-COVER_PICTURES = "covers"
-REPOSITORY_URL = "https://github.com/cassiomura/Numerical-Fundamentals"
 MANY_COMMANDS = 4               # more plot commands than this wrap to a second line
 SLIDER_WIDTH = 110              # gui/lab_views (setMinimumWidth): a slider's least width when its control names none
 
@@ -166,10 +162,6 @@ def system_language(asked) -> str:
     """The language of a browser's first visit (fundamentals_ui/platform.system_language): Portuguese for any pt, English
     for anything else."""
     return "pt_BR" if isinstance(asked, str) and asked.replace("-", "_").lower().startswith("pt") else i18n.DEFAULT_LANGUAGE
-
-def cover_picture(language: str, chapter: int) -> str:
-    """The address of a cover's picture of a chapter in a language, relative to the page (web/build.py writes it)."""
-    return f"{COVER_PICTURES}/{language}/{chapter}.webp"
 
 def field(asked: dict, name: str, kind=None):
     """A field of the request, refused when it is missing or not of its kind."""
@@ -919,26 +911,19 @@ class Bridge:
                              "options": [{"code": code, "name": name} for code, name in LANGUAGES.items()]}}
 
     def cover_view(self) -> dict:
-        """The cover: its words, a card per chapter (its picture's address, its title, its role, the methods it shows),
-        the words of the reader's visit (the page keeps which chapters were opened and fills them in), the book, the
-        project's repository, and the sheet of the author and the book (gui/cover.AboutSheet's fields)."""
-        language = i18n.current_language()
-        cards = []
-        for n, chapter in CHAPTERS.items():
-            cards.append({"chapter": n, "label": chapter.label, "title": chapter_title(chapter), "role": get_text(f"cover.role.{n}", ""),
-                          "name": chapter_heading(n), "methods": get_text(f"web.cover.methods.{n}"),
-                          "picture": cover_picture(language, n)})
+        """The cover: its name and its sentence, a card per chapter (its number and its title), what a visited chapter is
+        called and the one left last (the page keeps which were opened), the author's rights, and the sheet of the author
+        and the book."""
+        cards = [{"chapter": n, "label": chapter.label, "title": chapter_title(chapter), "name": chapter_heading(n)}
+                 for n, chapter in CHAPTERS.items()]
         about = {name: get_text(f"cover.{name}") for name in (
             "about_title", "about_close", "about_close_mark", "author_label", "author_name", "author_note",
             "author_link", "author_url", "literature_label", "book_title", "book_authors", "book_edition", "book_note", "book_cited")}
         about["version"] = get_text("cover.version", version=__version__)
-        visit = {name: get_text(f"web.cover.{name}") for name in ("visit", "visited_none", "visited_count", "unlocked", "resume", "begin")}
-        visit["states"] = {state: get_text(f"web.cover.state.{state}") for state in ("visited", "current", "unseen")}
-        return {"purpose": get_text("cover.purpose"), "title": get_text("cover.title"), "lead": get_text("cover.lead"),
-                "version": about["version"], "chapters_label": get_text("web.cover.chapters"), "cards": cards, "visit": visit,
-                "reference": get_text("web.cover.reference"), "about_label": about["about_title"],
-                "source": {"label": get_text("web.cover.source"), "tip": get_text("web.cover.source_tip"), "url": REPOSITORY_URL},
-                "about": about}
+        return {"title": get_text("cover.title"), "purpose": get_text("cover.purpose"), "chapters_label": get_text("web.cover.chapters"),
+                "cards": cards, "states": {state: get_text(f"web.cover.state.{state}") for state in ("visited", "current")},
+                "about_label": get_text("cover.about"), "about_tip": get_text("cover.about_tip"),
+                "rights": get_text("web.cover.rights"), "about": about}
 
     def code_view(self, code: Code, reading, follow: bool) -> dict:
         """A code panel as CodePanel.show_code fills it: the reading's title and note, the functions that can be read, the

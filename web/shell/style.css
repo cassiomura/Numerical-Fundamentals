@@ -6,8 +6,7 @@
  *
  * The tokens (:root below) are the 2.0 look: theme.css's colours (written by web/build.py from the desktop's
  * fundamentals_ui/theme.py, palette.py and gui/style.py) under short names, the few tones the desktop has not (a faint
- * text, the bar's rule, the chosen option of a group, the outline of what is not seen yet, the accent's and the
- * visited state's washes), depth as Statistical Fundamentals draws it (a 1 px light on a surface's top edge and soft
+ * text, the bar's rule, the chosen option of a group, the cover's edges and its drawings' areas), depth as Statistical Fundamentals draws it (a 1 px light on a surface's top edge and soft
  * shadows mixed from one shade colour), a type scale in px, radii 6 / 8 / 12 / 999, the bar's 48 px. A colour is typed
  * only in a custom property's definition (tests/test_web_build.py). One turquoise fill per screen: the main command.
  * The faces: Selawik (Microsoft's open face with Segoe UI's widths) and the symbols it lacks (DejaVu's subset), served
@@ -31,11 +30,11 @@
 :root {
   /* colours: the desktop's, by role */
   --window: var(--style-window);         /* the page under everything, the bar */
-  --surface: var(--style-surface);       /* panels, the visit card */
-  --card: var(--palette-card);           /* a chapter's card, the figure's own ground */
+  --surface: var(--style-surface);       /* panels, the cover's ground */
+  --card: var(--palette-card);           /* the figure's own ground */
   --note: var(--theme-card);             /* a note card */
   --block: var(--theme-block);           /* a recessed block */
-  --raised: var(--style-raised);         /* a badge not yet seen, a raised button */
+  --raised: var(--style-raised);         /* a raised button, a panel under the pointer */
   --border: var(--style-border);
   --button-border: var(--theme-button-border);
   --text: var(--style-text);
@@ -44,19 +43,24 @@
   --accent: var(--style-accent);
   --accent-hover: var(--style-accent-hover);
   --on-accent: var(--style-on-accent);
-  --tint: var(--style-highlight);        /* the current chapter's pill and badge */
+  --tint: var(--style-highlight);        /* the current chapter's pill */
   --groove: var(--palette-track);        /* a group of options' track */
-  --visited: var(--style-ok);            /* a chapter opened before */
+  --visited: var(--style-ok);            /* a chapter opened before, in the bar */
+  /* the cover's */
+  --done: var(--theme-ready);            /* the check of a chapter opened before */
+  --mark: #7A8CA0;                       /* a panel's arrow, a dotted line of a drawing */
+  --next-edge: #3F7780;                  /* the edge of the next step's panel */
+  --panel-edge: #52647A;                 /* a panel's edge under the pointer */
+  --given: #8D9DAF;                      /* in a drawing: what is given */
+  --drawn-area: #27445B;                 /* in a drawing: an area */
   /* colours the desktop has not: named once here */
-  --faint: #8D9AAB;                      /* the methods line: quieter than --muted, 5.6:1 on a card */
+  --faint: #8D9AAB;                      /* quieter than --muted, 5.6:1 on a card */
   --rule: #222B36;                       /* the bar's lower edge, the column's edge */
   --chosen: #3A4757;                     /* the chosen option of a group ... */
   --chosen-edge: #4A586A;                /* ... and the light on its upper edge */
-  --outline: #4A5666;                    /* what is not seen yet: a dashed segment, an outlined badge or square */
-  --accent-wash: #17262C;                /* a pill in the accent: its ground and its edge */
+  --outline: #4A5666;                    /* what is not seen yet: the bar's outlined square */
+  --accent-wash: #17262C;                /* a chip in the accent: its ground (lab.css) */
   --accent-edge: #2F6A72;
-  --visited-wash: #1B3A36;               /* a visited chapter's badge */
-  --ring: #2A3440;                       /* a picture's inner edge */
   --shade: #05080C;                      /* every shadow is this colour: rgba(5, 8, 12, a) below (no color-mix: older Safari) */
   /* depth (Statistical Fundamentals 4.0): a light on the top edge, soft shadows; the tones unchanged */
   --edge-light: rgba(255, 255, 255, 0.05);   /* the text's light at a twentieth (no color-mix: older Safari) */
@@ -69,17 +73,18 @@
   --scrim: rgba(5, 8, 12, 0.62);
   /* type, in px */
   --fs-overline: 11px;                   /* 600, upper case, +0.08em */
-  --fs-meta: 12px;                       /* pills, a card's foot */
-  --fs-small: 12.5px;                    /* labels, the cover's foot, a card's role */
-  --fs-nav: 13px;                        /* the bar's chapters, the visit's count */
+  --fs-meta: 12px;                       /* pills */
+  --fs-small: 12.5px;                    /* labels */
+  --fs-nav: 13px;                        /* the bar's chapters */
   --fs-note: 13.5px;
-  --fs-body: 14px;                       /* body, buttons, the main command */
+  --fs-body: 14px;                       /* body, buttons, the cover's foot */
   --fs-narration: 15px;
-  --fs-large: 16px;                      /* the cover's purpose */
-  --fs-card: 17px;                       /* a chapter's title on its card */
+  --fs-large: 16px;                      /* a panel's number and state */
+  --fs-card: 17px;                       /* a heading of the laboratory (lab.css) */
   --fs-heading: 18px;                    /* a dialog's title */
-  --fs-display: 22px;                    /* a chapter's title */
-  --fs-title: 42px;                      /* the cover's title */
+  --fs-display: 22px;                    /* a chapter's title, a panel's name */
+  --fs-purpose: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);   /* the cover's sentence */
+  --fs-title: clamp(1.75rem, 1.3rem + 1.9vw, 3rem);         /* the cover's name */
   /* radii: a field, a command, a card or a dialog, a phone's dock; a pill is round */
   --radius-field: 6px;
   --radius-command: 8px;
@@ -125,16 +130,6 @@ body.busy { cursor: progress; }
                 color: var(--text); background: transparent; border: 1px solid var(--button-border);
                 border-radius: var(--radius-command); font-size: var(--fs-nav); }
 .quiet-button:disabled { color: var(--style-disabled); }
-/* the one filled command of a screen */
-.primary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 16px;
-           border: 0; border-radius: var(--radius-command); background: var(--accent); color: var(--on-accent);
-           font-size: var(--fs-body); font-weight: 600; text-align: left; }
-.primary .icon { width: 16px; height: 16px; }
-/* a command that reads as a link */
-.text-link { display: inline; padding: 0; border: 0; background: none; color: var(--accent); font-size: inherit;
-             text-decoration: none; cursor: pointer; }
-.overline { color: var(--muted); font-size: var(--fs-overline); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-            line-height: 1.4; }
 
 /* ------------------------------------------------------------------ the loading screen, and "Preparing the laboratory" */
 /* At the start it covers the page (shown only when the page takes a moment: .waiting); when a chapter is opened before
@@ -193,24 +188,11 @@ body.busy { cursor: progress; }
                    color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
 .language-option[aria-checked="true"] { background: var(--chosen); box-shadow: inset 0 1px 0 var(--chosen-edge); color: var(--text); }
 .language-option:focus-visible { outline-offset: 1px; }
-/* a phone's chapter: the system's own list, its code shown */
-.language { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 44px;
-            min-width: 44px; padding: 0 6px; color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
-.language-names { display: grid; }
-.language-names > span { grid-area: 1 / 1; white-space: nowrap; }
-.caret { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }
-.language-select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer;
-                   font-size: 16px; }      /* iOS zooms the page into a smaller one on focus under 16 px */
-.language-select option { background: var(--raised); color: var(--text); }
-.language:has(.language-select:focus-visible) { outline: 2px solid var(--accent); }
 @media (hover: hover) {
   .brand:hover { background: var(--style-raised); }
   .pill:hover { color: var(--text); background: color-mix(in srgb, var(--raised) 80%, transparent); }
   .pill.current:hover { background: var(--tint); }
   .language-option:hover { color: var(--text); }
-  .language:hover { color: var(--text); }
-  .text-link:hover { color: var(--accent-hover); text-decoration: underline; }
-  .primary:hover { background: var(--accent-hover); }
   .quiet-button:hover { background: var(--raised); }
 }
 
@@ -218,7 +200,6 @@ body.busy { cursor: progress; }
    (the current one by its short name where the row holds it), the language. On the cover the name and PT | EN. */
 body[data-layout="phone"] .bar { gap: 0; padding: 0 4px; padding-left: max(4px, env(safe-area-inset-left));
                                  padding-right: max(4px, env(safe-area-inset-right)); }
-body[data-layout="phone"] .bar.on-cover { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
 body[data-layout="phone"] .brand { min-width: 44px; height: 44px; justify-content: center; }
 body[data-layout="phone"] .chapters { flex: 1 1 auto; min-width: 0; gap: 2px; margin-left: 0; }
 body[data-layout="phone"] .pill { flex: 0 1 44px; min-width: 36px; height: 44px; padding: 0 4px; justify-content: center;
@@ -248,6 +229,10 @@ body[data-layout="phone"] .busy-line.shown { display: block; position: fixed; z-
                                              top: calc(var(--bar) - 1px); height: 2px; pointer-events: none;
                                              background: var(--accent); transform-origin: left center; }
 body[data-layout="phone"] .busy-line.shown.over { top: env(safe-area-inset-top, 0px); }
+/* the cover has no bar: the line at the top edge, on a desktop too */
+.busy-line.shown.bare, body[data-layout="phone"] .busy-line.shown.bare { display: block; position: fixed; z-index: 50; left: 0; right: 0;
+                                   top: env(safe-area-inset-top, 0px); height: 2px; pointer-events: none; background: var(--accent);
+                                   transform-origin: left center; }
 
 /* ------------------------------------------------------------------ the tooltip, the error dialog */
 .tip { position: fixed; z-index: 100; left: 0; top: 0; max-width: 320px; padding: 6px 9px; border-radius: var(--radius-field);
@@ -271,101 +256,94 @@ body[data-layout="phone"] .loading-card > .quiet-button { min-width: 44px; min-h
 body[data-layout="phone"] .dialog-details summary { min-height: 44px; padding: 12px 0; }
 
 /* ------------------------------------------------------------------ the cover */
-/* The desktop: the column of the title and the visit (340 px; 300 under 1200 px of window) beside the grid of the six
-   chapters (three columns; two under 1200 px), the whole at most 1600 px wide and, on a tall screen, at most 860 px tall,
-   centred; the column stays in view while the grid scrolls. A card's picture is 150 px tall at 1440 x 900 and follows
-   the window between 120 and 210 px. */
-.cover { position: absolute; inset: 0; background: var(--window); }
-.cover-scroll { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
-.cover-body { flex: none; display: flex; gap: 48px; width: 100%; max-width: 1600px; min-height: min(100%, 860px); margin: auto;
-              padding: 40px 48px 40px 56px; }
-.cover-intro { position: sticky; top: 40px; align-self: flex-start; flex: none; width: 340px; min-height: calc(min(100cqh, 860px) - 80px);
-               display: flex; flex-direction: column; gap: 20px; }
-.cover-scroll { container-type: size; }
-.version-pill { align-self: flex-start; padding: 4px 10px; border-radius: var(--radius-round); border: 1px solid var(--accent-edge);
-                background: var(--accent-wash); color: var(--accent); font-size: var(--fs-meta); font-weight: 600; line-height: 1.3; }
-.cover-heading { display: flex; flex-direction: column; gap: 12px; }
-.cover-title { color: var(--text); font-size: var(--fs-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
-.cover-purpose { color: var(--prose); font-size: var(--fs-large); line-height: 1.4; }
-.cover-lead { color: var(--muted); font-size: var(--fs-body); line-height: 1.5; }
-/* your visit: one segment per chapter, the count, the one filled command */
-.visit { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-card); background: var(--surface);
-         box-shadow: var(--depth-panel); }
-.visit-track { display: flex; gap: 6px; }
-.visit-segment { width: 28px; height: 6px; border-radius: 2px; border: 1px dashed var(--outline); }
-.visit-segment[data-state="visited"] { background: var(--visited); border: 0; }
-.visit-segment[data-state="current"] { background: var(--accent); border: 0; }
-.visit-count { color: var(--prose); font-size: var(--fs-nav); line-height: 1.45; }
-.visit-unlocked { white-space: nowrap; }
-.visit-go { margin-top: 6px; }
-.cover-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: var(--fs-small);
-              line-height: 1.45; }
-.cover-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-.dot-sep { color: var(--muted); }
-/* the six chapters */
-.cover-chapters { flex: 1 1 auto; min-width: 0; }
-.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.card-item { margin: 0; padding: 0; display: flex; --delay: 0ms; }
-.chapter-card { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px;
-                border: 0; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--depth-card); color: inherit;
-                text-align: left; }
-.chapter-card[data-state="current"] { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chapter-card:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 5px; }
-.card-picture { display: block; height: clamp(120px, min(10.4vw, 16.7vh), 210px); border-radius: var(--radius-command); overflow: hidden;
-                background: var(--card); box-shadow: inset 0 0 0 1px var(--ring); }
-.card-picture-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.card-head { display: flex; align-items: center; gap: 10px; }
-.card-badge { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-round);
-              background: var(--raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--outline); font-size: var(--fs-nav);
-              font-weight: 700; line-height: 1; }
-.chapter-card[data-state="visited"] .card-badge { background: var(--visited-wash); color: var(--visited); box-shadow: none; }
-.chapter-card[data-state="current"] .card-badge { background: var(--tint); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.card-title { min-width: 0; color: var(--text); font-size: var(--fs-card); font-weight: 600; line-height: 1.25; }
-.card-role { color: var(--muted); font-size: var(--fs-small); line-height: 1.45; }
-.card-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; row-gap: 2px;
-             margin-top: auto; padding-top: 4px; font-size: var(--fs-meta); line-height: 1.4; }
-.card-methods { color: var(--faint); }
-.card-state { color: var(--faint); font-weight: 600; white-space: nowrap; }
-.chapter-card[data-state="visited"] .card-state { color: var(--visited); }
-.chapter-card[data-state="current"] .card-state { color: var(--accent); }
+/* No bar: the site's name takes its place. The name in two weights and one sentence at the left, the languages and About
+   at the right; six panels, 3 x 2 (2 x 3 under 1200 px), at most 1344 px wide and 620 px tall; the author's rights. A
+   panel is one button: words at the top left, its mark at the top right, its drawing over the rest. */
+.cover { position: absolute; inset: 0; background: var(--surface); }
+.cover-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; }
+.cover-body { display: flex; flex-direction: column; gap: 32px; width: 100%; max-width: 1440px; min-height: 100%; margin: 0 auto;
+              padding: 44px 48px 24px; }
+.cover-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 24px; }
+.cover-name { color: var(--text); font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
+.cover-name-rest { color: var(--muted); font-weight: 400; }
+.cover-purpose { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-purpose); line-height: 1.4; text-wrap: balance; }
+.cover-tools { display: flex; align-items: center; gap: 4px; }
+.cover-tools .languages { padding: 4px; border-radius: var(--radius-card); }
+.cover-tools .language-option { min-width: 44px; height: 40px; border-radius: var(--radius-command); font-size: 15px; }
+.cover-about { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-command);
+               background: transparent; color: var(--muted); }
+.cover-about .icon { width: 20px; height: 20px; }
+.cover-chapters { flex: 1 0 auto; display: flex; max-height: 620px; }
+.panels { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(220px, 1fr); gap: 24px;
+          min-width: 0; margin: 0; padding: 0; list-style: none; }
+.panel-item { display: flex; min-width: 0; margin: 0; padding: 0; }
+.panel { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden;
+         border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--theme-card); color: inherit; text-align: left; }
+.panel.next { border-color: var(--next-edge); }
+.panel-words { display: grid; gap: 4px; padding: 20px 64px 0 28px; }
+.panel-title { color: var(--text); font-size: var(--fs-display); font-weight: 600; line-height: 1.25; }
+.panel-number { margin-right: 0.2em; color: var(--muted); font-size: var(--fs-large); font-weight: 400; }
+.panel-state { color: var(--accent); font-size: var(--fs-large); line-height: 1.4; }
+.panel-mark { position: absolute; top: 22px; right: 24px; display: grid; place-items: center; width: 24px; height: 24px; color: var(--mark); }
+.panel-mark .icon { width: 20px; height: 20px; }
+.panel[data-state="visited"] .panel-mark { color: var(--done); }
+.panel.next .panel-mark { top: 16px; right: 18px; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.panel-drawing { flex: 1; position: relative; display: block; min-height: 0; margin-top: 8px; overflow: hidden;
+                 -webkit-mask-image: linear-gradient(transparent, var(--shade) 14%); mask-image: linear-gradient(transparent, var(--shade) 14%); }
+.cover-foot { color: var(--muted); font-size: var(--fs-body); line-height: 1.45; }
+/* the drawings (drawings.js): the box whole, its lines on past it to the panel's edges; the same strokes at any scale */
+.drawing { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding-bottom: 8px; overflow: visible; }
+.drawing path { fill: none; stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.drawing .axis { stroke: var(--theme-field-border); stroke-width: 1.5px; }
+.drawing .given, .drawing .datum { stroke: var(--given); }
+.drawing .drop { stroke: var(--mark); stroke-width: 1.5px; stroke-dasharray: 1 6; }
+.drawing .follows { stroke: var(--accent); stroke-width: 2.5px; }
+.drawing .area { fill: var(--drawn-area); stroke: var(--theme-scene-edge); stroke-width: 1px; }
+.drawing .dot { stroke-width: 10px; }
+.drawing .hand { stroke: var(--text); }
+.drawing .dot.small { stroke-width: 8px; }
+.drawing .answer { stroke: var(--accent); stroke-width: 17px; }
+.drawing .answer-hole { stroke: var(--theme-card); stroke-width: 11px; }
 @media (hover: hover) {
-  .chapter-card:hover { background: color-mix(in srgb, var(--card), var(--raised) 60%); box-shadow: var(--depth-float); }
-  .chapter-card:hover .card-role { color: var(--prose); }
+  .cover-about:hover { background: var(--groove); color: var(--text); }
+  .panel:hover { border-color: var(--panel-edge); background: var(--raised); }
+  .panel:hover .panel-mark { color: var(--text); }
+  .panel[data-state="visited"]:hover .panel-mark { color: var(--done); }
+  .panel.next:hover { border-color: var(--accent); }
+  .panel.next:hover .panel-mark { color: var(--on-accent); }
 }
-/* a narrower desktop: two columns, a narrower title column */
 @media (max-width: 1199.98px) {
-  body:not([data-layout="phone"]) .cover-body { gap: 36px; padding: 32px 32px 32px 40px; }
-  body:not([data-layout="phone"]) .cover-intro { width: 300px; top: 32px; min-height: calc(min(100cqh, 860px) - 64px); }
-  body:not([data-layout="phone"]) .cover-title { font-size: 36px; }
-  body:not([data-layout="phone"]) .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not([data-layout="phone"]) .cover-chapters { max-height: none; }
+  body:not([data-layout="phone"]) .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* the cover on a phone: what leads into a chapter (the bar names the course): the visit, then the six chapters as a
-   list, each one button with its picture at the left, then the foot */
-body[data-layout="phone"] .cover-scroll { container-type: normal; display: block; }
-body[data-layout="phone"] .cover-body { display: flex; flex-direction: column; gap: 12px; max-width: 640px; min-height: 0; margin: 0 auto;
-                                        padding: 12px 16px 24px; padding-left: max(16px, env(safe-area-inset-left));
+/* the cover on a phone: the languages and About over the name; the panels as rows, the words at the left, the drawing
+   going out at the right; only the next step keeps its arrow */
+body[data-layout="phone"] .cover-body { gap: 20px; max-width: 672px; padding: 20px 16px;
+                                        padding-top: max(20px, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left));
                                         padding-right: max(16px, env(safe-area-inset-right));
-                                        padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-body[data-layout="phone"] .cover-intro { display: contents; }
-body[data-layout="phone"] .version-pill, body[data-layout="phone"] .cover-heading { display: none; }
-body[data-layout="phone"] .visit { order: 1; gap: 8px; padding: 14px; }
-body[data-layout="phone"] .visit-track { gap: 5px; }
-body[data-layout="phone"] .visit-segment { flex: 1 1 0; width: auto; }
-body[data-layout="phone"] .visit-go { min-height: 48px; margin-top: 4px; }
-body[data-layout="phone"] .cover-chapters { order: 2; }
-body[data-layout="phone"] .cover-foot { order: 3; margin-top: 8px; padding: 0 4px; }
-body[data-layout="phone"] .cover-links .text-link { display: inline-flex; align-items: center; min-height: 44px; }
-body[data-layout="phone"] .cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-body[data-layout="phone"] .chapter-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto 1fr;
-                                          column-gap: 12px; row-gap: 4px; padding: 10px; min-height: 64px; }
-body[data-layout="phone"] .card-picture { grid-row: 1 / 4; height: 64px; align-self: start; border-radius: var(--radius-field); }
-body[data-layout="phone"] .card-head { gap: 8px; }
-body[data-layout="phone"] .card-badge { width: 22px; height: 22px; font-size: var(--fs-meta); }
-body[data-layout="phone"] .card-title { font-size: 15px; }
-body[data-layout="phone"] .card-role { font-size: 13px; }
-body[data-layout="phone"] .card-methods { display: none; }
-body[data-layout="phone"] .card-foot { padding-top: 0; }
+                                        padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+body[data-layout="phone"] .cover-head { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+body[data-layout="phone"] .cover-tools { grid-row: 1; justify-self: end; }
+body[data-layout="phone"] .cover-tools .language-option { height: 44px; }
+body[data-layout="phone"] .cover-name { font-size: 30px; }
+body[data-layout="phone"] .cover-chapters { flex: none; max-height: none; }
+body[data-layout="phone"] .panels { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 12px; }
+body[data-layout="phone"] .panel { flex-direction: row; min-height: 112px; }
+body[data-layout="phone"] .panel-words { flex: 1; min-width: 0; align-content: center; padding: 16px 0 16px 20px; }
+body[data-layout="phone"] .panel-title { font-size: 19px; }
+body[data-layout="phone"] .panel-state { font-size: 15px; }
+body[data-layout="phone"] .panel-mark { top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: var(--theme-card); }   /* its ground: a check over a line reads badly */
+body[data-layout="phone"] .panel:not(.next):not([data-state="visited"]) .panel-mark { display: none; }
+body[data-layout="phone"] .panel.next .panel-mark { top: 8px; right: 8px; width: 32px; height: 32px; }
+body[data-layout="phone"] .panel-drawing { flex: 0 0 48%; margin: 0;
+                                           -webkit-mask-image: linear-gradient(90deg, transparent, var(--shade) 20%);
+                                           mask-image: linear-gradient(90deg, transparent, var(--shade) 20%); }
+body[data-layout="phone"] .drawing { padding: 6px 0; }
+body[data-layout="phone"] .drawing .dot { stroke-width: 8px; }
+body[data-layout="phone"] .drawing .dot.small { stroke-width: 6px; }
+body[data-layout="phone"] .drawing .answer { stroke-width: 13px; }
+body[data-layout="phone"] .drawing .answer-hole { stroke-width: 8px; }
 
 /* ------------------------------------------------------------------ the sheet of the author and the literature */
 .about { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
@@ -409,33 +387,34 @@ body[data-layout="phone"] .about-link { padding: 12px 0; }
 @media (forced-colors: active) {
   .icon { forced-color-adjust: none; background: CanvasText; }
   .busy-line, .busy-note::before, .loading-fill { background: Highlight; }
-  .visit-segment, .pill-dot { forced-color-adjust: none; border: 1px solid CanvasText; }
-  .visit-segment[data-state="visited"], .visit-segment[data-state="current"], .pill.visited .pill-dot { background: Highlight; }
+  .pill-dot { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .pill.visited .pill-dot { background: Highlight; }
+  .panel.next .panel-mark { outline: 2px solid Highlight; }
 }
 
 /* ------------------------------------------------------------------ motion: only where the reader allows it */
 @keyframes nf-arrive { from { opacity: 0; } }
-@keyframes nf-rise { from { translate: 0 12px; } }
+@keyframes nf-reveal { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
 @keyframes nf-pulse { 50% { opacity: 0.35; } }
 @keyframes nf-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: no-preference) {
   .loading-fill { transition: transform 400ms ease-out; }
   /* one press for the page's own buttons (lab.css gives the lab's commands the same) */
-  .bar-button, .language-option, .primary, .quiet-button { transition: scale var(--motion-press) ease-out,
+  .bar-button, .language-option, .quiet-button { transition: scale var(--motion-press) ease-out,
                                                               background-color var(--motion-hover) ease, color var(--motion-hover) ease; }
-  .bar-button:active, .language-option:active, .primary:active, .quiet-button:active { scale: 0.96; }
-  .chapter-card { transition: background-color var(--motion-hover) ease, box-shadow var(--motion-hover) ease,
-                              translate var(--motion-hover) var(--ease), scale var(--motion-press) ease-out; }
-  .chapter-card:active { scale: 0.98; }
-  .card-role { transition: color var(--motion-hover) ease; }
+  .bar-button:active, .language-option:active, .quiet-button:active { scale: 0.96; }
+  .cover-about { transition: background-color var(--motion-hover) ease, color var(--motion-hover) ease; }
+  .panel { transition: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease, scale var(--motion-press) ease-out; }
+  .panel:active { scale: 0.98; }
+  .panel-mark { transition: translate var(--motion-hover) var(--ease), color var(--motion-hover) ease; }
   .about-scrim, .about-panel { transition: opacity var(--motion-sheet) var(--ease), transform var(--motion-sheet) var(--ease); }
-  .cards.entering .card-item { animation: nf-arrive 420ms var(--ease) backwards, nf-rise 420ms var(--ease) backwards;
-                               animation-delay: var(--delay); }
+  /* the first cover: what the method gives, drawn from left to right, once */
+  .panels.entering .follows { animation: nf-reveal 1s cubic-bezier(0.3, 0, 0.2, 1) both; }
   .busy-note { transition: opacity 150ms ease; }
   .busy-note.shown::before { animation: nf-pulse 1s ease-in-out infinite; }
-  body[data-layout="phone"] .busy-line.shown { animation: nf-sweep 1.2s var(--ease) infinite; }
+  .busy-line.shown { animation: nf-sweep 1.2s var(--ease) infinite; }
   .tip:not([hidden]):not(.instant) { animation: nf-arrive 120ms ease-out; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .chapter-card:hover { translate: 0 -2px; }
+  .panel:not([data-state="visited"]):hover .panel-mark { translate: 4px 0; }
 }

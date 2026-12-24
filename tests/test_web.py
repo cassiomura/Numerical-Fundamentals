@@ -119,23 +119,16 @@ def test_the_bridge_boots_on_the_cover(language):
     assert view["language"] == language and view["persist"] == {"language": language}
     i18n.set_language(language)
     cover = view["cover"]
-    assert cover["title"] == i18n.get_text("cover.title") and cover["lead"] == i18n.get_text("cover.lead")
+    assert cover["title"] == i18n.get_text("cover.title") and cover["purpose"] == i18n.get_text("cover.purpose")
     assert [card["chapter"] for card in cover["cards"]] == list(CHAPTERS)
     assert [card["label"] for card in cover["cards"]] == [chapter.label for chapter in CHAPTERS.values()]
-    for card in cover["cards"]:
-        n = card["chapter"]
-        assert card["title"] and card["role"] == i18n.get_text(f"cover.role.{n}")
-        assert card["methods"] == i18n.get_text(f"web.cover.methods.{n}") and " · " in card["methods"]
-        assert card["picture"] == f"covers/{language}/{n}.webp"                  # web/build.py renders it from the lab
+    assert all(set(card) == {"chapter", "label", "title", "name"} and card["title"] and card["name"] for card in cover["cards"])
     from numerical_fundamentals import __version__
-    assert cover["version"].endswith(__version__) and cover["about"]["version"] == cover["version"]
-    assert cover["about"]["author_url"].startswith("https://")
-    assert cover["source"]["url"] == "https://github.com/cassiomura/Numerical-Fundamentals" and cover["source"]["label"]
-    assert cover["reference"] == i18n.get_text("web.cover.reference") and "{title}" in cover["reference"]   # cover.js sets the title
-    visit = cover["visit"]                                                      # progress is a colour and a "Continue"
-    assert "{n}" in visit["visited_count"] and "{total}" in visit["visited_count"]
-    assert "{chapter}" in visit["resume"] and "{chapter}" in visit["begin"] and visit["unlocked"]
-    assert set(visit["states"]) == {"visited", "current", "unseen"} and all(visit["states"].values())
+    assert cover["about"]["version"].endswith(__version__) and cover["about"]["author_url"].startswith("https://")
+    assert set(cover["states"]) == {"visited", "current"} and all(cover["states"].values())
+    assert cover["rights"] == i18n.get_text("web.cover.rights") and cover["about_label"] and cover["about_tip"]
+    outside = json.dumps({name: value for name, value in cover.items() if name != "about"})     # the version, the links: About's
+    assert __version__ not in outside and "http" not in outside
     bar = view["bar"]
     assert bar["home"]["current"] and not any(chapter["current"] for chapter in bar["chapters"])
     assert all(chapter["title"] and chapter["brief"] for chapter in bar["chapters"])     # a pill's long and short names

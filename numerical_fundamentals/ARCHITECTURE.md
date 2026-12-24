@@ -99,8 +99,8 @@ makes one.
   of the texts (x_n, h^(n+1), f'). `localize.py`: `collect_keys(chapter)` lists what a translation needs.
 - `style.py`: the `Theme` and the type scale, written as a style sheet; `web/build.py` turns them into the page's CSS
   variables. `assets/` holds the project's icon and its line icons, which the build copies.
-- The cover's sentences (`cover.role.<key>`) state the problem the chapter answers, never a promise the experiment
-  does not keep.
+- The cover has one sentence (`cover.purpose`) and the chapters' names; its six drawings are the page's
+  (`web/shell/drawings.js`), their numbers compared with the cores by `tests/test_web_drawings.py`.
 
 ### The texts (`i18n/`)
 `get_text("key", default, **params)`; catalogs in `i18n/locales/<language>/*.json`. Long English prose stays in the

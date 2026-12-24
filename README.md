@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/cover.webp" alt="The cover of Numerical Fundamentals in the browser: the title and the reader's visit at the left and, at the right, six chapter cards from linear systems to ordinary differential equations, each with a picture of its laboratory computed by the app, one sentence about the problem it answers and its methods.">
+  <img src=".github/readme/cover.webp" alt="The cover of Numerical Fundamentals in the browser: the name, one sentence and six panels from linear systems to ordinary differential equations, each with a drawing of its method: two lines crossing, Newton's tangents, a least squares line, an interpolating polynomial, trapezoids and Euler's steps.">
 </p>
 
 ## Overview

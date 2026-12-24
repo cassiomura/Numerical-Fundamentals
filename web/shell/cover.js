@@ -1,149 +1,139 @@
 /*
  * Numerical Fundamentals, the web version: the cover (NF.screens.cover). Shown at once from the build's cover.json, then
- * from the bridge's own view (the same words and pictures: nothing is built again).
+ * from the bridge's own view (the same words: nothing is built again).
  *
- * The desktop: a column at the left (the version, the title, the purpose and the lead; "Your visit": six segments, one
- * per chapter, visited, where the reader left off, or not seen yet, how many were opened, "none is ever locked", and the
- * one filled command, "Continue: n · chapter" or, on a first visit, "Start: 1 · Linear systems"; at its foot the book,
- * "About the project" (the sheet of the author and the book) and the project's code on GitHub), and at the right the
- * six chapters as cards in a grid of three columns (two under 1200 px): the chapter's laboratory in a picture (drawn by
- * the build), its number in a badge coloured by its state, its title, its role, the methods it shows and its state; the
- * chapter left last is outlined. Every chapter is always open: a visit is shown by colour and by "Continue", nothing
- * else. A phone: the visit card, then the six chapters as a list (a smaller picture at the left), then the foot.
+ * The site's name and one sentence; at the right the languages (NF.languages) and About (the sheet of the author, the
+ * book and the version); then six panels, one per chapter, and the author's rights. The cover has no bar: the name takes
+ * its place. A panel holds its number, its chapter's name and a drawing computed in the page (drawings.js), and opens the
+ * chapter: three columns, two under 1200 px, on a phone one column of rows with the drawing at the right.
  *
- * A card is a button (named by the chapter's heading, described by its role, methods and state): a click, Enter or
- * Space, or its digit (1 to 6) open the chapter; the arrow keys go from card to card along the grid, starting from the
- * chapter left last. The cards arrive one after another the first time the cover is seen on a desktop; nothing moves
- * when the reader asked for reduced motion. The About sheet slides from the right edge; Esc, its close button or a
- * press outside put it away (NF.layers), the focus back on "About the project".
+ * One panel is the next step and has the filled arrow: the first on a first visit, then the chapter left last ("Where
+ * you left off"). The other chapters visited have a check. Nothing is ever locked, and a first visit speaks of no progress.
+ *
+ * Under a mouse a drawing is held: the white point goes with the pointer and the rest is computed again at each move; when
+ * the pointer leaves, the drawing is as it was. A finger holds nothing. The first time the cover is seen its cyan lines
+ * are revealed once, unless the reader asked for reduced motion.
+ *
+ * A panel is a button: a click, Enter or Space, or its digit (1 to 6) open the chapter; the arrow keys go from panel to
+ * panel along the grid, starting from the next step. The About sheet slides from the right edge; Esc, its close button or
+ * a press outside put it away (NF.layers), the focus back on its button.
  */
 "use strict";
 (() => {
   const NF = window.NF;
   const { el } = NF;
   const root = document.getElementById("cover");
-  const BUILD = document.body.dataset.build || "";
-  const STAGGER_MS = 60;                             // the cards' arrival, one after the other
+  const REVEAL_MS = 1000;                            // the cyan lines' reveal (style.css, nf-reveal)
   let parts = null;                                  // the cover's nodes, built once
-  let cards = [];                                    // one per chapter: its nodes and its card of the view
+  let panels = [];                                   // one per chapter: its nodes and its card of the view
+  let held = null;                                   // the panel whose drawing the mouse holds
   let shown = false;                                 // on screen now
-  let entered = false;                               // seen once: the cards arrive only the first time
-  let lastIndex = 0;                                 // the card the arrow keys start from
-  let signature = "";                                // the words and pictures on screen (a view with the same ones draws nothing)
+  let entered = false;                               // seen once: the lines are revealed only the first time
+  let lastIndex = 0;                                 // the panel the arrow keys start from
+  let signature = "";                                // the words on screen (a view with the same ones draws nothing)
 
   // ---------------------------------------------------------------- building
   function build() {
-    const version = el("span", { class: "version-pill" });
-    const title = el("h1", { class: "cover-title" });
+    const first = el("span", { class: "cover-name-first" });
+    const rest = el("span", { class: "cover-name-rest" });
+    const title = el("h1", { class: "cover-name" }, first, " ", rest);
     const purpose = el("p", { class: "cover-purpose" });
-    const lead = el("p", { class: "cover-lead" });
-    const visitHeading = el("h2", { class: "overline", id: "visit-heading" });
-    const track = el("div", { class: "visit-track", "aria-hidden": "true" });
-    const count = el("p", { class: "visit-count" });
-    const goText = el("span", { class: "visit-go-text" });
-    const go = el("button", { class: "primary visit-go", type: "button", on: { click: () => resume() } }, goText, NF.icon("arrow"));
-    const visit = el("section", { class: "visit", "aria-labelledby": "visit-heading" }, visitHeading, track, count, go);
-    const reference = el("p", { class: "cover-reference" });
-    const aboutLink = el("button", { class: "text-link", type: "button", "aria-haspopup": "dialog", "aria-expanded": "false",
-                                     on: { click: () => (aboutOpen() ? dismiss(true) : present()) } });
-    const sourceLink = el("a", { class: "text-link", target: "_blank", rel: "noopener noreferrer" });
-    const foot = el("footer", { class: "cover-foot" }, reference,
-                    el("p", { class: "cover-links" }, aboutLink, el("span", { class: "dot-sep", "aria-hidden": "true" }, "·"), sourceLink));
-    const intro = el("div", { class: "cover-intro" }, version, el("div", { class: "cover-heading" }, title, purpose, lead), visit, foot);
-    const list = el("ol", { class: "cards" });
+    const languages = el("div", { class: "cover-languages" });
+    const aboutLink = el("button", { class: "cover-about", type: "button", "aria-haspopup": "dialog", "aria-expanded": "false",
+                                     on: { click: () => (aboutOpen() ? dismiss(true) : present()) } }, NF.icon("about"));
+    const head = el("header", { class: "cover-head" }, title, el("div", { class: "cover-tools" }, languages, aboutLink), purpose);
+    const list = el("ol", { class: "panels" });
+    list.addEventListener("pointermove", hold);
+    list.addEventListener("pointerleave", release);
     const chapters = el("section", { class: "cover-chapters" }, list);
-    const body = el("div", { class: "cover-body" }, intro, chapters);
-    const scroll = el("div", { class: "cover-scroll" }, body);
+    const rights = el("p", { class: "cover-rights" });
+    const scroll = el("div", { class: "cover-scroll" },
+                      el("div", { class: "cover-body" }, head, chapters, el("footer", { class: "cover-foot" }, rights)));
     const about = buildAbout();
     root.replaceChildren(scroll, about.layer);
-    parts = { version, title, purpose, lead, visitHeading, track, count, go, goText, reference, aboutLink, sourceLink, list, chapters,
-              scroll, about };
+    parts = { first, rest, purpose, languages, aboutLink, list, chapters, rights, about };
   }
 
-  function buildCards(views) {
-    cards = views.map((card, index) => {
-      const id = "card-" + card.chapter;
-      const picture = el("img", { class: "card-picture-image", alt: "", width: 640, height: 320, decoding: "async" });
-      const badge = el("span", { class: "card-badge", "aria-hidden": "true" });
-      const title = el("span", { class: "card-title" });
-      const role = el("span", { class: "card-role", id: id + "-role" });
-      const methods = el("span", { class: "card-methods", id: id + "-methods" });
-      const state = el("span", { class: "card-state", id: id + "-state" });
-      const button = el("button", { class: "chapter-card", type: "button", dataset: { chapter: String(card.chapter) },
-                                    "aria-describedby": `${role.id} ${methods.id} ${state.id}`,
-                                    on: { click: () => NF.open(cards[index].card.chapter),
+  function buildPanels(views) {
+    held = null;
+    panels = views.map((card, index) => {
+      const number = el("span", { class: "panel-number" });
+      const name = el("span", { class: "panel-name" });
+      const state = el("span", { class: "panel-state", id: `panel-${card.chapter}-state` });
+      const mark = el("span", { class: "panel-mark" });
+      const drawing = NF.drawings.sheet();
+      NF.drawings.draw(drawing, index, null);
+      const button = el("button", { class: "panel", type: "button", dataset: { chapter: String(card.chapter) },
+                                    on: { click: () => NF.open(panels[index].card.chapter),
                                           focus: () => { lastIndex = index; } } },
-                        el("span", { class: "card-picture" }, picture),
-                        el("span", { class: "card-head" }, badge, title), role,
-                        el("span", { class: "card-foot" }, methods, state));
-      const item = el("li", { class: "card-item" }, button);
-      return { card, item, button, picture, badge, title, role, methods, state };
+                        el("span", { class: "panel-words" }, el("span", { class: "panel-title" }, number, " ", name), state),
+                        el("span", { class: "panel-drawing" }, drawing), mark);
+      return { card, item: el("li", { class: "panel-item" }, button), button, number, name, state, mark, drawing };
     });
-    parts.list.replaceChildren(...cards.map((entry) => entry.item));
+    parts.list.replaceChildren(...panels.map((panel) => panel.item));
   }
 
-  // ---------------------------------------------------------------- words, pictures, the visit
-  function fill(cover) {
-    parts.version.textContent = cover.version;
-    parts.title.textContent = cover.title;
+  // ---------------------------------------------------------------- words, the visit
+  function fill(view) {
+    const cover = view.cover;
+    const [first, ...rest] = String(cover.title).split(" ");         // the name in two weights
+    parts.first.textContent = first;
+    parts.rest.textContent = rest.join(" ");
     parts.purpose.textContent = cover.purpose;
-    parts.lead.textContent = cover.lead;
-    parts.visitHeading.textContent = cover.visit.visit;
+    parts.rights.textContent = cover.rights;
     parts.chapters.setAttribute("aria-label", cover.chapters_label);
-    const [before, after] = String(cover.reference).split("{title}");
-    parts.reference.replaceChildren(before || "", el("i", { lang: "pt-BR", text: cover.about.book_title }), after || "");
-    parts.aboutLink.textContent = cover.about_label;
-    parts.sourceLink.textContent = cover.source.label;
-    parts.sourceLink.setAttribute("href", cover.source.url);
-    NF.tip(parts.sourceLink, cover.source.tip);
-    if (cards.map((entry) => entry.card.chapter).join(",") !== cover.cards.map((card) => card.chapter).join(",")) buildCards(cover.cards);
+    parts.aboutLink.setAttribute("aria-label", cover.about_label);
+    NF.tip(parts.aboutLink, cover.about_tip);
+    const chose = parts.languages.contains(document.activeElement);  // the language just chosen keeps the focus
+    parts.languages.replaceChildren(NF.languages(view.bar.language));
+    if (chose) parts.languages.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+    if (panels.map((panel) => panel.card.chapter).join(",") !== cover.cards.map((card) => card.chapter).join(",")) buildPanels(cover.cards);
     cover.cards.forEach((card, index) => {
-      const entry = cards[index];
-      entry.card = card;
-      const address = `${card.picture}?v=${BUILD}`;
-      if (entry.picture.getAttribute("src") !== address) entry.picture.setAttribute("src", address);
-      entry.badge.textContent = card.label;
-      entry.title.textContent = card.title;
-      entry.role.textContent = card.role;
-      entry.methods.textContent = card.methods;
-      entry.button.setAttribute("aria-label", card.name);
+      const panel = panels[index];
+      panel.card = card;
+      panel.number.textContent = card.label;
+      panel.name.textContent = card.title;
+      panel.button.setAttribute("aria-label", card.name);
     });
     fillAbout(cover.about);
   }
 
-  function stateOf(label, seen) {                                    // "current" (left last), "visited" or "unseen"
-    if (label === seen.last) return "current";
-    return seen.visited.includes(label) ? "visited" : "unseen";
-  }
-
-  function mark(cover) {                                             // the visit: the page's own (NF.visits)
+  function mark(cover) {                                             // the visit: the page's own (NF.visits); the next step's index
     const seen = NF.visits();
-    const labels = cover.cards.map((card) => String(card.label));
-    seen.visited = seen.visited.filter((label) => labels.includes(label));
-    if (!labels.includes(seen.last)) seen.last = "";
-    const segments = cover.cards.map((card) => el("span", { class: "visit-segment", dataset: { state: stateOf(String(card.label), seen) } }));
-    parts.track.replaceChildren(...segments);
-    const total = String(cover.cards.length);
-    const opened = seen.visited.length;
-    parts.count.replaceChildren((opened ? cover.visit.visited_count.replace("{n}", String(opened)).replace("{total}", total)
-                                        : cover.visit.visited_none) + " · ",
-                                el("span", { class: "visit-unlocked", text: cover.visit.unlocked }));
-    const next = cover.cards.find((card) => String(card.label) === seen.last) || cover.cards[0];
-    const words = (seen.last ? cover.visit.resume : cover.visit.begin).replace("{chapter}", `${next.label} · ${next.title}`);
-    parts.goText.textContent = words;
-    parts.go.dataset.chapter = String(next.chapter);
-    for (const entry of cards) {
-      const state = stateOf(String(entry.card.label), seen);
-      entry.button.dataset.state = state;
-      entry.state.textContent = cover.visit.states[state];
-    }
-    const at = cards.findIndex((entry) => entry.button.dataset.state === "current");
-    return at >= 0 ? at : 0;
+    const labels = panels.map((panel) => String(panel.card.label));
+    const next = Math.max(labels.indexOf(seen.last), 0);
+    panels.forEach((panel, index) => {
+      const state = labels[index] === seen.last ? "current" : seen.visited.includes(labels[index]) ? "visited" : "";
+      panel.button.dataset.state = state;
+      panel.button.classList.toggle("next", index === next);
+      panel.state.textContent = state ? cover.states[state] : "";
+      panel.state.classList.toggle("visually-hidden", state !== "current");
+      if (state) panel.button.setAttribute("aria-describedby", panel.state.id);
+      else panel.button.removeAttribute("aria-describedby");
+      panel.mark.replaceChildren(state === "visited" ? NF.icon("check") : NF.icon("arrow"));
+    });
+    return next;
   }
 
-  function resume() {
-    const chapter = Number(parts.go.dataset.chapter);
-    if (chapter) NF.open(chapter);
+  // ---------------------------------------------------------------- the hand: a mouse holds the drawing under it
+  function hold(event) {
+    const button = event.pointerType === "mouse" && event.target.closest(".panel");
+    const panel = button && panels.find((one) => one.button === button);
+    if (panel !== held) release();
+    if (!panel) return;
+    const matrix = panel.drawing.getScreenCTM();
+    if (!matrix) return;
+    held = panel;
+    parts.list.classList.remove("entering");
+    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    const box = button.getBoundingClientRect();
+    NF.drawings.draw(panel.drawing, panels.indexOf(panel), { x: at.x, y: at.y, across: (event.clientX - box.left) / box.width });
+  }
+
+  function release() {
+    if (!held) return;
+    NF.drawings.draw(held.drawing, panels.indexOf(held), null);
+    held = null;
   }
 
   // ---------------------------------------------------------------- the sheet of the author and the literature
@@ -255,7 +245,7 @@
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target;
     if (target && target.closest && target.closest("input, select, textarea, dialog, #apart, [role='radiogroup']")) return;
-    const digit = cards.find((entry) => String(entry.card.label) === event.key);
+    const digit = panels.find((panel) => String(panel.card.label) === event.key);
     if (digit) {
       event.preventDefault();
       NF.open(digit.card.chapter);
@@ -265,14 +255,13 @@
     const across = columns();
     const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -across, ArrowDown: across }[event.key];
     if (!move) return;
-    const focused = cards.findIndex((entry) => entry.button === document.activeElement);
-    if (focused < 0 && target && target.closest && target.closest("#bar")) return;      // the bar's own arrows
+    const focused = panels.findIndex((panel) => panel.button === document.activeElement);
     const to = focused < 0 ? lastIndex : focused + move;
-    if (to < 0 || to >= cards.length) return;
+    if (to < 0 || to >= panels.length) return;
     event.preventDefault();
     lastIndex = to;
-    cards[to].button.focus();
-    cards[to].button.scrollIntoView({ block: "nearest" });
+    panels[to].button.focus();
+    panels[to].button.scrollIntoView({ block: "nearest" });
   });
 
   // ---------------------------------------------------------------- the screen
@@ -286,28 +275,30 @@
     const said = JSON.stringify([view.language, cover]);
     if (said !== signature) {
       signature = said;
-      fill(cover);
+      fill(view);
     }
-    const current = mark(cover);
-    if (arriving) {
-      lastIndex = current;
-      if (!entered) enter();
+    const next = mark(cover);
+    if (!arriving) return;
+    lastIndex = next;
+    if (!entered) {
+      enter();
+      return;
     }
+    const at = document.activeElement;                               // back from a chapter: its bar is gone, the focus on its panel
+    if (!at || at === document.body || at.closest("[hidden]")) panels[next].button.focus({ preventScroll: true });
   }
 
-  function enter() {                                                 // the first time: the cards one after the other
+  function enter() {                                                 // the first time: the cyan lines revealed once
     entered = true;
-    if (NF.reducedMotion() || NF.phone()) return;
+    if (NF.reducedMotion()) return;
     parts.list.classList.add("entering");
-    cards.forEach((entry, index) => entry.item.style.setProperty("--delay", STAGGER_MS * index + "ms"));
-    const done = () => parts.list.classList.remove("entering");
-    cards[cards.length - 1].item.addEventListener("animationend", done, { once: true });
-    setTimeout(done, STAGGER_MS * cards.length + 1000);
+    setTimeout(() => parts.list.classList.remove("entering"), REVEAL_MS + 200);
   }
 
   function hide() {
     if (!shown) return;
     shown = false;
+    release();
     if (parts) dismiss(false, true);
     root.hidden = true;
   }

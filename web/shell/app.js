@@ -50,7 +50,7 @@
     phone: () => document.body.dataset.layout === "phone",
     onLayout: (fn) => { if (typeof fn === "function") layoutListeners.push(fn); },
     reducedMotion: () => !!(motionQuery && motionQuery.matches),
-    busy, announce, layers: [], rove, timings: [],
+    busy, announce, layers: [], rove, languages: languageGroup, timings: [],
     open: openChapter, home: goHome, language: setLanguage, visits: () => ({ visited: visits.visited.slice(), last: visits.last }),
     error: (details) => showError(details),
   };
@@ -495,6 +495,7 @@
         byId("screen").setAttribute("aria-busy", "true");
         if (note) note.classList.add("shown");
         busyLine.classList.toggle("over", NF.layers.length > 0);
+        busyLine.classList.toggle("bare", byId("bar").hidden);                // the cover: no bar to say it
         if (!byId("app").hidden) busyLine.classList.add("shown");           // not over the loading screen
       }, BUSY_AFTER);
     } else {
@@ -515,16 +516,16 @@
   // ---------------------------------------------------------------- the bar
   // 48 px: the application's mark and name (the cover), the six chapters as pills in a chapter (each its number and
   // short name, a small square marking the visited ones, the current one tinted with its whole title), the busy note
-  // and the language, a group of two options (PT | EN). The names the row holds are measured (fitBar). On the cover
-  // only the mark, the name and the language. On a phone in a chapter: the mark, the chapters by number (the current
-  // one by its short name where it fits), the language as a compact native box; on a phone's cover the name and the
-  // two options.
+  // and the language, a group of two options (PT | EN). The names the row holds are measured (fitBar). The cover has no
+  // bar (cover.js: its name takes the bar's place). A phone's chapter has a row of its own (phoneChapterBar).
   let barSignature = "";
   function drawBar(view, refit) {
     if (!view || !view.bar) return;
     const bar = byId("bar");
     const phone = NF.phone();
     const model = barModel(view);
+    bar.hidden = model.cover;
+    if (model.cover) return;
     const signature = JSON.stringify([model, view.app, view.texts && view.texts.chapters, view.texts && view.texts.busy, phone,
                                       visits.visited]);
     if (signature !== barSignature || !bar.childElementCount) {
@@ -532,7 +533,7 @@
       buildBar(bar, view, model, phone);
       refit = true;
     }
-    if (refit) fitBar(bar, phone);
+    if (refit) fitBar(bar);
   }
 
   function barModel(view) {                                          // the view's bar, or the chapter being prepared
@@ -545,7 +546,7 @@
   function buildBar(bar, view, model, phone) {
     const focused = document.activeElement;
     const focusKey = focused && bar.contains(focused) ? (focused.dataset.chapter || focused.dataset.part || "") : null;
-    if (phone && !model.cover) {
+    if (phone) {
       phoneChapterBar(bar, view, model);
       if (focusKey !== null) {
         const again = bar.querySelector(focusKey ? `[data-part="${focusKey}"]` : "button");
@@ -554,35 +555,30 @@
       return;
     }
     const brand = el("button", { class: "brand bar-button", type: "button", dataset: { part: "home" },
-                                 "aria-current": model.cover ? "page" : null,
-                                 on: { click: () => { if (!model.cover) goHome(); } } },
+                                 on: { click: () => goHome() } },
                      el("img", { class: "brand-mark", src: `icons/mark.svg?v=${BUILD}`, alt: "", width: 22, height: 22 }),
                      el("span", { class: "brand-name", text: view.app || "" }));
     setTip(brand, model.home.tip);
     const parts = [brand];
-    if (!model.cover) {
-      const nav = el("nav", { class: "chapters", "aria-label": (view.texts && view.texts.chapters) || null });
-      for (const chapter of model.chapters) {
-        const seen = visits.visited.includes(String(chapter.label));
-        const pill = el("button", { class: "pill bar-button" + (chapter.current ? " current" : "") + (seen ? " visited" : ""), type: "button",
-                                    dataset: { chapter: String(chapter.number), title: chapter.title, brief: chapter.brief,
-                                               heading: chapter.tip },
-                                    "aria-current": chapter.current ? "page" : null,
-                                    on: { click: () => { if (!chapter.current) openChapter(chapter.number); } } },
-                         el("span", { class: "pill-dot", "aria-hidden": "true" }),
-                         el("span", { class: "pill-number", text: String(chapter.label) }),
-                         el("span", { class: "pill-name", text: chapter.brief }));
-        setTip(pill, chapter.tip);
-        nav.append(pill);
-      }
-      parts.push(nav);
+    const nav = el("nav", { class: "chapters", "aria-label": (view.texts && view.texts.chapters) || null });
+    for (const chapter of model.chapters) {
+      const seen = visits.visited.includes(String(chapter.label));
+      const pill = el("button", { class: "pill bar-button" + (chapter.current ? " current" : "") + (seen ? " visited" : ""), type: "button",
+                                  dataset: { chapter: String(chapter.number), title: chapter.title, brief: chapter.brief,
+                                             heading: chapter.tip },
+                                  "aria-current": chapter.current ? "page" : null,
+                                  on: { click: () => { if (!chapter.current) openChapter(chapter.number); } } },
+                       el("span", { class: "pill-dot", "aria-hidden": "true" }),
+                       el("span", { class: "pill-number", text: String(chapter.label) }),
+                       el("span", { class: "pill-name", text: chapter.brief }));
+      setTip(pill, chapter.tip);
+      nav.append(pill);
     }
+    parts.push(nav);
     const note = el("span", { class: "busy-note", id: "busy", "aria-hidden": "true", text: (view.texts && view.texts.busy) || "" });
     if (document.body.classList.contains("busy")) note.classList.add("shown");
-    parts.push(el("span", { class: "bar-spring" }), note,
-               phone && !model.cover ? languageBox(model.language) : languageGroup(model.language));
+    parts.push(el("span", { class: "bar-spring" }), note, languageGroup(model.language));
     bar.replaceChildren(...parts);
-    bar.classList.toggle("on-cover", model.cover);
     bar.classList.remove("on-chapter");
     if (focusKey !== null) {
       const again = bar.querySelector(focusKey ? `[data-chapter="${focusKey}"], [data-part="${focusKey}"]` : "button");
@@ -601,7 +597,6 @@
                      el("span", { class: "bar-chapter-name", text: current.title || "" }));
     const slot = el("span", { class: "bar-lab", hidden: true });
     bar.replaceChildren(back, title, slot);
-    bar.classList.remove("on-cover");
     bar.classList.add("on-chapter");
   }
 
@@ -618,33 +613,17 @@
     return group;
   }
 
-  function languageBox(language) {                                   // a phone's chapter: the system's own list, by its code
-    const select = el("select", { class: "language-select", "aria-label": language.label, dataset: { part: "language" },
-                                  on: { change: (event) => setLanguage(event.target.value) } },
-                      language.options.map((option) => el("option", { value: option.code, text: option.name,
-                                                                        lang: option.code === "pt_BR" ? "pt-BR" : "en",
-                                                                        selected: option.code === language.current })));
-    select.value = language.current;
-    setTip(select, language.label);
-    return el("span", { class: "language" },
-              el("span", { class: "language-names", "aria-hidden": "true" }, el("span", { class: "shown", text: shortCode(language.current) })),
-              el("span", { class: "caret", "aria-hidden": "true" }), select);
-  }
-
   function shortCode(code) {                                        // "pt_BR" -> "PT": a language's code, not a word
     return String(code).split("_")[0].toUpperCase();
   }
 
   // What the row holds, in this order of preference (the first that fits, measured on the row as laid out): the name
   // beside the mark, the current chapter's whole title, the others' short names; then shorter forms down to numbers
-  // alone (a number alone is named by the chapter's heading). A phone: the chapters by number, the current one by its
-  // short name where it fits; the name beside the mark only on the cover.
+  // alone (a number alone is named by the chapter's heading). A phone's row has no pill to fit.
   const FORMS = [[true, "title", "brief"], [true, "brief", "brief"], [false, "title", "brief"], [false, "brief", "brief"],
                  [false, "brief", ""], [false, "", ""]];
-  const PHONE_FORMS = [[false, "brief", ""], [false, "", ""]];
-  const COVER_FORMS = [[true, "", ""], [false, "", ""]];
 
-  function fitBar(bar, phone) {
+  function fitBar(bar) {
     const brand = bar.querySelector(".brand");
     if (!brand) return;
     const pills = [...bar.querySelectorAll(".pill")];
@@ -656,8 +635,7 @@
       if (text) pill.removeAttribute("aria-label");
       else pill.setAttribute("aria-label", pill.dataset.heading);
     };
-    const forms = bar.classList.contains("on-cover") ? COVER_FORMS : phone ? PHONE_FORMS : FORMS;
-    for (const [words, current, others] of forms) {
+    for (const [words, current, others] of FORMS) {
       brand.classList.toggle("bare", !words);
       if (words) brand.removeAttribute("aria-label");
       else brand.setAttribute("aria-label", brand.textContent);

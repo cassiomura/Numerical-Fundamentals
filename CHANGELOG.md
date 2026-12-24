@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- **A new cover, simpler and at work**: the course's name, one sentence and six panels, each a chapter's name and a
+  drawing of its method. Under a mouse the drawing answers: move a line, Newton's first guess, a point of the fit, the
+  nodes of the polynomial, the number of trapezoids or Euler's step, and the result is computed again at once. A chapter
+  visited has a check and the last one says "Where you left off". The visit's card and its button, the sentences and
+  methods of each chapter, the version and the link to GitHub left the cover; the book and the version are in About.
 - **The licence: all rights reserved**, in place of MIT, from the next version on. The course is free to use on its site;
   copying, modifying, publishing or selling it takes the author's written permission. The versions already published
   under MIT keep that licence, and the fonts keep their authors' own.

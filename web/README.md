@@ -18,10 +18,11 @@ web/
     build.py           the build: writes web/dist/ (see "The build")
     scenes/            the "How it works" scenes, built at build time only (see "How it works")
     fonts/             the page's faces (see "The build")
-    icons/             the web's own icons (mark, back, close, code, play, arrow), shipped beside gui/'s
+    icons/             the web's own icons (mark, back, close, code, play, arrow, check, about), shipped beside gui/'s
     shell/
         index.html     the page
         app.js         the page's core: the queue, the bar, the tooltip, the errors, window.NF (see "The shell")
+        drawings.js    the cover's six drawings, computed in the page
         cover.js       the cover and its About sheet
         lab.js         the chapter's bench, its laboratory and the layer apart
         code.js        the code panel
@@ -56,8 +57,8 @@ How it behaves (each a choice of the web, said here):
   `Action.opens` and no `Lab.link` of its own (`FillInLab`, `ConjugateGradientLab`).
 - Frames run on the page's clock (a token per motion, below); `motion` comes from the page's `prefers-reduced-motion`.
 - An error nothing handled is the view's `error`.
-- The cover and the bar are the web's own since 2.0: a cover of six chapter cards with pictures of the laboratories
-  and the reader's visit, a bar of chapter pills and PT | EN (below).
+- The cover and the bar are the web's own since 2.0: a cover of six panels, each a chapter's name and a drawing
+  the mouse changes (since 2026-12-24), a bar of chapter pills and PT | EN in the chapters (below).
 - The chapter is the web's own BENCH since 2.0 ("The chapter's bench"): the laboratory's controls, commands, figure
   and note, framed by what `web/bench.py` computes from the lab's state (a question, the method's formula, a small
   picture, a strip of readings) and the "How it works" scenes. Nothing of the bench is ever drawn into the lab's
@@ -138,14 +139,11 @@ bar            {home: {label, tip, current}, chapters: [{number, label, full, sh
                    label "1" (the pill's number and the address), title "Linear systems", brief "Systems": the
                    pill's names (see "The bar"); full and short: the longer forms (`gui/localize.py`); tip: the chapter's heading.
                    language.label: the group's accessible name; options: its languages (names never translated).
-cover          null | {purpose, title, lead, version, chapters_label, cards: [card], visit, reference, about_label,
-                       source: {label, tip, url}, about}
-                   purpose: the line under the title; version: the pill over it; reference: the book line, its
-                   "{title}" set in italics by cover.js; source: the repository's link (a new tab)
-    card       {chapter (the key `open` takes), label "1" (its digit and badge), title, role, name (accessible name),
-                methods "Elimination · LU · ...", picture "covers/<language>/<chapter>.webp" (written by the build)}
-    visit      {visit (the card's heading), visited_none, visited_count "{n} of {total} chapters visited", unlocked,
-                resume "Continue: {chapter}", begin "Start: {chapter}", states: {visited, current, unseen}}
+cover          null | {title, purpose, chapters_label, cards: [card], states: {visited, current}, about_label, about_tip,
+                       rights, about}
+                   title: the name (cover.js gives its first word more weight); purpose: the one sentence under it;
+                   states: what a chapter visited and the one left last are called; rights: the footer
+    card       {chapter (the key `open` takes), label "1" (its number and digit), title, name (accessible name)}
     about      {about_title, about_close, about_close_mark, author_label, author_name, author_note, author_link,
                 author_url (open in a new tab, rel=noopener), literature_label, book_title, book_authors,
                 book_edition, book_note, book_cited, version}
@@ -315,7 +313,7 @@ that one, gets `preview.SCRIPT`, a line kept open to the server); a failure keep
 `python web/build.py` writes `web/dist/` (git-ignored; emptied first, and only when it is a folder the build wrote) with
 the standard library, the project's packages and the fontTools that comes with matplotlib; it imports PySide6 only for
 the code's tokens (`fundamentals_ui/code.py`) and the theme (`gui/style.py`). Every file it writes, and its format, is in `build.py`'s docstring:
-- the shell's ten files (`SHELL_FILES`), stamped with the build's fingerprint (`?v=BUILD` on every address of the site's own files),
+- the shell's eleven files (`SHELL_FILES`), stamped with the build's fingerprint (`?v=BUILD` on every address of the site's own files),
   Pyodide's pinned address, the version, the keys of the scenes written (scene.js) and the Content-Security-Policy (a
   `<meta>`: GitHub Pages sets no header; `build.CSP`: the site's own files and Pyodide's folder only, WebAssembly
   through 'wasm-unsafe-eval', no inline script or style, `img-src 'self'`, no frame, form or plugin);
@@ -324,24 +322,22 @@ the code's tokens (`fundamentals_ui/code.py`) and the theme (`gui/style.py`). Ev
 - `texts.json` (the loading screen's words, `build.BOOT_TEXTS`, in both languages), `code.json` (every function a
   reading can show, coloured), `theme.css` (the theme's colours and type scale as custom properties), `version.json`;
 - `cover.json`: the bridge's own answer to `boot` in each language, run in CPython at build time, so that the page
-  shows the cover before Python has started; `covers/<language>/<chapter>.webp`: each card's picture, the
-  laboratory's first state drawn by the bridge at 720 x 360, cut to its plots (`meta.plots`) and a 2 : 1 box (grown
-  with the figure's own ground where it is too wide), 640 x 320 px, lossy WebP through Pillow (matplotlib's own
-  dependency); twelve pictures, about 130 KB in all;
+  shows the cover before Python has started (its drawings are computed in the page, by drawings.js);
 - `scenes/<language>/<key>.json`: every "How it works" scene, in each language (see "How it works");
 - `fonts/` (Selawik and the subset of DejaVu for the symbols it lacks, the scenes' texts included, with their
   licences), `icons/` (gui's and web/icons/, a name in both stops the build), `.nojekyll`.
 The same sources give the same bytes (`tests/test_web_build.py` builds twice).
 
 ## The shell
-Plain ES2020 in five scripts, one strict IIFE each, loaded with `defer` in this order; no framework, no build step, no
+Plain ES2020 in six scripts, one strict IIFE each, loaded with `defer` in this order; no framework, no build step, no
 inline script or style (the Content-Security-Policy refuses them), texts through `textContent` but for the fields
 marked HTML above.
 
 | file | what it draws | owns |
 |---|---|---|
 | `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, the address and the history, Esc and Alt+Home |
-| `cover.js` | the cover (the visit, the six cards) and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
+| `drawings.js` | the cover's six drawings | `NF.drawings` |
+| `cover.js` | the cover (the six panels) and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
 | `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, `NF.lab`, the figure's pointer and keys |
 | `code.js` | the code panel (beside, under, or a phone's sheet) | `NF.code`, the panel's parts and functions |
 | `scene.js` | the "How it works" player (a card over the bench's main column, a phone's sheet) | `NF.scene` |
@@ -350,8 +346,8 @@ marked HTML above.
 | `scene.css` | the player's card, scrim, canvas, caption and transport | |
 
 ### `window.NF`
-The one global, defined by `app.js` before the screens load; the scripts use nothing else of the page's. Two members
-are added by lab.js and code.js for each other: `NF.lab = {html(node, text), tip(node, text, html)}` (lab.js: an
+The one global, defined by `app.js` before the screens load; the scripts use nothing else of the page's. Three members
+are added by the other scripts: `NF.drawings` (drawings.js, for cover.js: "The cover"), and, for each other, `NF.lab = {html(node, text), tip(node, text, html)}` (lab.js: an
 HTML field set only when it changed, a tooltip set only when it changed) and `NF.code = {render(host, code, where)}`
 (code.js: a code panel in `host` drawn, or with `code` closed or null, hidden and forgotten).
 - `el(tag, attrs, ...children)`: an element. `attrs`: `class`, `id`, `text` (textContent), `html` (innerHTML: a field
@@ -362,6 +358,7 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
   `numerical_fundamentals/gui/assets/icons/` and `web/icons/`.
 - `open(chapter)`, `home()`, `language(code)`: what the bar and the cover ask for; before Python is ready they act on
   the page's own (the cover from cover.json, the chapter's "preparing" state) and queue the request (see "The start").
+- `languages(bar.language)`: the group PT | EN as a new element, for the bar and the cover.
 - `visits()`: `{visited: [labels], last: label}`, the page's own record (see "The start").
 - `tip(element, text, options)`: the page's tooltip (below); empty text removes it; again replaces it;
   `{html: true}` only for a field marked HTML.
@@ -401,7 +398,7 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
 The cover comes AT ONCE, before Python: `cover.json` (with `texts.json`) is fetched at the start and its view in the
 language kept, else the browser's, is shown as the bridge would show it, while the worker loads behind it. When the
 answer to `boot` arrives it replaces that view, unless a chapter is being prepared or the reader changed the language
-meanwhile (then it is only adopted, and the pending request follows). A chapter opened before Python is ready (a card,
+meanwhile (then it is only adopted, and the pending request follows). A chapter opened before Python is ready (a panel,
 a pill, a digit, a link `#/n`) counts as visited at once and shows a calm card under the bar: the chapter's number
 and name, `web.preparing` ("Preparing the laboratory…") and the loading's steps; the chapter follows as soon as Python
 answers. Home, Back and the language work meanwhile on the page's own views.
@@ -409,8 +406,8 @@ answers. Home, Back and the language work meanwhile on the page's own views.
 The visits are the page's own, never the bridge's: localStorage `numerical-fundamentals-visits` = `{visited: [labels],
 last: label}` (a chapter counts as visited when it is opened), read and written in try/catch, so a browser without
 storage still works (the visit is then this page's alone). They are kept apart from `numerical-fundamentals` (the
-bridge's `persist`), which every answer overwrites. Nothing is ever locked: they only colour the cover's segments and
-cards and name the "Continue".
+bridge's `persist`), which every answer overwrites. Nothing is ever locked: they only give
+the cover its checks and its next step, and the bar its dots.
 
 `texts.json` gives the loading screen its words in the language kept (localStorage), else the browser's; a browser
 without `Worker` or `WebAssembly` is told so (and which browsers will do). The worker's five stages (`worker.js`
@@ -446,39 +443,44 @@ on a chapter the six chapters as pills: a dot (filled once the chapter was visit
 current one tinted in the accent, `aria-current="page"`, the chapter's heading the tooltip. The row takes the first of
 these forms that fits, measured on the row as laid out: the name beside the mark, the current chapter's `title` and
 the others' `brief`; then the current one's `brief`; then without the course's name; then the others by number; then
-every one by number (a number alone is named by the chapter's heading). On the cover the bar holds only the mark, the
-name and the language (the cards are the chapters). At the right the language as a group of two, PT | EN
+every one by number (a number alone is named by the chapter's heading). The cover has no bar: its own head holds the name,
+the language and About. At the right the language as a group of two, PT | EN
 (`role="radiogroup"`, one tab stop, the arrows choose; Portuguese, the course's own, first), the names never
 translated; a choice sends `language`. The arrows (and Home, End) move along the mark and the pills; Tab reaches each.
 On a phone: one 44 px row (the safe areas kept at its sides), every target 44 x 44 px: the mark, the chapters by
 number (the current one by its `brief` when the row holds it whole, else its number too: at 360 px "4 Interpolation"
-does not fit), the language a native `<select>` shown by its code ("PT", "EN"; at 16 px so that iOS does not zoom on
-focus); on the cover the name and PT | EN. Never an ellipsis. In a chapter the phone's bar is the chapter's own row:
+does not fit). Never an ellipsis. In a chapter the phone's bar is the chapter's own row:
 Back (to the cover), "n Title" (one line, an ellipsis), then lab.js's icons in its slot (`.bar-lab`): ▶ "How it works"
 (while the state offers a scene and `NF.scene` exists) and View code; the chapters and the language are the cover's.
 
 ### The cover
-As the approved canvas of 2.0, the same words in both languages. A desktop: a column at the left, sticky while the
-cards scroll (from 1200 px 340 px wide, else 300 px): the version pill, the title, the purpose and the lead; the
-card "Your visit", six segments (dashed: not seen; filled: visited; the accent: where the reader left off), "n of 6
-chapters visited · none is ever locked" and the one primary command, "Continue: n · <chapter>" (the last chapter
-opened) or "Start: 1 · Linear systems"; at the column's foot the book (its title in italics), "About the project"
-(the About sheet) and "View the code on GitHub" (a new tab, `rel="noopener noreferrer"`). At the right the six chapters
-as a grid of cards, 3 x 2 (2 x 3 under 1200 px): the laboratory's picture (decorative, `alt=""`: the card names the
-chapter), the number's badge, the title, the role, the methods and the state ("Visited", "Where you left off", "Not
-seen yet"; the last one opened outlined in the accent). A card is a `<button>` named by the chapter's heading and
-described by its role, methods and state. The whole is at most 1600 px wide and 860 px tall, centred, so 1024 to
-1920 px hold it without holes. Nothing is ever locked: progress is only a colour and the "Continue".
-Keys while the cover is shown and no layer is open: the digits 1 to 6 open a chapter, the arrows go from card to card
-across the grid as laid out (starting from the last one opened). On a desktop without reduced motion the cards arrive
-one after another (60 ms apart) the first time the cover is seen; a card rises a little under a hovering pointer.
+Since 2026-12-24 (the author's request) the cover says little and lets the reader try. No bar: the course's name in two
+weights takes its place (its first word 600, the rest 400), with one sentence under it; at the right PT | EN and About
+(an icon). Then six PANELS, 3 x 2 (2 x 3 under 1200 px), at most 1344 px wide: a small number, the chapter's name and a
+drawing, nothing else; then the author's rights. The book and the version are in About. A panel is a `<button>` named
+by the chapter's heading and described by its state; a click always opens the chapter.
+- One panel is the next step: an accent edge and its arrow in a filled disc. It is the first on a first visit, then the
+  chapter opened last, which also says "Where you left off". The other chapters visited have a green check (its word is
+  the panel's description). A first visit speaks of no progress, and nothing is ever locked.
+- The DRAWINGS (`NF.drawings = {all, draw(svg, index, pointer), sheet()}`) are computed in the page, because the cover
+  stands before Python: two lines and their crossing; Newton's tangents on x^3 - 2x - 5 = 0; five points, their least
+  squares line and the squares of the residuals; 1/(1 + 25x^2) and its polynomial by five points; trapezoids; Euler on
+  y' = -2y. Each `compute(setting)` gives only the method's numbers, and `tests/test_web_drawings.py` runs them in Node
+  and compares them with the package's cores: a change to one is a change to both. No number is written on the cover.
+- Colours: white where the hand acts, cyan what answers, slate what is given (a node or a start that stays, too), a
+  dark blue the areas.
+- Under a mouse the white point follows the pointer and the rest is computed again at each move (the line, the first
+  guess, the nearest point's height, the inner nodes; the number of trapezoids, 1 to 12, and Euler's step by the place
+  across the panel); when it leaves, the drawing is as it was. A finger holds nothing. The curve changes only by the
+  reader's hand: the one motion is the cyan lines' reveal (1 s) the first time the cover is seen, none with reduced motion.
+Keys while the cover is shown and no layer is open: the digits 1 to 6 open a chapter, the arrows go from panel to panel
+across the grid as laid out (starting from the next step). Back from a chapter the focus is on the next step's panel.
 The About sheet: from the right edge over the cover, the cover dimmed (`--scrim`), every field of `cover.about`, the
 profile's link in a new tab; Esc, its close button or a press outside close it; the focus goes to its close button,
 stays inside while it is open (Tab cycles), and comes back to the link that opened it.
-On a phone the cover is one column of what leads into a chapter: the visit card with its "Continue" (48 px), then the
-six chapters as a list, each one button (its picture 96 x 64 px at the left, its badge, title, role and state at the
-right; the methods left to the chapter), then the book and the two links (44 px targets). The bar names the course,
-so the version and the title are not repeated. The About sheet takes the whole screen.
+On a phone PT | EN and About are a row over the name, and the panels one column of rows at least 112 px tall: the words
+at the left, the drawing running out at the right; only the next step keeps its arrow and a visited chapter its check.
+The About sheet takes the whole screen.
 
 ### The chapter's bench
 A chapter is a BENCH: one screen that holds the lab whole, as the approved canvases of 2.0. lab.js builds it from the
@@ -588,9 +590,9 @@ the piecewise lines and Hermite, the three quadrature rules, Euler and RK4, the 
   behind `texts.error_details` (a `<details>`, textContent), `texts.close`; its heights in `dvh` (a `vh` line first),
   `overscroll-behavior: contain`; on a phone its button and summary 44 px tall.
 - Hover only under `@media (hover: hover)` (a hover sticks after a tap; `tests/test_web_build.py` parses both sheets);
-  one press for the page's buttons: `scale: 0.96` in 150 ms ease-out (the bar, the visit's command, the lab's commands; a cover
-  card 0.98), no tap highlight. The tooltip has the lamp note's edge (1 px `--theme-field-border`, 6 px radius),
+  one press for the page's buttons: `scale: 0.96` in 150 ms ease-out (the bar, the lab's commands; a cover
+  panel 0.98), no tap highlight. The tooltip has the lamp note's edge (1 px `--theme-field-border`, 6 px radius),
   14 px text on a phone. Under `forced-colors: active` the mask icons are `CanvasText` and the busy marks `Highlight`.
 - Motion only under `prefers-reduced-motion: no-preference`; with reduce nothing slides, rises or eases.
 - Phone targets are at least 44 px tall; the bar's text never wraps. Text that wraps to three lines or more on a phone
-  (a card's role, the About texts, the loading sentence) has a line height of 1.45.
+  (the About texts, the loading sentence) has a line height of 1.45.

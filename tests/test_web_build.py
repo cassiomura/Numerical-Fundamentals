@@ -36,7 +36,8 @@ from tests.numerical.test_repository import PRIVATE
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-STAMPED = ("index.html", "app.js", "cover.js", "lab.js", "code.js", "scene.js", "worker.js", "style.css", "lab.css", "scene.css")
+STAMPED = ("index.html", "app.js", "drawings.js", "cover.js", "lab.js", "code.js", "scene.js", "worker.js", "style.css", "lab.css",
+           "scene.css")
 SVG = "http://www.w3.org/2000/svg"
 KINDS = {"default", "keyword", "control", "function", "class", "variable", "number", "string", "comment"}
 
@@ -90,53 +91,22 @@ def test_the_build_writes_the_site(site: Path) -> None:
     assert sorted(path.relative_to(site).as_posix() for path in (site / "scenes").rglob("*.json")) == sorted(
         f"scenes/{language}/{key}.json" for language in ("en", "pt_BR") for key in keys)
 
-def test_the_cover_is_the_bridges_boot_view_and_its_pictures_are_built(site: Path) -> None:
+def test_the_cover_is_the_bridges_boot_view(site: Path) -> None:
     """cover.json lets the page show the cover before Python has started: it is the bridge's own boot view in each
-    language, and each card's picture is the laboratory's figure, cut to its plot, in a small WebP of 640 x 320 px."""
-    from PIL import Image
-    build = load("build")
-    bridge = build.bridge_module()
+    language. The cover's drawings are computed in the page (drawings.js), so the site holds no picture of them."""
+    bridge = load("build").bridge_module()
     covers = json.loads(read(site / "cover.json"))
     assert set(covers) == {"en", "pt_BR"}
     from numerical_fundamentals import i18n
-    kept, total = i18n.current_language(), 0
+    kept = i18n.current_language()
     for language, view in covers.items():
         request = {"op": "boot", "saved": {"language": language}, "language": language, "motion": True}
         booted = bridge.Bridge().handle(json.dumps(request))[0]
         i18n.set_language(kept)
         assert view == json.loads(booted), language
         assert view["surface"] == "cover" and view["language"] == language and len(view["cover"]["cards"]) == 6
-        for card in view["cover"]["cards"]:
-            path = site / card["picture"]
-            assert path.is_file(), card["picture"]
-            with Image.open(path) as picture:
-                assert picture.format == "WEBP" and picture.size == build.COVER_PICTURE, card["picture"]
-            total += path.stat().st_size
-    assert total < 1_500_000
     assert covers["en"]["cover"]["cards"][0]["title"] != covers["pt_BR"]["cover"]["cards"][0]["title"]
-
-def test_a_cover_picture_is_the_labs_figure_without_its_words() -> None:
-    """plain_figure draws the figure again with no visible word (legend, hint, label, title, tick number): at card size
-    they read as noise. The plots stay where the lab put them, and an arrow keeps its arrow."""
-    from matplotlib.text import Annotation
-    build = load("build")
-    bridge = load("bridge")
-    page = bridge.Bridge()
-    build.answer(page, op="boot", saved={"language": "en"}, language="en", motion=True)
-    for chapter in bridge.CHAPTERS:
-        _, _, meta = build.answer(page, op="open", chapter=chapter, size=build.COVER_SIZE, force=True)
-        arrows = sum(isinstance(t, Annotation) and t.arrow_patch is not None for ax in page.page.figure.axes for t in ax.texts)
-        pixels, plots = build.plain_figure(page.page)
-        figure = page.page.figure
-        assert plots == meta["plots"] and pixels.shape[:2] == (meta["pixel_height"], meta["pixel_width"])
-        hidden = {id(t) for ax in figure.axes if ax.get_legend() and not ax.get_legend().get_visible()
-                  for t in ax.get_legend().findobj()}
-        words = [t for t in figure.findobj(lambda a: hasattr(a, "get_text"))
-                 if t.get_visible() and t.get_text().strip() and id(t) not in hidden]
-        shown = [t for t in words if t.get_window_extent().width > 0 and figure.bbox.overlaps(t.get_window_extent())]
-        assert shown == [], (chapter, [t.get_text() for t in shown])
-        kept = sum(isinstance(t, Annotation) and t.arrow_patch is not None for ax in figure.axes for t in ax.texts)
-        assert kept == arrows
+    assert not list(site.rglob("*.webp"))
 
 def test_every_address_of_the_site_is_relative(site: Path) -> None:
     """The site is served from a sub-path (GitHub Pages): no address of it starts at the root of the host."""
@@ -362,7 +332,7 @@ def test_the_build_never_empties_a_folder_it_did_not_write(tmp_path) -> None:
 
 # ------------------------------------------------------------------------------ the shell's sources
 SHELL = WEB / "shell"
-SCRIPTS = ("app.js", "cover.js", "lab.js", "code.js", "scene.js")
+SCRIPTS = ("app.js", "drawings.js", "cover.js", "lab.js", "code.js", "scene.js")
 # The fields web/README.md marks HTML ("The view": chapter.lead, lab.lead, the metrics' title, value and detail, the
 # note's and the caption's text, the table's cells, the code panel's note, a part's html, the reference): the last
 # name of whatever the scripts set as markup.
