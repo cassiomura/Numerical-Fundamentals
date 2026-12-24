@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows
   under MIT keep that licence, and the fonts keep their authors' own.
 
 ### Fixed
+- **The cover always appears**, whatever the order in which the page's files arrive: sometimes the page opened empty
+  until Python was ready, and stayed empty when Python could not be loaded.
 - **A laboratory that does not load says what to do**, in the reader's language: check the internet connection and try
   again. The browser's technical text, in English and until now under the sentence, is closed behind "Details".
 - **`web/preview.py` no longer leaves the clone on a branch without itself.** Choosing a branch whose copy on this

@@ -1018,8 +1018,10 @@
   }
 
   // The start: the words of the loading screen and the cover's views come together; the cover shows at once (and the
-  // chapter the address asks for, preparing), then Python starts behind it. Without cover.json the loading screen
-  // stays until boot answers, as before. The loading card shows only when the page takes a moment (WAIT_CARD).
+  // chapter the address asks for, preparing), then Python starts behind it. The screens are the scripts after this one:
+  // DOMContentLoaded comes once every deferred script has run, so no view is shown before the screen that draws it.
+  // Without cover.json the loading screen stays until boot answers. The loading card shows only when the page takes a
+  // moment (WAIT_CARD).
   const WAIT_CARD = 400;
   function data(name) {
     return fetch(name + "?v=" + encodeURIComponent(BUILD))
@@ -1027,11 +1029,13 @@
       .catch(() => null);
   }
 
+  const scripts = new Promise((done) => document.addEventListener("DOMContentLoaded", done, { once: true }));
+
   startAddress();
   localLanguage = firstLanguage();
   document.documentElement.lang = localLanguage === "pt_BR" ? "pt-BR" : "en";
   setTimeout(() => byId("loading").classList.remove("waiting"), WAIT_CARD);
-  Promise.all([data("texts.json"), data("cover.json")]).then(([texts, covers]) => {
+  Promise.all([data("texts.json"), data("cover.json"), scripts]).then(([texts, covers]) => {
     bootTexts = texts && typeof texts === "object" ? texts : {};
     boot = bootTexts[localLanguage] || {};
     if (covers && covers[localLanguage] && covers[localLanguage].cover) {

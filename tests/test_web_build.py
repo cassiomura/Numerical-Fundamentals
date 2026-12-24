@@ -321,6 +321,15 @@ def test_a_failed_start_no_longer_says_it_is_preparing() -> None:
     assert 'classList.add("failed")' in re.search(r"function failed\(error\)\s*\{(.*?)\n  \}", script, re.S).group(1)
     assert "classList" not in stalled
 
+def test_the_first_view_waits_for_every_script() -> None:
+    """The screens are defined by the scripts after app.js: a view shown before they have run would be drawn by nobody, in
+    silence. So the first view (and Python) waits for DOMContentLoaded, which follows every deferred script."""
+    tags = re.findall(r"<script [^>]*>", shell_text("index.html"))
+    assert len(tags) == 6 and "app.js" in tags[0] and all(" defer" in tag and " async" not in tag for tag in tags)
+    script = code_of(shell_text("app.js"))
+    waited = re.search(r'const (\w+) = new Promise\(\((\w+)\) => document\.addEventListener\("DOMContentLoaded", \2\b', script)
+    assert waited and re.search(rf'Promise\.all\(\[data\("texts\.json"\), data\("cover\.json"\), {waited.group(1)}\]\)', script)
+
 def test_a_text_missing_from_the_catalogs_stops_the_build_naming_its_key(monkeypatch) -> None:
     build = load("build")
     monkeypatch.setattr(build, "BOOT_TEXTS", (*build.BOOT_TEXTS, "web.no_such_text"))

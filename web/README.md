@@ -397,7 +397,8 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
 
 ### The start
 The cover comes AT ONCE, before Python: `cover.json` (with `texts.json`) is fetched at the start and its view in the
-language kept, else the browser's, is shown as the bridge would show it, while the worker loads behind it. When the
+language kept, else the browser's, is shown as the bridge would show it, while the worker loads behind it. Both wait for
+`DOMContentLoaded` too (every deferred script has run): the files may arrive in any order. When the
 answer to `boot` arrives it replaces that view, unless a chapter is being prepared or the reader changed the language
 meanwhile (then it is only adopted, and the pending request follows). A chapter opened before Python is ready (a panel,
 a pill, a digit, a link `#/n`) counts as visited at once and shows a calm card under the bar: the chapter's number
