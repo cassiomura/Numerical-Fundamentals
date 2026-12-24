@@ -190,11 +190,15 @@ body.busy { cursor: progress; }
                    color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
 .language-option[aria-checked="true"] { background: var(--chosen); box-shadow: inset 0 1px 0 var(--chosen-edge); color: var(--text); }
 .language-option:focus-visible { outline-offset: 1px; }
+.bar-about { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0;
+             border-radius: var(--radius-command); background: transparent; color: var(--muted); }
+.bar-about .icon { width: 18px; height: 18px; }
 @media (hover: hover) {
   .brand:hover { background: var(--style-raised); }
   .pill:hover { color: var(--text); background: color-mix(in srgb, var(--raised) 80%, transparent); }
   .pill.current:hover { background: var(--tint); }
   .language-option:hover { color: var(--text); }
+  .bar-about:hover { background: var(--raised); color: var(--text); }
   .quiet-button:hover { background: var(--raised); }
 }
 
@@ -348,7 +352,8 @@ body[data-layout="phone"] .drawing .answer { stroke-width: 13px; }
 body[data-layout="phone"] .drawing .answer-hole { stroke-width: 8px; }
 
 /* ------------------------------------------------------------------ the sheet of the author and the literature */
-.about { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
+/* over the page, the cover or a desktop's chapter with its bar (cover.js: outside #app, over the loading screen too) */
+.about { position: fixed; inset: 0; z-index: 40; overflow: hidden; }
 .about-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; }
 .about.open .about-scrim { opacity: 1; }
 .about-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, max(100% - 24px, 220px));
@@ -379,7 +384,6 @@ body[data-layout="phone"] .drawing .answer-hole { stroke-width: 8px; }
   .about-close:hover { color: var(--text); background: var(--raised); }
   .about-link:hover { color: var(--accent-hover); }
 }
-body[data-layout="phone"] .about { position: fixed; z-index: 40; }
 body[data-layout="phone"] .about-panel { width: 100%; padding: 8px 20px 24px; padding-top: max(8px, env(safe-area-inset-top));
                                          padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 body[data-layout="phone"] .about-close { width: 44px; height: 44px; margin-right: -10px; }
@@ -402,9 +406,9 @@ body[data-layout="phone"] .about-link { padding: 12px 0; }
 @media (prefers-reduced-motion: no-preference) {
   .loading-fill { transition: transform 400ms ease-out; }
   /* one press for the page's own buttons (lab.css gives the lab's commands the same) */
-  .bar-button, .language-option, .quiet-button { transition: scale var(--motion-press) ease-out,
+  .bar-button, .bar-about, .language-option, .quiet-button { transition: scale var(--motion-press) ease-out,
                                                               background-color var(--motion-hover) ease, color var(--motion-hover) ease; }
-  .bar-button:active, .language-option:active, .quiet-button:active { scale: 0.96; }
+  .bar-button:active, .bar-about:active, .language-option:active, .quiet-button:active { scale: 0.96; }
   .cover-about { transition: background-color var(--motion-hover) ease, color var(--motion-hover) ease; }
   .panel { transition: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease, scale var(--motion-press) ease-out; }
   .panel:active { scale: 0.98; }

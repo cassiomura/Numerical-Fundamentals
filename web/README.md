@@ -135,18 +135,18 @@ texts          {busy, error, error_details, close, chapters, nudge, nudge_left, 
                                    What the page says before Python runs is texts.json's (see "The start").
 geometry       {code} (below), the same in every view
 bar            {home: {label, tip, current}, chapters: [{number, label, full, short, title, brief, tip, current}],
-                language: {label, current, options: [{code, name}]}}
+                language: {label, current, options: [{code, name}]}, about: {label, tip, sheet}}
                    label "1" (the pill's number and the address), title "Linear systems", brief "Systems": the
                    pill's names (see "The bar"); full and short: the longer forms (`gui/localize.py`); tip: the chapter's heading.
                    language.label: the group's accessible name; options: its languages (names never translated).
-cover          null | {title, purpose, chapters_label, cards: [card], states: {visited, current}, about_label, about_tip,
-                       rights, about}
+                   about: the button of the cover's head and of a desktop chapter's bar, and the sheet both open:
+    sheet      {about_title, about_close, about_close_mark, author_label, author_name, author_note, author_link,
+                author_url (open in a new tab, rel=noopener), literature_label, book_title, book_authors,
+                book_edition, book_note, book_cited, version}
+cover          null | {title, purpose, chapters_label, cards: [card], states: {visited, current}, rights}
                    title: the name (cover.js gives its first word more weight); purpose: the one sentence under it;
                    states: what a chapter visited and the one left last are called; rights: the footer
     card       {chapter (the key `open` takes), label "1" (its number and digit), title, name (accessible name)}
-    about      {about_title, about_close, about_close_mark, author_label, author_name, author_note, author_link,
-                author_url (open in a new tab, rel=noopener), literature_label, book_title, book_authors,
-                book_edition, book_note, book_cited, version}
 chapter        null | {number, label, lab_key, overline (already upper case), title, lead (HTML), lab_title, lab: lab}
                    lab_title "": no title row (chapter 2)
 apart          null | {key, lab_key, title (the layer's accessible name), overline (upper case), heading, lab: lab,
@@ -337,7 +337,7 @@ marked HTML above.
 |---|---|---|
 | `app.js` | the loading screen, the chapter bar, the tooltip, the error dialog, the busy note | the worker and its queue, `window.NF`, the arrangement, the address and the history, Esc and Alt+Home |
 | `drawings.js` | the cover's six drawings | `NF.drawings` |
-| `cover.js` | the cover (the six panels) and its About sheet | `NF.screens.cover`, the digits 1 to 6 and the arrows on the cover |
+| `cover.js` | the cover (the six panels) and its About sheet | `NF.screens.cover`, `NF.about`, the digits 1 to 6 and the arrows on the cover |
 | `lab.js` | the chapter, its laboratory, the layer apart (`#apart`) | `NF.screens.chapter`, `NF.size`, `NF.lab`, the figure's pointer and keys |
 | `code.js` | the code panel (beside, under, or a phone's sheet) | `NF.code`, the panel's parts and functions |
 | `scene.js` | the "How it works" player (a card over the bench's main column, a phone's sheet) | `NF.scene` |
@@ -385,6 +385,7 @@ HTML field set only when it changed, a tooltip set only when it changed) and `NF
   (`.busy-line`, z-index 50: over the layer apart's 40 and the code sheet's 45), under the bar, or at the viewport's top
   edge when `NF.layers` is not empty as it shows.
 - `announce(text)`: a polite live region.
+- `about`: cover.js's `{open(from), refresh()}`: the About sheet over any screen, the focus back on `from` once closed.
 - `layers`: a stack of `{close()}`: whoever opens a layer (the About sheet, the layer apart, a phone's code sheet)
   pushes; Esc closes the top one (app.js pops it first); a layer closed otherwise removes itself. A push on the base
   entry of the history first pushes an entry of the same address (`guardBack`), so Back closes the layer there too.
@@ -448,12 +449,13 @@ the others' `brief`; then the current one's `brief`; then without the course's n
 every one by number (a number alone is named by the chapter's heading). The cover has no bar: its own head holds the name,
 the language and About. At the right the language as a group of two, PT | EN
 (`role="radiogroup"`, one tab stop, the arrows choose; Portuguese, the course's own, first), the names never
-translated; a choice sends `language`. The arrows (and Home, End) move along the mark and the pills; Tab reaches each.
+translated; a choice sends `language`; after it About, an icon (`.bar-about`, measured with the row: when it is narrow
+the names shorten, About stays) that opens the cover's sheet over the chapter. The arrows (and Home, End) move along the mark and the pills; Tab reaches each.
 On a phone: one 44 px row (the safe areas kept at its sides), every target 44 x 44 px: the mark, the chapters by
 number (the current one by its `brief` when the row holds it whole, else its number too: at 360 px "4 Interpolation"
 does not fit). Never an ellipsis. In a chapter the phone's bar is the chapter's own row:
 Back (to the cover), "n Title" (one line, an ellipsis), then lab.js's icons in its slot (`.bar-lab`): ▶ "How it works"
-(while the state offers a scene and `NF.scene` exists) and View code; the chapters and the language are the cover's.
+(while the state offers a scene and `NF.scene` exists) and View code; the chapters, the language and About are the cover's.
 
 ### The cover
 Since 2026-12-24 (the author's request) the cover says little and lets the reader try. No bar: the course's name in two
@@ -477,9 +479,10 @@ by the chapter's heading and described by its state; a click always opens the ch
   reader's hand: the one motion is the cyan lines' reveal (1 s) the first time the cover is seen, none with reduced motion.
 Keys while the cover is shown and no layer is open: the digits 1 to 6 open a chapter, the arrows go from panel to panel
 across the grid as laid out (starting from the next step). Back from a chapter the focus is on the next step's panel.
-The About sheet: from the right edge over the cover, the cover dimmed (`--scrim`), every field of `cover.about`, the
+The About sheet: from the right edge over the page (the cover, or a desktop's chapter and its bar; a layer of its own
+outside `#app`), the page dimmed (`--scrim`), every field of `bar.about.sheet`, the
 profile's link in a new tab; Esc, its close button or a press outside close it; the focus goes to its close button,
-stays inside while it is open (Tab cycles), and comes back to the link that opened it.
+stays inside while it is open (Tab cycles), and comes back to the button that opened it; a chapter is as it was.
 On a phone PT | EN and About are a row over the name, and the panels one column of rows at least 112 px tall: the words
 at the left, the drawing running out at the right; only the next step keeps its arrow and a visited chapter its check.
 The About sheet takes the whole screen.

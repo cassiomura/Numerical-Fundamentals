@@ -360,7 +360,7 @@ MARKUP = {("app.js", 'else if (key === "html") node.innerHTML = value;'),
           ("lab.js", "node.innerHTML = html;"),
           ("lab.js", "template.innerHTML = words(text);")}
 INTERFACE = ("el", "icon", "tip", "ask", "settled", "size", "view", "texts", "geometry", "screens", "phone", "onLayout", "reducedMotion", "busy",
-             "announce", "layers")
+             "announce", "layers", "about")
 
 def shell_text(name: str) -> str:
     path = WEB / "shell" / name
@@ -490,6 +490,13 @@ def test_lab_css_hovers_only_where_a_pointer_hovers() -> None:
 
 def test_scene_css_hovers_only_where_a_pointer_hovers() -> None:
     assert hover_outside_hover_media("scene.css") == []
+
+def test_about_is_at_the_right_of_the_language_on_a_desktop_and_not_in_a_phones_chapter() -> None:
+    script = code_of(shell_text("app.js"))
+    assert re.search(r"languageGroup\(model\.language\),\s*aboutButton\(model\.about\)\);", script)     # the last of the row
+    phone = re.search(r"function phoneChapterBar\(.*?\n  \}", script, re.S)
+    assert phone and "about" not in phone.group(0).lower()
+    assert script.count("NF.about.open(") == 1 and "NF.about = {" in shell_text("cover.js")
 
 def test_the_address_follows_the_place() -> None:
     """Back, a reload and a link reach a chapter (web/README.md, "The address"): the cover has no hash, a chapter is

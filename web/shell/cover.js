@@ -16,7 +16,8 @@
  *
  * A panel is a button: a click, Enter or Space, or its digit (1 to 6) open the chapter; the arrow keys go from panel to
  * panel along the grid, starting from the next step. The About sheet slides from the right edge; Esc, its close button or
- * a press outside put it away (NF.layers), the focus back on its button.
+ * a press outside put it away (NF.layers), the focus back on its button. A desktop's chapter opens the same sheet from
+ * its bar (NF.about), over the chapter, which stays as it was.
  */
 "use strict";
 (() => {
@@ -25,6 +26,7 @@
   const root = document.getElementById("cover");
   const REVEAL_MS = 1000;                            // the cyan lines' reveal (style.css, nf-reveal)
   let parts = null;                                  // the cover's nodes, built once
+  let sheet = null;                                  // the About sheet's nodes, built once: over the page, whatever the screen
   let panels = [];                                   // one per chapter: its nodes and its card of the view
   let held = null;                                   // the panel whose drawing the mouse holds
   let shown = false;                                 // on screen now
@@ -40,7 +42,7 @@
     const purpose = el("p", { class: "cover-purpose" });
     const languages = el("div", { class: "cover-languages" });
     const aboutLink = el("button", { class: "cover-about", type: "button", "aria-haspopup": "dialog", "aria-expanded": "false",
-                                     on: { click: () => (aboutOpen() ? dismiss(true) : present()) } }, NF.icon("about"));
+                                     on: { click: () => present(aboutLink) } }, NF.icon("about"));
     const head = el("header", { class: "cover-head" }, title, el("div", { class: "cover-tools" }, languages, aboutLink), purpose);
     const list = el("ol", { class: "panels" });
     list.addEventListener("pointermove", hold);
@@ -49,9 +51,8 @@
     const rights = el("p", { class: "cover-rights" });
     const scroll = el("div", { class: "cover-scroll" },
                       el("div", { class: "cover-body" }, head, chapters, el("footer", { class: "cover-foot" }, rights)));
-    const about = buildAbout();
-    root.replaceChildren(scroll, about.layer);
-    parts = { first, rest, purpose, languages, aboutLink, list, chapters, rights, about };
+    root.replaceChildren(scroll);
+    parts = { first, rest, purpose, languages, aboutLink, list, chapters, rights };
   }
 
   function buildPanels(views) {
@@ -82,8 +83,8 @@
     parts.purpose.textContent = cover.purpose;
     parts.rights.textContent = cover.rights;
     parts.chapters.setAttribute("aria-label", cover.chapters_label);
-    parts.aboutLink.setAttribute("aria-label", cover.about_label);
-    NF.tip(parts.aboutLink, cover.about_tip);
+    parts.aboutLink.setAttribute("aria-label", view.bar.about.label);
+    NF.tip(parts.aboutLink, view.bar.about.tip);
     const chose = parts.languages.contains(document.activeElement);  // the language just chosen keeps the focus
     parts.languages.replaceChildren(NF.languages(view.bar.language));
     if (chose) parts.languages.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
@@ -95,7 +96,6 @@
       panel.name.textContent = card.title;
       panel.button.setAttribute("aria-label", card.name);
     });
-    fillAbout(cover.about);
   }
 
   function mark(cover) {                                             // the visit: the page's own (NF.visits); the next step's index
@@ -179,11 +179,11 @@
       if (event.target === panel && !layer.classList.contains("open")) layer.hidden = true;
     });
     return { layer, panel, title, close, authorLabel, authorName, authorNote, link, literatureLabel, bookTitle, bookAuthors, bookEdition,
-             bookNote, bookCited, version, entry: null, timer: 0 };
+             bookNote, bookCited, version, entry: null, timer: 0, from: null };
   }
 
   function fillAbout(about) {
-    const a = parts.about;
+    const a = sheet;
     a.title.textContent = about.about_title;
     a.close.setAttribute("aria-label", about.about_close);
     NF.tip(a.close, about.about_close);
@@ -203,35 +203,46 @@
   }
 
   function aboutOpen() {
-    return !!(parts && parts.about.layer.classList.contains("open"));
+    return !!(sheet && sheet.layer.classList.contains("open"));
   }
 
-  function present() {
-    const a = parts.about;
+  function present(from) {                                           // from: the button pressed, the cover's or the bar's
+    if (aboutOpen()) return;
+    if (!sheet) {
+      sheet = buildAbout();
+      document.body.append(sheet.layer);
+    }
+    const a = sheet;
+    fillAbout(NF.view.bar.about.sheet);
+    a.from = from;
     clearTimeout(a.timer);
     a.layer.hidden = false;
     a.layer.getBoundingClientRect();                                 // the closed place first: the sheet slides from it
     a.layer.classList.add("open");
-    parts.aboutLink.setAttribute("aria-expanded", "true");
+    from.setAttribute("aria-expanded", "true");
     a.entry = { close: () => dismiss(true) };
     NF.layers.push(a.entry);
     a.close.focus({ preventScroll: true });
   }
 
-  function dismiss(back, atOnce) {                                   // back to the edge it came from; the focus to the link
-    const a = parts.about;
+  function dismiss(back, atOnce) {                                   // back to the edge it came from; the focus to the button
+    const a = sheet;
+    if (!a) return;
     const at = NF.layers.indexOf(a.entry);
     if (at >= 0) NF.layers.splice(at, 1);
     a.entry = null;
     if (!a.layer.classList.contains("open") && a.layer.hidden) return;
     a.layer.classList.remove("open");
-    parts.aboutLink.setAttribute("aria-expanded", "false");
+    if (a.from) a.from.setAttribute("aria-expanded", "false");
     clearTimeout(a.timer);
     const durations = getComputedStyle(a.panel).transitionDuration.split(",");
     const lasts = Math.max(0, ...durations.map((d) => parseFloat(d) * (d.includes("ms") ? 1 : 1000)));
     if (atOnce || NF.reducedMotion() || !lasts) a.layer.hidden = true;
     else a.timer = setTimeout(() => { if (!a.layer.classList.contains("open")) a.layer.hidden = true; }, lasts + 80);   // or transitionend
-    if (back) parts.aboutLink.focus({ preventScroll: true });
+    const button = a.from && a.from.isConnected ? a.from
+      : document.querySelector("#bar .bar-about") || document.querySelector("#bar button");    // the bar drawn again meanwhile
+    a.from = null;
+    if (back && button) button.focus({ preventScroll: true });
   }
 
   // ---------------------------------------------------------------- the keys of the cover
@@ -299,9 +310,10 @@
     if (!shown) return;
     shown = false;
     release();
-    if (parts) dismiss(false, true);
+    dismiss(false, true);
     root.hidden = true;
   }
 
   NF.screens.cover = { show, hide };
+  NF.about = { open: present, refresh: () => { if (aboutOpen()) fillAbout(NF.view.bar.about.sheet); } };
 })();

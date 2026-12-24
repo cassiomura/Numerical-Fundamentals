@@ -24,6 +24,7 @@
  *   rove(group)                   the roving tab stop of a group of [role="radio"] (the arrows move and choose)
  *   timings                       how long each answer took, for whoever measures (the last 200)
  *   open(number), home(), language(code)   go to a chapter, the cover, a language (before Python is ready too)
+ *   about                         {open(from), refresh()}: the sheet of the author and the book (cover.js sets it)
  *   visits()                      the reader's visit: {visited: [labels of the chapters opened], last: label}
  * Every request goes to the worker one at a time, in order; the answer is the whole view, drawn by the screens.
  * No framework, no build step; texts only through textContent, but for the fields web/README.md marks HTML.
@@ -46,7 +47,7 @@
   const coarseQuery = window.matchMedia ? matchMedia("(pointer: coarse)") : null;
 
   const NF = window.NF = {
-    el, icon, tip: setTip, ask, settled: () => !flight && !pending.length, size: null, view: null, texts: {}, geometry: {}, screens: {},
+    el, icon, tip: setTip, ask, settled: () => !flight && !pending.length, size: null, view: null, texts: {}, geometry: {}, screens: {}, about: null,
     phone: () => document.body.dataset.layout === "phone",
     onLayout: (fn) => { if (typeof fn === "function") layoutListeners.push(fn); },
     reducedMotion: () => !!(motionQuery && motionQuery.matches),
@@ -259,6 +260,7 @@
     reveal();
     if (view.surface !== "cover" && view.chapter) visit(String(view.chapter.label));
     drawBar(view);
+    if (NF.about) NF.about.refresh();
     const cover = view.surface === "cover";
     byId("cover").hidden = !cover;
     byId("chapter").hidden = cover;
@@ -516,8 +518,8 @@
 
   // ---------------------------------------------------------------- the bar
   // 48 px: the application's mark and name (the cover), the six chapters as pills in a chapter (each its number and
-  // short name, a small square marking the visited ones, the current one tinted with its whole title), the busy note
-  // and the language, a group of two options (PT | EN). The names the row holds are measured (fitBar). The cover has no
+  // short name, a small square marking the visited ones, the current one tinted with its whole title), the busy note,
+  // the language, a group of two options (PT | EN), and About, which opens the cover's own sheet. The names the row holds are measured (fitBar). The cover has no
   // bar (cover.js: its name takes the bar's place). A phone's chapter has a row of its own (phoneChapterBar).
   let barSignature = "";
   function drawBar(view, refit) {
@@ -541,7 +543,8 @@
     const cover = !waiting && view.surface === "cover";
     const chapters = view.bar.chapters.map((chapter) => Object.assign({}, chapter,
       { current: waiting ? chapter.number === waiting.number : !cover && chapter.current }));
-    return { cover, home: view.bar.home, chapters, language: view.bar.language };
+    return { cover, home: view.bar.home, chapters, language: view.bar.language,
+             about: { label: view.bar.about.label, tip: view.bar.about.tip } };
   }
 
   function buildBar(bar, view, model, phone) {
@@ -578,13 +581,20 @@
     parts.push(nav);
     const note = el("span", { class: "busy-note", id: "busy", "aria-hidden": "true", text: (view.texts && view.texts.busy) || "" });
     if (document.body.classList.contains("busy")) note.classList.add("shown");
-    parts.push(el("span", { class: "bar-spring" }), note, languageGroup(model.language));
+    parts.push(el("span", { class: "bar-spring" }), note, languageGroup(model.language), aboutButton(model.about));
     bar.replaceChildren(...parts);
     bar.classList.remove("on-chapter");
     if (focusKey !== null) {
       const again = bar.querySelector(focusKey ? `[data-chapter="${focusKey}"], [data-part="${focusKey}"]` : "button");
       if (again) again.focus({ preventScroll: true });
     }
+  }
+
+  function aboutButton(about) {
+    const button = el("button", { class: "bar-about", type: "button", "aria-label": about.label, "aria-haspopup": "dialog", dataset: { part: "about" },
+                                  on: { click: () => { if (NF.about) NF.about.open(button); } } }, icon("about"));
+    setTip(button, about.tip);
+    return button;
   }
 
   // A phone's chapter (the approved bench of 2.0): back to the cover, the chapter's number and title, then the slot

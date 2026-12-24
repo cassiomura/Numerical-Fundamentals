@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **About in a chapter's bar**, on a computer: at the right of the language, the same sheet the cover opens (the author,
+  the book, the version). Closing it leaves the chapter as it was. On a phone About stays on the cover.
+
 ### Changed
 - **A new cover, simpler and at work**: the course's name, one sentence and six panels, each a chapter's name and a
   drawing of its method. Under a mouse the drawing answers: move a line, Newton's first guess, a point of the fit, the

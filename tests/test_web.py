@@ -124,16 +124,26 @@ def test_the_bridge_boots_on_the_cover(language):
     assert [card["label"] for card in cover["cards"]] == [chapter.label for chapter in CHAPTERS.values()]
     assert all(set(card) == {"chapter", "label", "title", "name"} and card["title"] and card["name"] for card in cover["cards"])
     from numerical_fundamentals import __version__
-    assert cover["about"]["version"].endswith(__version__) and cover["about"]["author_url"].startswith("https://")
+    assert view["bar"]["about"]["sheet"]["version"].endswith(__version__) and view["bar"]["about"]["sheet"]["author_url"].startswith("https://")
     assert set(cover["states"]) == {"visited", "current"} and all(cover["states"].values())
-    assert cover["rights"] == i18n.get_text("web.cover.rights") and cover["about_label"] and cover["about_tip"]
-    outside = json.dumps({name: value for name, value in cover.items() if name != "about"})     # the version, the links: About's
+    assert cover["rights"] == i18n.get_text("web.cover.rights") and view["bar"]["about"]["label"] and view["bar"]["about"]["tip"]
+    outside = json.dumps(cover)                                    # the version, the links: About's
     assert __version__ not in outside and "http" not in outside
     bar = view["bar"]
     assert bar["home"]["current"] and not any(chapter["current"] for chapter in bar["chapters"])
     assert all(chapter["title"] and chapter["brief"] for chapter in bar["chapters"])     # a pill's long and short names
     assert [option["code"] for option in bar["language"]["options"]] == list(i18n.LANGUAGES)
     assert all(view["texts"].values()) and view["texts"]["busy"] == i18n.get_text("web.busy")
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_chapters_bar_has_the_covers_own_about(language):
+    """A desktop's chapter opens the same sheet as the cover: every view's bar carries it, in the language on screen."""
+    bridge = load().Bridge()
+    cover = ask(bridge, op="boot", saved={"language": language}, language=language, motion=True)[0]
+    about = cover["bar"]["about"]
+    assert set(about) == {"label", "tip", "sheet"} and all(about["sheet"].values())
+    for number in CHAPTERS:
+        assert ask(bridge, op="open", chapter=number, size=DESKTOP)[0]["bar"]["about"] == about
 
 def test_the_language_the_page_kept_comes_first_and_is_read_defensively():
     bridge = load().Bridge()

@@ -900,30 +900,30 @@ class Bridge:
     # ------------------------------------------------------------------ what the page shows
     def bar_view(self) -> dict:
         """The chapter bar (main_window.build_toolbar, retranslate_static, fit_chapter_bar): Home, the six chapters with
-        their full and short names and their tooltip, the language box."""
+        their full and short names and their tooltip, the language box, and About with its sheet of the author and the
+        book (the cover and a desktop's chapter open the same one)."""
         chapters = [{"number": n, "label": c.label, "title": chapter_title(c), "brief": get_text(f"app.chapter_short.{n}"),
                      "full": f"{c.label}  {chapter_title(c)}", "short": f"{c.label}  {get_text(f'app.chapter_short.{n}')}",
                      "tip": chapter_heading(n),
                      "current": not self.on_cover and n == self.chapter} for n, c in CHAPTERS.items()]
+        sheet = {name: get_text(f"cover.{name}") for name in (
+            "about_title", "about_close", "about_close_mark", "author_label", "author_name", "author_note",
+            "author_link", "author_url", "literature_label", "book_title", "book_authors", "book_edition", "book_note", "book_cited")}
+        sheet["version"] = get_text("cover.version", version=__version__)
         return {"home": {"label": get_text("cover.button"), "tip": get_text("cover.button_tip"), "current": self.on_cover},
                 "chapters": chapters,
                 "language": {"label": get_text("app.language"), "current": i18n.current_language(),
-                             "options": [{"code": code, "name": name} for code, name in LANGUAGES.items()]}}
+                             "options": [{"code": code, "name": name} for code, name in LANGUAGES.items()]},
+                "about": {"label": get_text("cover.about"), "tip": get_text("cover.about_tip"), "sheet": sheet}}
 
     def cover_view(self) -> dict:
         """The cover: its name and its sentence, a card per chapter (its number and its title), what a visited chapter is
-        called and the one left last (the page keeps which were opened), the author's rights, and the sheet of the author
-        and the book."""
+        called and the one left last (the page keeps which were opened), and the author's rights."""
         cards = [{"chapter": n, "label": chapter.label, "title": chapter_title(chapter), "name": chapter_heading(n)}
                  for n, chapter in CHAPTERS.items()]
-        about = {name: get_text(f"cover.{name}") for name in (
-            "about_title", "about_close", "about_close_mark", "author_label", "author_name", "author_note",
-            "author_link", "author_url", "literature_label", "book_title", "book_authors", "book_edition", "book_note", "book_cited")}
-        about["version"] = get_text("cover.version", version=__version__)
         return {"title": get_text("cover.title"), "purpose": get_text("cover.purpose"), "chapters_label": get_text("web.cover.chapters"),
                 "cards": cards, "states": {state: get_text(f"web.cover.state.{state}") for state in ("visited", "current")},
-                "about_label": get_text("cover.about"), "about_tip": get_text("cover.about_tip"),
-                "rights": get_text("web.cover.rights"), "about": about}
+                "rights": get_text("web.cover.rights")}
 
     def code_view(self, code: Code, reading, follow: bool) -> dict:
         """A code panel as CodePanel.show_code fills it: the reading's title and note, the functions that can be read, the
