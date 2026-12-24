@@ -156,7 +156,8 @@ body.busy { cursor: progress; }
 .loading-card > .dialog-details { margin: 10px 0 0; }
 .loading-card > .dialog-details pre { text-align: left; }
 .loading-card > .quiet-button { margin-top: 14px; }
-.loading.failed .loading-meter, .loading.failed .loading-step { display: none; }
+/* the start is over: nothing says it goes on (a slow download, not .failed, keeps them) */
+.loading.failed :is(.loading-title, .loading-meter, .loading-step, .loading-stage) { display: none; }
 
 /* ------------------------------------------------------------------ the page: the bar over the screen */
 .app { position: fixed; inset: 0; display: flex; flex-direction: column; }

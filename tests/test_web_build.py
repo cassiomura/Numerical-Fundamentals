@@ -311,6 +311,16 @@ def test_a_failed_start_says_what_to_do_and_folds_the_technical_text(site: Path)
     language = re.search(r"function setLanguage\(code\)\s*\{(.*?)\n  \}", script, re.S).group(1)
     assert "sayTrouble()" in language                              # the words follow the language chosen meanwhile
 
+def test_a_failed_start_no_longer_says_it_is_preparing() -> None:
+    """Failed, the title ("Preparing the laboratory") and the progress go; a slow download, still going on, keeps them."""
+    css = re.sub(r"/\*.*?\*/", "", shell_text("style.css"), flags=re.S)
+    rule = re.search(r"\.loading\.failed :is\(([^)]*)\) \{ display: none; \}", css)
+    assert rule and {part.strip() for part in rule.group(1).split(",")} == {".loading-title", ".loading-meter", ".loading-step", ".loading-stage"}
+    script = code_of(shell_text("app.js"))
+    stalled = re.search(r"function stalled\(on\)\s*\{(.*?)\n  \}", script, re.S).group(1)
+    assert 'classList.add("failed")' in re.search(r"function failed\(error\)\s*\{(.*?)\n  \}", script, re.S).group(1)
+    assert "classList" not in stalled
+
 def test_a_text_missing_from_the_catalogs_stops_the_build_naming_its_key(monkeypatch) -> None:
     build = load("build")
     monkeypatch.setattr(build, "BOOT_TEXTS", (*build.BOOT_TEXTS, "web.no_such_text"))

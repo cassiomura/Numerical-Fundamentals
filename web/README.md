@@ -418,7 +418,8 @@ and never passes 90 % of the way, so a stage longer than `expected` still moves;
 `web.loading_step` ("Step {n} of {total}") under it changes once per stage, the one live region (stages are said, not
 percentages). `ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
 or an error answer to `boot`, says `loading_failed` (what happened and what to do) with "Try again" (a reload: the
-address keeps the chapter) and the technical text closed behind `web.error_details`; these words, the slow download's and the
+address keeps the chapter) and the technical text closed behind `web.error_details`, under the chapter's name alone: the
+title, the meter and the stage go (`.loading.failed`), while a slow download keeps them; these words, the slow download's and the
 unsupported browser's follow the language chosen meanwhile. Without cover.json the
 loading screen stays until boot answers; it appears only after 400 ms (`WAIT_CARD`), so a quick start never flashes it.
 
