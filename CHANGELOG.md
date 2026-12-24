@@ -16,7 +16,8 @@ All notable changes to this project are documented here. The format follows
   visited has a check and the last one says "Where you left off". The visit's card and its button, the sentences and
   methods of each chapter, the version and the link to GitHub left the cover; the book and the version are in About.
 - **Chapter 1's buttons are where the other chapters have them**: Restore at the foot of the column, discreet and with
-  its icon (on a phone, the icon at the foot of the screen), and on a computer the filled button of the next step right
+  its icon (on a phone, the icon beside the next step's button at the foot of the screen, or first in the row of buttons
+  in the lessons without one, so that the figure keeps its height), and on a computer the filled button of the next step right
   above it. What each button does is the same.
 - **"Como funciona"**, without the question mark, is the Portuguese name of the button of the scenes, as "How it works"
   is in English.

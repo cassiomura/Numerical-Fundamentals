@@ -596,6 +596,24 @@ def test_the_foot_holds_the_chapters_next_step_over_restore() -> None:
     assert "position: sticky" in re.search(r"\.desk-foot \{([^}]*)\}", sheet).group(1)
     assert "scroll-padding-bottom" in re.search(r"\.desk-aside \{([^}]*)\}", sheet).group(1)
 
+def test_a_phones_foot_never_holds_restore_alone_in_chapter_1() -> None:
+    """The foot takes its height from the figure: in chapter 1's lessons with no next step (the control `method` is not on
+    show) Restore is the first of the chips, and the foot, empty, is hidden. Only chapter 1 names such a control."""
+    script, sheet = code_of(shell_text("lab.js")), shell_text("lab.css")
+    places = re.search(r"const PLACES = \{(.*?)\n  \};", script, re.S).group(1)
+    assert re.findall(r'"([\w.]+)": \{[^}]*\bstep: "(\w+)"', places) == [("linear.overview", "method")]
+    body = re.search(r"function placeRestore\(.*?\n  \}\n", script, re.S).group(0)
+    assert 'n.mode === "desktop"' in body and "c.key === step && c.visible) ? n.foot : n.chips" in body and "home.prepend(n.restore)" in body
+    update = re.search(r"function updateLab\(.*?\n  \}\n", script, re.S).group(0)
+    assert update.index("placeRestore(s, lab)") < update.index("n.chips.hidden = !shown(n.chips)") < update.index("n.foot.hidden = !shown(n.foot)")
+    assert ".bench-chips .bench-restore" in sheet
+    from numerical_fundamentals.explorers.linear_systems import STAGES, SystemsLab
+    lab = SystemsLab()
+    method = next(control for control in lab.controls if control.key == "method")
+    for stage in STAGES:                                           # the control on show says where the next step is
+        settings = lab.settings() | {"stage": stage}
+        assert lab.shown(method, settings) == lab.offered("next", settings) == (stage == "methods")
+
 def test_lessons_are_steps_and_options_an_equal_grid() -> None:
     """A `buttons` control flagged `series` (web/README.md, "Lessons and options") is drawn as numbered steps, a radio
     group whose steps say their place ("1 of 3"), never locked; any other is a grid of equal columns that lab.js

@@ -617,7 +617,7 @@ body[data-layout="phone"] .page-card > .lab-figure-row { display: block; overflo
 .page-controls { display: flex; flex-direction: column; gap: 10px; }
 .page-foot { display: flex; align-items: center; gap: 8px; }
 .page-foot .lab-command:not(.bench-icon) { flex: 1 1 0; }
-.page-foot .bench-restore, .bench-foot .bench-restore { border-color: var(--button-border); }
+.page-foot .bench-restore, .bench-foot .bench-restore, .bench-chips .bench-restore { border-color: var(--button-border); }
 body[data-layout="phone"] .page-card .bench-experiment { padding-top: 12px; border-top: 1px solid var(--rule); }
 /* the layer apart on a phone: the row (Close, the heading, the two icons) always on top */
 body[data-layout="phone"] .apart { overflow-y: auto; overscroll-behavior: contain; }

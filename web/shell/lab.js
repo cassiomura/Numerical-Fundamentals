@@ -29,7 +29,8 @@
  * STRIP (bench.strip on one line that scrolls sideways), the DOCK sheet (every control and the other commands; its own
  * content's height, at most DOCK_SHARE of the panel and never so tall that the stage keeps less than STAGE_GOOD, never
  * less than DOCK_FLOOR: settleBench) and the FOOT (Restore, then the lab's primary commands or, without any, its first
- * other one). The panel The experiment: the question, the note, the rule lines each with its pill, the block, the
+ * other one; no foot in a lesson with no next step, whose Restore is the first of the chips: placeRestore). The panel
+ * The experiment: the question, the note, the rule lines each with its pill, the block, the
  * commands that open a laboratory apart, and the About contents.
  *
  * The scrolling PAGE (a phone in landscape, or a short one): the same parts in the same order, as a page that scrolls
@@ -81,9 +82,10 @@
   const POP_WIDTH = 440, POP_GAP = 8, POP_LEAST = 240, POP_MARGIN = 16;
   // Where the bench's rule lines and its block stand (web/README.md, "The bench"): under the first of these controls
   // on show ("rules": a group of their own at the top of the controls, each line with its pill), unless the first scene
-  // names its place. A lab's toggle the phone shows as a tab ("Errors").
+  // names its place. A lab's toggle the phone shows as a tab ("Errors"). step: the control on show only in the lesson that
+  // has a next step; in the others a phone's Restore goes up to the chips (placeRestore).
   const PLACES = {
-    "linear.overview": { rules: ["method", "stage"] },
+    "linear.overview": { rules: ["method", "stage"], step: "method" },
     "linear.fill_in": { rules: ["order"] },
     "roots.overview": { rules: ["method"], block: "method" },
     "least_squares.overview": { rules: ["mode"] },
@@ -1309,6 +1311,15 @@
     slot.hidden = false;
   }
 
+  // A phone: a foot that would hold Restore alone takes its height from the figure. In a lesson with no next step (PLACES'
+  // step) Restore is the first of the chips instead, and the foot goes.
+  function placeRestore(s, lab) {
+    const n = s.nodes, step = (PLACES[s.labKey] || {}).step;
+    if (n.mode === "desktop" || !n.restore || !step) return;
+    const home = lab.controls.some((c) => c.key === step && c.visible) ? n.foot : n.chips;
+    if (n.restore.parentElement !== home) home.prepend(n.restore);
+  }
+
   // ---------------------------------------------------------------- the patch after every answer
   function updateLab(s, lab, name) {
     const n = s.nodes;
@@ -1331,6 +1342,7 @@
     if (n.rulesList) arrangeAside(s, lab);
     if (n.expQuestion) fillExperiment(s, lab);
     if (s.about) fillAbout(n.about, lab, chapterLead(s));
+    placeRestore(s, lab);
     if (n.commands) n.commands.hidden = !shown(n.commands);
     if (n.chips) n.chips.hidden = !shown(n.chips);
     if (n.foot) n.foot.hidden = !shown(n.foot);

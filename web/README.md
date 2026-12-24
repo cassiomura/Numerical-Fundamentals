@@ -545,7 +545,8 @@ section `.bench`, `body.lab-benched`), one screen that never scrolls as a page, 
   the other commands as chips, the four arrows of a lab that drags; no pill, no rule line, no block; its height is
   its content's, at most `--dock-most` = max(96, min(0.38 x bench, bench - tabs - strip - foot - 340)) px,
   `DOCK_FLOOR`, `DOCK_SHARE`, `STAGE_GOOD`, `settleBench`, then it scrolls); the FOOT (`.bench-foot`, 64 px: Restore
-  and the main commands, else the first other one).
+  and the main commands, else the first other one). A foot never holds Restore alone in chapter 1: in its lessons with
+  no next step (`PLACES`' `step`, a control not on show) Restore is the first of the chips and there is no foot.
 - The experiment (`.bench-experiment`): the question, the note, the rule lines each with its pill, the block, the
   links to the laboratories apart, then what the desktop's popover holds.
 In landscape or on a shorter screen the scrolling page keeps the same parts in the same order (figure, table, strip,
