@@ -301,6 +301,20 @@ by far: its first state runs the method on every grid of its slider (n up to 256
 its draw; another tolerance pays that again (1.1 s), another side or scale 0.4 s (`explorers/linear_systems_cg.runs`
 keeps 64 runs). The whole `tests/test_web.py` runs in about 15 s.
 
+## The numbers on the screen against Python
+`tests/test_web_numbers.py` opens the built site in a real browser and walks through the six chapters, the two
+laboratories apart and a phone's screen as a reader does (options, sliders, commands, a drag, an arrow, Restore). The
+page's own requests are replayed, in order, on the repository's bridge in CPython, and at each step the state and the
+figure's data agree within 1e-9 relative, every text of the view agrees character by character, the page shows its
+view and the canvas holds the pixels Python drew. Its docstring says how; what to know when it speaks:
+- It FAILS, never skips, without Playwright, a browser (Chrome, Edge, or NF_BROWSER) or Pyodide (jsDelivr, or the folder
+  NF_PYODIDE).
+- Round-off is not an error: what is left of a subtraction (chapter 2's |x_k - r| of 2.09e-14 in WebAssembly, 2.13e-14
+  in Linux) may differ in its digits below 64 eps_mach, and each such reading is told in a warning.
+- One known difference: the conjugate gradient apart, without preconditioner on a badly scaled matrix, takes 406
+  iterations on the site and 393 to 396 in CPython with OpenBLAS, by processor (n = 144): past n steps the count is
+  rounding's, and Pyodide's NumPy, without BLAS, adds in another order. Summed in that order here, every number agrees.
+
 ## Testing a branch on a computer
 `python web/preview.py` (the owner's desktop shortcut): it offers the branches on origin that have this command, the
 most recently committed first (Enter keeps the one checked out), switches and pulls when the working tree has no

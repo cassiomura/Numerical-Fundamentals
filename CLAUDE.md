@@ -34,7 +34,9 @@ Always through `python -m` (a bare `pytest` may not be on PATH).
 - `web/`: the same course in a browser or on a phone, as a static site: the package itself runs in the page in
   Pyodide, `web/bridge.py` drives the laboratories without Qt and `web/shell/` is the page; its design record and the
   contract between the two is `web/README.md` (read it before changing either side). A change to a laboratory is
-  checked through the bridge in the same change (`tests/test_web.py`).
+  checked through the bridge in the same change (`tests/test_web.py`). `tests/test_web_numbers.py` opens the built site
+  in the computer's Chrome or Edge and compares every number on the screen with the same Python here; it never skips:
+  where jsDelivr cannot be reached (the cloud), NF_PYODIDE names a folder with Pyodide's release from GitHub.
 - `fundamentals_ui/`: the look CAE Fundamentals and this course share (Qt: here the build reads its colours and
   tokens, CAE Fundamentals its widgets) (colours `theme.py`, `base_style.py`, the
   spring `controls.py`, `platform.py`, the Python source's colours and highlighter `code.py`). It is versioned with this

@@ -38,7 +38,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "scipy>=1.11"]   # scipy: an independent check in the tests
+# scipy: an independent check in the tests; playwright: drives the computer's own Chrome or Edge (tests/test_web_numbers.py)
+dev = ["pytest>=8", "ruff>=0.6", "scipy>=1.11", "playwright>=1.49,<2"]
 library = ["scipy>=1.11"]                          # the comparison with NumPy and SciPy (validation/library.py)
 
 [project.urls]
