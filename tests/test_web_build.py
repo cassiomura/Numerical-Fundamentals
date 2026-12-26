@@ -330,6 +330,19 @@ def test_the_first_view_waits_for_every_script() -> None:
     waited = re.search(r'const (\w+) = new Promise\(\((\w+)\) => document\.addEventListener\("DOMContentLoaded", \2\b', script)
     assert waited and re.search(rf'Promise\.all\(\[data\("texts\.json"\), data\("cover\.json"\), {waited.group(1)}\]\)', script)
 
+def test_the_start_downloads_everything_at_once() -> None:
+    """Python, its packages and app.zip are asked for together, and matplotlib without what the course never imports."""
+    worker = code_of(shell_text("worker.js"))
+    start = re.search(r"async function start\(build\)\s*\{(.*?)\n\}", worker, re.S).group(1)
+    assert start.index("app.zip") < start.index("await loadPyodide") and 'packages: ["numpy", "matplotlib"]' in start
+    assert "loadPackage" not in worker and 'UNUSED = ["fonttools", "pytz"]' in worker
+    page = shell_text("index.html")
+    for name in ("texts.json", "cover.json"):
+        assert f'<link rel="preload" href="{name}?v={{{{BUILD}}}}" as="fetch" crossorigin>' in page
+    never = re.compile(r"^\s*(?:from|import)\s+(?:fontTools|pytz)\b", re.M)
+    shipped = [path for path, name in load("build").shipped() if name.endswith(".py")]
+    assert shipped and not [path.name for path in shipped if never.search(read(path))]
+
 def test_a_text_missing_from_the_catalogs_stops_the_build_naming_its_key(monkeypatch) -> None:
     build = load("build")
     monkeypatch.setattr(build, "BOOT_TEXTS", (*build.BOOT_TEXTS, "web.no_such_text"))

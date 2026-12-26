@@ -432,7 +432,18 @@ without `Worker` or `WebAssembly` is told so (and which browsers will do). The w
 expected}`: the bar jumps to `fraction`, then creeps toward `next` (an ease-out in `requestAnimationFrame` that slows
 and never passes 90 % of the way, so a stage longer than `expected` still moves; with reduced motion it only jumps), and
 `web.loading_step` ("Step {n} of {total}") under it changes once per stage, the one live region (stages are said, not
-percentages). `ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
+percentages). They all download at once: Pyodide takes NumPy and matplotlib while it starts itself, app.zip comes beside
+them, and a download that ends moves the stage (`watchDownloads`). matplotlib comes without the two packages the course
+never imports, fontTools and pytz (`UNUSED`, 1.6 MB). index.html opens the connections to jsDelivr and asks for
+texts.json and cover.json ahead of the scripts.
+
+The bytecode Python compiles on a first visit, matplotlib's and the course's (some 260 files, 8.6 MB), is kept in the
+browser's Cache Storage (`numerical-fundamentals-bytecode`, one entry, under the build and Pyodide's address: another
+build replaces it) half a second after the worker first rests, and the next visits start from it (`useBytecode`,
+`keepBytecode`). It is only a saving: without Cache Storage Python compiles again, the sources are always there (the code
+panel and the tracebacks read them), and a start that fails forgets it, so "Try again" begins from the sources.
+
+`ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
 or an error answer to `boot`, says `loading_failed` (what happened and what to do) with "Try again" (a reload: the
 address keeps the chapter) and the technical text closed behind `web.error_details`, under the chapter's name alone: the
 title, the meter and the stage go (`.loading.failed`), while a slow download keeps them; these words, the slow download's and the

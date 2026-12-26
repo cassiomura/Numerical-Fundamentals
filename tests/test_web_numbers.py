@@ -443,8 +443,10 @@ class Reader:
         self.settle()
 
     def open(self, chapter: int) -> None:
-        self.page.evaluate("(number) => NF.open(number)", chapter)
         self.settle()
+        if not (self.view["chapter"] and self.view["chapter"]["number"] == chapter):     # a reload is there already
+            self.page.evaluate("(number) => NF.open(number)", chapter)
+            self.settle()
         assert self.view["chapter"]["number"] == chapter
 
     def drag(self) -> bool:
@@ -624,6 +626,36 @@ def test_a_planted_error_is_found(browser, site: Path, tmp_path) -> None:
         reader.close()
     assert [line for line in reader.problems if "values.state.newton" in line], "the wrong Newton went unseen"
     assert [line for line in reader.problems if "screen strip value" in line], "the wrong digit went unseen"
+
+def test_a_return_visit_starts_from_the_kept_bytecode(browser, site: Path) -> None:
+    """The first visit keeps the bytecode, the next one starts from it with the same numbers; a kept file that cannot be
+    read costs nothing but the time it saved."""
+    kept = """async () => { for (let i = 0; i < 100; i++) {
+                              const keys = await (await caches.open("numerical-fundamentals-bytecode")).keys();   // opened anew: the worker replaces it
+                              if (keys.length) return keys.map((request) => new URL(request.url).search);
+                              await new Promise((done) => setTimeout(done, 100)); }
+                            return []; }"""
+    bytecode = "pyodide.runPython('import sys, matplotlib; matplotlib.figure.__spec__.cached + str(sys.dont_write_bytecode)')"
+    reader = Reader(browser, site)
+    try:
+        build = json.loads((site / "version.json").read_text(encoding="utf-8"))["build"]
+        entries = reader.page.evaluate(kept)
+        assert len(entries) == 1 and f"v={build}" in entries[0]
+        for spoiled in (False, True):
+            if spoiled:
+                reader.page.evaluate("""async () => { const cache = await caches.open("numerical-fundamentals-bytecode");
+                                        await cache.put((await cache.keys())[0], new Response("not an archive")); }""")
+            reader.page.reload()
+            reader.twin, reader.replayed = load("bridge").Bridge(), 0
+            reader.settle(START)
+            assert reader.page.workers[0].evaluate(bytecode).startswith("/bytecode/")
+            files = reader.page.workers[0].evaluate("pyodide.runPython('import os; sum(len(f) for *_, f in os.walk(\\'/bytecode\\'))')")
+            assert (files == 0) if spoiled else (files > 200)
+            reader.open(2)
+            reader.check(f"a return visit, spoiled: {spoiled}")
+        clean(reader)
+    finally:
+        reader.close()
 
 def test_round_off_is_told_from_an_error() -> None:
     assert close(1.0, 1.0 + 1e-10) and not close(1.0, 1.0 + 1e-8) and close(2.09e-14, 2.13e-14) and not close(1e-9, 1.1e-9)

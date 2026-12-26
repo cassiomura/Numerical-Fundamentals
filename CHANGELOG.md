@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
   copying, modifying, publishing or selling it takes the author's written permission. The versions already published
   under MIT keep that licence, and the fonts keep their authors' own.
 
+- **The laboratory opens sooner**: its files download all at once and without two packages the course never used
+  (1.6 MB less), and from the second visit on the browser keeps what Python had prepared on the first. What the pages
+  show and compute is the same.
+
 ### Fixed
 - **The cover always appears**, whatever the order in which the page's files arrive: sometimes the page opened empty
   until Python was ready, and stayed empty when Python could not be loaded.

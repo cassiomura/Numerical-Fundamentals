@@ -17,7 +17,7 @@
  *       a stage begins: stage "python" | "numpy" | "matplotlib" | "app" | "bridge" (STAGES), fraction the share of the
  *       start it begins at and next the share the next stage begins at (0..1), step its number (1..steps), expected
  *       how long it usually takes on a first visit, in ms (the page creeps toward next meanwhile, never reaching it)
- *   {type: "ready", timing}                       timing: {python, numpy, matplotlib, app, bridge, total} in ms
+ *   {type: "ready", timing}                       timing: {python, app, bridge, total} in ms (python: with its packages)
  *   {type: "failed", error}                       the start failed (a download, the import of the bridge): its text
  *   {type: "reply", id, text, meta, pixels, timing}
  *       text: the view as JSON text; meta: the figure's geometry as JSON text ("{}" when there is none); pixels: the
@@ -35,6 +35,16 @@ let bridge = null;
 // ms (Python's download is the largest)]; the page is ready at READY.
 const STAGES = [["python", 0.03, 6000], ["numpy", 0.4, 2500], ["matplotlib", 0.55, 5000], ["app", 0.85, 800], ["bridge", 0.93, 1500]];
 const READY = 0.97;
+let reached = -1;                              // the stage last said
+// What Pyodide's list has matplotlib bring along and the course never imports: fontTools only cuts faces for PDF and
+// PostScript, and pytz is not imported at all (1.6 MB in all). tests/test_web_numbers.py draws every laboratory without them.
+const UNUSED = ["fonttools", "pytz"];
+// The bytecode Python compiles on a first visit (matplotlib's modules and the course's, about 1.3 s of a desktop's
+// start), kept in the browser's Cache Storage for the next visits, under this build and this Pyodide.
+const BYTECODE_DIR = "/bytecode";              // sys.pycache_prefix
+const KEPT = "numerical-fundamentals-bytecode";
+const KEEP_AFTER = 500;                        // ms without a request before the bytecode is kept (packing it takes some 30 ms)
+let keepTimer = 0, keepAt = "";                // keepAt: where to keep it, "" once kept (or found)
 
 // A download the page's own security policy refuses (a host left out of its connect-src, as in a sandboxed frame) does
 // not reject Pyodide's start: loadPyodide waits for ever. The refusal is said at once as the start's failure.
@@ -45,11 +55,39 @@ self.addEventListener("securitypolicyviolation", (event) => {
   postMessage({ type: "failed", error: "refused by the page's security policy (" + event.violatedDirective + "): " + event.blockedURI });
 });
 
-function progress(stage) {
+function progress(stage) {                                           // each stage once, never backwards
   const at = STAGES.findIndex((entry) => entry[0] === stage);
+  if (at <= reached) return;
+  reached = at;
   const [, fraction, expected] = STAGES[at];
   const next = at + 1 < STAGES.length ? STAGES[at + 1][1] : READY;
   postMessage({ type: "progress", stage, fraction, next, step: at + 1, steps: STAGES.length, expected });
+}
+
+// Python and its packages download together; a download that ends says which of them the start still waits for.
+function watchDownloads() {
+  if (typeof PerformanceObserver !== "function") return null;
+  const observer = new PerformanceObserver((list) => {
+    for (const { name } of list.getEntries()) {
+      if (name.endsWith("/pyodide.asm.wasm")) progress("numpy");
+      else if (name.includes("/numpy-")) progress("matplotlib");
+    }
+  });
+  observer.observe({ type: "resource" });
+  return observer;
+}
+
+async function download(address) {
+  const response = await fetch(address);
+  if (!response.ok) throw new Error(address.split("?")[0] + ": " + response.status + " " + response.statusText);
+  return response;
+}
+
+async function packageList() {                                       // Pyodide's own list, without UNUSED
+  const list = await (await download(PYODIDE + "pyodide-lock.json")).json();
+  const matplotlib = list.packages.matplotlib;
+  matplotlib.depends = matplotlib.depends.filter((name) => !UNUSED.includes(name));
+  return list;
 }
 
 async function start(build) {
@@ -62,21 +100,17 @@ async function start(build) {
     mark = now;
   };
   progress("python");
+  const watched = watchDownloads();
+  const archive = download("app.zip?v=" + encodeURIComponent(build)).then((response) => response.arrayBuffer());
+  archive.catch(() => {});                                           // said below, where it is awaited
   importScripts(PYODIDE + "pyodide.js");
-  pyodide = await loadPyodide({ indexURL: PYODIDE });
+  pyodide = await loadPyodide({ indexURL: PYODIDE, packageBaseUrl: PYODIDE, lockFileContents: packageList(),
+                                packages: ["numpy", "matplotlib"] });
+  if (watched) watched.disconnect();
   lap("python");
-  progress("numpy");
-  await pyodide.loadPackage("numpy");
-  lap("numpy");
-  progress("matplotlib");
-  await pyodide.loadPackage("matplotlib");
-  lap("matplotlib");
   progress("app");
-  const response = await fetch("app.zip?v=" + encodeURIComponent(build));
-  if (!response.ok) {
-    throw new Error("app.zip: " + response.status + " " + response.statusText);
-  }
-  pyodide.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: APP_DIR });
+  pyodide.unpackArchive(await archive, "zip", { extractDir: APP_DIR });
+  await useBytecode("bytecode?v=" + encodeURIComponent(build) + "&pyodide=" + encodeURIComponent(PYODIDE));
   lap("app");
   progress("bridge");
   pyodide.runPython(
@@ -89,6 +123,52 @@ async function start(build) {
   lap("bridge");
   timing.total = Math.round(performance.now() - begun);
   return timing;
+}
+
+// ---------------------------------------------------------------- the bytecode kept between visits
+// Only a saving: where Cache Storage is missing, full or refused, Python compiles its modules as on a first visit.
+async function useBytecode(address) {
+  try {
+    const kept = await (await caches.open(KEPT)).match(address);
+    pyodide.runPython("import os, sys\nos.makedirs('" + BYTECODE_DIR + "')\nsys.pycache_prefix = '" + BYTECODE_DIR + "'\n" +
+                      "sys.dont_write_bytecode = " + (kept ? "True" : "False"));
+    if (kept) pyodide.unpackArchive(await kept.arrayBuffer(), "zip", { extractDir: BYTECODE_DIR });
+    else keepAt = address;
+  } catch (error) {
+    keepAt = "";
+  }
+}
+
+function keepLater() {                                               // once the reader leaves the worker at rest
+  clearTimeout(keepTimer);
+  if (keepAt) keepTimer = setTimeout(keepBytecode, KEEP_AFTER);
+}
+
+async function keepBytecode() {
+  const address = keepAt;
+  keepAt = "";
+  try {
+    // Every file is marked valid as it is (PEP 552, unchecked): the sources are unpacked anew at each visit, with other dates.
+    const packed = pyodide.runPython(
+      "import io, os, sys, zipfile\n" +
+      "sys.dont_write_bytecode = True\n" +
+      "def pack(root):\n" +
+      "    packed = io.BytesIO()\n" +
+      "    with zipfile.ZipFile(packed, 'w') as archive:\n" +
+      "        for folder, _, names in os.walk(root):\n" +
+      "            for path in (os.path.join(folder, name) for name in names):\n" +
+      "                with open(path, 'rb') as file:\n" +
+      "                    data = file.read()\n" +
+      "                archive.writestr(os.path.relpath(path, root), data[:4] + b'\\1' + bytes(11) + data[16:])\n" +
+      "    return packed.getvalue()\n" +
+      "pack('" + BYTECODE_DIR + "')", { globals: pyodide.toPy({}) });
+    const bytes = packed.toJs();
+    packed.destroy();
+    await caches.delete(KEPT);                                       // another build's
+    await (await caches.open(KEPT)).put(address, new Response(bytes));
+  } catch (error) {
+    console.info("Numerical Fundamentals: the bytecode was not kept", error);
+  }
 }
 
 function copied(array) {
@@ -133,7 +213,9 @@ onmessage = async (event) => {
     try {
       const timing = await start(String(message.build || ""));
       postMessage({ type: "ready", timing });
+      keepLater();
     } catch (error) {
+      if (self.caches) await caches.delete(KEPT).catch(() => {});    // "Try again" starts from the sources alone
       postMessage({ type: "failed", error: String(error && error.message ? error.message : error) });
     }
   } else if (message.type === "ask" && bridge !== null && Number.isInteger(message.id)) {
@@ -143,5 +225,6 @@ onmessage = async (event) => {
       postMessage({ type: "reply", id: message.id, text: null, meta: "{}", pixels: null, timing: null,
                     error: String(error && error.stack ? error.stack : error) });
     }
+    keepLater();
   }
 };
