@@ -690,7 +690,7 @@ def test_a_storage_that_never_answers_does_not_hold_the_start(browser, site: Pat
         reader.open(2)
         reader.check("a silent storage")
         clean(reader)
-        (silent / "app.zip").unlink()
+        reader.context.route("**/app.zip*", lambda route: route.fulfill(status=404))    # a deleted file could still come from the browser's cache
         reader.page.reload()
         reader.page.wait_for_function("() => window.wire && wire.failed", timeout=START)
         assert "app.zip" in reader.page.evaluate("wire.failed")
