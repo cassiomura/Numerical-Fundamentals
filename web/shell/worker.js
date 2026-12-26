@@ -43,6 +43,7 @@ const UNUSED = ["fonttools", "pytz"];
 // start), kept in the browser's Cache Storage for the next visits, under this build and this Pyodide.
 const BYTECODE_DIR = "/bytecode";              // sys.pycache_prefix
 const KEPT = "numerical-fundamentals-bytecode";
+const STORAGE_LIMIT = 1000;                    // ms the start waits for the browser's storage, then goes on without it
 const KEEP_AFTER = 500;                        // ms without a request before the bytecode is kept (packing it takes some 30 ms)
 let keepTimer = 0, keepAt = "";                // keepAt: where to keep it, "" once kept (or found)
 
@@ -126,16 +127,37 @@ async function start(build) {
 }
 
 // ---------------------------------------------------------------- the bytecode kept between visits
-// Only a saving: where Cache Storage is missing, full or refused, Python compiles its modules as on a first visit.
+// Only a saving: where Cache Storage is missing, full, refused or silent, Python compiles its modules as on a first visit.
+function inTime(work) {                                              // a storage that never answers holds nothing up
+  let timer = 0;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("the storage did not answer")), STORAGE_LIMIT); });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+async function keptBytecode(address) {
+  const found = await (await caches.open(KEPT)).match(address);
+  return found && found.arrayBuffer().catch(() => new ArrayBuffer(0));    // one the browser cannot read is as one cut short
+}
+
 async function useBytecode(address) {
   try {
-    const kept = await (await caches.open(KEPT)).match(address);
+    const kept = await inTime(keptBytecode(address));
     pyodide.runPython("import os, sys\nos.makedirs('" + BYTECODE_DIR + "')\nsys.pycache_prefix = '" + BYTECODE_DIR + "'\n" +
                       "sys.dont_write_bytecode = " + (kept ? "True" : "False"));
-    if (kept) pyodide.unpackArchive(await kept.arrayBuffer(), "zip", { extractDir: BYTECODE_DIR });
+    if (kept) unpackBytecode(kept, address);
     else keepAt = address;
   } catch (error) {
     keepAt = "";
+  }
+}
+
+function unpackBytecode(kept, address) {
+  try {
+    pyodide.unpackArchive(kept, "zip", { extractDir: BYTECODE_DIR });
+  } catch (error) {                                                  // cut short or spoiled: nothing of it stays, and it is kept anew
+    pyodide.runPython("import shutil\nshutil.rmtree('" + BYTECODE_DIR + "')\nos.makedirs('" + BYTECODE_DIR + "')\nsys.dont_write_bytecode = False");
+    caches.delete(KEPT).catch(() => {});
+    keepAt = address;
   }
 }
 
@@ -215,7 +237,7 @@ onmessage = async (event) => {
       postMessage({ type: "ready", timing });
       keepLater();
     } catch (error) {
-      if (self.caches) await caches.delete(KEPT).catch(() => {});    // "Try again" starts from the sources alone
+      if (self.caches) await inTime(caches.delete(KEPT)).catch(() => {});    // "Try again" starts from the sources alone
       postMessage({ type: "failed", error: String(error && error.message ? error.message : error) });
     }
   } else if (message.type === "ask" && bridge !== null && Number.isInteger(message.id)) {

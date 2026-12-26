@@ -627,33 +627,73 @@ def test_a_planted_error_is_found(browser, site: Path, tmp_path) -> None:
     assert [line for line in reader.problems if "values.state.newton" in line], "the wrong Newton went unseen"
     assert [line for line in reader.problems if "screen strip value" in line], "the wrong digit went unseen"
 
-def test_a_return_visit_starts_from_the_kept_bytecode(browser, site: Path) -> None:
-    """The first visit keeps the bytecode, the next one starts from it with the same numbers; a kept file that cannot be
-    read costs nothing but the time it saved."""
-    kept = """async () => { for (let i = 0; i < 100; i++) {
-                              const keys = await (await caches.open("numerical-fundamentals-bytecode")).keys();   // opened anew: the worker replaces it
-                              if (keys.length) return keys.map((request) => new URL(request.url).search);
+# The bytecode the worker keeps: its entry's size once there is one, 0 if none comes (opened anew: the worker replaces it).
+KEPT = """async (least) => { for (let i = 0; i < 100; i++) {
+                              const cache = await caches.open("numerical-fundamentals-bytecode"), [key] = await cache.keys();
+                              const kept = key && await cache.match(key), size = kept ? (await kept.arrayBuffer()).byteLength : 0;
+                              if (size > least) return { size, address: new URL(key.url).search };
                               await new Promise((done) => setTimeout(done, 100)); }
-                            return []; }"""
-    bytecode = "pyodide.runPython('import sys, matplotlib; matplotlib.figure.__spec__.cached + str(sys.dont_write_bytecode)')"
+                            return { size: 0, address: "" }; }"""
+# Where matplotlib came from, whether this visit compiles, and how many compiled files it has.
+COMPILED = """pyodide.runPython("import os, sys, matplotlib; f'{matplotlib.figure.__spec__.cached} {sys.dont_write_bytecode} "
+              + "{sum(len(files) for *_, files in os.walk(sys.pycache_prefix))}'")"""
+
+def again(reader: Reader) -> None:
+    """The next visit: the page anew, and a twin that begins with it."""
+    reader.page.reload()
+    reader.twin, reader.replayed = load("bridge").Bridge(), 0
+    reader.settle(START)
+
+def test_a_return_visit_starts_from_the_kept_bytecode(browser, site: Path) -> None:
+    """The first visit keeps the bytecode, the next one starts from it with the same numbers."""
     reader = Reader(browser, site)
     try:
         build = json.loads((site / "version.json").read_text(encoding="utf-8"))["build"]
-        entries = reader.page.evaluate(kept)
-        assert len(entries) == 1 and f"v={build}" in entries[0]
-        for spoiled in (False, True):
-            if spoiled:
-                reader.page.evaluate("""async () => { const cache = await caches.open("numerical-fundamentals-bytecode");
-                                        await cache.put((await cache.keys())[0], new Response("not an archive")); }""")
-            reader.page.reload()
-            reader.twin, reader.replayed = load("bridge").Bridge(), 0
-            reader.settle(START)
-            assert reader.page.workers[0].evaluate(bytecode).startswith("/bytecode/")
-            files = reader.page.workers[0].evaluate("pyodide.runPython('import os; sum(len(f) for *_, f in os.walk(\\'/bytecode\\'))')")
-            assert (files == 0) if spoiled else (files > 200)
-            reader.open(2)
-            reader.check(f"a return visit, spoiled: {spoiled}")
+        assert f"v={build}" in reader.page.evaluate(KEPT, 0)["address"]
+        again(reader)
+        cached, kept_only, files = reader.page.workers[0].evaluate(COMPILED).split()
+        assert cached.startswith("/bytecode/") and kept_only == "True" and int(files) > 200
+        reader.open(2)
+        reader.check("a return visit")
         clean(reader)
+    finally:
+        reader.close()
+
+def test_a_kept_bytecode_cut_short_is_kept_anew(browser, site: Path) -> None:
+    """A kept file cut short costs one visit its saving, no more: that visit starts, replaces it, and the next one has it."""
+    reader = Reader(browser, site)
+    try:
+        whole = reader.page.evaluate(KEPT, 0)["size"]
+        assert whole
+        reader.page.evaluate("""async () => { const cache = await caches.open("numerical-fundamentals-bytecode"), [key] = await cache.keys();
+                                const whole = await (await cache.match(key)).arrayBuffer();
+                                await cache.put(key, new Response(whole.slice(0, whole.byteLength / 2))); }""")
+        again(reader)
+        assert reader.page.workers[0].evaluate(COMPILED).split()[1] == "False"    # nothing of the cut file is used
+        reader.open(2)
+        reader.check("after a file cut short")
+        assert reader.page.evaluate(KEPT, whole // 2)["size"] > 0.9 * whole, "the file cut short was not replaced"
+        again(reader)
+        assert reader.page.workers[0].evaluate(COMPILED).split()[1] == "True"
+        clean(reader)
+    finally:
+        reader.close()
+
+def test_a_storage_that_never_answers_does_not_hold_the_start(browser, site: Path, tmp_path) -> None:
+    """Cache Storage silent for ever: the laboratory opens without it, and a start that fails still says so."""
+    silent = tmp_path / "dist"
+    shutil.copytree(site, silent)
+    with open(silent / "worker.js", "a", encoding="utf-8") as script:
+        script.write("\nfor (const name of ['open', 'match', 'delete']) caches[name] = () => new Promise(() => {});\n")
+    reader = Reader(browser, silent)
+    try:
+        reader.open(2)
+        reader.check("a silent storage")
+        clean(reader)
+        (silent / "app.zip").unlink()
+        reader.page.reload()
+        reader.page.wait_for_function("() => window.wire && wire.failed", timeout=START)
+        assert "app.zip" in reader.page.evaluate("wire.failed")
     finally:
         reader.close()
 

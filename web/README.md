@@ -441,7 +441,8 @@ The bytecode Python compiles on a first visit, matplotlib's and the course's (so
 browser's Cache Storage (`numerical-fundamentals-bytecode`, one entry, under the build and Pyodide's address: another
 build replaces it) half a second after the worker first rests, and the next visits start from it (`useBytecode`,
 `keepBytecode`). It is only a saving: without Cache Storage Python compiles again, the sources are always there (the code
-panel and the tracebacks read them), and a start that fails forgets it, so "Try again" begins from the sources.
+panel and the tracebacks read them), and a start that fails forgets it, so "Try again" begins from the sources. A storage
+that does not answer within 1 s (`STORAGE_LIMIT`) is left alone for that visit; an entry cut short is deleted and kept anew.
 
 `ready` sends `boot {saved, language: navigator.language, motion}` before any other request; `failed`,
 or an error answer to `boot`, says `loading_failed` (what happened and what to do) with "Try again" (a reload: the
